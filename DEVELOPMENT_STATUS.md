@@ -13,8 +13,8 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
-**LIFT THE CROWD WALK-OUT: PALMS UP (2026-11-28, user: "Fix it", then "Upload") [UPLOADED, loads in Studio; NOT committed,
-NOT published].** Found during the ARM UP fix: Hype_CrowdLift's elbows were pushed out to the sides, which turns a
+**LIFT THE CROWD WALK-OUT: PALMS UP (2026-11-28, user: "Fix it", then "Upload") [UPLOADED, loads in Studio; COMMITTED 1504418,
+PUBLISHED version 1159 (user: "Commit and publish")].** Found during the ARM UP fix: Hype_CrowdLift's elbows were pushed out to the sides, which turns a
 forward-reaching forearm palm-DOWN, so both lifts looked like patting the air (palm (0.04,-0.71,-0.71) at the top);
 Walk_CrowdLift had its upper arms twisted -20 degrees all stride (palms down) and the hands crossed in front of the face at
 the top. Subagent fix in art/scripts/entrance_animations.py: elbows under the arms (_EL_SCOOP), palms up to the ceiling
