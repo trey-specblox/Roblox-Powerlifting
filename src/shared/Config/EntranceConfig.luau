@@ -114,9 +114,9 @@ EntranceConfig.Entrances = {
 	},
 	CrowdLift = {
 		name = "LIFT THE CROWD",
-		walkAnimationId = "rbxassetid://118872777261167",
+		walkAnimationId = "rbxassetid://107973148611395", -- (2026-11-28: palms up every stride; was 118872777261167)
 		walkSpeed = 4.35,
-		hypeAnimationId = "rbxassetid://97506867734908",
+		hypeAnimationId = "rbxassetid://114947677684806", -- (2026-11-28: palms up through both lifts; was 97506867734908)
 		hypeSeconds = 3.2,
 		hypeSoundtrack = "rbxassetid://137884153261912",
 		rarity = "Epic",

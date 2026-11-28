@@ -121,6 +121,15 @@ def walk_pose(w, t):
     # Down onto the lower foot's sole: the hips rise and fall with the stride by themselves, and no corner of a foot
     # goes into the floor.
     world = S.forward_kinematics(T((0, S.HRP_STAND_Y, 0)), pose)
+    if "palms" in w:
+        # (2026-11-28, opt-in per walk) the hands held turned this way all stride: (left palm, left fingers) in the
+        # world (the right mirrors), the wrists turned for it from wherever the forearms are
+        palm, fingers = w["palms"]
+        for side in ("Left", "Right"):
+            pl, fg = (palm, fingers) if side == "Left" else (mirror(palm), mirror(fingers))
+            fg = fg - pl.normalized() * fg.dot(pl.normalized())
+            lower = world[side + "LowerArm"].to_3x3()
+            pose[side + "Wrist"] = (lower.transposed() @ S.hand_frame(side, pl, fg)).to_4x4()
     low = min(sole_low(world, part) for part in ("LeftFoot", "RightFoot"))
     pose["Root"] = T((0, -low + w.get("bounce", 0.0) * max(0.0, math.cos(2 * TAU * ph)), 0)) @ root_rot
     return pose
@@ -217,6 +226,17 @@ if S.RIG == "torso":
         push = 0.5 + 0.5 * math.sin(2 * TAU * ph)
         return {"raise": 120.0 + 20.0 * push, "swing": 18.0, "twist": 0.0, "elbow": 35.0 - 25.0 * push}
     WALKS["ArmUp"]["arms"], WALKS["RaiseRoof"]["arms"] = _arm_up, _raise_roof
+
+    # (2026-11-28, user "Fix it": the "palms-up" crowd lifts were palms DOWN all stride - the upper arms twisted so the
+    # elbows pointed out to the sides, which turns a forearm reaching forward palm-down) the elbows turn under the
+    # arms as they lift (creases up: twist -20 low, +45 at the top) and the hands are held palms UP to the ceiling, a
+    # touch toward each other, fingers forward and a little out, lifting the air every stride
+    def _crowd_lift(side, ph, a):
+        lift = 0.5 - 0.5 * math.cos(TAU * ph)
+        return {"raise": 38.0 + 10.0 * lift, "swing": 10.0 + 85.0 * lift, "twist": -20.0 + 65.0 * lift,
+                "elbow": 30.0 - 15.0 * lift}
+    WALKS["CrowdLift"]["arms"] = _crowd_lift
+    WALKS["CrowdLift"]["palms"] = (Vector((0.15, 1.0, 0.15)), Vector((-0.25, 0.15, -1.0)))
 for _w in WALKS.values():
     _w["speed"] = round(stride_speed(_w), 2)
 
@@ -1224,6 +1244,27 @@ if S.RIG == "torso":
     CROWD_LIFT.elbows_right = [(0.0, EL_HANG), (0.2, _EL_LIFT), (1.75, _EL_LIFT), (2.05, EL_UNDER), (2.7, EL_UNDER),
                                (3.2, EL_HANG)]
     CROWD_LIFT.arcs = True
+    # (2026-11-28, user "Fix it": the lifts were palms DOWN - elbows out to the sides turn a forearm reaching forward
+    # palm-down, so both "lifts" read as patting the air down, the palms facing back at the low point and forward-down
+    # at the top) a crowd lift is both palms UP, open, lifting the air: the elbows under the arms (creases up, a touch
+    # out to clear the belly) and the hands rolled palms-up (supinate, cross-faded: hands_mix) from the first scoop
+    # through both lifts; the left rolls back to palms-in on its way down to the hip, the right on its way down into
+    # the point (thumb up, open hand: no Point swap for this move in HandShapeConfig) - one roll in, one roll out, no
+    # untwist between the lifts. Same keys and times (the soundtrack lines up).
+    _EL_SCOOP = Vector((-0.3, -1.0, 0.3))
+    CROWD_LIFT.elbows = [(0.0, EL_HANG), (0.2, _EL_SCOOP), (1.6, _EL_SCOOP), (1.9, EL_HANG), (3.2, EL_HANG)]
+    CROWD_LIFT.elbows_right = [(0.0, EL_HANG), (0.2, _EL_SCOOP), (1.75, _EL_SCOOP), (2.05, EL_UNDER), (2.7, EL_UNDER),
+                               (3.2, EL_HANG)]
+    # (the hands held palms UP to the ceiling through the lifts, a touch toward each other, fingers forward and a
+    # little up and out: the wrist bends back as the forearm rises, the hand kept level as it lifts, like lifting
+    # the air; a plain roll left the palms facing back toward the face at the top)
+    _CL_PALM, _CL_FINGERS = Vector((0.15, 1.0, 0.15)), Vector((-0.25, 0.15, -1.0))
+    CROWD_LIFT.hands_mix = True
+    CROWD_LIFT.hands = [
+        {"sides": ("Left",), "palm": _CL_PALM, "fingers": _CL_FINGERS, "wrist_only": True,
+         "weight": [(0.0, 0.0), (0.25, 1.0), (1.55, 1.0), (1.85, 0.0), (3.2, 0.0)]},
+        {"sides": ("Right",), "palm": mirror(_CL_PALM), "fingers": mirror(_CL_FINGERS), "wrist_only": True,
+         "weight": [(0.0, 0.0), (0.25, 1.0), (1.6, 1.0), (2.0, 0.0), (3.2, 0.0)]}]
 CHALK_RITUAL = Hype(3.4,
                     [(0.0, STAND), (0.35, dip(0.5, -10.0)), (0.6, dip(0.5, -10.0)), (0.9, STAND),
                      (1.6, dict(STAND, neck=10.0)), (1.8, dict(STAND, neck=22.0)), (2.6, dict(STAND, neck=18.0)),

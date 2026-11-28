@@ -13,6 +13,20 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**LIFT THE CROWD WALK-OUT: PALMS UP (2026-11-28, user: "Fix it", then "Upload") [UPLOADED, loads in Studio; NOT committed,
+NOT published].** Found during the ARM UP fix: Hype_CrowdLift's elbows were pushed out to the sides, which turns a
+forward-reaching forearm palm-DOWN, so both lifts looked like patting the air (palm (0.04,-0.71,-0.71) at the top);
+Walk_CrowdLift had its upper arms twisted -20 degrees all stride (palms down) and the hands crossed in front of the face at
+the top. Subagent fix in art/scripts/entrance_animations.py: elbows under the arms (_EL_SCOOP), palms up to the ceiling
+through both lifts (one roll in, held, hands_mix), rolled back into the point; the walk's upper-arm twist follows the lift
+(-20 low, +45 top) and a new opt-in walk "palms" key turns the wrists palms-up every stride. Same length and key times;
+anim_qa PASS on Skinny/Fat/Muscular (hype pop 648 -> 754 deg/s, limit 1300; walk identical); close-ups checked (palms
+open, up, fingers forward). Only those two exports changed (copied into art/animations). UPLOADED: Hype
+114947677684806, Walk 107973148611395, in EntranceConfig CrowdLift; Studio: both load (3.20 s, walk loop 0.78 s).
+Open: the "point at the bar" is an open hand (HandShapeConfig has no CrowdLift entry: a Point shape for the right hand
+~2.0-2.7 s would fix it). Files: art/scripts/entrance_animations.py, art/animations/Entrance_Hype_CrowdLift.rbxmx,
+Entrance_Walk_CrowdLift.rbxmx, src/shared/Config/EntranceConfig.luau, DEVELOPMENT_STATUS.md.
+
 **STATE WINNERS KEEP A COUNTING MEDAL TOO (2026-11-28, user: "yes 1st place state should have a medal keeping count of
 how many times they won state") [BUILT, TESTED IN STUDIO (a solo State win saved "Medal State place 1 x1" and "Trophy State place 1 x1"); COMMITTED be3d0a8,
 PUBLISHED version 1157 (user: "Commit push publish it")].** InventoryService.meetPlaced:
