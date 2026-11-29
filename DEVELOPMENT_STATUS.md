@@ -13,6 +13,14 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**SUMO AT THE GYM TRAINING RACKS (2026-11-28, user: "work on the next step") [BUILT, TESTED IN STUDIO; NOT committed, NOT
+published].** CoachingService puts each player's deadlift style in the player attribute DeadliftStyle (when the save
+loads and on every switch); client StationPoseAnimator trains the deadlift in StationAnimationConfig.Sumo's rep for a
+sumo lifter; StationRepSounds finds either rep (repIdsFor). Studio: the attribute read Conventional at join, Sumo after
+switching; with StationPose = Deadlift the own character played StationDeadliftSumo (111141818622985). Files:
+src/server/PlayerData/CoachingService.luau, src/client/Training/StationPoseAnimator.luau, StationRepSounds.luau,
+DEVELOPMENT_STATUS.md.
+
 **BOND LEVELLING REDONE + SUMO IN THE GAME (2026-11-28, user: "I don't like the fact that your way of extending the coach bond
 to a week is having a limit ... get 3/3 on the specific lift the coach coaches, to get 1 level bond, and have stuff like
 quest that gives bond points, just increase the bond levels to like 100"; "You can upload the 3 and start the sumo

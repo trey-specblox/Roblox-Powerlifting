@@ -32,14 +32,15 @@ local lastTimes: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 
 local function repTrack(character: Model, lift: string): AnimationTrack?
-	local id = StationAnimationConfig.AnimationIds[lift]
+	-- (the deadlift's conventional or sumo rep, 2026-11-28: the same timings)
+	local ids = StationAnimationConfig.repIdsFor(lift)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if id == nil or id == "" or animator == nil then
+	if #ids == 0 or animator == nil then
 		return nil
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		if track.Animation and track.Animation.AnimationId == id then
+		if track.Animation and table.find(ids, track.Animation.AnimationId) then
 			return track
 		end
 	end

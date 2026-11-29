@@ -83,19 +83,26 @@ local animations: { [string]: Animation } = {}
 local currentTrack: AnimationTrack? = nil
 local currentLift: string? = nil
 
+-- (2026-11-28) A player who pulls SUMO (the player attribute DeadliftStyle, set by the server's CoachingService from
+-- the save) trains the deadlift in the sumo rep too (StationAnimationConfig.Sumo: the same 6 s loop and bar windows).
+local DEADLIFT_STYLE_ATTRIBUTE = "DeadliftStyle"
+
 local function animationFor(lift: string): Animation?
-	local id = StationAnimationConfig.AnimationIds[lift]
+	local sumo = lift == "Deadlift" and localPlayer:GetAttribute(DEADLIFT_STYLE_ATTRIBUTE) == "Sumo"
+		and StationAnimationConfig.Sumo.animationId ~= ""
+	local id = if sumo then StationAnimationConfig.Sumo.animationId else StationAnimationConfig.AnimationIds[lift]
 	if id == nil or id == "" then
 		return nil
 	end
-	local cached: Animation? = animations[lift]
+	local key = if sumo then lift .. "Sumo" else lift
+	local cached: Animation? = animations[key]
 	if cached then
 		return cached
 	end
 	local animation = Instance.new("Animation")
-	animation.Name = "Station" .. lift
+	animation.Name = "Station" .. key
 	animation.AnimationId = id
-	animations[lift] = animation
+	animations[key] = animation
 	return animation
 end
 

@@ -221,6 +221,14 @@ function CoachingService.addMeetBond(player: Player, current: any, lifter: any, 
 	CoachingService.reportBond(player, gain, "3/3 " .. string.lower(clean), lines, news)
 end
 
+-- Puts the player's deadlift style ("Conventional" / "Sumo") in their attribute DeadliftStyle (client StationPoseAnimator
+-- trains the gym racks' deadlift in it). Called when their save loads, when they switch, and on a new bond level.
+function CoachingService.showDeadliftStyle(player: Player)
+	if player.Parent then
+		player:SetAttribute("DeadliftStyle", PlayerDataService.getDeadliftStyle(player))
+	end
+end
+
 -- What reaching bond `level` with coach `id` unlocks, as screen lines.
 function CoachingService.unlocksAt(id: string, level: number): { string }
 	local bond = CoachingConfig.Bond
@@ -281,6 +289,7 @@ function CoachingService.start()
 			return false, nil
 		end
 		local ok = PlayerDataService.setDeadliftStyle(player, style)
+		CoachingService.showDeadliftStyle(player)
 		return ok, viewFor(player)
 	end
 
@@ -295,6 +304,22 @@ function CoachingService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil
 	end)
+	-- Every player's deadlift style as an attribute (their own screen trains it at the gym racks), once their save is in.
+	local function watchStyle(player: Player)
+		task.spawn(function()
+			for _ = 1, 60 do
+				if player.Parent == nil or PlayerDataService.getCoaching(player) ~= nil then
+					break
+				end
+				task.wait(1)
+			end
+			CoachingService.showDeadliftStyle(player)
+		end)
+	end
+	Players.PlayerAdded:Connect(watchStyle)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchStyle(player)
+	end
 
 	-- THE COACHES' FIGURES FOR YOUR OWN SCREEN (GAME_DESIGN §40.5, user 2026-11-24: "Yes work on that"): one dressed
 	-- figure of each lift coach, in his own body, kept in ReplicatedStorage (CoachingConfig.FiguresFolder, named by
