@@ -14,7 +14,8 @@ CURRENT MILESTONE block).
 ## 0. NEXT ACTION (start here)
 
 **EVERY MENU'S BACKGROUND INSIDE ITS PANEL (2026-11-29, user: "The changes i made for teleport, do the same thing for
-the other ui's what i mean is the background") [BUILT, CHECKED IN STUDIO; NOT committed, NOT published].** UIScreen's
+the other ui's what i mean is the background") [BUILT, CHECKED IN STUDIO; COMMITTED 53d83c8, PUBLISHED as version 1210
+(Studio "Add publish notes to v1210", 2026-11-29 12:46), PUSHED].** UIScreen's
 `inPanel` is now the default: INVENTORY, STATS, RANKS and SHOP no longer cover the whole screen or blur it; the game
 stays in view round each menu, and each one's accent stripes and faint big picture sit inside its panel behind the
 contents (seen: orange + backpack, blue + headshot, gold + trophy, yellow + crate). The top news lines step aside while
