@@ -468,7 +468,9 @@ function StatsScreen.start()
 	end)
 	-- (the UI overhaul, user 2026-11-29) the stats are the lifter's athlete ID card on a CENTRAL lanyard
 	UIScreen.adopt(gui, holder, { title = "PLAYER STATS", accent = Color3.fromRGB(70, 146, 255), icon = HudBar.icon("Stats"),
-		personality = "card", sound = "ChalkClap", button = "Stats" })
+		personality = "card", sound = "ChalkClap", button = "Stats",
+		-- (no faint picture behind: the card already shows the headshot, and the radar chart left no clear place for it)
+		picture = false })
 
 	-- The radar's fixed grid: pentagon rings at 25/50/75/100 and the spokes.
 	local centre = Vector2.new(150, 160)

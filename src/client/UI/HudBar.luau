@@ -33,6 +33,9 @@ local make = UIFancy.make
 
 local HudBar = {}
 
+-- Full menus off the bar that are open now (HudBar.setMenuOpen), by name.
+local menusOpen: { [string]: boolean } = {}
+
 export type Options = {
 	id: string,
 	label: string,
@@ -189,7 +192,7 @@ local function ensure(): (ScreenGui, Frame)
 	task.spawn(function()
 		while true do
 			task.wait(0.12)
-			local anyOpen = false
+			local anyOpen = next(menusOpen) ~= nil
 			for _, entry in ipairs(entries) do
 				local open = entry.options.isOpen and entry.options.isOpen() or false
 				anyOpen = anyOpen or open
@@ -328,6 +331,15 @@ function HudBar.add(tab: GuiButton, options: Options)
 end
 
 -- The picture of menu `id` (the same one its button shows; the menus' own titles use it too), or nil.
+--[[
+	A full menu that isn't on the bar (the SHOP, opened at its counter) says it is open or shut, so the bar steps aside
+	for it too (UIScreen calls this for every menu it dresses; Studio 2026-11-29: with the full-screen backdrop gone, the
+	bar sat over the SHOP's bottom edge and its BACK button).
+]]
+function HudBar.setMenuOpen(name: string, open: boolean)
+	menusOpen[name] = if open then true else nil
+end
+
 function HudBar.icon(id: string): string?
 	return ICONS[id]
 end

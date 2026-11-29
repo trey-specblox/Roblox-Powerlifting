@@ -228,6 +228,7 @@ function ShopMenu.start()
 
 		-- The right: what came out.
 		local reveal = UIStyle.frame(panel, "Reveal", UDim2.new(0, 446, 0, 4), UDim2.new(1, -456, 1, -8), C.navyDeep)
+		reveal.BackgroundTransparency = 0.5 -- (the faint crate shows through it, UIScreen picture)
 		local revealEdge = UIStyle.stroke(reveal, C.white, 2, 0.4)
 		local waiting = UIStyle.text(reveal, "Waiting", UDim2.new(0, 14, 0.4, 0), UDim2.new(1, -28, 0, 30), SIZES.body, C.muted)
 		waiting.Text = "Open a crate to see what's inside."
@@ -822,7 +823,10 @@ function ShopMenu.start()
 	-- (the UI overhaul, user 2026-11-29: one style, a personality per screen) the Shop is a shop front with an awning;
 	-- its picture is the gear crate (the battle pass's uploaded render)
 	UIScreen.adopt(gui, holder, { title = "SHOP", accent = C.yellow, icon = "rbxassetid://83647025798504", personality = "store",
-		sound = "BarRack" })
+		sound = "BarRack",
+		-- the faint crate in the middle of the reveal box (empty until a crate opens; see-through for it), and the slash
+		-- lines in the top-left and bottom-right corners (top right is the coin count, bottom left the hint line)
+		picture = { at = UDim2.fromScale(0.727, 0.65), size = UDim2.fromScale(0.25, 0.38) }, corners = "topLeft" })
 
 	local openedAt: Vector3? = nil
 	local function readFreeCrates()

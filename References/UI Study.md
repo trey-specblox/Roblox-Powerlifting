@@ -96,3 +96,16 @@ button lifts and glows warm instead of darkening; the tab wipe is now a soft gla
 on close. **Not copied (a choice for the user):** the notice banner (the Ken notice is a dark bar with gold edges; ours
 stay plain outlined text by the user's 2026-10-30 rule); the world showing behind full menus (ours stay solid, because
 the coins and banners showed through).
+
+## Background lines (2026-11-29)
+
+User: "you cant really see the items in the background, because of the lines ... study the opacity of the lines, and how
+the lines are animated ... the lines increasingly fade away, to highlight the items". Full-size frames of the store,
+Macros and Stocks screens (`D:/ClaudeScratch/uistudy/lines`):
+
+| What the clip does | Ours before | Built |
+|---|---|---|
+| Lines only at the EDGES: thin white and yellow slashes in the screen's corners, bright there, gone well before the middle | an even grid over the whole panel and wide stripes right across it | the panel grid fades out toward the middle (each line fainter the nearer the centre, and along its length); thin slash lines in two corners only, bright at the corner end, gone by a quarter of their length |
+| Nothing crosses the hero item: Macros' big faint KEN logo sits in the middle, showing through the content panel | the grid was drawn on top of the faint picture; the head sat behind the radar chart, the backpack behind the body figure | the picture is drawn above the grid and the lines, below the menu's own things, in a clear place per menu (Inventory: through the item box; Shop: through the reveal box below its text; Ranks and Teleport: middle right; Stats: none, the card already shows the headshot) |
+| Lines streak in bright as a menu opens, then settle faint; the item comes up | lines static | slashes slide in from beyond the corner (0.2 s) at full brightness, fade to rest (about 0.9 s), then drift slowly; the picture fades up as they settle (measured in Studio) |
+| Lines keep clear of text | | slashes take the corners free of text: top right + bottom left by default, top left + bottom right for the Shop (`corners`) |

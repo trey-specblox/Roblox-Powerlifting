@@ -33,6 +33,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
@@ -50,10 +51,18 @@ export type Options = {
 	personality: string?, -- "locker" | "card" | "board" | "departures" | "store" | "map"
 	sound: string?, -- a MeetSoundConfig cue
 	button: string?, -- the bottom bar button it opens from (HudBar id): the panel grows out of it and shrinks back in
-	-- true: no full-screen backdrop or blur; the stripes and the faint big picture go INSIDE the panel, behind its
-	-- contents, and the game stays in view round it (TELEPORT, user 2026-11-29: "put the background behind the options
-	-- ... the teleport panel is too small for the whole screen to be covered by the background")
+	-- The DEFAULT (nil or true): no full-screen backdrop or blur; the stripes and the faint big picture go INSIDE the
+	-- panel, behind its contents, and the game stays in view round it (TELEPORT first, user 2026-11-29: "put the
+	-- background behind the options ... the teleport panel is too small for the whole screen to be covered by the
+	-- background"; then every menu: "do the same thing for the other ui's ... the background"). false: the old
+	-- full-screen backdrop and blur.
 	inPanel: boolean?,
+	-- In the panel: where its faint big picture goes, in a CLEAR part of the panel (nothing of the menu's own over it):
+	-- { at = UDim2, size = UDim2 } (centre and size, shares of the panel), or false for none. Default: middle right.
+	picture: any?,
+	-- In the panel: which two corners get the slash lines, clear of the menu's text: "topRight" (default: top right and
+	-- bottom left, "\\" lines) or "topLeft" (top left and bottom right, "/" lines).
+	corners: string?,
 	onOpen: (() -> ())?,
 }
 
@@ -333,7 +342,7 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 	local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1),
 		BackgroundTransparency = 0, BorderSizePixel = 0, Parent = back })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(26, 32, 70), Color3.fromRGB(6, 8, 18)), Parent = shade })
-	local inPanel = options.inPanel == true
+	local inPanel = options.inPanel ~= false
 	if inPanel then
 		-- the backdrop's screen stays (the growing box and the streaks are drawn on it), with nothing filling it
 		shade.Visible = false
@@ -351,22 +360,130 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 			ScaleType = Enum.ScaleType.Fit, Rotation = -10, ZIndex = 2, Parent = shade })
 	end
 	back.Parent = player:WaitForChild("PlayerGui")
-	-- In the panel: the same stripes and picture behind the panel's contents, cut off at its edges.
+	--[[
+		In the panel (References/UI Study.md, "Background lines", 2026-11-29; user: "you cant really see the items in the
+		background, because of the lines ... study the opacity of the lines, and how the lines are animated"): in the Ken
+		clip the lines live at the EDGES and fade to nothing toward the middle, the big faint picture sits in the clear
+		middle with nothing drawn over it, and the lines streak in bright as a menu opens, then settle faint. So:
+		  the panel's grid fades out toward the middle (each line fainter the nearer the centre it is, and along its length)
+		  thin slash lines in two corner clusters (top-right, bottom-left), each fading out toward the middle
+		  the big faint picture ABOVE the grid and the lines, below the menu's own contents
+		  on opening the slashes slide in bright and settle; the picture fades up after them; while open the slashes drift
+	]]
+	local backdrop: { open: () -> (), close: () -> () }? = nil
 	if inPanel then
 		local body = holder:FindFirstChild("Body")
 		if body and body:IsA("GuiObject") then
+			local w = if holder.Size.X.Scale == 0 and holder.Size.X.Offset > 0 then holder.Size.X.Offset else 1000
+			local h = if holder.Size.Y.Scale == 0 and holder.Size.Y.Offset > 0 then holder.Size.Y.Offset else 600
+			-- the grid: under everything, gone in the middle
+			local grid = body:FindFirstChild("Grid")
+			if grid and grid:IsA("GuiObject") then
+				grid.ZIndex = 0
+				for _, line in ipairs(grid:GetChildren()) do
+					if line:IsA("Frame") then
+						local vertical = line.Name == "V"
+						local at = if vertical then line.Position.X.Offset / w else line.Position.Y.Offset / h
+						local edge = math.clamp(math.abs(at - 0.5) * 2, 0, 1)
+						line.ZIndex = 0
+						line.BackgroundTransparency = 1 - 0.2 * edge * edge
+						make("UIGradient", { Rotation = if vertical then 90 else 0, Transparency = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.7), NumberSequenceKeypoint.new(0.5, 1),
+							NumberSequenceKeypoint.new(0.7, 0.7), NumberSequenceKeypoint.new(1, 0) }), Parent = line })
+					end
+				end
+			end
 			local pattern = make("Frame", { Name = "Pattern", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
 				ClipsDescendants = true, ZIndex = 0, Parent = body })
-			for k = 0, 2 do
-				make("Frame", { Name = "Band", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.12 + k * 0.36, 0.5),
-					Size = UDim2.new(0, 70 - k * 18, 2.2, 0), Rotation = 24, BackgroundColor3 = accent, BackgroundTransparency = 0.86,
-					BorderSizePixel = 0, ZIndex = 0, Parent = pattern })
+			-- the corner slashes, "\" lines cutting the top-right and bottom-left corners (titles and labels sit top left,
+			-- Studio 2026-11-29: "/" lines in the top-left corner ran through "PICK A PLACE"): { x (share of the width,
+			-- placed so the bright end lands just inside its corner; a line is 1.3 panel heights long), thickness, white?,
+			-- resting transparency }
+			type Slash = { frame: Frame, home: UDim2, rest: number, away: UDim2, drift: UDim2 }
+			local slashes: { Slash } = {}
+			-- "topLeft" mirrors it all left to right ("/" lines)
+			local mirror = options.corners == "topLeft"
+			local function mx(share: number): number
+				return if mirror then 1 - share else share
 			end
-			if options.icon then
-				make("ImageLabel", { Name = "Watermark", BackgroundTransparency = 1, Image = options.icon, ImageTransparency = 0.86,
-					AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 20, 1, 30), Size = UDim2.fromScale(0.45, 0.95),
-					ScaleType = Enum.ScaleType.Fit, Rotation = -10, ZIndex = 0, Parent = pattern })
+			local function cluster(corner: string)
+				local top = corner == "topRight"
+				local nudge = 58 + 0.27 * (h - 620) -- (keeps the bright end near the corner on taller or shorter panels)
+				local specs = if top
+					then { { 1.07, 3, true, 0.2 }, { 1.04, 16, false, 0.6 }, { 1.01, 2, true, 0.35 } }
+					else { { -0.07, 3, true, 0.2 }, { -0.04, 16, false, 0.6 }, { -0.01, 2, true, 0.35 } }
+				for _, spec in ipairs(specs) do
+					local offset = if top then nudge - 58 else 58 - nudge
+					local home = UDim2.new(mx(spec[1]), if mirror then -offset else offset, if top then 0.55 else 0.45, 0)
+					local line = make("Frame", { Name = "Slash", AnchorPoint = Vector2.new(0.5, 0.5), Position = home,
+						Size = UDim2.new(0, spec[2], 1.3, 0), Rotation = if mirror then 24 else -24,
+						BackgroundColor3 = if spec[3] then WHITE else accent,
+						BackgroundTransparency = spec[4], BorderSizePixel = 0, ZIndex = 0, Parent = pattern })
+					-- bright at the corner end, gone before the middle (the gradient turns with the line)
+					make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(if top
+						then { NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.14, 0.45), NumberSequenceKeypoint.new(0.24, 1),
+							NumberSequenceKeypoint.new(1, 1) }
+						else { NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.76, 1), NumberSequenceKeypoint.new(0.86, 0.45),
+							NumberSequenceKeypoint.new(1, 0) }), Parent = line })
+					table.insert(slashes, { frame = line, home = home, rest = spec[4],
+						away = UDim2.fromOffset((if top then 120 else -120) * (if mirror then -1 else 1), if top then -60 else 60),
+						drift = UDim2.fromOffset((if top then -10 else 10) * (if mirror then -1 else 1), if top then 5 else -5) })
+				end
 			end
+			cluster("topRight")
+			cluster("bottomLeft")
+			-- the picture, in the clear middle-right, above the grid and the slashes
+			local picture: ImageLabel? = nil
+			local PICTURE_REST = 0.78
+			local place = if type(options.picture) == "table" then options.picture else nil
+			local pictureSize: UDim2 = if place and place.size then place.size else UDim2.fromScale(0.42, 0.85)
+			if options.icon and options.picture ~= false then
+				picture = make("ImageLabel", { Name = "Watermark", BackgroundTransparency = 1, Image = options.icon,
+					ImageTransparency = PICTURE_REST, AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = if place and place.at then place.at else UDim2.fromScale(0.74, 0.55),
+					Size = pictureSize, ScaleType = Enum.ScaleType.Fit, Rotation = -8, ZIndex = 0, Parent = pattern })
+				make("UISizeConstraint", { MaxSize = Vector2.new(420, 420), Parent = picture })
+			end
+			local drifts: { Tween } = {}
+			backdrop = {
+				open = function()
+					for _, d in ipairs(drifts) do
+						d:Cancel()
+					end
+					table.clear(drifts)
+					for index, slash in ipairs(slashes) do
+						-- in from beyond its corner, bright, then settling faint (0.55 s), then drifting along itself
+						slash.frame.Position = slash.home + slash.away
+						slash.frame.BackgroundTransparency = 0
+						local delay = 0.04 + (index % 3) * 0.05
+						tween(slash.frame, 0.3, { Position = slash.home }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, delay)
+						tween(slash.frame, 0.7, { BackgroundTransparency = slash.rest }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out,
+							delay + 0.15)
+						task.delay(delay + 0.35, function()
+							if not holder.Visible then
+								return
+							end
+							local drift = TweenService:Create(slash.frame, TweenInfo.new(3 + (index % 3) * 0.6, Enum.EasingStyle.Sine,
+								Enum.EasingDirection.InOut, -1, true), { Position = slash.home + slash.drift })
+							drift:Play()
+							table.insert(drifts, drift)
+						end)
+					end
+					if picture then
+						-- the picture comes up as the lines settle, a little larger than it starts
+						picture.ImageTransparency = 1
+						picture.Size = UDim2.fromScale(pictureSize.X.Scale * 0.9, pictureSize.Y.Scale * 0.9)
+						tween(picture, 0.6, { ImageTransparency = PICTURE_REST, Size = pictureSize }, Enum.EasingStyle.Quad,
+							Enum.EasingDirection.Out, 0.3)
+					end
+				end,
+				close = function()
+					for _, d in ipairs(drifts) do
+						d:Cancel()
+					end
+					table.clear(drifts)
+				end,
+			}
 		end
 	end
 
@@ -532,6 +649,9 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 		wasOpen = open
 		openToken += 1
 		hideNews(open)
+		-- the bottom bar steps aside for every full menu (the SHOP is not on the bar)
+		local HudBar = require(script.Parent:WaitForChild("HudBar")) :: any
+		HudBar.setMenuOpen(gui.Name, open)
 		if open then
 			gui.DisplayOrder = OPEN_ORDER
 			shade.BackgroundTransparency = 1
@@ -558,6 +678,9 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 			local body = holder:FindFirstChild("Body")
 			if body and body:IsA("GuiObject") then
 				UIMotion.shine(body, 0.25)
+			end
+			if backdrop then
+				backdrop.open()
 			end
 			UIMotion.sparkle(title, UDim2.new(1, -40, 0.5, 0), 4, accent)
 			streaks()
@@ -587,6 +710,9 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 			end
 		else
 			gui.DisplayOrder = restOrder
+			if backdrop then
+				backdrop.close()
+			end
 			if blur then
 				blur:Destroy()
 				blur = nil

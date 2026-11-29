@@ -131,7 +131,11 @@ function InventoryMenu.start()
 	-- tiles pop in as it opens (popTiles, below)
 	local popOnOpen: () -> () = function() end
 	UIScreen.adopt(gui, holder, { title = "INVENTORY", accent = Color3.fromRGB(255, 150, 40), icon = HudBar.icon("Inventory"),
-		personality = "locker", sound = "BarRack", button = "Inventory", onOpen = function()
+		personality = "locker", sound = "BarRack", button = "Inventory",
+		-- the faint backpack in the middle of the item box, showing through it as the KEN logo shows through the Ken clip's
+		-- Macros panel (behind the body figure it crowded the slots; under the tabs it hid behind GEAR: ON)
+		picture = { at = UDim2.fromScale((GRID_X + GRID_W / 2) / PANEL_WIDTH, (GRID_TOP + GRID_H / 2) / PANEL_HEIGHT),
+			size = UDim2.fromScale(0.3, 0.5) }, onOpen = function()
 			task.wait(0.15)
 			popOnOpen()
 		end })
@@ -170,7 +174,8 @@ function InventoryMenu.start()
 	local gridHead = UIStyle.text(body, "GridHead", UDim2.fromOffset(GRID_X, 8), UDim2.fromOffset(GRID_W, 26), SIZES.body, C.white, UIStyle.heading())
 	local grid = make("ScrollingFrame", {
 		Name = "ItemGrid", Position = UDim2.fromOffset(GRID_X, GRID_TOP), Size = UDim2.fromOffset(GRID_W, GRID_H), BackgroundColor3 = C.navyDeep,
-		BackgroundTransparency = 0.3, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = C.yellow,
+		-- (see-through enough for the faint backpack behind it, UIScreen picture)
+		BackgroundTransparency = 0.55, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = C.yellow,
 		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Parent = body,
 	})
 	UIStyle.stroke(grid, C.white, 1, 0.7)

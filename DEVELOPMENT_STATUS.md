@@ -13,6 +13,22 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**EVERY MENU'S BACKGROUND INSIDE ITS PANEL (2026-11-29, user: "The changes i made for teleport, do the same thing for
+the other ui's what i mean is the background") [BUILT, CHECKED IN STUDIO; NOT committed, NOT published].** UIScreen's
+`inPanel` is now the default: INVENTORY, STATS, RANKS and SHOP no longer cover the whole screen or blur it; the game
+stays in view round each menu, and each one's accent stripes and faint big picture sit inside its panel behind the
+contents (seen: orange + backpack, blue + headshot, gold + trophy, yellow + crate). The top news lines step aside while
+any menu is open. New HudBar.setMenuOpen(name, open), called by UIScreen: the bottom bar steps aside for every full
+menu, including the SHOP, which isn't on the bar (the bar sat over the SHOP's bottom edge and BACK once the backdrop was
+gone; checked hidden while open and back after). THEN (user: "you cant really see the items in the background, because of
+the lines ... the lines increasingly fades away, to highlight the items"): the background lines rebuilt from full-size
+frames of the clip (References/UI Study.md "Background lines"): the grid fades out toward the middle, thin slash lines in
+two text-free corners only (bright at the corner, gone by a quarter of their length), the faint picture drawn above the
+grid and lines in a clear place per menu (UIScreen options `picture`, `corners`; Inventory through its item box, Shop
+through its reveal box, Stats none), slashes slide in bright and settle faint, then drift; the picture fades up after
+them (measured). Files: src/client/UI/UIScreen.luau, HudBar.luau, InventoryMenu.luau, ShopMenu.luau, StatsScreen.luau,
+References/UI Study.md, DEVELOPMENT_STATUS.md.
+
 **UI OVERHAUL, OVERNIGHT: ONE STYLE, A PERSONALITY PER SCREEN, ANIMATED (2026-11-29, user: "start working more on the
 original prompt, about the ui, gui overhaul ... it is very important that we have the animated ui's and like i said the
 same style with different personalities like the medal clip i showed") [BUILT, CHECKED IN STUDIO (PC + iPhone 17 Pro
