@@ -16,7 +16,7 @@ CURRENT MILESTONE block).
 **BATTLE PASS REMADE FROM THE USER'S REFERENCE + UI STUDY (2026-11-28/29, user: "Remake the battlepass again, use this
 battlepass as reference ... why is the premium pass a fucking normal clothing belt? Here are reference photos of
 powerlifting belts. REMEMBER IT"; plus the Ken UI clip and screenshots of our screens) [BUILT, CHECKED IN STUDIO; pictures
-UPLOADED; NOT committed, NOT published; the pass still shows in Studio only (Live = false)].** The "powerlifting touches" version (attempt cards, code-drawn
+UPLOADED; COMMITTED ee17a92, NOT published; the pass still shows in Studio only (Live = false)].** The "powerlifting touches" version (attempt cards, code-drawn
 barbell, a brown prong belt) is REJECTED and replaced. src/client/UI/BattlePassMenu.luau rewritten in the reference's
 layout: full screen, solid backdrop + blur (the HUD and banners no longer show through); PREVIEW of the picked reward
 (big picture, name, row and level, what it is for) with the season and GET PREMIUM on the right; a level box, a white
