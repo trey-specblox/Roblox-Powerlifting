@@ -29,8 +29,8 @@ local SIZES = UIStyle.TextSizes
 
 local CoinCounter = {}
 
--- Above the STATS tab, in the side column's even 72 px steps (StatsScreen: centred on the left edge, 44 px tall).
-local BADGE_OFFSET_Y = -72
+-- Top-left corner (2026-11-29: the side column of menu tabs became the bottom menu bar, HudBar).
+local CORNER = 12
 local BADGE_WIDTH, BADGE_HEIGHT = 150, 44
 local COUNT_SECONDS = 0.6
 local POP_RISE, POP_SECONDS, POP_GAP_SECONDS = 60, 2, 1
@@ -53,8 +53,7 @@ function CoinCounter.start()
 	gui.DisplayOrder = 5
 	UIStyle.fitToScreen(gui)
 
-	local badge = UIStyle.frame(gui, "Badge", UDim2.new(0, 0, 0.5, BADGE_OFFSET_Y), UDim2.fromOffset(BADGE_WIDTH, BADGE_HEIGHT), C.ink)
-	badge.AnchorPoint = Vector2.new(0, 0.5)
+	local badge = UIStyle.frame(gui, "Badge", UDim2.fromOffset(CORNER, CORNER), UDim2.fromOffset(BADGE_WIDTH, BADGE_HEIGHT), C.ink)
 	UIStyle.stroke(badge, C.yellow, 2)
 	UIStyle.coin(badge, UDim2.fromOffset(10, 9), 26)
 	local amount = UIStyle.text(badge, "Amount", UDim2.fromOffset(44, 0), UDim2.new(1, -52, 1, 0), SIZES.body, C.white,
@@ -68,8 +67,7 @@ function CoinCounter.start()
 	local pops = Instance.new("Frame")
 	pops.Name = "Pops"
 	pops.BackgroundTransparency = 1
-	pops.AnchorPoint = Vector2.new(0, 0.5)
-	pops.Position = UDim2.new(0, BADGE_WIDTH + 12, 0.5, BADGE_OFFSET_Y)
+	pops.Position = UDim2.fromOffset(CORNER + BADGE_WIDTH + 12, CORNER)
 	pops.Size = UDim2.fromOffset(280, BADGE_HEIGHT)
 	pops.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")

@@ -32,6 +32,7 @@ local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local RankLook = require(script.Parent:WaitForChild("RankLook"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -474,6 +475,10 @@ function RanksMenu.start()
 		end
 	end
 	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Ranks", label = "RANKS", key = OPEN_KEY, order = 6, accent = Color3.fromRGB(250, 206, 36),
+		onPress = toggle, isOpen = function()
+			return holder.Visible
+		end })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if input.KeyCode == OPEN_KEY and MenuKeys.allowed(gameProcessed) then
 			toggle()

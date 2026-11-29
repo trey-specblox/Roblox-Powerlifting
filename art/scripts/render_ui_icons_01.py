@@ -39,6 +39,17 @@ SPECS = {
                                                        "GearCrate_Glow"), az=-32, el=22, fill=0.9, xmas=True),
     "icon_steak": dict(keep=("BigSteak_",), drop=(), az=-20, el=38, fill=0.9),
     "icon_coins": dict(keep=("IconCoin",), drop=(), az=-25, el=28, fill=0.86, coins=True),
+    # The bottom menu bar's buttons (HudBar, user 2026-11-29: "You need to add photos for the bottom buttons"):
+    "icon_hud_meets": dict(keep=("RefLights_",), drop=(), az=-18, el=10, fill=0.92, cut_below=4.5,
+                           glow={"LM_Lamp": (1.0, 1.0, 0.96)}),  # LocalMeet_01: the light box only, three white lights
+    "icon_hud_stats": dict(keep=("Bar_", "Collar_", "Plate_"), drop=(), az=72, el=14, fill=0.8, lens=50),  # Barbell_01, from the end
+    "icon_hud_inventory": dict(keep=("IconPack_",), drop=(), az=-28, el=14, fill=0.9),  # HudBackpack_01 (a CENTRAL backpack)
+    "icon_hud_emotes": dict(keep=("BigBuff_ThumbsUpRight",), drop=(), az=-45, el=8, fill=0.88, flip=True,
+                            recolour={"CartoonSkin": (0.62, 0.4, 0.27)}),  # CartoonGear_07
+    "icon_hud_ranks": dict(keep=("Trophy_",), drop=(), az=0, el=6, fill=0.97),  # (front on: CENTRAL faces out)  # Trophy_01 (the medal's ribbon and disc are
+                                                                                 # separate models and didn't join)
+    "icon_hud_teleport": dict(keep=("IconPin",), drop=(), az=-20, el=14, fill=0.88, build="pin"),
+    "icon_hud_admin": dict(keep=("IconWrench",), drop=(), az=-10, el=30, fill=0.9, build="wrench"),
 }
 spec = SPECS[ICON]
 scene = bpy.context.scene
@@ -53,6 +64,108 @@ def principled(name, colour, metal=0.0, rough=0.5):
     bsdf.inputs["Roughness"].default_value = rough
     return mat
 
+
+if spec.get("build") == "pin":
+    # A map pin (TELEPORT): a red teardrop with a white centre, on a small dark base disc.
+    red = principled("IconPin_Red", (0.8, 0.05, 0.06), rough=0.3)
+    white = principled("IconPin_White", (0.95, 0.95, 0.95), rough=0.4)
+    dark = principled("IconPin_Base", (0.05, 0.05, 0.06), rough=0.6)
+    import bmesh
+    bm = bmesh.new()
+    rings, segs = 24, 40
+    verts = []
+    for i in range(rings + 1):
+        t = i / rings  # 0 = tip (bottom), 1 = top
+        z = t * 2.2
+        if t < 0.55:
+            r = 0.95 * (t / 0.55) ** 0.8
+        else:
+            u = (t - 0.55) / 0.45
+            r = 0.95 * math.sqrt(max(0.0, 1 - (u * 0.999) ** 2)) * (1 + 0.12 * (1 - u))
+        row = [bm.verts.new((r * math.cos(2 * math.pi * k / segs), r * math.sin(2 * math.pi * k / segs), z)) for k in range(segs)]
+        verts.append(row)
+    for i in range(rings):
+        for k in range(segs):
+            bm.faces.new((verts[i][k], verts[i][(k + 1) % segs], verts[i + 1][(k + 1) % segs], verts[i + 1][k]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new("IconPin_Body")
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    body = bpy.data.objects.new("IconPin_Body", mesh)
+    scene.collection.objects.link(body)
+    mesh.materials.append(red)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.38, location=(0, -0.92, 1.6), segments=32, ring_count=16)
+    dot = bpy.context.object
+    dot.name = "IconPin_Dot"
+    dot.scale = (1, 0.45, 1)
+    dot.data.materials.append(white)
+    bpy.ops.object.shade_smooth()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.75, depth=0.1, location=(0, 0, -0.03))
+    disc = bpy.context.object
+    disc.name = "IconPin_Base"
+    disc.data.materials.append(dark)
+
+if spec.get("build") == "wrench":
+    # A spanner (ADMIN): a steel handle with an open jaw at one end and a ring at the other.
+    steel = principled("IconWrench_Steel", (0.75, 0.76, 0.78), metal=1.0, rough=0.28)
+    grip = principled("IconWrench_Grip", (0.8, 0.08, 0.08), rough=0.45)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
+    handle = bpy.context.object
+    handle.name = "IconWrench_Handle"
+    handle.scale = (3.0, 0.5, 0.16)
+    handle.modifiers.new("Bevel", "BEVEL").width = 0.05
+    handle.data.materials.append(steel)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.35, 0, 0))
+    sleeve = bpy.context.object
+    sleeve.name = "IconWrench_Grip"
+    sleeve.scale = (1.5, 0.5, 0.18)
+    sleeve.modifiers.new("Bevel", "BEVEL").width = 0.08
+    sleeve.data.materials.append(grip)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.48, minor_radius=0.16, location=(-1.85, 0, 0), major_segments=40)
+    ring = bpy.context.object
+    ring.name = "IconWrench_Ring"
+    ring.scale = (1, 1, 0.75)
+    ring.data.materials.append(steel)
+    # open jaw: a thick C (a torus segment) at the other end
+    import bmesh
+    bm = bmesh.new()
+    segs, sides = 28, 12
+    arc0, arc1 = math.radians(40), math.radians(320)
+    R, rr = 0.55, 0.2
+    rows = []
+    for i in range(segs + 1):
+        a = arc0 + (arc1 - arc0) * i / segs
+        c = (R * math.cos(a), R * math.sin(a), 0)
+        row = []
+        for k in range(sides):
+            b = 2 * math.pi * k / sides
+            row.append(bm.verts.new((c[0] + rr * math.cos(b) * math.cos(a), c[1] + rr * math.cos(b) * math.sin(a), 0.75 * rr * math.sin(b))))
+        rows.append(row)
+    for i in range(segs):
+        for k in range(sides):
+            bm.faces.new((rows[i][k], rows[i][(k + 1) % sides], rows[i + 1][(k + 1) % sides], rows[i + 1][k]))
+    bm.faces.new(rows[0])
+    bm.faces.new(list(reversed(rows[-1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    mesh = bpy.data.meshes.new("IconWrench_Jaw")
+    bm.to_mesh(mesh)
+    bm.free()
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    jaw = bpy.data.objects.new("IconWrench_Jaw", mesh)
+    jaw.location = (1.95, 0, 0)  # (its open side faces out, away from the handle)
+    scene.collection.objects.link(jaw)
+    mesh.materials.append(steel)
+    # (turn the whole spanner about the middle so it lies on a diagonal)
+    for obj in (handle, sleeve, ring, jaw):
+        obj.rotation_euler[2] += math.radians(35)
+    from mathutils import Matrix
+    turn = Matrix.Rotation(math.radians(35), 4, "Z")
+    for obj in (handle, sleeve, ring, jaw):
+        obj.location = turn @ obj.location
 
 if spec.get("coins"):
     gold = principled("IconCoin_Gold", (1.0, 0.70, 0.12), metal=1.0, rough=0.28)
@@ -101,6 +214,43 @@ for obj in list(bpy.data.objects):
         obj.hide_render = True
 if not kept:
     raise SystemExit("NO OBJECTS for " + ICON)
+
+if spec.get("flip"):
+    # turn it upside down (the thumbs-up hand is modelled hanging from the arm, thumb down)
+    from mathutils import Matrix as _M
+    turn = _M.Rotation(math.pi, 4, "Y")
+    for obj in kept:
+        obj.matrix_world = turn @ obj.matrix_world
+    bpy.context.view_layer.update()
+
+if spec.get("cut_below") is not None:
+    # drop everything below this height (e.g. the referee lights' pole), so the picture is just the light box
+    import bmesh
+    for obj in kept:
+        if obj.type != "MESH":
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        mw = obj.matrix_world
+        doomed = [v for v in bm.verts if (mw @ v.co).z < spec["cut_below"]]
+        if doomed and len(doomed) < len(bm.verts):
+            bmesh.ops.delete(bm, geom=doomed, context="VERTS")
+            bm.to_mesh(obj.data)
+        bm.free()
+for mat_name, colour in (spec.get("glow") or {}).items():
+    mat = bpy.data.materials.get(mat_name)
+    if mat and mat.use_nodes:
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        if bsdf:
+            bsdf.inputs["Base Color"].default_value = (*colour, 1)
+            bsdf.inputs["Emission Color"].default_value = (*colour, 1)
+            bsdf.inputs["Emission Strength"].default_value = 4.0
+for mat_name, colour in (spec.get("recolour") or {}).items():
+    mat = bpy.data.materials.get(mat_name)
+    if mat and mat.use_nodes:
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        if bsdf:
+            bsdf.inputs["Base Color"].default_value = (*colour, 1)
 
 if spec.get("tint"):
     # One colour all over, like the reference pass's badges (user 2026-11-29: "make the belt full gold while making it

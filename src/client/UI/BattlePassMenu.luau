@@ -54,6 +54,7 @@ local NationalsConfig = require(Config:WaitForChild("NationalsConfig"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 local make = UIFancy.make
@@ -723,6 +724,10 @@ function BattlePassMenu.start()
 		end
 	end
 	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Pass", label = "PASS", key = OPEN_KEY, order = 7, accent = PREMIUM_DARK, onPress = toggle,
+		isOpen = function()
+			return screen.Visible
+		end })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if input.KeyCode == OPEN_KEY and MenuKeys.allowed(gameProcessed) then
 			toggle()

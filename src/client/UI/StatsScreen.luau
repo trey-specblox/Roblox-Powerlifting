@@ -41,6 +41,7 @@ local GymRecordAnnouncer = require(script.Parent.Parent:WaitForChild("Meet"):Wai
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local ChampionBadge = require(script.Parent:WaitForChild("ChampionBadge"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -607,6 +608,10 @@ function StatsScreen.start()
 	end
 
 	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Stats", label = "STATS", key = OPEN_KEY, order = 2, accent = Color3.fromRGB(70, 146, 255),
+		onPress = toggle, isOpen = function()
+			return holder.Visible
+		end })
 	-- Training moved the weight into a new class or onto the goal (GAME_DESIGN §38.3): a line at the top of the screen,
 	-- and the panel catches up if it is open.
 	remotes.weightNews.OnClientEvent:Connect(function(text: any)

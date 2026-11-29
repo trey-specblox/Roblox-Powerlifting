@@ -43,6 +43,7 @@ local InventoryRemotes = require(EconomyFolder:WaitForChild("InventoryRemotes"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local C = UIStyle.Colours
@@ -847,6 +848,10 @@ function InventoryMenu.start()
 		end
 	end
 	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Inventory", label = "INVENTORY", key = WornGearConfig.OpenKey, order = 3,
+		accent = Color3.fromRGB(255, 150, 40), onPress = toggle, isOpen = function()
+			return holder.Visible
+		end })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if MenuKeys.allowed(gameProcessed) and input.KeyCode == WornGearConfig.OpenKey then
 			toggle()

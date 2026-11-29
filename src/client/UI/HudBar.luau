@@ -1,0 +1,361 @@
+--!strict
+--[[
+	HudBar
+	Client / UI
+
+	ONE MENU BAR (user 2026-11-28: our screens are "very basic and boxy" and "can lead to confusion and overwhelm players";
+	References/UI Study.md, from the user's Ken clip: menus open from one tidy hotbar at the bottom, not a wall of side
+	boxes whose key hints run into the next box). Every side menu's old left-edge tab (MEETS, STATS, TELEPORT, INVENTORY,
+	EMOTES, RANKS, PASS, ADMIN) becomes a square button on this bar, bottom centre, in a fixed order:
+
+		- a dark tile with the menu's name in bold upright type and a coloured foot (its own colour);
+		- its key in a small white badge on the top edge (computer only);
+		- it lifts and outlines under the mouse, springs when pressed, and stays outlined in yellow while its menu is open.
+
+	How a menu joins: HudBar.add(tab, options) with the menu's existing tab button and its own toggle. The old tab is kept
+	hidden (anything that later shows or hides it, e.g. PASS in a meet venue, shows or hides its button here instead), and
+	the button hides whenever the tab's screen is switched off (MenuKeys on a lifter's turn and during lifts, the meet's
+	film look, MEETS outside the venues). The bar's own screen is "HudBar" (in MenuKeys' hidden list).
+
+	HudBar.button(id) gives a button (PodiumFloatSpin flies the trophy into "Inventory").
+
+	Display only; the menus' own code does everything else.
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
+local C = UIStyle.Colours
+local make = UIFancy.make
+
+local HudBar = {}
+
+export type Options = {
+	id: string,
+	label: string,
+	key: Enum.KeyCode?,
+	order: number,
+	accent: Color3?,
+	onPress: () -> (),
+	isOpen: (() -> boolean)?,
+}
+
+-- (wide enough for INVENTORY and TELEPORT at the same type size as the rest: shrunk to fit, they were tiny, 2026-11-29;
+-- taller for each button's picture above its name)
+local WIDTH, SIZE, GAP = 112, 104, 8
+local LABEL_SIZE = 16
+local LABEL_H = 26
+
+--[[
+	Each button's picture (user 2026-11-29: "You need to add photos for the bottom buttons"): Blender renders of the game's
+	own models (art/scripts/render_ui_icons_01.py icon_hud_*; files in art/ui/hudbar) or flat drawings
+	(art/scripts/draw_ui_icons_01.py). Then (user 2026-11-29): STATS = the player's own Roblox headshot, INVENTORY = a
+	CENTRAL backpack (build_hud_backpack_01.py), TELEPORT = a flat 2D pin over a portal ring (the 3D pin "looks weird like
+	a diamond"), EMOTES = a silhouette of a lifter roaring over his deadlift (the user's photo), RANKS = the trophy front on
+	and fitting inside its tile so CENTRAL shows. MEETS the referee lights, PASS the gold lever belt, ADMIN a spanner.
+	Uploaded 2026-11-29 (user: "Yes, upload") as images owned by the game's group; files and ids in
+	art/ui/hudbar/hud_bar_icons.json.
+]]
+local ICONS: { [string]: string } = {
+	Meets = "rbxassetid://106990624717305",
+	Stats = "rbxthumb://type=AvatarHeadShot&id=" .. Players.LocalPlayer.UserId .. "&w=150&h=150",
+	Inventory = "rbxassetid://120055669939218",
+	Teleport = "rbxassetid://111639036913770",
+	Emotes = "rbxassetid://104791090944925",
+	Ranks = "rbxassetid://95632793186163",
+	Pass = "rbxassetid://93860473456801", -- (the battle pass's gold belt)
+	Admin = "rbxassetid://95930422265104",
+}
+-- Pictures drawn bigger than the rest; they stand out of the top of their tile (the reference pass's look).
+-- (user 2026-11-29: the trophy stuck out over its box even at 1.15x: "make it fit into the box". Every picture now stays
+-- inside its tile.)
+local PICTURE_SCALE: { [string]: number } = {}
+local OVERFLOW = 0 -- how far a picture may stand out above its tile (none)
+local LIFT = 6
+local DESIGN_HEIGHT = 860
+local INK = Color3.fromRGB(12, 12, 16)
+local TILE = Color3.fromRGB(18, 20, 30)
+local WHITE = Color3.fromRGB(250, 250, 250)
+local HEAVY = UIStyle.font(Enum.FontWeight.Heavy, false)
+
+type Entry = {
+	options: Options,
+	tab: GuiButton,
+	gui: ScreenGui?,
+	wanted: boolean,
+	button: TextButton,
+	outline: UIStroke,
+	scale: UIScale,
+	inner: Frame,
+}
+
+local entries: { Entry } = {}
+local gui: ScreenGui? = nil
+local bar: Frame? = nil
+local barScale: UIScale? = nil
+
+local function tween(target: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+	TweenService:Create(target, TweenInfo.new(seconds, style or Enum.EasingStyle.Quart, Enum.EasingDirection.Out), goal):Play()
+end
+
+-- Lays the shown buttons out in order, centred. Not while the bar's own screen is off (the meet's film look switches
+-- every screen off, one after another: the bar keeps its last layout, so the trophy flight's copy of it still has
+-- INVENTORY where it was). Deferred, so a run of screens switching on or off is laid out once, at the end.
+local layoutQueued = false
+local function layoutNow()
+	layoutQueued = false
+	local holder = bar
+	if holder == nil or (gui and not gui.Enabled) then
+		return
+	end
+	table.sort(entries, function(a, b)
+		return a.options.order < b.options.order
+	end)
+	local shown = {}
+	for _, entry in ipairs(entries) do
+		local on = entry.wanted and (entry.gui == nil or entry.gui.Enabled)
+		entry.button.Visible = on
+		if on then
+			table.insert(shown, entry)
+		end
+	end
+	local width = #shown * WIDTH + math.max(0, #shown - 1) * GAP
+	holder.Size = UDim2.fromOffset(math.max(width, 1), SIZE + 24)
+	for index, entry in ipairs(shown) do
+		entry.button.Position = UDim2.fromOffset((index - 1) * (WIDTH + GAP), 24)
+	end
+end
+local fit: () -> ()
+local function layout()
+	if not layoutQueued then
+		layoutQueued = true
+		task.defer(function()
+			layoutNow()
+			fit()
+		end)
+	end
+end
+
+-- The bar's size for this screen: the game's screen scale, bigger on a touch screen (fingers), never wider than 92% of it.
+function fit()
+	local scale = barScale
+	local holder = bar
+	local camera = Workspace.CurrentCamera
+	if scale == nil or holder == nil or camera == nil then
+		return
+	end
+	local view = camera.ViewportSize
+	local width = math.max(holder.Size.X.Offset, 1)
+	local base
+	if UIStyle.isTouchOnly() then
+		-- A phone or tablet (user 2026-11-29: the bar was "huge on screen" and its buttons lay over the jump button and
+		-- the movement stick): only the room BETWEEN those two controls (Roblox's touch controls: on a small screen,
+		-- shortest side 500 or less, the jump button sits about 95-165 px in from the right and the stick about as far
+		-- from the left; bigger screens about 230), and never taller than 17% of the screen.
+		local small = math.min(view.X, view.Y) <= 500
+		local reserve = if small then 165 else 235
+		local room = math.max(view.X - 2 * reserve, view.X * 0.4)
+		base = math.min(room / width, view.Y * 0.17 / SIZE, 1)
+	else
+		base = math.clamp(view.Y / DESIGN_HEIGHT, 0.45, 1)
+		base = math.min(base, view.X * 0.92 / width)
+	end
+	scale.Scale = base
+	holder.Position = UDim2.new(0.5, 0, 1, if UIStyle.isTouchOnly() then -6 else -10)
+end
+
+local function ensure(): (ScreenGui, Frame)
+	if gui and bar then
+		return gui, bar
+	end
+	local made = make("ScreenGui", { Name = "HudBar", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 5 })
+	local holder = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(1, SIZE + 24), Parent = made })
+	barScale = make("UIScale", { Parent = holder })
+	gui, bar = made, holder
+	made:GetPropertyChangedSignal("Enabled"):Connect(layout)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
+	-- While a menu is open the bar steps out of the way (Studio 2026-11-29: the STATS panel's BACK button sat on the
+	-- bar; the reference game hides its hotbar behind a full menu); each menu closes with its own BACK or its key. The
+	-- open menu's button is outlined in yellow for the moment it shows. (Checked a few times a second; a handful of
+	-- buttons.)
+	task.spawn(function()
+		while true do
+			task.wait(0.12)
+			local anyOpen = false
+			for _, entry in ipairs(entries) do
+				local open = entry.options.isOpen and entry.options.isOpen() or false
+				anyOpen = anyOpen or open
+				entry.button:SetAttribute("Open", open)
+				if open then
+					entry.outline.Color = C.yellow
+					entry.outline.Transparency = 0
+				elseif entry.button:GetAttribute("Hover") ~= true then
+					entry.outline.Transparency = 1
+				end
+			end
+			if holder.Visible == anyOpen then
+				holder.Visible = not anyOpen
+				if holder.Visible then
+					-- (it comes back with a small rise)
+					holder.Position = UDim2.new(0.5, 0, 1, 10)
+					tween(holder, 0.25, { Position = UDim2.new(0.5, 0, 1, if UIStyle.isTouchOnly() then -6 else -10) })
+				end
+			end
+		end
+	end)
+	made.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	return made, holder
+end
+
+local function makeButton(holder: Frame, options: Options): (TextButton, UIStroke, UIScale, Frame)
+	local button = make("TextButton", { Name = options.id, Size = UDim2.fromOffset(WIDTH, SIZE), BackgroundTransparency = 1,
+		Text = "", AutoButtonColor = false, Parent = holder })
+	local scale = make("UIScale", { Parent = button })
+	local inner = make("Frame", { Name = "Tile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = TILE,
+		BackgroundTransparency = 0.08, BorderSizePixel = 0, Parent = button })
+	UIFancy.corner(inner, UDim.new(0, 10))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(80, 84, 108), Color3.new(1, 1, 1)), Parent = inner })
+	local outline = make("UIStroke", { Thickness = 3, Color = WHITE, Transparency = 1, Parent = inner })
+	-- the coloured foot
+	local accent = options.accent or C.yellow
+	local foot = make("Frame", { Name = "Foot", Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 10),
+		BackgroundColor3 = accent, BorderSizePixel = 0, Parent = inner })
+	UIFancy.corner(foot, UDim.new(0, 10))
+	make("Frame", { Name = "FootTop", Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = accent,
+		BorderSizePixel = 0, Parent = inner })
+	-- the picture, then the name under it (a button without a picture puts its name in the middle)
+	local icon = ICONS[options.id]
+	if icon then
+		-- standing on the name, reaching up out of the tile (bigger for PICTURE_SCALE ones)
+		-- (a touch screen shows pictures only, bigger: at phone size the names were too small to read, Studio 2026-11-29)
+		local touch = UIStyle.isTouchOnly()
+		local labelRoom = if touch then 0 else LABEL_H
+		local grow = PICTURE_SCALE[options.id] or 1
+		local height = (SIZE - labelRoom - 18 + OVERFLOW) * grow
+		local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = icon,
+			ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -(labelRoom + if touch then 14 else 8)),
+			Size = UDim2.new(0, (WIDTH - 14) * math.min(grow, 1.15), 0, height), ZIndex = 2, Parent = inner })
+		-- (STATS: just the headshot, no round frame round it: user 2026-11-29)
+	end
+	local words = make("TextLabel", { Name = "Label", BackgroundTransparency = 1,
+		Position = if icon then UDim2.new(0, 4, 1, -(LABEL_H + 10)) else UDim2.fromOffset(4, 6),
+		Size = if icon then UDim2.new(1, -8, 0, LABEL_H) else UDim2.new(1, -8, 1, -20), FontFace = HEAVY,
+		Text = options.label, TextColor3 = WHITE, TextSize = LABEL_SIZE, TextWrapped = true, ZIndex = 3, Parent = inner })
+	UIFancy.outline(words, 1.5, INK)
+	-- on a touch screen the name only shows while it says something else (MEETS' countdown)
+	words.Visible = not (icon and UIStyle.isTouchOnly())
+	-- the key badge on the top-left corner (computer only; the picture stands out of the top middle)
+	if options.key and not UIStyle.isTouchOnly() then
+		local badge = make("Frame", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(12, 8),
+			Size = UDim2.fromOffset(26, 22), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3, Parent = button })
+		UIFancy.corner(badge, UDim.new(0, 6))
+		UIFancy.outline(badge, 2, INK)
+		make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = HEAVY,
+			Text = options.key.Name, TextColor3 = INK, TextSize = 15, ZIndex = 3, Parent = badge })
+	end
+	button.MouseEnter:Connect(function()
+		button:SetAttribute("Hover", true)
+		tween(scale, 0.15, { Scale = 1.07 }, Enum.EasingStyle.Back)
+		tween(inner, 0.15, { Position = UDim2.fromOffset(0, -LIFT) })
+		if button:GetAttribute("Open") ~= true then
+			outline.Color = WHITE
+			outline.Transparency = 0.35
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		button:SetAttribute("Hover", false)
+		tween(scale, 0.15, { Scale = 1 })
+		tween(inner, 0.15, { Position = UDim2.fromOffset(0, 0) })
+		if button:GetAttribute("Open") ~= true then
+			outline.Transparency = 1
+		end
+	end)
+	button.Activated:Connect(function()
+		scale.Scale = 0.9
+		tween(scale, 0.3, { Scale = if button:GetAttribute("Hover") == true then 1.07 else 1 }, Enum.EasingStyle.Back)
+		options.onPress()
+	end)
+	return button, outline, scale, inner
+end
+
+--[[
+	Puts a menu on the bar. `tab` is the menu's old side tab (kept hidden; its screen's Enabled and anything that shows or
+	hides it are followed), `options.onPress` its toggle, `options.isOpen` whether its screen is open.
+]]
+function HudBar.add(tab: GuiButton, options: Options)
+	local _, holder = ensure()
+	local button, outline, scale, inner = makeButton(holder, options)
+	local screen = tab:FindFirstAncestorOfClass("ScreenGui")
+	local entry: Entry = { options = options, tab = tab, gui = screen, wanted = tab.Visible, button = button,
+		outline = outline, scale = scale, inner = inner }
+	table.insert(entries, entry)
+	-- The old tab goes into a hidden holder in its own screen, so it never draws but keeps its own Visible: what its code
+	-- wants (shown or not) goes to the button. (Setting the tab's Visible off and back read its own change back as
+	-- "hidden": signals here are deferred, Studio 2026-11-29.)
+	if screen then
+		local stash = screen:FindFirstChild("HudBarHidden")
+		if stash == nil then
+			stash = make("Frame", { Name = "HudBarHidden", Visible = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
+				Parent = screen })
+		end
+		tab.Parent = stash
+	end
+	tab:GetPropertyChangedSignal("Visible"):Connect(function()
+		entry.wanted = tab.Visible
+		layout()
+	end)
+	if screen then
+		screen:GetPropertyChangedSignal("Enabled"):Connect(function()
+			layout()
+			fit()
+		end)
+		-- (a menu's screen is parented after this call: follow it once it is)
+		screen.AncestryChanged:Connect(function()
+			layout()
+		end)
+	end
+	layout()
+	fit()
+end
+
+-- The button for menu `id` (e.g. "Inventory"), or nil.
+function HudBar.button(id: string): GuiButton?
+	for _, entry in ipairs(entries) do
+		if entry.options.id == id then
+			return entry.button
+		end
+	end
+	return nil
+end
+
+-- Changes a button's words and their colour (MEETS shows its countdown: "MEET 3 0:45"); nil puts its own name back.
+function HudBar.setLabel(id: string, text: string?, colour: Color3?)
+	for _, entry in ipairs(entries) do
+		if entry.options.id == id then
+			local label = entry.inner:FindFirstChild("Label")
+			if label and label:IsA("TextLabel") then
+				label.Text = text or entry.options.label
+				label.TextColor3 = colour or WHITE
+				if ICONS[id] and UIStyle.isTouchOnly() then
+					label.Visible = text ~= nil
+				end
+			end
+		end
+	end
+end
+
+-- The bar's screen (for code that lines something up with a button), or nil before any menu joined.
+function HudBar.screen(): ScreenGui?
+	return gui
+end
+
+return HudBar

@@ -41,6 +41,7 @@ local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Cel
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
 local CelebrationFx = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("CelebrationFx"))
 local C = UIStyle.Colours
@@ -523,6 +524,12 @@ local function build(): (ScreenGui, Frame)
 	tab.Activated:Connect(function()
 		EmoteWheel.toggle()
 	end)
+	HudBar.add(tab, { id = "Emotes", label = "EMOTES", key = EmoteConfig.WheelKey, order = 5,
+		accent = Color3.fromRGB(170, 90, 255), onPress = function()
+			EmoteWheel.toggle()
+		end, isOpen = function()
+			return EmoteWheel.isOpen()
+		end })
 
 	-- The wheel: a hub with the pages around it.
 	local frame = Instance.new("Frame")

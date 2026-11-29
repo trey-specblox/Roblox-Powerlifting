@@ -1,0 +1,41 @@
+{
+ "about": "The bottom menu bar's pictures (src/client/UI/HudBar.luau ICONS). Renders from art/scripts/render_ui_icons_01.py (meets, ranks, admin), art/scripts/build_hud_backpack_01.py (inventory), drawings from art/scripts/draw_ui_icons_01.py (teleport, emotes). STATS uses the player's headshot and PASS the battle pass's gold belt (art/ui/battlepass). Upload: python art/scripts/upload_group_images.py art/ui/hudbar/hud_bar_icons.json",
+ "images": {
+  "HudMeets": {
+   "file": "art/ui/hudbar/icon_hud_meets.png",
+   "ids": {
+    "image": "rbxassetid://106990624717305"
+   }
+  },
+  "HudInventory": {
+   "file": "art/ui/hudbar/icon_hud_inventory_v2.png",
+   "ids": {
+    "image": "rbxassetid://120055669939218"
+   }
+  },
+  "HudTeleport": {
+   "file": "art/ui/hudbar/icon_hud_teleport_v2.png",
+   "ids": {
+    "image": "rbxassetid://111639036913770"
+   }
+  },
+  "HudEmotes": {
+   "file": "art/ui/hudbar/icon_hud_emotes_v2.png",
+   "ids": {
+    "image": "rbxassetid://104791090944925"
+   }
+  },
+  "HudRanks": {
+   "file": "art/ui/hudbar/icon_hud_ranks_v2.png",
+   "ids": {
+    "image": "rbxassetid://95632793186163"
+   }
+  },
+  "HudAdmin": {
+   "file": "art/ui/hudbar/icon_hud_admin.png",
+   "ids": {
+    "image": "rbxassetid://95930422265104"
+   }
+  }
+ }
+}

@@ -21,6 +21,7 @@ local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("Telep
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -152,6 +153,10 @@ function TeleportMenu.start()
 		end
 	end
 	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Teleport", label = "TELEPORT", key = OPEN_KEY, order = 4, accent = Color3.fromRGB(70, 214, 96),
+		onPress = toggle, isOpen = function()
+			return holder.Visible
+		end })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		-- Not while typing in a box (chat, the meet's weight box, the deadlift typing).
 		if not MenuKeys.allowed(gameProcessed) then

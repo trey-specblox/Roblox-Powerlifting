@@ -52,15 +52,22 @@ local function hideHere(trophy: Instance, amount: number)
 	end
 end
 
--- The real INVENTORY button (InventoryMenu: PlayerGui.Gear.Tab), or nil.
-local function inventoryButton(): (GuiObject?, ScreenGui?)
+-- The real INVENTORY button and its screen: the bottom menu bar's (HudBar: PlayerGui.HudBar.Bar.Inventory, since
+-- 2026-11-29), with the bar itself; else the old side tab (PlayerGui.Gear.Tab); or nil.
+local function inventoryButton(): (GuiObject?, ScreenGui?, Frame?)
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local hud = gui and gui:FindFirstChild("HudBar")
+	local bar = hud and hud:FindFirstChild("Bar")
+	local onBar = bar and bar:FindFirstChild("Inventory")
+	if hud and hud:IsA("ScreenGui") and bar and bar:IsA("Frame") and onBar and onBar:IsA("GuiObject") then
+		return onBar, hud, bar
+	end
 	local gear = gui and gui:FindFirstChild("Gear")
 	local tab = gear and gear:FindFirstChild("Tab")
 	if gear and gear:IsA("ScreenGui") and tab and tab:IsA("GuiObject") then
-		return tab, gear
+		return tab, gear, nil
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 -- A little pulse on `button` (its own fit-to-screen UIScale, if it has one, else a scale of our own).
@@ -89,7 +96,7 @@ end
 
 -- The winner's screen: the trophy flies from where it floats into the INVENTORY button.
 local function flyToInventory(trophy: Model)
-	local realButton, realGui = inventoryButton()
+	local realButton, realGui, realBar = inventoryButton()
 	local camera = Workspace.CurrentCamera
 	local pivot = trophy:GetPivot()
 	-- The screen the flight is drawn on: the same insets as the HUD, so the button's copy sits on the real one.
@@ -108,6 +115,25 @@ local function flyToInventory(trophy: Model)
 	local ghost: GuiObject? = nil
 	if realButton and realGui and realGui.Enabled and realButton.Visible then
 		target = realButton
+	elseif realBar then
+		-- The bar is hidden (the film look): a copy of the whole bar in the same place (same anchor, scale and insets),
+		-- with only INVENTORY showing.
+		local copyBar = realBar:Clone()
+		for _, d in ipairs(copyBar:GetDescendants()) do
+			if d:IsA("LuaSourceContainer") then
+				d:Destroy()
+			end
+		end
+		for _, child in ipairs(copyBar:GetChildren()) do
+			if child:IsA("GuiButton") then
+				child.Visible = child.Name == "Inventory"
+				child.Active = false
+			end
+		end
+		copyBar.Parent = screen
+		ghost = copyBar
+		local inner = copyBar:FindFirstChild("Inventory")
+		target = if inner and inner:IsA("GuiObject") then inner else nil
 	elseif realButton then
 		local copy = realButton:Clone()
 		for _, d in ipairs(copy:GetDescendants()) do

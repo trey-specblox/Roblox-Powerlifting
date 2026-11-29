@@ -1,4 +1,4 @@
-# Development Status
+﻿# Development Status
 
 Short handoff between Claude Code sessions. Read this first, then verify it
 against `git status` / `git log` before acting. Last updated: 2026-10-27
@@ -13,10 +13,58 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**ONE BOTTOM MENU BAR REPLACES THE SIDE COLUMN OF TABS (2026-11-29, user: "publish and push, and start working on the
+next steps of the main prompt" = the UI study's order, step 1: References/UI Study.md) [BUILT, TESTED IN STUDIO; NOT
+committed, NOT published].** The battle pass preview was PUSHED (eb83f15) and PUBLISHED first (Studio: "Published new
+changes ... to Roblox", 2026-11-29). New client UI/HudBar: MEETS, STATS, INVENTORY, TELEPORT, EMOTES, RANKS, PASS and
+ADMIN (admins only) are square buttons on one bar at the bottom centre (Ken-style hotbar): dark tile, bold upright name
+(one size for all), a coloured foot per menu, the key in a white badge on top (computer only; bigger buttons and no badges
+on touch screens), lift + outline on hover, spring on press. Each menu keeps its own code: it calls HudBar.add(tab,
+{id, label, key, order, accent, onPress = its toggle, isOpen}) and its old side tab moves into a hidden holder in its own
+screen (so PASS hiding in meet venues, MEETS hiding in the venue, MenuKeys' hiding on a turn or lift, and the film look
+all still work: the bar follows each tab's Visible and its screen's Enabled). The bar hides while a menu is open (Stats'
+BACK button sat on it) and comes back with a small rise; MEETS' countdown shows on its button (HudBar.setLabel). The coins
+badge moved to the top-left corner. The trophy flight (PodiumFloatSpin) now flies into the bar's INVENTORY button (a copy
+of the bar while the film look hides it). "HudBar" added to MenuKeys' hidden list. Studio (2026-11-29): all 8 buttons
+show, hover/press work, STATS opens Stats and the bar hides then returns, the bar and coins hide during a practice squat
+(G), phone mode (ForcePhoneScreens, set and removed again) shows bigger buttons. NOT tested: the trophy flight into the
+new button at a real podium, a real phone, two players. Pictures D:/ClaudeScratch/hudbar/1_before.jpg,
+2_after_pc_hover.jpg, 3_after_phone.jpg. Files: src/client/UI/HudBar.luau (new), Meet/MeetsTab.luau, UI/StatsScreen.luau,
+UI/InventoryMenu.luau, UI/TeleportMenu.luau, UI/EmoteWheel.luau, UI/RanksMenu.luau, UI/AdminPanel.luau,
+UI/BattlePassMenu.luau, UI/MenuKeys.luau, UI/CoinCounter.luau, Meet/PodiumFloatSpin.luau, References/UI Study.md,
+DEVELOPMENT_STATUS.md. PICTURES ON THE BUTTONS (2026-11-29, user: "You need to
+add photos for the bottom buttons"): taller tiles (112x104) with a picture above each name. Renders of the game's own
+models (render_ui_icons_01.py icon_hud_*, new options cut_below / glow / recolour / flip and built pin + spanner):
+MEETS referee lights (LocalMeet_01, pole cut off, three white lights lit), STATS a loaded bar from the end (Barbell_01),
+INVENTORY the gym bag (RoomProps_02), TELEPORT a map pin (built), EMOTES the cartoon thumbs-up (CartoonGear_07, turned
+upright, skin tinted), RANKS the trophy (Trophy_01; the medal's ribbon and disc are separate models), PASS the uploaded
+gold belt, ADMIN a spanner (built). Files art/ui/hudbar/icon_hud_*.png; HudBar.ICONS points at rbxasset://textures/
+CentralPreview/ (copied into this PC's Studio: shows in Studio ONLY) -> upload (user's OK) and swap in the ids before
+publishing. Checked in Studio (normal size and close up). Pictures D:/ClaudeScratch/hudbar/4_pictures_normal_size.jpg,
+5_pictures_closeup.jpg. CHANGED (user 2026-11-29: "replace stats, with just a picture of
+their roblox character head, replace inventory with like a central themed backpack, replace teleport with just a 2d
+teleport ... replace the emote one with just sillohete of a powerlifting celebration ... make the ranks trophie bigger
+... make sure it is NOT that huge on screen [on mobile] ... overlapping with the jump button and movement button"):
+STATS = the player's own headshot (rbxthumb AvatarHeadShot, just the head: the round frame was removed on the user's
+word; no upload); INVENTORY = a CENTRAL backpack (new
+art/scripts/build_hud_backpack_01.py -> art/blender/HudBackpack_01.blend, render only); TELEPORT = a flat 2D pin over a
+blue portal ring and EMOTES = a white silhouette of a heavyweight roaring over his deadlift (new
+art/scripts/draw_ui_icons_01.py, PIL); RANKS = the trophy front on (CENTRAL faces out), and EVERY picture now fits inside its
+tile (user: 1.45x then 1.15x still stuck out over the box, "make it fit into the box"; checked all 8 by position); key badges moved to the tiles' top-left corner. Phones/tablets: the bar fits only the room between the movement
+stick and the jump button (165 px kept clear each side on a phone, 235 on a tablet) and at most 17% of the screen's
+height, and shows pictures only (names were unreadably small; MEETS' countdown still shows). Studio device emulator,
+iPhone 17 Pro (750x381 view) with phone mode forced: bar x 165-585, jump button from x 655, buttons 49x46 px. Pictures
+art/ui/hudbar/icon_hud_*_v2.png (+ meets, admin) UPLOADED 2026-11-29 (user: "Yes, upload") as group-owned images,
+ids in art/ui/hudbar/hud_bar_icons.json and HudBar.ICONS; all 6 Approved (Open Cloud check) and showing in a Studio play
+test with the local preview copies moved aside (content/textures/CentralPreview_off; nothing in the game uses it now).
+Studio pictures D:/ClaudeScratch/hudbar/6_new_pictures_closeup.jpg, 7_iphone17pro.jpg, 11_uploaded.jpg. Still NOT
+committed, NOT published. Next in the UI study's order: the
+Inventory screen.
+
 **BATTLE PASS REMADE FROM THE USER'S REFERENCE + UI STUDY (2026-11-28/29, user: "Remake the battlepass again, use this
 battlepass as reference ... why is the premium pass a fucking normal clothing belt? Here are reference photos of
 powerlifting belts. REMEMBER IT"; plus the Ken UI clip and screenshots of our screens) [BUILT, CHECKED IN STUDIO; pictures
-UPLOADED; COMMITTED ee17a92, NOT published; the pass still shows in Studio only (Live = false)].** The "powerlifting touches" version (attempt cards, code-drawn
+UPLOADED; COMMITTED ee17a92, PUSHED and PUBLISHED 2026-11-29; the pass still shows in Studio only (Live = false)].** The "powerlifting touches" version (attempt cards, code-drawn
 barbell, a brown prong belt) is REJECTED and replaced. src/client/UI/BattlePassMenu.luau rewritten in the reference's
 layout: full screen, solid backdrop + blur (the HUD and banners no longer show through); PREVIEW of the picked reward
 (big picture, name, row and level, what it is for) with the season and GET PREMIUM on the right; a level box, a white
@@ -62,11 +110,11 @@ References/UI Study.md, DEVELOPMENT_STATUS.md.
 
 **BATTLE PASS SCREEN, A PREVIEW (2026-11-28, user: "We don't need to work on the bar designs yet. That's a last step for
 when the game is ready ... Perhaps the battle pass ui,gui") [BUILT, LOOKED AT IN STUDIO; NOT committed, NOT published].**
-Plate designs postponed (GAME_DESIGN §35.3; the Christmas-wrapped set stays a Blender prototype,
+Plate designs postponed (GAME_DESIGN Â§35.3; the Christmas-wrapped set stays a Blender prototype,
 art/scripts/build_xmas_plates_01.py, untracked, not uploaded). New: shared Config/BattlePassConfig (season, 30 tiers,
 XP per tier, a free reward every other tier and a premium one every tier, the last premium tier special: ALL
 PLACEHOLDERS from the approved kinds; Live = false: the tab shows only in Studio) and client UI/BattlePassMenu: a PASS
-tab on the RIGHT edge (key P; under RANKS it ran off a small screen), the gold LEVEL badge, SEASON 1 · WINTER LIFT, days
+tab on the RIGHT edge (key P; under RANKS it ran off a small screen), the gold LEVEL badge, SEASON 1 Â· WINTER LIFT, days
 left, the XP bar, GET PREMIUM (glossy gold, turning rays; says it isn't on sale yet), and the track: FREE blue tiles /
 tier numbers on a filling line / PREMIUM gold tiles (a small padlock badge while locked, a tick when claimed), the last
 one rainbow "LIMITED!". Pictures are the game's own models (the Shop's crate, a red-and-green crate for the Christmas
@@ -130,12 +178,12 @@ owner's bond screen. Files: PlayerProfileSchema, ProfileOperations, PlayerDataSe
 CoachingRemotes, RankConfig, LiftAttemptService, LocalMeetService, AdminService, client CoachDialogue, RanksMenu,
 GAME_DESIGN.md, DEVELOPMENT_STATUS.md.
 
-**COACH BONDS + BATTLE PASS DECIDED; SHEFFIELD V STUDIED IN FULL (2026-11-28) [design + study done; COMMITTED 0174bb1].** GAME_DESIGN §40.5 "COACH BONDS IN DEPTH" (several coaches kept, one active per meet; ~10 levels;
+**COACH BONDS + BATTLE PASS DECIDED; SHEFFIELD V STUDIED IN FULL (2026-11-28) [design + study done; COMMITTED 0174bb1].** GAME_DESIGN Â§40.5 "COACH BONDS IN DEPTH" (several coaches kept, one active per meet; ~10 levels;
 lift gains boost to +10%; title; signature singlet; Sumo's SUMO deadlift with an easier typing game and a harder lockout
-game; at max the coach's look; active-coach technique boost; the Gym Owner gives a coin boost) and §35.3 battle pass
+game; at max the coach's look; active-coach technique boost; the Gym Owner gives a coin boost) and Â§35.3 battle pass
 (free + premium, plate designs, seasonal crates with odds shown, coins/crates/cook skips after max, no paid stats).
 Study: References/Meet Study/Sheffield V Study.md + Notes/Sheffield V notes S1-S8.md, every second of the 6 h 19 min
-40 s broadcast at 1 fps (214 attempts; §7 the sumo animator spec, 34 sumo pulls). NEXT: the user's OK on the sumo/bond
+40 s broadcast at 1 fps (214 attempts; Â§7 the sumo animator spec, 34 sumo pulls). NEXT: the user's OK on the sumo/bond
 build plan.
 
 **LIFT THE CROWD WALK-OUT: PALMS UP (2026-11-28, user: "Fix it", then "Upload") [UPLOADED, loads in Studio; COMMITTED 1504418,
@@ -225,7 +273,7 @@ b4cb34d, PUBLISHED version 1150 (2026-11-27, user: "Commit push publish both")].
 capOwnHands tips his own shoulders (AnimationConstraint or Motor6D Transform, PreSimulation, this screen only) so his
 hands stay 0.6 under the lifter's Head bottom. TESTED IN STUDIO (State, GYM OWNER tag): hands 0.37-0.76 under the head's
 bottom (were up to 0.44 above), 1.2-1.8 from its middle (was 0.75).
-(2) Nationals gets the §40.5 ceremony class by class (user: classes with a podium all get it; State and up have no
+(2) Nationals gets the Â§40.5 ceremony class by class (user: classes with a podium all get it; State and up have no
 computer lifters): podiumAndAwards runs MeetCeremony for each class (entries filtered by groupOf), then the class's 14 s
 podium (announceAwards). Nationals podium players skip the end-of-meet scene; nationalsAwards calls classWalk(label)
 before each class: their scene (sceneSpot, pat, line, walk into the line) one after another, 3rd first, the platform's
@@ -392,7 +440,7 @@ ceremony ran with no errors and ended with the lifters on their blocks; the came
 tested; the medal/handshake/hop NOT yet seen up close in game.
 
 **END-OF-MEET SCENE, PHASE 1: THE COACH'S WALK-UP, BACK PAT AND TALK (2026-11-25, user: "Start It now"; ceremony
-decisions in GAME_DESIGN §40.5 "The podium ceremony") [BUILT, TESTED IN STUDIO; user: "Yes commit push and publish": COMMITTED 2b7e68d, PUSHED, PUBLISHED as place version 1112 (the five changed scripts' checksums matched disk before the publish)].**
+decisions in GAME_DESIGN Â§40.5 "The podium ceremony") [BUILT, TESTED IN STUDIO; user: "Yes commit push and publish": COMMITTED 2b7e68d, PUSHED, PUBLISHED as place version 1112 (the five changed scripts' checksums matched disk before the publish)].**
 Server `src/server/Meet/MeetEndScene.luau`: lineKey/lineText/allGood pick the P line (no total P8; 1st P1/P2; 2nd-3rd
 P5/P3/P4; 4th+ P7/P6); sceneSpot() steps the lifter 3 studs out from where they waited to open floor (rays every 45
 deg: room at their right for the coach, in front for the camera; at a Local meet the waiting spot faces along the back
@@ -428,7 +476,7 @@ most once per 0.6 s; skipped while seated. Test: anchored mid-jump from the serv
 after: Landed then Running + idle within 0.25 s, standing picture checked, no errors. NOT TESTED: a whole real meet's
 chalk-up and a coach's trial with the fix (same code path), two players, the phone. Not covered: computer lifters and
 staff figures (server-animated, no Animate script; no fault reported).
-**NEXT (approved 2026-11-25, see GAME_DESIGN §40.5 "Big-moment lines"):** big-moment walk-out and yell lines, the
+**NEXT (approved 2026-11-25, see GAME_DESIGN Â§40.5 "Big-moment lines"):** big-moment walk-out and yell lines, the
 end-of-meet scene (coach pat + talk, podium medal/trophy/handshake, skippable, every meet) and the coach-unlock
 handshake scene. User: "yes make the new lines" / "As written". ROUND 3 COACH LINES [user: "Upload": UPLOADED 71/71, CoachVoiceConfig rebuilt (209 lines, 0 without an id); COMMITTED 07165bb, PUBLISHED 1106; Roblox review: all 209 coach lines APPROVED]: 71 takes
 (18 keys W1-W5 walk-out screams, H1-H4 big yells, P1-P8 end-of-meet talks, U1 coach unlock; Owner has no U1), flow
@@ -481,7 +529,7 @@ patched into Studio's Edit copy and checked equal to disk (length 16528 + checks
 their listed lengths; CoachVoice played Squat R1, Bench S1, Deadlift G1, Owner M2, Bench D1, Sumo D1 with the new ids;
 console clean. Roblox review right after the upload: 137 Approved, CoachDeadlift_D11 Reviewing. Reconnect the Rojo
 plugin in Studio before the next code test. All 138 lines remade
-with the delivery the user picked per kind of line (GAME_DESIGN §40.5; tags in `art/sounds/coach_voices.json`
+with the delivery the user picked per kind of line (GAME_DESIGN Â§40.5; tags in `art/sounds/coach_voices.json`
 delivery_rules; ~8,529 credits), every take word-checked with local whisper (retakes: Bench G1/M1/R3/T3, Deadlift
 R2/T3/C3, Owner S4). `make_coach_voice_lines.py` now sets one gain per coach (screams stay louder than growls); old
 ids kept under each line's "replaced". The round 1 ids all showed Approved on 2026-11-25
@@ -529,7 +577,7 @@ Not done: the Mock Meet coach; no jump/landing sound (needs ElevenLabs credits: 
 toned"; "They look right" = APPROVED) [NOTHING COMMITTED].** Coach Squatavious, Benchamin and Sumo built in Blender
 (`art/scripts/build_coach_bodies_01.py` -> `art/blender/CoachBodies_01.blend`, pictures
 `art/previews/CoachBodies01_*.png`), then RIGGED (`build_coach_rig_01.py` -> `CoachBodies_01_Rigged.blend`, pose check
-`check_coach_rig_01.py` -> `art/previews/CoachRig01_Poses.png`); CHECK PASSED; details CHARACTER_ART_DIRECTION.md §12.
+`check_coach_rig_01.py` -> `art/previews/CoachRig01_Poses.png`); CHECK PASSED; details CHARACTER_ART_DIRECTION.md Â§12.
 Then CLOTHES (user: "Start the coaches cloths"): `build_coach_clothes_01.py` -> `CoachClothes_01.blend`, check
 `check_coach_clothes_01.py` (at the lifters' level), pictures `art/previews/CoachClothes01_*.png`, APPROVED ("Cloths look
 right"). EXPORTED (`export_coach_01.py` -> `art/exports/CoachBody01_<Coach>.glb`, `CoachClothes01_<Coach>.glb`,
@@ -544,9 +592,9 @@ dialogue portraits show them (Sumo, Squatavious checked), console clean. SAVED (
 pushed.
 Not done: the meet platform coach and the Mock Meet coach still use the generic coach body; a real phone check. Live is
 1082 (it also carries 3f315ba's meet coach look). Next: the coaches' own bodies on the meet platform coach (client-only,
-MeetCoachLook) and the Mock Meet coach, then the animation checks on their proportions (§40.5).
+MeetCoachLook) and the Mock Meet coach, then the animation checks on their proportions (Â§40.5).
 
-**COACHING STAGE 1 (2026-11-24, user: "Yea let's start with the coaching system"; GAME_DESIGN §40.5). Commit 34b9cfb,
+**COACHING STAGE 1 (2026-11-24, user: "Yea let's start with the coaching system"; GAME_DESIGN Â§40.5). Commit 34b9cfb,
 SAVED and PUBLISHED as place version 1072 (the user approved Claude's three rule calls with "Commit save and publish").**
 New: CoachingConfig, CoachingRemotes, CoachingService; save VERSION 38 `coaching` (migrations[37]); ProfileOperations /
 PlayerDataService coaching ops; MockMeetService.startCoachTrial + runCoachTrial (visit.stepTag through every phase;
@@ -555,7 +603,7 @@ CoachDialogue "Can you coach me?" flow; AdminService CoachStep/CoachReset + Admi
 STUDIO (StudioForcePhaseResult set in the PLAY session only): server loads (CoachingRemotes 5, LocalMeetRemotes 24);
 hire with 5,000 coins -> NotEnough; bad lift -> Rejected; +100,000 then hire -> Paid (105,000 -> 77,000), trial1;
 hire again -> AlreadyPaid; StartTrial on an unpaid coach refused; trial 1 forced Pass: 10/10 at 25 kg with the tag
-"SQUAT TRIAL · n / 10", TRIAL 1 PASSED, stage trial2; bench trial forced Fail: miss on 1 -> TRIAL FAILED, stage none;
+"SQUAT TRIAL Â· n / 10", TRIAL 1 PASSED, stage trial2; bench trial forced Fail: miss on 1 -> TRIAL FAILED, stage none;
 a real Local meet (forced Pass, 3rd squat 27.5 = 110% of 25): best squat of a CPU-only meet -> "TRIAL PASSED! Coach
 Squatavious is your coach now." on the result screen, hired + active (also the bronze medal); the dialogue shows the
 price with PAY / NOT NOW; admin CoachStep cycles and CoachReset works; console clean.
@@ -630,7 +678,7 @@ Blender (pictures and approval first).**
 version 1045). Everything in the
 blocks below marked "NOT COMMITTED" up to and including INVENTORY STAGES 1-2 IS committed now (db22eaf..15b5326).**
 
-**INVENTORY STAGES 3-4: HOLDING, MEDALS/TROPHIES, WIN COUNTER (2026-11-24, user: "Start building"; GAME_DESIGN §42).
+**INVENTORY STAGES 3-4: HOLDING, MEDALS/TROPHIES, WIN COUNTER (2026-11-24, user: "Start building"; GAME_DESIGN Â§42).
 COMMITTED 26e4448, SAVED and PUBLISHED as place version 1054 (2026-11-24, user: "Also publish I'll check it out on
 mobile"). The user's phone check is still to come.** Files: HoldService (new), HeldCounters (new), InventoryService, InventoryRemotes (Hold),
 InventoryMenu (HOLD/PUT AWAY, award pictures, "1 STEAK"), AdminService (GiveAward), Trophies (copy + a load race fix:
@@ -721,11 +769,11 @@ Max Players 40.**
 
 **DESIGN, 2026-11-23 (not built): the coaches are made-up characters (Squatavious / Benchamin / Sumo, renamed in
 QuestConfig; the gym owner is every new player's free basic coach; your coach shows only on your own screen;
-GAME_DESIGN §40.5), and RANKS AND TITLES (GAME_DESIGN §41: the user's four picks; Claude's 12-rank ladder, first
+GAME_DESIGN Â§40.5), and RANKS AND TITLES (GAME_DESIGN Â§41: the user's four picks; Claude's 12-rank ladder, first
 titles and placement wait for the user's OK). Cosmetics are deliberately NOT being designed now.**
 
 **INVENTORY STAGES 1-2 + PHONE-FIT SCREENS (2026-11-24, user from their phone: the admin panel was cut off; "make the
-inventory ... hold it ... medals/trophies ... floating ui that counts their wins"; GAME_DESIGN §42). NOT COMMITTED.**
+inventory ... hold it ... medals/trophies ... floating ui that counts their wins"; GAME_DESIGN Â§42). NOT COMMITTED.**
 - PHONES: UIStyle.fitToScreen scales each top-level piece to fit the screen's height and width too (fitScale; floor
   0.3); the admin panel is 640 tall and its pages scroll (a clipping strip + ScrollingFrame). Studio device simulator,
   iPhone 17 Pro landscape (750x381): the whole admin panel and its BACK fit, the stats page scrolls to RESET RANK.
@@ -760,7 +808,7 @@ and the streak go back to the start; titles and coins stay. STUDIO: rank 3 -> Un
 kept, tag and player list "Unranked", RANK UP starts again at rank 1; the button fits. The game was PUBLISHED by Claude on
 the user's ask (place version 1039: ranks, meet pay, food).
 
-**THE NEW FOOD SYSTEM BUILT (2026-11-23, user: "You can build the new food system"; GAME_DESIGN §41.5). NOT COMMITTED.**
+**THE NEW FOOD SYSTEM BUILT (2026-11-23, user: "You can build the new food system"; GAME_DESIGN Â§41.5). NOT COMMITTED.**
 - The cook timer: the chef's picker has a row 30M / 1H / 2H / 4H / 6H / 12H / 24H; the cook takes that long and the boost
   lasts that long. Price = the 24-hour price (steak 25, meal 50) x sqrt(hours / 24). The boost is capped at +150%
   (KitchenConfig.MaxBoostPercent; a cook takes at most 250). Eating the same boost (same %) while it runs ADDS its
@@ -773,10 +821,10 @@ the user's ask (place version 1039: ranks, meet pay, food).
 - STUDIO (scripts matched disk): through the real remotes, 250 meals for 2 h cost 3,608, cooked 2 h, +150% for 2 h;
   again: 4 h; +80% for 1 h replaced it; 250 steaks 24 h cost 6,250, +150% for 24 h; a second one stayed at 24 h;
   10 steaks 30 min cost 36; 3 h, 251 and a text length refused. The picker opened from the chef (24H: 2,500 coins,
-  104 an hour; 250 and 2H: 3,608, +150% MAX · 2H, 1,804 an hour). No errors. Pictures:
+  104 an hour; 250 and 2H: 3,608, +150% MAX Â· 2H, 1,804 an hour). No errors. Pictures:
   art/previews/ranks/Food_Picker_24h.jpg, Food_Picker_250_2h.jpg. NOT TRIED: a phone, the boost bars with short boosts.
 
-**NEW MEET PAY BUILT (2026-11-23, user: "Start the new meet payouts"; GAME_DESIGN §41.4). NOT COMMITTED.**
+**NEW MEET PAY BUILT (2026-11-23, user: "Start the new meet payouts"; GAME_DESIGN Â§41.4). NOT COMMITTED.**
 - Finishing with a total 500, 9/9 200, place 1st/2nd/3rd 200/130/70 in the WHOLE field (computer lifters counted; at
   Nationals in the class), one gym record bonus 100 a meet; everything x the level (Local 1, Regional 2, State 3,
   Nationals 5; MeetLevelConfig potMultiplier); the over-the-limit bonus unchanged; the old prize pot is gone. Computer-
@@ -791,7 +839,7 @@ the user's ask (place version 1039: ranks, meet pay, food).
 **RANKS AND TITLES BUILT AND TESTED IN STUDIO (2026-11-23; user: "Start building ranks and titles, but first research
 games with ranks and titles ..."). NOT COMMITTED, NOT SAVED TO ROBLOX.**
 - STUDY: References/Ranks and Titles Study.md (two research passes over written sources, Roblox and other games, plus
-  the fwjelaa vault notes; videos not watched). GAME_DESIGN §41.3 records what was built from it.
+  the fwjelaa vault notes; videos not watched). GAME_DESIGN Â§41.3 records what was built from it.
 - CODE: RankConfig (60 ranks, thresholds, coins, crates, luck boost, 25 titles, the 12 materials and title colours);
   save VERSION 35 (`ranks` record, migrations[34] repairs, never overwrites); ProfileOperations (recordRankMeet,
   claimRankRewards with upTo, useFreeCrate, setTitle, markTitlesSeen, getRanks, getRank; luckMultiplier doubles with
@@ -821,7 +869,7 @@ games with ranks and titles ..."). NOT COMMITTED, NOT SAVED TO ROBLOX.**
   downloaded plugin's buttons).
 
 **MEET MEALS + "YOUR MEAT" WORDS OFF (2026-11-23, user: "Lets start meet meals, also can you remove these words";
-GAME_DESIGN §40.7 "Meet meals"). TESTED IN STUDIO (one player, checksums matched). NOT COMMITTED. The plate model
+GAME_DESIGN Â§40.7 "Meet meals"). TESTED IN STUDIO (one player, checksums matched). NOT COMMITTED. The plate model
 and the bay without its bar are MADE AND UPLOADED (see MODELS below).**
 - THE USER'S PICKS: 24 hours; 50 coins and 20 s per meal (double steaks), the same % table; one cook at a time
   (steaks OR meals); a chicken, rice and broccoli plate.
@@ -1390,7 +1438,7 @@ it"). TESTED IN STUDIO (one player, by numbers and pictures). NOT COMMITTED (las
   matched disk before each test.
 - THE OLD CHEF SCENE STILL PLAYS to the end (10 steaks, 23.5 s, result true) but no longer fits the room: the meat
   mound grows inside the display bay and the chef walks through its glass to scoop it. It is replaced by the new scene
-  next (GAME_DESIGN §40.7), so it was not patched.
+  next (GAME_DESIGN Â§40.7), so it was not patched.
 - FIXED FROM THE PICTURES: the floor paint (146, 154, 166 read strong blue; now 162, 158, 152) and blue shade patches
   on the floor (the shell and kit no longer cast shadows; re-pictured, even grey).
 - NOT DONE / KNOWN: the hall has no real lights yet (it is lit evenly by the sun through shadowless walls, glowing
@@ -1399,7 +1447,7 @@ it"). TESTED IN STUDIO (one player, by numbers and pictures). NOT COMMITTED (las
   entrance house in the square is still the old CENTRAL KITCHEN house; tools/studio/PerformanceAudit.luau NOT run
   yet; not tested with two players; no photos in `References/W Chews/`.
 - LUCK SYSTEM: the user wants the 0.8x on every spin, paid too; Claude agrees it most likely passes Roblox's rules
-  (GAME_DESIGN §40.7). Nothing of it is built.
+  (GAME_DESIGN Â§40.7). Nothing of it is built.
 - NEXT: the new chef scene (chef's button-press animation with the animation tools and their QA rules, steaks/cows
   from the chute, grind into the bay, the tube carrying the meat along trunk + branch to the player's own pan, the
   cow walking on two legs into the EMPLOYEES ONLY door in the background, ElevenLabs sounds with the cost stated
@@ -1409,7 +1457,7 @@ it"). TESTED IN STUDIO (one player, by numbers and pictures). NOT COMMITTED (las
 NOT IN THE GAME, NOT COMMITTED (last commit 74139f4). WAITING FOR THE USER'S OK ON THE PICTURES.**
 - The user: "Yes, build plan 02"; no coin buy-in, a LUCK system instead (free daily spin from the cow for one luck
   multiplier, e.g. 1.5x / 10x / 0.8x; games against the cow earn spins, limited tries; Robux SPIN NOW). Recorded in
-  GAME_DESIGN §40.7 with Claude's rule check and two guard rails still waiting for the user's OK. No photos in
+  GAME_DESIGN Â§40.7 with Claude's rule check and two guard rails still waiting for the user's OK. No photos in
   `References/W Chews/` yet: built from the written description.
 - NEW FILES: `art/scripts/build_wchews_hall_01.py` -> art/blender/WChewsHall_01.blend, art/exports/WChewsHall_01.glb
   (28 pieces, 3,832 triangles); `art/scripts/build_wchews_kit_01.py` -> art/blender/WChewsKit_01.blend (+
@@ -1433,7 +1481,7 @@ NOT IN THE GAME, NOT COMMITTED (last commit 74139f4). WAITING FOR THE USER'S OK 
   square, the luck wheel and games.
 
 **W CHEWS REDESIGN, STEP 1: ANSWERS + THE GRINDER IN THE GAME (2026-11-21, the "w-chews" build session). TESTED IN
-STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_DESIGN §40.7 updated.**
+STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_DESIGN Â§40.7 updated.**
 - THE USER'S ANSWERS: floor plan "Yes build your plan, BUT ... enter in the middle to be able to see the whole
   kitchen ... straight across youll see the kitchen and the process"; grinder "Yes, upload it"; back room = skill games
   + a free daily spin with a Robux "spin again" (no coin buy-in: Claude advised against it, Roblox's rules checked);
@@ -1460,7 +1508,7 @@ STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_DESIGN §40.7 upd
 **W CHEWS: SKIP, PROMPTS, WELCOME, FLOATING SIGN (2026-11-21, after the scene remake; user: "Skip after first time",
 "make sure for all ui's once your talking to ... any npcs, the Ui does not just stay on the screen", "he should say
 'hey, welcome into W Chews'", "change the little sign ... do the floating name UI thing ... how much time is left on
-top"). TESTED IN STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_DESIGN §40.7 updated.**
+top"). TESTED IN STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_DESIGN Â§40.7 updated.**
 - PLAYER DATA VERSION 32 (PlayerProfileSchema.CURRENT_VERSION 31 -> 32): `kitchen.sceneSeen` (boolean); migration 31
   only fills a missing value (false), keeps a stored one, idempotent (tested on a v31 save, a stored true, and a missing
   kitchen record). ProfileOperations.markChefSceneSeen, PlayerDataService.markChefSceneSeen, KitchenRemotes SceneSeen
@@ -1480,7 +1528,7 @@ top"). TESTED IN STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_
   name); `src/client/World/KitchenSignTimer.luau` floats "YOUR STEAKS 4:01" / "YOUR STEAKS ARE READY!" on top, from the
   player's KitchenSteaks / KitchenReadyAt attributes (KitchenPans.refresh writes them). Studio picture checked (timer
   then moved 1.5 studs higher, not re-pictured).
-- W CHEWS REDESIGN, decided so far (GAME_DESIGN §40.7): keep 40 own pans; the floor plan (entrance -> fancy front ->
+- W CHEWS REDESIGN, decided so far (GAME_DESIGN Â§40.7): keep 40 own pans; the floor plan (entrance -> fancy front ->
   chef counter -> cooking line -> grinder left / 40 pans right -> cold storage, prep, sinks at the back -> EMPLOYEES
   ONLY door -> back room) shown to the user as a sketch, no answer yet; NEW CHEF SCENE from the user (button press,
   steaks/cows fall from a ceiling chute, grind, meat-mountain display bay, a tube carries it onto the player's pan).
@@ -1494,7 +1542,7 @@ top"). TESTED IN STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_
 
 **KITCHEN CHEF SCENE REMADE (2026-11-21, user: "too fast and weird, like the meat just walks away"; plan approved:
 "we can begin with your plan"). TESTED IN STUDIO (one player, by numbers and pictures). NOT COMMITTED (last commit
-74139f4). GAME_DESIGN §40.7 updated.**
+74139f4). GAME_DESIGN Â§40.7 updated.**
 - THREE NEW CHEF ANIMATIONS (`art/scripts/chef_animations.py`, on the celebrations' pose engine, Fat build): Chef_ScoopLift
   117821048478188 (2.8 s: squat, open palms under the meat, up to the chest, drive it up and forward), Chef_Hold
   78128363970640 (loop, arms and head only, the walk plays under it), Chef_Throw 128406849556919 (1.7 s: the back arches
@@ -1520,7 +1568,7 @@ top"). TESTED IN STUDIO (one player). NOT COMMITTED (last commit 74139f4). GAME_
 
 **NPC CLOTHES FIT (2026-11-20 night, user: "Make sure every npc has fitting cloths ... they have no neck, and their
 shirts are covering almost to their chin fix that ... the chef hat is over his eyes, the apron is not even on his
-chest"). NOT COMMITTED. GAME_DESIGN §38.7 + CHARACTER_ART_DIRECTION §1 record the change (the neck now SHOWS).**
+chest"). NOT COMMITTED. GAME_DESIGN Â§38.7 + CHARACTER_ART_DIRECTION Â§1 record the change (the neck now SHOWS).**
 - TEE CREW NECK: the tee's neck cut is now `art/scripts/tee_neck_fix.py` crew_neck (a round U at the neck's base,
   front lower than back; Skinny/SkinnyFat a little lower), hooked into `build_cartoon_gear_07.py` (GEAR07_OLD_NECK=1
   = the old head-sized cylinder). Proven first: a rebuild with the old neck matched the shirts in the game exactly,
@@ -1570,17 +1618,17 @@ chest"). NOT COMMITTED. GAME_DESIGN §38.7 + CHARACTER_ART_DIRECTION §1 record 
      only after the reply comes back, and the chef's animation arrives later still. The meat follows his hands from
      wherever they are, so for the first moments it rides up from his hips. That is the likely "walks away" look.
   5. THE THROW: a straight-line lerp plus a parabola from a standing pose, with no wind-up and no throw motion on the chef.
-- PROPOSED FIX (needs the user's OK tomorrow; new animations go through the §5.0 animation gate and anim_qa.py):
+- PROPOSED FIX (needs the user's OK tomorrow; new animations go through the Â§5.0 animation gate and anim_qa.py):
   about 14-16 s for one bag, fewer and longer shots with eased camera moves instead of cuts. Drop (the bag tips over
   the hopper, about 1.6 s), grind (about 3 s, the mound grows), the chef walks to the mound, squats and scoops it with
   OPEN palms under it (new animation), presses it overhead and holds with the line (new palms-up hold, not the
   Long V), winds up and throws (new animation), a slower arc (about 1.8 s), landing and steam held about 2.5 s. The
   chef's animations are played on this player's screen in step with the scene (a local copy of the chef or a server
-  start time), so the hands and the meat always match. The skip button (§40.3) matters more once it is longer.
+  start time), so the hands and the meat always match. The skip button (Â§40.3) matters more once it is longer.
 
 **KITCHEN BUILT (2026-11-20, user: "Start on whatever you want, and do it in steps til it is all complete"). ALL
 STEPS TESTED IN STUDIO (one player), SOUNDS INCLUDED (user: "Yes, make them"). NOT COMMITTED (last commit 74139f4).
-GAME_DESIGN §40.7 "As built".**
+GAME_DESIGN Â§40.7 "As built".**
 - SOUNDS (ElevenLabs, about 230 credits: 6 effects x 2 takes = 88, the chef's line x 2 = 142), picked by measurement,
   trimmed / normalised / the sizzle made a seamless loop (D:/ClaudeScratch/kitchen/finish.py), WAVs in
   D:/Powerlifting Roblox Extras/Sounds/Kitchen, uploaded (art/sounds/elevenlabs_shouts.json; KitchenConfig.Sounds):
@@ -1617,7 +1665,7 @@ GAME_DESIGN §40.7 "As built".**
   camera.
 - NOT DONE: the lifter's dumping animation; the Robux cook skip and meet meals; not tested on a phone or with two players.
 
-**KITCHEN PART 2 STARTED (2026-11-19, GAME_DESIGN §40.7 "The Kitchen and the chef"). Models UPLOADED; COMMITTED in 74139f4, PUSHED 2026-11-20 (not published).**
+**KITCHEN PART 2 STARTED (2026-11-19, GAME_DESIGN Â§40.7 "The Kitchen and the chef"). Models UPLOADED; COMMITTED in 74139f4, PUSHED 2026-11-20 (not published).**
 - User's new design: a huge Kitchen in the front square (map design comes last, so it's placed from one point), an
   NPC chef with a slider/typing screen, a short scene (bag or cow into a meat grinder, the chef lifts a steak mountain
   sized by the cook, "Alright, I'll handle this for you", throws it onto your pan; skip = the ~80 Robux basic-animation
@@ -1633,7 +1681,7 @@ GAME_DESIGN §40.7 "As built".**
   lifts a meat mountain the size of the finished steak.
 - UPLOADED 2026-11-19: KitchenPan_01 rbxassetid://133935733618984 (materials.json; StarterGymConfig PropAssets, Kit*
   PropPaints, PropColourways GiantPan / PanClock / BigSteak). User approved the pan and the steak's look; wants steaks
-  "hugee like a person size, maby multiple person size" (GAME_DESIGN §40.7).
+  "hugee like a person size, maby multiple person size" (GAME_DESIGN Â§40.7).
 - PAN HALL CODE BUILT, TESTED IN STUDIO (one player), COMMITTED 2026-11-20: NEW `src/server/Economy/KitchenPans.luau`
   (init.server, task.spawn after KitchenService): 40 zones (8 x 5, pitch 52 x 48) at KitchenConfig.HallOrigin (4000,
   1000, 0), off the map like the meet venues; pans scaled 2.2 and sunk 4.5 into the floor (rim about chest height),
@@ -1651,10 +1699,10 @@ GAME_DESIGN §40.7 "As built".**
   the UI kit), the meat grinder, the bag and cow, the meat mountain, the hall and entrance building (pitched roof), the
   chef scene, ElevenLabs sounds (sizzle, grinder, chef line), steam/sizzle on cooking pans.
 
-**STEAKS PART 1 BUILT (2026-11-19, GAME_DESIGN §40.7): the boost system, cooking, the cooker menu and the boost
+**STEAKS PART 1 BUILT (2026-11-19, GAME_DESIGN Â§40.7): the boost system, cooking, the cooker menu and the boost
 timer. SAVE VERSION 31. TESTED IN STUDIO (one player). COMMITTED 2026-11-20 (not pushed). NO KITCHEN BUILDING YET, so the cooker has no
 place in the game: the prompt appears only on parts tagged KitchenCookerSpot (the building, part 2, adds one).**
-- User's decisions: a meal boosts TRAINING (strength and technique, technique has no daily limit) for 24 hours; §25's
+- User's decisions: a meal boosts TRAINING (strength and technique, technique has no daily limit) for 24 hours; Â§25's
   table with infinite stacking; 25 coins and 10 s per steak; cooks while away, even offline (Claude agreed); the
   Kitchen is its own building outside the gym.
 - NEW: `src/shared/Config/KitchenConfig.luau` (prices, times, the % curve: table then a power curve past 500),
@@ -1674,7 +1722,7 @@ place in the game: the prompt appears only on parts tagged KitchenCookerSpot (th
   the menu uses the crate's Tick/Big for now); the Robux cook skip (needs a Developer Product); a real training session
   with a boost; offline cooking across a rejoin (Studio doesn't save).
 
-**QUEST TRACKER + PHONE COACH DIALOGUE BUILT (2026-11-19, GAME_DESIGN §40.6 "Quest tracker and phone dialogue").
+**QUEST TRACKER + PHONE COACH DIALOGUE BUILT (2026-11-19, GAME_DESIGN Â§40.6 "Quest tracker and phone dialogue").
 SAVE VERSION 30. TESTED IN STUDIO (one player). COMMITTED in 0f09491, PUSHED 2026-11-19 (not published yet).**
 - NEW: `src/client/UI/QuestTracker.luau` (started in init.client before CoachDialogue).
 - CHANGED: PlayerProfileSchema (v30: `dailyQuests.taken`, migrations[29] repairs it), ProfileOperations (takeQuest,
@@ -1697,8 +1745,8 @@ SAVE VERSION 30. TESTED IN STUDIO (one player). COMMITTED in 0f09491, PUSHED 202
   ScreenInsets.None helper gui (CoachDialogueScreenEdge; a normal gui always reports 0). Studio has no notch: checked
   it changes nothing there and, with a 75-pixel strip forced by hand, that the art fills it. Needs the real phone.
 
-**DAILY QUESTS BUILT (2026-11-19, GAME_DESIGN §40.6; user picked: 3 coaches x 1 quest, 1 training day of strength
-per quest, good lifts at meets, fresh each day; "Strength directly" changes §34.2). SAVE VERSION 29. TESTED IN STUDIO
+**DAILY QUESTS BUILT (2026-11-19, GAME_DESIGN Â§40.6; user picked: 3 coaches x 1 quest, 1 training day of strength
+per quest, good lifts at meets, fresh each day; "Strength directly" changes Â§34.2). SAVE VERSION 29. TESTED IN STUDIO
 (see below). COMMITTED in 2545ef0, PUSHED 2026-11-19 (not published yet).**
 - NEW: `src/shared/Config/QuestConfig.luau`, `src/shared/Progression/QuestRemotes.luau`,
   `src/server/PlayerData/QuestService.luau` (started in init.server), `src/client/UI/CoachDialogue.luau` (init.client).
@@ -1724,7 +1772,7 @@ per quest, good lifts at meets, fresh each day; "Strength directly" changes §34
 - NOT TESTED: the day rollover at UTC midnight (logic: a different day key reads and is rewritten as fresh), a phone,
   two players, a bomb-out (code: counts only with a total).
 
-**GAIN DISPLAY BUILT (2026-11-19, GAME_DESIGN §40.4; user: "gains as a whole should be on a screen gain display. Any
+**GAIN DISPLAY BUILT (2026-11-19, GAME_DESIGN Â§40.4; user: "gains as a whole should be on a screen gain display. Any
 sort of gains"). TESTED IN STUDIO (one player). COMMITTED in 0c5c9db, PUSHED 2026-11-19 (not published yet).**
 - NEW `src/shared/Progression/GainRemotes.luau` (remote GainRemotes/Gained), `src/server/PlayerData/GainNews.luau`
   (send/strength/scale/technique; display only, requires nothing from PlayerData; started in init.server),
@@ -1743,34 +1791,34 @@ sort of gains"). TESTED IN STUDIO (one player). COMMITTED in 0c5c9db, PUSHED 202
   +2.5 kg and each SCALE +27.5 kg to the screen; no errors.
 - NOT TESTED: a phone screen; two players.
 
-**STRENGTH BOOST PLAN (2026-11-19, user's decisions after a live test; GAME_DESIGN §40). NOTHING BUILT YET except
+**STRENGTH BOOST PLAN (2026-11-19, user's decisions after a live test; GAME_DESIGN Â§40). NOTHING BUILT YET except
 the first item and the gain display. COMMITTED with the gain display.**
 - BUILT: meets with only computer lifters give FULL strength (`ProgressionConfig.MeetCnAllowance.SoloCostMultiplier`
-  2 -> 1; the meet summary no longer says "half strength"; GAME_DESIGN §37.1/§37.2 marked changed). Checked: synced
+  2 -> 1; the meet summary no longer says "half strength"; GAME_DESIGN Â§37.1/Â§37.2 marked changed). Checked: synced
   to Studio, the config loads with 1. Not run in a meet (one number; the settle code already multiplies by it).
-- PLANNED (§40.1): 2-month target to start breaking records, boosts counted inside it; an on-screen display for every
+- PLANNED (Â§40.1): 2-month target to start breaking records, boosts counted inside it; an on-screen display for every
   gain; meet gain boosts; training gain boosts; steaks (training, infinite stacking, coins only) and meet meals
   (meets); a Robux cook-skip item; the strongman gym's rare NPC selling stat boosters (TP notification, stock = half
   the player count); daily NPC quests (big gains); much more gear (technique, stat gain, fun designs like a duck
-  floaty belt); exciting unboxing with Legendary cutscenes (a lava-forged belt). §40.2 lists what to settle.
+  floaty belt); exciting unboxing with Legendary cutscenes (a lava-forged belt). Â§40.2 lists what to settle.
 - UNBOXING STUDY DONE, NOTHING BUILT (2026-11-19, research only, NOT COMMITTED): `References/Unboxing Study.md`
   (web study of big Roblox games' reveals + Roblox's paid random item rule + a recommended design; Part 6 = the user's
   10 videos studied every second with frame grids and measured sound, ~530 cutscenes; raw notes in
-  `References/Unboxing Study Notes/`). The user's decisions are in GAME_DESIGN §40.3: the character lifts, sets down
+  `References/Unboxing Study Notes/`). The user's decisions are in GAME_DESIGN Â§40.3: the character lifts, sets down
   and unlocks every crate; a Legendary cinematic (crate pulls you into a volcano dimension, a giant lifter blocks
-  the eruption, "stay safe kid", smashes lava into the LAVA BELT, throws you out wearing it; shot list Study §6.2); a
-  shorter Epic cinematic (an old lifter's soul goes into his belt, Study §6.4); an ~80 Robux pass skipping the basic
+  the eruption, "stay safe kid", smashes lava into the LAVA BELT, throws you out wearing it; shot list Study Â§6.2); a
+  shorter Epic cinematic (an old lifter's soul goes into his belt, Study Â§6.4); an ~80 Robux pass skipping the basic
   animations (crate opening, celebration reroll); first Epic and first Legendary cinematic unskippable, repeats
   skippable only with the pass (user: "Part of the pass"); Replay Cutscene button. Skipping the basic opening is pass only (the free "TAP TO SKIP" in ShopMenu goes when the
   new opening is built; keep the opening ~3 s).
-- Coaching (§40.1, §40.5, 2026-11-19): coaches give daily quests and can be hired (Squat/Bench/Deadlift coach =
-  easier minigames; maybe an all-round coach = more gains). Coach Squatavious's two trials are APPROVED (§40.5).
+- Coaching (Â§40.1, Â§40.5, 2026-11-19): coaches give daily quests and can be hired (Squat/Bench/Deadlift coach =
+  easier minigames; maybe an all-round coach = more gains). Coach Squatavious's two trials are APPROVED (Â§40.5).
   Open: price, how much easier, how long coaching lasts. (Settled 2026-11-23: all coaches are made-up characters, not real lifters.)
 - Measured (live numbers, 59 kg starter): a full training day ~+5.4 kg over the three lifts; meets up to 2x that per
   day, saved 3 days; record level ~2-2.5 months with full meets, 5-7 months training only. BaseProgressRate is
-  still 0.00482389 (the 0.01113418 candidate was never switched on; §37.1's meets made up the difference).
+  still 0.00482389 (the 0.01113418 candidate was never switched on; Â§37.1's meets made up the difference).
 
-**WEIGHT GOAL RULES CHANGED BY THE USER (2026-11-19, after their live phone test; GAME_DESIGN §38.3 "How the lifter
+**WEIGHT GOAL RULES CHANGED BY THE USER (2026-11-19, after their live phone test; GAME_DESIGN Â§38.3 "How the lifter
 chooses" and the new "The class lines" row). TESTED IN STUDIO, COMMITTED in db69817, PUSHED 2026-11-19 (not published yet).**
 - Live phone test (user): the weight-change message came through and the move into the 83 class worked. It read
   "74 kg ... an 83 kg lifter" because the weight was a hair over 74 and shown with one decimal.
@@ -1789,7 +1837,7 @@ chooses" and the new "The class lines" row). TESTED IN STUDIO, COMMITTED in db69
 - The user confirmed (2026-11-19, "Yes, keep it"): a 120+ bulk keeps going until MAINTAIN.
 
 **COMPUTER LIFTERS CELEBRATE, FAIL AND EMOTE LIKE PLAYERS (2026-11-19, overnight session while the user slept;
-GAME_DESIGN §37.2 "What they do"; user 2026-11-01: "the same animations. and emotes n stuff"). TESTED IN STUDIO
+GAME_DESIGN Â§37.2 "What they do"; user 2026-11-01: "the same animations. and emotes n stuff"). TESTED IN STUDIO
 (3 Local meets, 1 player + 3 computer lifters each). The user reviewed it and approved Claude's how-often and
 which-ones numbers (2026-11-19: "It looks good you can commit"). COMMITTED in 03a2883, PUSHED 2026-11-19
 (not published yet).**
@@ -1832,7 +1880,7 @@ which-ones numbers (2026-11-19: "It looks good you can commit"). COMMITTED in 03
   src/server/Meet/LocalMeetService.luau, src/server/World/EmoteService.luau, src/shared/Config/LocalMeetConfig.luau,
   GAME_DESIGN.md, DEVELOPMENT_STATUS.md; new pictures art/previews/ComputerLifterMoves_*.jpg.
 
-**GAINING AND LOSING WEIGHT BUILT (2026-11-18, same session; GAME_DESIGN §38.3 "The design", user picked: goal
+**GAINING AND LOSING WEIGHT BUILT (2026-11-18, same session; GAME_DESIGN Â§38.3 "The design", user picked: goal
 class, FAST 2 kg per full training day, spots stay in their class). TESTED IN STUDIO (one player). COMMITTED in
 33d581a (with the live body, the logo fix, the gear check and the emote fix below; pushed and published 2026-11-18).
 NEXT: publish and test on a phone and with two players.**
@@ -1872,7 +1920,7 @@ NEXT: publish and test on a phone and with two players.**
   has DataStores off).
 
 **COMPUTER LIFTERS' GEAR CHECKED + THE SINGLET/SUIT LOGO FIX (2026-11-18, the session "Computer lifters wear gear,
-then gaining and losing weight"; GAME_DESIGN §37.2 "What they wear", §38.4 step 4). COMMITTED in 33d581a.
+then gaining and losing weight"; GAME_DESIGN Â§37.2 "What they wear", Â§38.4 step 4). COMMITTED in 33d581a.
 NEXT: the user looks at art/previews/ComputerLifterGear_Standing.jpg and _Lifting.jpg (and their own singlet in Studio).**
 - The gear itself was already built on 2026-11-16 (commit 23420eb: `ComputerLifters.spawnBody` -> `randomGear` ->
   `GearService.dressFigure`; picked once per body, so the look holds for the whole meet). This session checked it in
@@ -1899,7 +1947,7 @@ NEXT: the user looks at art/previews/ComputerLifterGear_Standing.jpg and _Liftin
   build, in a line or held in a lift. Files changed: src/server/Economy/WornGearFit.luau,
   src/shared/Config/WornGearConfig.luau, GAME_DESIGN.md, DEVELOPMENT_STATUS.md; new: the test tool; the two previews (art/previews is git-ignored, so they stay local).
 
-**NATIONALS: THE TWO CINEMATICS (2026-11-18, the Fable session; GAME_DESIGN §39 "Lift-off cinematic" and "Opening
+**NATIONALS: THE TWO CINEMATICS (2026-11-18, the Fable session; GAME_DESIGN Â§39 "Lift-off cinematic" and "Opening
 cinematic"). BUILT, TESTED IN STUDIO (one player, pictures and numbers, no errors). COMMITTED in a1a455d (2026-11-18,
 with everything below in this block: benches, walks, notices, phone screens, side menus on the turn).
 THE THREE UPLOADS ARE DONE AND IN (user: "Yes, upload all"): the announcer's microphone, his speaking animation and
@@ -1918,7 +1966,7 @@ again and test Nationals on the phone; the user's two-player test of the benches
   gaining and losing weight").
 - SIDE MENUS OFF ON THE TURN (2026-11-18, user after the phone test: "Mobile is good, a update for all platforms,
   when someone is walking to the platform to lift, make sure the UI's disappear like the gear, teleport etc. and make
-  sure keyboard players cant press a short cut-key to pop it up"; GAME_DESIGN §31.6). `src/client/UI/MenuKeys.luau`
+  sure keyboard players cant press a short cut-key to pop it up"; GAME_DESIGN Â§31.6). `src/client/UI/MenuKeys.luau`
   (already every side menu's key check) gained `setOnTurn(on)` / `isOnTurn()`: on the turn it switches off the
   ScreenGuis AdminPanel, MeetsTab, Coins, Stats, Teleport, Gear, EmoteWheel, Shop (remembering each one's state, and
   holding off anything that switches one back on meanwhile, e.g. MeetCinema.close), and `allowed()` refuses every hot
@@ -1949,7 +1997,7 @@ again and test Nationals on the phone; the user's two-player test of the benches
      only: each stands where the old one did (the hall board on its wall, State's on the walkway wall, Nationals' a
      free-standing panel as before), nothing new in front of it. NO PICTURES: Studio's 3D view captured blank white for
      the rest of the session (even right after Play; the window may be minimized), so the user should look at them.
-- USER'S THREE FIXES (2026-11-18, second round; GAME_DESIGN §31.6 "the meets' notices are lines up here too" and §39
+- USER'S THREE FIXES (2026-11-18, second round; GAME_DESIGN Â§31.6 "the meets' notices are lines up here too" and Â§39
   "Benches for 40", "Nobody walks through anybody"):
   1. NOTICES AT THE TOP. The small boxed notice under the meet's title (MockMeetUI `Notice`, fed by LocalMeetService
      .notify / MockMeetService notify) is gone; `ui.notice` now calls the new `GymRecordAnnouncer.note(text)`: one white
@@ -1987,7 +2035,7 @@ again and test Nationals on the phone; the user's two-player test of the benches
      meet (only by the maths); a phone.
   - Seen in passing, NOT changed: the walk back from the platform ends at the chalk spot along a line that cuts the
     chalk stand's corner (LocalMeetService.walkBack: walkOut reversed, then straight to waitSpot).
-- STATE ARENA BENCHES (2026-11-18, user: "Yes, fix State"; GAME_DESIGN §36.4 "Benches where nobody sits or walks
+- STATE ARENA BENCHES (2026-11-18, user: "Yes, fix State"; GAME_DESIGN Â§36.4 "Benches where nobody sits or walks
   inside anybody"). The seats were 2.4 apart, 4 to a 10-stud bench. A rack has up to 10 lifters and only 34 studs of
   width (RackSpacingStuds), so one row cannot hold them (10 x 4.4 = 44). StateArenaVenue now: TWO ROWS of up to 5
   seats 4.4 apart, both facing the order board, at z 36.9 and 44.8 (BENCH_ROW_ZS; was one row at z 34), on MeetBench
@@ -2100,7 +2148,7 @@ again and test Nationals on the phone; the user's two-player test of the benches
   The StudioMCP processes other sessions were using went away during those tests: if another session's Studio tools
   stop answering, reconnect them (restart that session's Roblox Studio connector).
 
-**NATIONALS: SAME CLASS SAME PLATFORM, POINTS MODE, LIVE SCREENS (2026-11-18; GAME_DESIGN §39 "Platforms, points,
+**NATIONALS: SAME CLASS SAME PLATFORM, POINTS MODE, LIVE SCREENS (2026-11-18; GAME_DESIGN Â§39 "Platforms, points,
 screens and two cinematics"). BUILT, UPLOADED, TESTED IN STUDIO (one player). COMMITTED in a1a455d.
 The two cinematics that were NEXT here are the block above.**
 - Announcer welcome line DONE: ElevenLabs eleven_v4, voice "David - Sports Arena Announcer", shouted with excitement to a
@@ -2118,7 +2166,7 @@ The two cinematics that were NEXT here are the block above.**
   NatBanner 68 -> 34 wide. NationalsArenaVenue builds a LifterDisplay on each and joins them to the platform's video
   wall (LifterDisplay.together now merges any number of screens).
 - Studio: 8 live screens, 12 lifter displays; during a lift the live minigame panel appeared on platform 1's two new
-  screens; "1 lifter in 1 class on 1 platform, placed on points"; result "1ST PLACE of 1 · 14.46 POINTS", pot "ALL
+  screens; "1 lifter in 1 class on 1 platform, placed on points"; result "1ST PLACE of 1 Â· 14.46 POINTS", pot "ALL
   CLASSES 750 (x5)", "New title: National Champion", Worlds spot 59 kg; no errors. NOT tested: two players (same class
   on one platform, points between classes), a look at the screens.
 
@@ -2138,8 +2186,8 @@ STUDIO. COMMITTED (2a0211c).**
   LocalMeetVenue.setEntranceLines. StateArenaVenue: sign over the building's middle, 26 above its top,
   setEntranceLines. NationalsArenaVenue: sign over the building's middle. StyledScreen: floating setLines takes
   per-line colours (labels reused, only changed text written), the tag is ~7 studs tall whatever the sign's height.
-- LocalMeetService.refreshEntranceSigns (each timetable tick): "MEET n · m:ss" white, "MEET n · REGIONAL · m:ss"
-  yellow, "MEET n · LIFTING NOW" green; State "Next State meet in m:ss" / "State meet LIFTING NOW".
+- LocalMeetService.refreshEntranceSigns (each timetable tick): "MEET n Â· m:ss" white, "MEET n Â· REGIONAL Â· m:ss"
+  yellow, "MEET n Â· LIFTING NOW" green; State "Next State meet in m:ss" / "State meet LIFTING NOW".
 - Studio: all four signs with live text, no errors; captures of the Local (one-line tag, 5 meets, Regional yellow),
   State and gym signs; no overlaps. There are 5 Local meets (HallCount), not 8.
 
@@ -2177,7 +2225,7 @@ side"). BUILT, UPLOADED, TESTED IN STUDIO (one player). NOT COMMITTED.**
   to the squat approach (y 10.2), no crossing of the rack; set up under the bar; black curtain in the shots; no new
   errors. NOT seen: the reveal as a picture; the wide shot with the black curtain (folds show only faintly on black).
 
-**NATIONALS CURTAIN WALK-THROUGH, CINEMATIC AND CAMERA FIX (2026-11-18; GAME_DESIGN §39 "The curtain, the cinematic and
+**NATIONALS CURTAIN WALK-THROUGH, CINEMATIC AND CAMERA FIX (2026-11-18; GAME_DESIGN Â§39 "The curtain, the cinematic and
 the camera"). BUILT, UPLOADED, TESTED IN STUDIO (one player). NOT COMMITTED (last commit e560b2e). NEXT: the user looks
 at it in Studio (the shots, the curtain parting, the after-lift camera); a phone; two players.**
 - Arena v05: `build_nationals_arena_02.py` -> `art/blender/NationalsArena_05.blend` / `art/exports/NationalsArena_05.glb`
@@ -2231,7 +2279,7 @@ two-player test (lift-off, per-class awards).**
   Squat chant plays and builds 0.10 -> 0.51 over 12 s then holds, stops at the result (attribute nil); every shout heard
   was a Nat* cue; no new errors. NOT seen: how the flow state LOOKS in game (Studio's capture draws 3D white).
 
-**NATIONALS STEP 2, THE MEET (2026-11-17; GAME_DESIGN §39 "Built: step 2"). CODE BUILT, TESTED IN STUDIO WITH ONE PLAYER
+**NATIONALS STEP 2, THE MEET (2026-11-17; GAME_DESIGN Â§39 "Built: step 2"). CODE BUILT, TESTED IN STUDIO WITH ONE PLAYER
 (a full meet start to finish, no errors). NOT COMMITTED (last commit e560b2e; the arena fixes v03 above are also still
 uncommitted). The flow state and the chants/shouts are now made (block above).**
 - LocalMeetService: the Nationals hall (index 99, `nationals = true`, also `state`): setNationalsVenue, visitNationals,
@@ -2253,7 +2301,7 @@ uncommitted). The flow state and the chants/shouts are now made (block above).**
   -> sent back. NOT tested: two or more players, a lift-off, per-class awards with several classes, the look behind the
   curtain (Studio's capture draws 3D white), a phone.
 
-**NATIONALS ARENA FIXES (2026-11-17, after the user saw it in Studio; GAME_DESIGN §39 "Arena fixes ... and the Nationals
+**NATIONALS ARENA FIXES (2026-11-17, after the user saw it in Studio; GAME_DESIGN Â§39 "Arena fixes ... and the Nationals
 meet's look"). BUILT AND TESTED IN STUDIO (one player). NOT COMMITTED (last commit e560b2e). NEXT: step 2, the Nationals
 meet itself, with the lifting-order screens and live screens, the new walk-out (chalk, wait behind the curtain rocking,
 "click anywhere to step onto the platform", chant building) and new ElevenLabs chants/cheers ("same quality as the other
@@ -2276,7 +2324,7 @@ AI generated voices") - the user's order: arena first, then the meet. Suits Fabl
   LEAVE freed it. Client audit inside the hall: 2,706 parts, 222 unique meshes, 183 shadow casters, 18 lights, all OK.
 - Not verified: the side barricades by walking (same code as the front), how it looks live/on a phone.
 
-**NATIONALS ARENA (GAME_DESIGN §39 step 3; user's photos, video and words in `References/Nationals Arena/`). BLOCKOUT and
+**NATIONALS ARENA (GAME_DESIGN Â§39 step 3; user's photos, video and words in `References/Nationals Arena/`). BLOCKOUT and
 DETAIL approved ("Approve, upload it", 2026-11-17). UPLOADED (rbxassetid://72716651059879, group) AND PLACED IN THE GAME;
 TESTED IN STUDIO (one player). COMMITTED right after 109b753 (not pushed). NOT seen live or on a phone. NEXT: the user publishes and looks at
 it in the real game (especially the spotlights from the top rows, see below); then step 2 (the Nationals meet itself).**
@@ -2324,7 +2372,7 @@ it in the real game (especially the spotlights from the top rows, see below); th
 - Notes for placing: the warm-up area needs its own working light; the banner needs a spotlight; video walls and the porch
   sign are dark Screen parts for SurfaceGuis; the night glow needs see-through Glass with the lit Inside piece behind.
 
-**NATIONALS STEP 1: THE GATHERING (2026-11-17, GAME_DESIGN §39 "Built (2026-11-17): step 1"). BUILT AND TESTED IN STUDIO
+**NATIONALS STEP 1: THE GATHERING (2026-11-17, GAME_DESIGN Â§39 "Built (2026-11-17): step 1"). BUILT AND TESTED IN STUDIO
 (one player, one server, API services off). COMMITTED as bdfbe82 (not pushed). NOT LIVE: `NationalsConfig.Live = false`
 (admins only in live servers). THE CROSS-SERVER PART WORKS LIVE (user's two-server test, see below). NEXT: step 2 (the meet itself) or step 3 (the arena from the user's photos; the
 user has the photos ready and said the re-dressed State arena must not stay).**
@@ -2368,9 +2416,9 @@ user has the photos ready and said the re-dressed State arena must not stay).**
   shortened "HOSTING NATIONALS" text on screen (the longer text was seen too small and cut); phone layout of the 7th row.
 - Watch: the place's Max Players must be at least 40 (`NationalsConfig.MaxLifters`) or a full Nationals won't fit.
 
-**THE NATIONALS SPOT (2026-11-17; the second item on the State list, GAME_DESIGN §36.4 "The Nationals spot"). BUILT AND
+**THE NATIONALS SPOT (2026-11-17; the second item on the State list, GAME_DESIGN Â§36.4 "The Nationals spot"). BUILT AND
 TESTED IN STUDIO (one player, API services off, so nothing saved). COMMITTED as f35b17e (not pushed). NATIONALS ITSELF
-WAS THEN DESIGNED WITH THE USER (GAME_DESIGN §39: every 2 hours across all servers into one Nationals server, a new
+WAS THEN DESIGNED WITH THE USER (GAME_DESIGN Â§39: every 2 hours across all servers into one Nationals server, a new
 arena from the user's photos, per-class National Champions who qualify for Worlds, x5 pot). NOT BUILT. NEXT: the user
 sends arena photos; build step 1 (cross-server sign-up + teleport, with the State arena as a stand-in venue).**
 - The user's rules: a top-3 place at a paying State meet with a total is a PLACING, but never for more than half the
@@ -2400,7 +2448,7 @@ sends arena photos; build step 1 (cross-server sign-up + teleport, with the Stat
   only checked by the probe), how the card's sound and look land for the user, a phone screen.
 
 **NUMBERED STATE CHAMPION BADGE + ROBLOX WIN BADGES (2026-11-16; the first item on the State list, changed by the user
-from "finisher badge for everyone" to "#1001 State Champion" for winners only, GAME_DESIGN §36.4). BUILT AND TESTED IN
+from "finisher badge for everyone" to "#1001 State Champion" for winners only, GAME_DESIGN Â§36.4). BUILT AND TESTED IN
 STUDIO (one player; API services off, so nothing saved and the counter counted in memory). COMMITTED (4ee3e4b, 63f0633)
 and published; the user tested it live 2026-11-17 ("I tested the badges, it works").**
 - Save version 26: `career.stateChampionBadges` (month -> game-wide number, 0 = on its way). Players who already won
@@ -2949,13 +2997,13 @@ animations, their ids and the bar/rack/spotter code in parallel.
   a singlet, logos), with the animation session's new animation ids; then the user decides LiveEnabled. Commit only when
   the user asks.
 
-**CARTOON GEAR v5 = GEAR REFIT TO THE SIX PRODUCTION BODIES (2026-11-14, Phase 3 of CHARACTER_ART_DIRECTION §11),
+**CARTOON GEAR v5 = GEAR REFIT TO THE SIX PRODUCTION BODIES (2026-11-14, Phase 3 of CHARACTER_ART_DIRECTION Â§11),
 BUILT, LOOK APPROVED BY THE USER 2026-11-14 ("Looks right", on Gear05_BeforeAfter / MeetGear / OtherOutfits / Pose
 sheets), then thinned + new wrist wraps, also approved. COMMITTED 2026-11-14 (the commit after 1992169: the two
 scripts, CartoonGear_05.blend, this file; previews not committed). NOT EXPORTED, NOTHING UPLOADED, NO STUDIO CHANGE.**
 - Task (user via the phase-1 session: "Yes start step 1"): refit all gear and clothes onto CartoonBodies_05 (Skinny,
   SkinnyFat, Fat, Fit, Muscular, BigBuff; torso skeleton, arms x1.5), clearance + check_models, before/after pictures.
-- Look kept = the APPROVED v4 look (§10.3: singlet over a black tee, piped edges, torso-held straps, belt at the navel,
+- Look kept = the APPROVED v4 look (Â§10.3: singlet over a black tee, piped edges, torso-held straps, belt at the navel,
   thin snug knee sleeves). `art/scripts/build_cartoon_gear_05.py` (NEW) uses build_cartoon_gear_04.py (and v03 +
   gear_fit_03) as an unchanged library, points it at build_cartoon_body_05.body_spec / L and the six names, hold_shoulder
   off (Phase 2's spread shoulder weights are copied instead). Items, all six builds (829 pieces, game naming):
@@ -3089,7 +3137,7 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
 - Known rough edges: Muscular bench shirt/tee neckline rises around the huge traps; knee sleeves read a little boxy on the
   Heavy build; the logo decal's face direction per piece needs checking in Studio.
 
-**BODY TYPES: CARTOON BODIES IN STUDIO (2026-11-12), COMMITTED** (GAME_DESIGN §38, approved by the user). Last commit a1596dc
+**BODY TYPES: CARTOON BODIES IN STUDIO (2026-11-12), COMMITTED** (GAME_DESIGN Â§38, approved by the user). Last commit a1596dc
 (collections, spotters, Local/Regional hype moves).
 - MPFB 2.0.18 (MakeHuman for Blender; GPL code, CC0 bodies), downloaded with the user's OK from extensions.blender.org,
   sha256 checked, scanned clean (no network imports; subprocess only opens a folder), installed in Blender 5.4.
@@ -3101,14 +3149,14 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
   realistic skeleton means remaking the 84 animations with the same scripts (new joint table), re-uploading them, and
   retuning the bar and rack heights in code. Claude recommends the realistic skeleton. Asked the user.
 - User asked to see Option 1: in the same .blend, `Option1Body` (the MPFB body posed onto the R15 joints: hips 2.0,
-  shoulder pivots ±1, arms hanging at ±1.5, girths ×1.3–1.75), `Option2Body` (real proportions, arms down), and the
+  shoulder pivots Â±1, arms hanging at Â±1.5, girths Ã—1.3â€“1.75), `Option2Body` (real proportions, arms down), and the
   same with a 70% head; yellow stand-in Roblox heads. Pictures: art/previews/BodyOptions_1_vs_2.png, BodyOption1_Closeup.png.
-- **User picked Option 2, the realistic skeleton** (GAME_DESIGN §38.5). Step 1 built:
+- **User picked Option 2, the realistic skeleton** (GAME_DESIGN Â§38.5). Step 1 built:
   `art/scripts/build_lifter_body_01.py` (run inside Blender with MPFB) makes the Average body: head cut off and the neck
   capped, arms and legs posed straight down and made the rest, scaled to the Neck joint at 4.35 studs (2.7531
   studs/m), MPFB weights merged into the 15 R15 parts (max 4), decimated to 8,998 triangles, split into 14 skinned
   meshes (custom normals keep the cuts smooth). New R15 skeleton: Root bone at the floor, HumanoidRootNode at y 3.529
-  (HipHeight about 2.53), every bone pointing +Z so the GLB has NO joint rotations (pointing +Y left -90° on Root).
+  (HipHeight about 2.53), every bone pointing +Z so the GLB has NO joint rotations (pointing +Y left -90Â° on Root).
   Outputs: art/blender/LifterBody_01.blend, art/exports/LifterBody_01.glb (355 KB), art/exports/LifterBody_01_joints.json
   (the new joint table + part sizes, Roblox space). check_models.py: CHECK PASSED (heaviest UpperTorso 1,458).
   Re-ran from scratch: identical. Poses tried in Blender (deep squat, bar hold): bends without tearing.
@@ -3123,7 +3171,7 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
   death, no errors; Roblox's run animation plays on it (screenshot mid-stride). Gotchas: RequiresNeck=false while
   swapping (else it dies and respawns with the old body); set each mark's hidden OriginalPosition too (automatic
   scaling puts marks back there). Screenshots: art/previews/LifterBody_01_InStudio_Standing.jpg, _Running.jpg.
-- **CLOTHES AND GEAR TOGGLE (user 2026-11-12, GAME_DESIGN §38.6)**: plain basic clothes now (stores later
+- **CLOTHES AND GEAR TOGGLE (user 2026-11-12, GAME_DESIGN Â§38.6)**: plain basic clothes now (stores later
   downstairs); a gear toggle that puts on all gear, takes the shorts/pants off, keeps the shirt under the singlet.
   - Studio test: a skinned copy of the torso/arm, welded on as an extra part, BENT WITH THE BODY (raised arm, bent
     elbow) -> every clothing and gear piece can be its own skinned mesh (art/previews/ClothingShellTest_ArmRaised.jpg).
@@ -3189,8 +3237,8 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
     single flat chest plate, narrower stomach/waist/hips; cuffs, colours and the waistband follow each build's arms.
     Skinny shoulders now about 2x the head's width. Pictures art/previews/Cartoon02_Narrower_*.png. Untested: the old
     animations with arms hanging closer in (arm swing near the torso could clip; check in Studio).
-  - **APPROVED BY THE USER ("Yes, looks good"), GAME_DESIGN §38.7: the cartoon style on the block skeleton replaces
-    the realistic body.** Next: turn the example into game bodies (see the plan in §38.7 and the next action).
+  - **APPROVED BY THE USER ("Yes, looks good"), GAME_DESIGN Â§38.7: the cartoon style on the block skeleton replaces
+    the realistic body.** Next: turn the example into game bodies (see the plan in Â§38.7 and the next action).
   - **GAME-READY BODIES (user "Yes, start"), NOT UPLOADED:** `art/scripts/build_cartoon_rig_02.py` (loads
     build_cartoon_body_02 / build_cartoon_hands_02 as libraries via CARTOON_AS_LIBRARY): per build, the fused body + a
     foot shape, 5,200 triangles, R15 skeleton on the block heights (hips 2.0, waist 2.4, neck 4.0, knee 1.178, ankle
@@ -3278,14 +3326,14 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
   new joint table; lift and rack heights; worn gear refit; women's bodies (asked, not decided).
 
 **SPOTTERS CLEAR OF ENTRANCES; LOCAL/REGIONAL GET HYPE MOVES AND CELEBRATIONS (2026-11-12), CHECKED BY THE USER, COMMITTED**
-(GAME_DESIGN §37.5 table "Spotters make way for entrances too"; §36.4 "Local and Regional get them too").
+(GAME_DESIGN Â§37.5 table "Spotters make way for entrances too"; Â§36.4 "Local and Regional get them too").
 - User (screenshot: a spotter filling the State bench walk-out shot): "make sure any spotters or loaders are not in the way
   of entrances or celebrations". The spotters are the loaders. Server: LocalMeetService clears them for the whole walk-out
   (`clearSpotters(platform, walkOutSeconds, "StateWalkOut" at State)`) and `setUpLift` calls the new
   `LocalMeetVenue.releaseSpotters`; the rack's new `SpottersClearMode` says which spots to use.
 - Client `MeetSpotterAnimator`: ENTRANCE_SPOTS (Left (-11, 0.6), Back (-11, 3.4) off the platform; Right (7.2, 7.0)),
   picked against 175 recorded frames of the State walk-out camera (none in frame nearer than the lifter, even 2.78:1);
-  they WALK at 8 studs/s along `routeBetween` (round the rack box x ±5.3 z -3.8..2.6, never across the front middle),
+  they WALK at 8 studs/s along `routeBetween` (round the rack box x Â±5.3 z -3.8..2.6, never across the front middle),
   stepping down to the floor (`groundAt`). Celebrations still use CLEAR_SPOTS, now walked the same way.
 - Local and Regional (user: "i want local and regionals to have these celebration, fails, entrances etc. but no flashy
   cinematic"): EntranceConfig.HypeMeetLevels and CelebrationConfig.MeetLevels now every level; the new
@@ -3298,7 +3346,7 @@ memory gear-fitting-architecture; user: "do all of the phases"; v02 kept for ref
 - NOT YET SEEN: a live bench walk-out on screen; a celebration with the new walking; a Local or Regional meet with hype
   moves and celebrations (no cinematic); the extra seconds per Local attempt.
 
-**COLLECTIONS AND ATTEMPT SLOTS (2026-11-12), TESTED IN STUDIO, CHECKED BY THE USER, COMMITTED** (GAME_DESIGN §36.4, "Collect them all,
+**COLLECTIONS AND ATTEMPT SLOTS (2026-11-12), TESTED IN STUDIO, CHECKED BY THE USER, COMMITTED** (GAME_DESIGN Â§36.4, "Collect them all,
 with a slot for each attempt"). User: collect walk-outs, celebrations and lift fails; 3 slots (1st/2nd/3rd attempt) for
 celebrations and walk-outs; an arrow and indicator on the emote wheel to switch pages. Replaces the reroll.
 - Shared `LoadoutConfig` (kinds, pages, slot names, defaults, item lists). Save schema **version 24**: `inventory.celebrations`,
@@ -3321,7 +3369,7 @@ celebrations and walk-outs; an arrow and indicator on the emote wheel to switch 
   not watched); the WALK-OUTS and FAILS pages and WATCH on screen; phone layout.
 - Known clash, not changed: B is also the dev lift tester's +2.5% key (client Dev LiftAttemptDebugTrigger).
 
-**SPOTTERS MAKE WAY FOR CELEBRATIONS (2026-11-11), TESTED IN STUDIO, COMMITTED** (GAME_DESIGN §37.5 table, "Spotters
+**SPOTTERS MAKE WAY FOR CELEBRATIONS (2026-11-11), TESTED IN STUDIO, COMMITTED** (GAME_DESIGN Â§37.5 table, "Spotters
 make way for celebrations"). User: "Make sure the spotters cant get in the way of the celebrations. maby change the camera
 angles, or Make them move farther away." Chosen: move them (the cameras are unchanged).
 - Server: `LocalMeetVenue.clearSpotters(platform, seconds)` sets the rack's `SpottersClearUntil` (server time; standSpotters
@@ -3335,7 +3383,7 @@ angles, or Make them move farther away." Chosen: move them (the cameras are unch
   session (gone at Stop). NOT seen: how it looks on screen, a State meet with a player's celebration.
 
 **WALK STYLE FROM THE BANNER, WALK-BACK CELEBRATIONS, BELT SNAPS (2026-11-11), PARTLY TESTED IN STUDIO, COMMITTED**
-(GAME_DESIGN §36.4, "The walk-out style starts at the banner..."). Sits on top of the uncommitted SEE ALL / fail styles /
+(GAME_DESIGN Â§36.4, "The walk-out style starts at the banner..."). Sits on top of the uncommitted SEE ALL / fail styles /
 emotes work below.
 - Kits used: the Clip Study videos rewatched for stepping off (9FQM0Z6_s8Q 1:16.8, lNOrz4CVNMY 20:55-20:56 and 2:36-2:39,
   Clip notes B 23:30), ElevenLabs for every new sound.
@@ -3359,7 +3407,7 @@ emotes work below.
   real State meet walk-out from the banner, `endWalk` at the spot in a real meet, how the belt snaps sound.
 - Next: the user plays a State meet with a walk-back celebration and listens to the belt snaps; commit when approved.
 
-**SEE ALL WALK-OUTS, FAIL STYLES AND EMOTES (2026-11-11), TESTED IN STUDIO, COMMITTED** (GAME_DESIGN §36.4, "SEE ALL
+**SEE ALL WALK-OUTS, FAIL STYLES AND EMOTES (2026-11-11), TESTED IN STUDIO, COMMITTED** (GAME_DESIGN Â§36.4, "SEE ALL
 for walk-outs, then fail styles and emotes"). User: "2, then 3"; choices: replace the failure itself, 3 styles, every meet;
 emote wheel on B; emotes collected; 8 gym emotes; won at Hype Man.
 - Kits used: the Clip Study (misses, rituals, gym moves), the UI kit's techniques for the wheel and tabs (shine, outlined
@@ -3390,7 +3438,7 @@ emote wheel on B; emotes collected; 8 gym emotes; won at Hype Man.
   B also triggers the Studio-only dev lift panel's +2.5% (Studio only).
 - Next: the user plays it; commit when they approve.
 
-**WALK-OUTS AT HYPE MAN (2026-11-11), TESTED IN STUDIO, COMMITTED** (user: "Commit the working tree changes"; commit "Add walk-out spins at Hype Man...") (GAME_DESIGN §36.4, "Walk-outs at Hype Man
+**WALK-OUTS AT HYPE MAN (2026-11-11), TESTED IN STUDIO, COMMITTED** (user: "Commit the working tree changes"; commit "Add walk-out spins at Hype Man...") (GAME_DESIGN Â§36.4, "Walk-outs at Hype Man
 too"). User's choices: ~6 new walk-outs from the Clip Study, same spin rules, the card shows walk then hype move, ElevenLabs
 sounds for the hype moves.
 - Kits used: the Clip Study's walk-ups and pre-lift rituals (the gestures), the UI kit card (reused), ElevenLabs for sound.
@@ -3416,7 +3464,7 @@ sounds for the hype moves.
   new walks on a real platform walk, how the sounds sound (Claude can't hear).
 - Next: a real State meet walk-out end to end; the user listens to D:/Powerlifting Roblox Extras/Sounds/Hype/Hype_Sounds_All.wav.
 
-**THE CELEBRATION SPIN (2026-11-11), TESTED IN STUDIO, COMMITTED** (user: "Alright commit changes look good"; commit "Add the celebration spin...") (GAME_DESIGN §36.4, "Unlocking celebrations").
+**THE CELEBRATION SPIN (2026-11-11), TESTED IN STUDIO, COMMITTED** (user: "Alright commit changes look good"; commit "Add the celebration spin...") (GAME_DESIGN Â§36.4, "Unlocking celebrations").
 The user: replace the corner bench in the dumbbell area with a placeholder NPC; hold E for a "rollable" celebration screen
 like their reference Short. Their choices: a reroll (each spin replaces your one celebration), 500 coins, the gear crates'
 odds, 250 coins back when it lands on the one you have.
@@ -3451,7 +3499,7 @@ odds, 250 coins back when it lands on the one you have.
 - Next: a real NPC model/name later (the user called this a placeholder); a State meet with a spun celebration still to watch.
 
 **CELEBRATIONS FROM REAL MEETS (2026-11-11), TESTED IN STUDIO, COMMITTED** (user: "Sounds good, commit"; commit "Add 19 celebrations from real meets...") (newest first: NO VOICES, CLEAN BODY SOUNDS and
-VFX below the first list) (GAME_DESIGN §36.4, "Celebrations from real
+VFX below the first list) (GAME_DESIGN Â§36.4, "Celebrations from real
 meets"). The user sent 15 meet videos; all were studied frame by frame (six helper agents, muted 1080p frame grids in the
 built-in browser) into `References/Clip Study/`: `Clip Study.md` (index and topic map: coach rituals, before the platform,
 walk-ups, pre-lift rituals, setups and lift mechanics per lift, misses, camera and lighting, big vs light bodies), `Clip notes
@@ -3533,7 +3581,7 @@ kit-test-place rule (only D:\Robloxkittest.rbxl); results come into the game as 
 **THE COACH'S RITUAL CINEMATIC (2026-11-11), TESTED IN STUDIO, COMMITTED as d6cc8bf** (user approved: "Looks good commit"; how it feels in a real play test is still the user's call) (user: "We dont need lifter introductions. We
 can do coach ritual before the walk out", reference https://www.youtube.com/watch?v=dHn-gvJpzPU for its angles and scene
 changes; choices: every turn at State and up, the coach's words as text only, SKIP after the first turn of a meet; GAME_DESIGN
-§36.4). Studied the video with contact sheets (hard cuts, handheld, soft backgrounds: profile close-up with a lower third, over
+Â§36.4). Studied the video with contact sheets (hard cuts, handheld, soft backgrounds: profile close-up with a lower third, over
 the coach's shoulder, detail inserts, from behind with the coach's hand on the back, following from behind, low walk-on).
 `LocalMeetConfig.Ritual` (shots, timings, lens 42, bars, handheld, focus, walk shots). Server `LocalMeetService`: on a State turn
 `startChalk(..., ritual)` puts the coach in front talking on every lift, `coachSendOff` (at 3.9 s) walks the coach round to the
@@ -3551,7 +3599,7 @@ in play (the user's eyes); Studio's test window reset the camera type once (test
 
 **STATE CROWD CHANT, PART 6: BENCH AND DEADLIFT CHANTS (2026-11-10), TESTED IN STUDIO, COMMITTED** (user: bench is
 "PRESS IT UP", deadlift "'lift it up' 'pick it up'"; "Make them, but make sure they are just like the other chants"; GAME_DESIGN
-§36.4). Nine ElevenLabs takes with the same two prompts as the squat and LIFT OR LOSE chants (about 233 credits with the word
+Â§36.4). Nine ElevenLabs takes with the same two prompts as the squat and LIFT OR LOSE chants (about 233 credits with the word
 checks). Word checks: PRESS IT UP D/E/F all "Press it up!" (D used); LIFT IT UP D "Get up!", E blank, F "Lift it up!" (F used);
 PICK IT UP A/B blank, C "Pick it up!" (C used). All takes kept in Shouts/Takes; the used ones in Shouts/Raw. make_chant_mix.py
 now takes a chant per chant bar (deadlift: LIFT IT UP on bar 1, PICK IT UP on bar 3) and levels each take before mixing; the
@@ -3563,7 +3611,7 @@ in the game is the user's call.
 
 **STATE CROWD CHANT, PART 5: ONE MIX, FASTER, ONE CHANT (2026-11-10), TESTED IN STUDIO, COMMITTED** (user: the first
 chants did not blend with the arena's background crowd, you could hear them start, a tiny stutter; "Rebuild as one mix"; "the
-clap is too slow ... Remove 'this all you' ... repeat whatever lifts main chants"; "Good, put it in"; GAME_DESIGN §36.4).
+clap is too slow ... Remove 'this all you' ... repeat whatever lifts main chants"; "Good, put it in"; GAME_DESIGN Â§36.4).
 New `art/scripts/make_chant_mix.py`: one stereo loop per chant (6.67 s, 144 BPM: the beat's crowd made twice for width, the
 word-checked take stacked 14 times into a crowd on bars 1 and 3, one arena echo, the bed's filtering, the join in the quiet
 rest of bar 4). Uploaded: ChantMix_LiftOrLose rbxassetid://102688704977029, ChantMix_SquatItUp rbxassetid://109418282642406
@@ -3576,14 +3624,14 @@ client: LiftOrLose faded in to 0.44, LiftOrLose to Squat crossfaded in 2 s, Benc
 How it sounds in the game is the user's call.
 
 **STATE CROWD CHANT, PART 4: IT STARTS AT THE CHALK (2026-11-10), TESTED IN STUDIO, COMMITTED** (user: on a third attempt
-the chants start "while the lifter is in its animation on putting on chalk"; GAME_DESIGN §36.4). `LocalMeetService`: the turn
+the chants start "while the lifter is in its animation on putting on chalk"; GAME_DESIGN Â§36.4). `LocalMeetService`: the turn
 (called up from the bench) calls `StateArenaShow.chant` right after `startChalk` on a third attempt; the walk-out call stays
 for a meet without turns. Studio State meet (solo): squat rounds 1-2 silent; squat #3 the Chant attribute and the beat at
 "You're up. Chalk your hands." (5.4 s before the walk out), SQUAT IT UP 4.3 s later, then THIS ALL YOU, SQUAT IT UP; the beat
 stopped 0.9 s after the result.
 
 **STATE CROWD CHANT, PART 3: THIRD ATTEMPTS ONLY (2026-11-10), TESTED IN STUDIO, COMMITTED** (user:
-chants on 3rd attempts, "Lift or lose" when making it gets them number one, else the normal lift chants; GAME_DESIGN §36.4).
+chants on 3rd attempts, "Lift or lose" when making it gets them number one, else the normal lift chants; GAME_DESIGN Â§36.4).
 `LocalMeetService`: new `rivalsPassed` (shared with `stakesFor`) and `liftForFirst`; the walk-out hook calls
 `StateArenaShow.chant(rack, lift, forFirst)` only when `attemptNumber >= MeetConfig.AttemptsPerLift`. `StateArenaShow.chant` sets
 the Chant attribute to "LiftOrLose" while any lifter out is lifting for first, else the latest lift. `MeetSoundConfig.Chant`:
@@ -3609,7 +3657,7 @@ Studio); the user's pick for PRESS IT UP and LIFT IT UP (copy the take to Shouts
 the manifest entry, run make_lift_shouts.py and the upload, fill the id); how it sounds (the user's ears).
 
 **STATE CROWD CHANT, PART 1: THE BEAT (2026-11-10), TESTED, COMMITTED** (user: stomps, claps and the chants "LIFT OR LOSE",
-"SQUAT IT UP", "PRESS IT UP", "LIFT IT UP", "THIS ALL YOU", no names; GAME_DESIGN §36.4). `art/scripts/make_chant_beat.py`
+"SQUAT IT UP", "PRESS IT UP", "LIFT IT UP", "THIS ALL YOU", no names; GAME_DESIGN Â§36.4). `art/scripts/make_chant_beat.py`
 (own work, made from scratch: 60 stompers, 80 clappers, each a little out of time, an arena echo, a seamless 4-bar loop at
 116 BPM: stomp, stomp, clap, rest) wrote `art/sounds/ChantBeat.wav` (listed in `art/materials/materials.json`), uploaded
 rbxassetid://75581947336971; a listening file `ChantBeat_Listen.wav` in Extras\Sounds was sent to the user. `MeetSoundConfig.Chant`
@@ -3622,7 +3670,7 @@ result and started again at the next walk out; no errors. NOT done: the five cha
 250-350); how it sounds (the user's ears). NEXT: the user's OK for the chants, then make, word-check, upload and fill the ids.
 
 **STATE PRESENTATION PART 1: THE CENTRE CUBE AND THE DARK ARENA (2026-11-10), TESTED, APPROVED ("Looks good, commit"), COMMITTED** (user: "lets start", picks
-"The biggest moment" and "Whole meet, lit racks"; GAME_DESIGN §36.4). New `src/server/Meet/StateArenaShow.luau`: the centre
+"The biggest moment" and "Whole meet, lit racks"; GAME_DESIGN Â§36.4). New `src/server/Meet/StateArenaShow.luau`: the centre
 cube's four screens (one SurfaceGui per face of `CentreCube_Screens`, the game's screen style) show the biggest moment of up to
 four racks: record attempt (red) > NEW GYM RECORD! (flashing gold, 9 s) > another moment (6 s) > a result (5 s) > the highest
 stakes; equals swap every 6 s; STATE CHAMPIONSHIP when nobody is up. Fed from `LocalMeetService.boardFor` for State racks (the
@@ -3639,10 +3687,10 @@ Then (user: "I cant see the cube", "I cant run two clients because i dont have t
 signs + lower cube"): `StateArenaShow.addWideScreen` puts the same show on the two side-wall NameSign screens (a one-row layout:
 tag, name and line, strip on the right); `CUBE_Y` 62 -> 50 (screens 43 studs up); `AdminService.isAdmin` lets Studio test players
 (UserId <= 0, only in Studio) use the panel, so a Test > Clients and Servers run has it on every client. Studio, from the main
-stand: the dark arena, the active rack spotlit, the cube and both side signs showing "PLATFORM 1 · treylicious1 · SQUAT · ATTEMPT
-1 · 22.5 KG · UP NEXT" (screenshot); no errors. NEXT: the name chant, coach ritual, celebrations, introductions (§36.4).
+stand: the dark arena, the active rack spotlit, the cube and both side signs showing "PLATFORM 1 Â· treylicious1 Â· SQUAT Â· ATTEMPT
+1 Â· 22.5 KG Â· UP NEXT" (screenshot); no errors. NEXT: the name chant, coach ritual, celebrations, introductions (Â§36.4).
 
-**TWO-PART CHEERING (2026-11-09), TESTED, COMMITTED (user: "Commit it")** (user: "Two-part cheering"; the rule of GAME_DESIGN §36.4
+**TWO-PART CHEERING (2026-11-09), TESTED, COMMITTED (user: "Commit it")** (user: "Two-part cheering"; the rule of GAME_DESIGN Â§36.4
 "Cheering", 2026-11-08). `LiftAttemptService` now passes the phase number to the live boost (`setPhaseBoost`);
 `MeetCheering.boostFor`: as phase 1 (the minigame) starts, a bar not full goes back to empty (`turn.secondPart`), a full
 one helps both parts; `CheerView.secondPart` (LocalMeetRemotes); `MeetCheerBar`: "FILL IT BEFORE THEY START!" / "AGAIN!
@@ -3651,11 +3699,11 @@ YOUR NEXT PART". Studio: a temporary copy of MeetCheering exposing its internals
 parts; half full, not refilled = 0 and 0 (bar to 0); refilled during part 1 = 0 then +4.75; a 60% bar empties at the
 start. Live State meet: the reset logged once per attempt as the minigame started (the real phase number); no errors.
 NOT tested: the bar's new words on screen and a real refill (they need a second player cheering in voice chat).
-NEXT: the State-and-up presentation (§36.4).
+NEXT: the State-and-up presentation (Â§36.4).
 
 **LIFT SETUPS AND THE RAISED SQUAT RACK (2026-11-08/09), UPLOADED, TESTED, APPROVED BY THE USER ("Looks good, commit"), COMMITTED** (user: "teleporting inside
 the bar, no unrack animation... no walk up animation, no sitting down animation", use the meet videos; then "make
-it the height of their shoulder blades"; GAME_DESIGN §37.5 "Getting to the bar"; memory realistic-lift-setups).
+it the height of their shoulder blades"; GAME_DESIGN Â§37.5 "Getting to the bar"; memory realistic-lift-setups).
 `art/scripts/setup_animations.py` (Blender; the walking, sitting and lying are in the Root joint about the anchored root
 part, feet by two-bone leg IK, hands solved onto the real bar; checks: hands, floor, bar into the body, seam with the
 rep = 0) wrote `art/animations/Setup_{Squat,Bench,Deadlift}.rbxmx`, uploaded: Squat rbxassetid://81320883735495 (6.7 s,
@@ -3679,10 +3727,10 @@ bar at 2.6, bar on the floor through the hand-over; a stand-in 3 studs off walke
 with all MeshIds; no errors. Found and fixed on the way: the deadlift rep restarted its own hinge at the hand-over
 (stood up and bent down again), and begin still teleported the body to the lift's spot first (a 0.4-stud jump and a
 step). NOT judged: how it all looks in motion (the user's visual check); the State arena's racks use the same template.
-NEXT: the State-and-up presentation (GAME_DESIGN §36.4) and the two-part cheering rule.
+NEXT: the State-and-up presentation (GAME_DESIGN Â§36.4) and the two-part cheering rule.
 
 **SMOOTH WALK-OUTS AND THE LOCAL "GAME FACE" (2026-11-08), UPLOADED, TESTED, APPROVED BY THE USER ("Looks good, commit"), COMMITTED** (user: Local and Regional
-walk-outs "too bland, and not smooth", but not flashy or long; chose the quick game face; GAME_DESIGN §36.4). Cause of the
+walk-outs "too bland, and not smooth", but not flashy or long; chose the quick game face; GAME_DESIGN Â§36.4). Cause of the
 stutter, measured in Studio: the server moved anchored bodies every frame and clients saw them move on about half the frames
 (player 101 moving / 115 frozen frames, CPU lifters 171 / 223). Now: `src/shared/Meet/MeetWalkPath.luau` (a walk worked out by
 time alone: eases in from standing, eases into a walk style, slows into the stop, looks 2.5 studs ahead at corners, turns from
@@ -3698,10 +3746,10 @@ start and stop (no frozen frames); the uploaded touch keeps the walk's hips and 
 1.4 s before its walk ended, 2 clap sounds each; screenshot caught the belt tap mid-walk; no errors. NOT judged: how it looks
 and feels (the user's visual check). State meet with STOMP, re-run with the new walk code: 3-corner walk out, the Stomp walk
 (3.5) over the last stretch, 8.6 s, then the neck-roll hype move; no game face at State; no errors. NEXT: the user watches a Local meet
-walk-out (done, approved). NEXT: the State-and-up presentation (GAME_DESIGN §36.4) and the two-part cheering rule.
+walk-out (done, approved). NEXT: the State-and-up presentation (GAME_DESIGN Â§36.4) and the two-part cheering rule.
 
 **MEET ENTRANCES PART 1 (2026-11-08), UPLOADED AND TESTED, COMMITTED (with the smooth walk-outs)** (user: "Lets start entrance animations"; GAME_DESIGN
-§36.4 decisions of the same day). `art/scripts/entrance_animations.py` (Blender, same rig tools as the fails and chalk) wrote seven
+Â§36.4 decisions of the same day). `art/scripts/entrance_animations.py` (Blender, same rig tools as the fails and chalk) wrote seven
 `art/animations/Entrance_*.rbxmx`: walks Swagger 4.49, Hype 5.48, Stomp 3.5 studs/s (made for that speed, looped, Movement priority)
 and hype moves Belt 3.0 s, Flex 3.2, ChestSlap 3.2, NeckRoll 3.0 (Action, once); its checks: no foot or hand below the floor, hands
 within 0.09 of their targets; previews (sheets and GIFs) in the session scratchpad, shown to the user. Code: `EntranceConfig` (ids
@@ -3721,7 +3769,7 @@ Walk_Hype 101259970458316, Walk_Stomp 105155362636460, Hype_Belt 89625871512191,
 walk for the last 16 (about 3 s), the 3.1 s chest-slap roar, then the lift; Local meet: computer lifters walked out in Roblox's walk,
 Stomp and Hype (random), the player's Hype walk played and no hype move; no errors. NOT judged: how they LOOK in the game (the user's
 visual check). NEXT: the user watches them; then the State-and-up presentation the user chose after the meet videos (GAME_DESIGN
-§36.4, 2026-11-08: Local and Regional stay quick) and the two-part cheering rule.
+Â§36.4, 2026-11-08: Local and Regional stay quick) and the two-part cheering rule.
 
 **STATE SCREENS AND CHEER ZONES REDONE (2026-11-08), COMMITTED (`f383241`)** (user, after a two-client test: cheer bar and screens work).
 The lifters' live screen is now up on the back of the gantry's screen (invisible holder `RackGantry_BackScreen` on the black
@@ -3752,7 +3800,7 @@ meet CN allowance (how far a meet can raise CN) has no refill button.
 
 **CHEERING AT STATE (2026-11-08), COMMITTED** with everything since `b089372` in "Add cheering, live rack screens and real
 bar plates" (`5961276`, user: "Commit changes"; pushed with `b089372` on 2026-11-08, user: "Push"): rules in
-GAME_DESIGN §36.4 "Cheering". Server `src/server/Meet/MeetCheering.luau` (zones, bar, bonus, coins), settings
+GAME_DESIGN Â§36.4 "Cheering". Server `src/server/Meet/MeetCheering.luau` (zones, bar, bonus, coins), settings
 `src/shared/Config/CheerConfig.luau`, client `src/client/Meet/MeetCheerBar.luau` (the bar and the microphone meter), remotes
 CHEER_REPORT (unreliable) and CHEER_STATE, `LiftAttemptService.setPhaseBoost` (the bonus is asked at each phase's start), two invisible
 zones per State rack (`CheerZone_Stands`, `CheerZone_Coach`, tag `CheerZone`). Studio State meet, one player, with a TEMPORARY test
@@ -3809,7 +3857,7 @@ change was needed (the placeholders only ever existed at runtime).
 2. Current milestone (approved 2026-10-19): build the real Starter Gym. See
    "CURRENT MILESTONE" below. Step 6E and sign polish are still not started.
 
-**ComboRack_01 station (GAME_DESIGN §34.12 decision 15), 2026-10-18: PASSED IN
+**ComboRack_01 station (GAME_DESIGN Â§34.12 decision 15), 2026-10-18: PASSED IN
 STUDIO, COMMITTED AND PUSHED** (user-approved 2026-10-18 as "Use ComboRack_01 for every gym station and hide the bench per lift"; `git log` for the hash). All steps approved by the user 2026-10-18.
 - Blockout committed `a816769` and pushed to `origin/main` (user-approved).
 - Detail pass (rounded edges etc.) built, exported, approved by the user in Blender.
@@ -3827,7 +3875,7 @@ STUDIO, COMMITTED AND PUSHED** (user-approved 2026-10-18 as "Use ComboRack_01 fo
   per lift, J-cups moving, training still counting, collisions. The verify
   script's output text itself was not shared.
 - Player poses: plan approved by the user 2026-10-19 (recorded in GAME_DESIGN
-  §34.12 decision 15): Blender keyframe animations on an R15 rig imported into
+  Â§34.12 decision 15): Blender keyframe animations on an R15 rig imported into
   Studio; slow repeating reps while training; barbell model first. Order:
   (1) `Barbell_01` model (bar + IPF-colour plates, same pipeline as the rack);
   (2) server positions/holds the character per lift and marks it with the lift;
@@ -3893,7 +3941,7 @@ shell; (5) lighting; (6) props and decoration rooms; (7) phone performance
 and polish.
 - Step (1) DONE 2026-10-19: the user chose **Option B, three rows of 10**
   from three drawn options (A two wall rows, C back-to-back islands; Claude
-  had recommended C). Recorded in GAME_DESIGN §27. 30 racks, open fronts
+  had recommended C). Recorded in GAME_DESIGN Â§27. 30 racks, open fronts
   toward the entrance/lobby at -Z (the place's SpawnLocation, Z -12..0, sits
   in the lobby), decoration rooms along the side wall on the right as you walk
   in (-X), about 166 x 89 studs.
@@ -4008,7 +4056,7 @@ and polish.
   walkway with glass railing around three sides of the hall. Room names are
   placeholders. 21 rooms in total.
   User (2026-10-21): v2 APPROVED, and the floating rack signs to be REMOVED
-  (prompt only up close). Recorded in GAME_DESIGN §27 ("Starter Gym building,
+  (prompt only up close). Recorded in GAME_DESIGN Â§27 ("Starter Gym building,
   version 2" and "Rack signs").
   v2 STAGE 1: Studio checks passed (below); COMMITTED and pushed 2026-10-21
   with user approval as "Build the Starter Gym version 2, stage 1, and replace
@@ -4061,8 +4109,8 @@ and polish.
   fronts around the hall, racks at the new spacing, open sky). No problems
   reported. Stairs decision (user): two staircases coming out of the hall's
   two front corners right as you walk in, up to the second floor; recorded
-  in GAME_DESIGN §27. Added by the user: the staircases are GLASS, and the
-  rooms behind them must stay reachable (also in §27). Doors near the front
+  in GAME_DESIGN Â§27. Added by the user: the staircases are GLASS, and the
+  rooms behind them must stay reachable (also in Â§27). Doors near the front
   corners: Lockers / Cafe on the hall's front glass (X +/-64.5) and the side
   blocks' front rooms Office / Storage (X +/-94.5, Z about 9.5). Design notes
   for stage 3: the stairs must sit inside the balcony line (the 14-stud side
@@ -4089,7 +4137,7 @@ and polish.
   User look at stage 2 (2026-10-21, screenshot from outside): did NOT like
   the flat roofs around the pitched hall roof. Decision (user): ONE pitched
   roof over the WHOLE building, NO flat roof tops (recorded in GAME_DESIGN
-  §27). Reworked (NOT yet Studio-tested, NOT committed):
+  Â§27). Reworked (NOT yet Studio-tested, NOT committed):
   - Roof over the whole building: eaves on the front and back outer walls
     (Z -37 and 98.05, Y 28.05), ridge along X at Z 30.525, RoofRiseStuds 21
     (ridge Y 49.05, about 17 degrees), overhang 1 past the outer gables.
@@ -4167,7 +4215,7 @@ and polish.
   comment corrected. Smoothness itself not reported yet.
   User (2026-10-21): the stairs ARE SMOOTH now. Request: make the balcony
   wider, for 2-3 Roblox characters side by side, bulkier future players
-  included (recorded in GAME_DESIGN §27, with "smooth stairs"). Change (NOT
+  included (recorded in GAME_DESIGN Â§27, with "smooth stairs"). Change (NOT
   yet Studio-tested): BalconyDepthStuds 6 -> 12 (side balconies X +/-82..94,
   front balcony Z -3..9); stairs moved with it (Z 9..17, X +/-64 -> +/-82;
   StairBottomFromSideStuds 24 -> 30, same 18-stud run); to keep a 10-stud
@@ -4182,7 +4230,7 @@ and polish.
   balcony and smooth glass staircases (stage 3)" (`git log` for the hash).
   Stairs stay 8 studs wide for now (user decision, 2026-10-21).
   v2 STAGE 4 (reception + gym name) BUILT, NOT YET STUDIO-TESTED, NOT
-  committed. User decisions (2026-10-21, recorded in GAME_DESIGN §27): the
+  committed. User decisions (2026-10-21, recorded in GAME_DESIGN Â§27): the
   gym is called "ELITE PREP GYM"; the name wall is behind the reception desk
   on the lobby's left wall (+X), AND the name is on the front of the
   building outside, above the entrance.
@@ -4206,7 +4254,7 @@ and polish.
   "needs to be built better", like the photo; expand the entrance so the
   desk can be bigger; add a computer and other entrance things, lights and
   sign effects. Rebuilt (NOT yet Studio-tested, NOT committed; recorded in
-  GAME_DESIGN §27 "Reception style"):
+  GAME_DESIGN Â§27 "Reception style"):
   - LobbyWidthStuds 70 -> 90 (lockers and cafe get narrower automatically;
     Lockers/Cafe doors now at X +/-69.5).
   - Desk (22 long, 3.5 deep, X 35..38.5, Z -32..-10): white front panel to a
@@ -4242,7 +4290,7 @@ and polish.
   "EPG".
   Desk logo DECIDED (user, 2026-10-21, new session): "SBD Central", which
   the user confirmed is THEIR OWN game/group logo (red/silver shield with a
-  barbell; recorded in GAME_DESIGN §27). Built as an image slot:
+  barbell; recorded in GAME_DESIGN Â§27). Built as an image slot:
   `StarterGymConfig.DeskLogoImage` ("" = no logo yet), height 3.6 studs
   (the desk front is only 4.1 high, so ~3.4 wide, not 8), aspect 135/143;
   `StarterGymBuilder.deskLogo` puts SurfaceGui "DeskLogo" / ImageLabel
@@ -4369,7 +4417,7 @@ and polish.
   ~9.6 MB) in the public repo, with `art/scripts/build_desk_front.ps1` and
   `build_front_sign_art.ps1`.
   AUTOMATIC ENTRANCE DOORS (user, 2026-10-23, new session; asked for before
-  lighting; recorded in GAME_DESIGN §27): BUILT, NOT YET STUDIO-TESTED, NOT
+  lighting; recorded in GAME_DESIGN Â§27): BUILT, NOT YET STUDIO-TESTED, NOT
   committed. User then asked (screenshot) for the same on the lobby's 46 x 10
   opening into the hall. `StarterGymBuilder.autoDoor` (called by
   `buildDoors`, folder Doors) makes one Model per opening (tag `AutoDoor`,
@@ -4421,7 +4469,7 @@ and polish.
   user saved the place with the new Lighting settings: not stated.
   MILESTONE STEP (6) PROPS AND DECORATION (user chose it 2026-10-23 over
   step 7). Room plan proposed by Claude and APPROVED by the user (recorded in
-  GAME_DESIGN §27 "What is in the rooms"): 6a ground floor, 6b upstairs (with
+  GAME_DESIGN Â§27 "What is in the rooms"): 6a ground floor, 6b upstairs (with
   new names for Room1-8 and the upper corners), 6c the rack hall.
   STEP 6a (ground floor) BUILT, NOT YET STUDIO-TESTED, NOT committed:
   - Corner ground rooms renamed CornerLeft -> Showers, CornerRight -> Kitchen
@@ -4476,7 +4524,7 @@ and polish.
     material per object, black/red/grey/steel, NO brand names on the items.
     User review 1 (2026-10-23, photo of a real singlet): the singlet must be
     a one-piece with legs; "never empty boxes, put CENTRAL in them" (GAME_DESIGN
-    §27, memory). Rebuilt: MannequinSinglet form with thighs (pole behind
+    Â§27, memory). Rebuilt: MannequinSinglet form with thighs (pole behind
     them), shell with red side columns, red Trim band round a high round
     neck and deep armholes (exact booleans: Black/Red minus big cylinders,
     Trim = shell AND big minus small), Shorts/ShortsRed as separate objects
@@ -4536,7 +4584,7 @@ and polish.
   counter) and sauna render as built; the sauna door swings open within 5
   studs and closes again. User look: shop fine; sauna door too small and the
   sauna belongs UPSTAIRS in a bigger room ("the room itself looks good").
-  SAUNA MOVED UPSTAIRS (user-approved 2026-10-25, GAME_DESIGN §27):
+  SAUNA MOVED UPSTAIRS (user-approved 2026-10-25, GAME_DESIGN Â§27):
   - `StarterGymConfig.Rooms`: a name repeated in neighbouring places of a
     side block is ONE room across them: RightUpper = { "Sauna", "Sauna",
     "Room6", "Room5" } (old Room8 + Room7, 30 x 54); RightGround's old sauna
@@ -4560,7 +4608,7 @@ and polish.
     (-90/+90) with the character at the door and close after it leaves;
     screenshots of the doors, the sauna inside and the supplement bar. USER
     APPROVED the upstairs sauna (2026-10-25).
-  ROOM PURPOSES (user-approved 2026-10-25, recorded in GAME_DESIGN §27 "Room
+  ROOM PURPOSES (user-approved 2026-10-25, recorded in GAME_DESIGN Â§27 "Room
   purposes"): Physio -> Index (how CN / Competition Scale / meets work),
   Kitchen room -> Staff Room, Coach -> the big front-right upstairs room
   (where the Mobility Studio was), Max Testing = Solo meet room, Warm-up +
@@ -4585,7 +4633,7 @@ and polish.
   by reading the group's desk-logo asset. Nothing uploaded with it yet.
   COMMITTED and pushed 2026-10-25 with user approval (section 4).
   SUPPLEMENT BAR REMADE WITH THE KITS (pilot, user-approved 2026-10-25;
-  GAME_DESIGN §27 "Supplement Bar look" and "Variety, not just red and black"):
+  GAME_DESIGN Â§27 "Supplement Bar look" and "Variety, not just red and black"):
   - Textures: 4 CC0 materials picked by the user from a preview sheet
     (ambientCG WoodFloor064, Poly Haven long_white_tiles, ambientCG
     Marble006, ambientCG Planks037A), prepared with the Maps kit's prep step
@@ -4621,7 +4669,7 @@ and polish.
   - Process notes: take MCP screenshots one at a time (parallel ones mix
     up); the game window must be visible or captures come out white.
   LOCKERS, CAFE AND STAFF ROOM REMADE WITH THE KITS (2026-10-25, user-approved
-  in Studio screenshots; GAME_DESIGN §27 "Lockers look", "Private Lockers",
+  in Studio screenshots; GAME_DESIGN Â§27 "Lockers look", "Private Lockers",
   "Cafe look", "Staff Room look"):
   - Textures: 10 CC0 materials picked by the user from a preview board
     (Lockers: ambientCG Tiles108 floor, Poly Haven oak_veneer_02 slats,
@@ -4675,7 +4723,7 @@ and polish.
     MaterialVariants (and the Supplement Bar's) reach the live game.
   SHOWERS, RECOVERY AND MASSAGE REMADE WITH THE KITS (2026-10-26; textures and
   props approved by the user from a preview board and Blender renders;
-  GAME_DESIGN §27 "Showers look", "Recovery look", "Massage look"):
+  GAME_DESIGN Â§27 "Showers look", "Recovery look", "Massage look"):
   - Textures: 8 CC0 materials (Showers: ambientCG Tiles035 mosaic floor,
     Tiles010 marble tiles, Terrazzo018; Recovery: ambientCG Rubber004,
     Concrete048; Massage: ambientCG WoodFloor051, Poly Haven
@@ -4702,7 +4750,7 @@ and polish.
     DataStore and 203785492 messages); Showers 159 / Recovery 86 / Massage 95
     MeshParts; StarterGym_VerifyShell ALL 52 CHECKS PASSED (pasted in full).
     Screenshots shown to the user.
-  - NEW LAYOUT DECISION (user, 2026-10-26, GAME_DESIGN §27 "Closed rooms and
+  - NEW LAYOUT DECISION (user, 2026-10-26, GAME_DESIGN Â§27 "Closed rooms and
     the spa wing"): only the Cafe, Supplement Bar and Shop keep glass fronts;
     every other room gets a solid wall and a real door; the left block's four
     upstairs rooms become one private Recovery & Spa wing (one door from the
@@ -4711,7 +4759,7 @@ and polish.
     a checkpoint and will MOVE (their FURNISH code and props are reused).
   CLOSED ROOMS, SPA WING, THEMED FRONTS (BATCH 1) AND THE STRONGMAN SHED
   (2026-10-26; every step Studio-tested by Claude via the MCP and approved by
-  the user from screenshots; GAME_DESIGN §27 "Closed rooms and the spa wing",
+  the user from screenshots; GAME_DESIGN Â§27 "Closed rooms and the spa wing",
   "Themed room fronts", "Strongman becomes an outdoor yard" / "Now a big
   shed"; COMMITTED and pushed 2026-10-26 with the user's approval as "Close the
   gym's rooms with real doors, add the Recovery & Spa wing, themed room fronts
@@ -4780,18 +4828,18 @@ and polish.
     shop windows, the spa wing, themed fronts, the Strongman Shed). Doors
     opened at 90 degrees with the character in front (Office, spa reception,
     Recovery, Sauna).
-  - Open idea, NOT approved (GAME_DESIGN §27): a secret NPC in the shed that
+  - Open idea, NOT approved (GAME_DESIGN Â§27): a secret NPC in the shed that
     sells stat boosts; it conflicts with "no room gives CN, technique or
     lifting performance" and needs its own design decision first.
   - Still for the user: SAVE/PUBLISH the cloud place once so the new
     MaterialVariants reach the live game. (d045cd5 was pushed with this commit.)
   OLD NEXT ACTION (2a done below): themed fronts batch 2 (Office, Machines,
   Index, Storage, Classroom, Media Room, Warm-up & Mobility, Coaches, per
-  GAME_DESIGN §27), same pipeline: textures and props previewed first.
+  GAME_DESIGN Â§27), same pipeline: textures and props previewed first.
   THEMED FRONTS BATCH 2A: OFFICE, MACHINES, INDEX, STORAGE (2026-10-26; the
   user split batch 2 into 2a = ground floor and 2b = upstairs; textures picked
   from a preview board, props approved from Blender renders, the fronts
-  approved from Studio screenshots; GAME_DESIGN §27 "Batch 2"; COMMITTED and
+  approved from Studio screenshots; GAME_DESIGN Â§27 "Batch 2"; COMMITTED and
   pushed 2026-10-26 with the user's approval as "Add themed room fronts batch
   2a: Office, Machines, Index and Storage"; `git log` for the hash):
   - `RoomProps.luau`: `FRONT.Office` (walnut, grooves, brass rail, frosted
@@ -4833,7 +4881,7 @@ and polish.
   Room, Warm-up & Mobility, Coaches), same pipeline.
   THEMED FRONTS BATCH 2B AND THE NAME PLAQUES (2026-10-26; textures picked
   from a preview board, chalk drawings and props approved from previews, the
-  fronts approved from Studio screenshots; GAME_DESIGN §27 "Batch 2b
+  fronts approved from Studio screenshots; GAME_DESIGN Â§27 "Batch 2b
   approved" and "Name plaques instead of big signs"; committed and pushed
   with the user's approval as a save point; `git log` for the hash):
   - `RoomProps.luau`: `FRONT.Classroom` (chalkboard, oak frame and pillars,
@@ -5048,7 +5096,7 @@ and polish.
     group Model asset 102621394697271 (materials.json "RoomProps_05"; the old
     126419721956699 is superseded), `StarterGymConfig.PropAssets` updated.
   - The "STRONGMAN" sign, its red glow bar and `StrongmanShed.label` are
-    removed (`StarterGymBuilder`; GAME_DESIGN §27 "Sign removed").
+    removed (`StarterGymBuilder`; GAME_DESIGN Â§27 "Sign removed").
   - Checks: `rojo build` OK; Studio (fresh Play): both tyres use the new
     mesh and render solid, no Shed.Sign / Sign_Glow, no "STRONGMAN" text
     left, shed front screenshot clean; no new errors in Output.
@@ -5169,21 +5217,21 @@ and polish.
   two players at once, a phone.
   RECORDS WALL DECISIONS (user, 2026-10-27, recorded in GAME_DESIGN under
   "A chalk records wall"): meet lifts only; Total = sum of each best meet
-  lift (gym wall only, §31.2 unchanged); whole game, saved; ties keep the
+  lift (gym wall only, Â§31.2 unchanged); whole game, saved; ties keep the
   first lifter. Nothing built: the wall needs the meet system first.
-  WORLD RECORD / SHEFFIELD CHANGE (user, 2026-10-27, GAME_DESIGN §31 note,
-  §31.6, §32.4, §32.5): World Records start empty and are set at Worlds;
+  WORLD RECORD / SHEFFIELD CHANGE (user, 2026-10-27, GAME_DESIGN Â§31 note,
+  Â§31.6, Â§32.4, Â§32.5): World Records start empty and are set at Worlds;
   Sheffield (admin-hosted) scores against ReferenceRecordConfig's Total
   records, not the player-set WR; two boards (WORLD RECORD, GYM RECORD).
-  New §30.5: a money bonus for taking a gym record from someone else at
+  New Â§30.5: a money bonus for taking a gym record from someone else at
   Local/National/Worlds meets (no bonus for empty spots, own records, solo
   meets; one per lift; amounts TBD). Docs only; no code yet.
-  SOLO MEET DECISIONS (user, 2026-10-27, GAME_DESIGN §29.10 "The Solo meet
-  — first build"): Max Testing room; meet first, nothing saved (Scale and
+  SOLO MEET DECISIONS (user, 2026-10-27, GAME_DESIGN Â§29.10 "The Solo meet
+  â€” first build"): Max Testing room; meet first, nothing saved (Scale and
   records switched on later, after the weight-class build decision); attempts
   chosen one at a time (+/-2.5 kg, % of CN, timer); a cooldown between solo
   meets (30 min, provisional); solo meets never count for the gym record
-  wall (official multiplayer meets only; §30.5 and §31.6 updated).
+  wall (official multiplayer meets only; Â§30.5 and Â§31.6 updated).
   MOCK MEET PART 1: THE ROOMS AND THE MOVE IN AND OUT (2026-10-27; user:
   rename Max Testing to "Mock Meet Room", and each player gets their own
   private meet room "so its not crowded, or there is no line"; plan approved;
@@ -5507,8 +5555,8 @@ and polish.
   MOCK MEET REWARDS: WEIGHT-CLASS BUILDS, SCHEMA v6 (2026-10-28; decisions,
   plan and save change approved by the user; tested; COMMITTED with the
   user's approval as 368eee0 and pushed):
-  - Decisions (GAME_DESIGN §29.11 "Weight-class builds", §33.7, §33.8,
-    §33.11 items 9/11, §29.4 note): one build per class, free, kept forever;
+  - Decisions (GAME_DESIGN Â§29.11 "Weight-class builds", Â§33.7, Â§33.8,
+    Â§33.11 items 9/11, Â§29.4 note): one build per class, free, kept forever;
     returning restores a build exactly; a first-time class copies the
     closest LIGHTER build's kg (moving up keeps kg, no skipping); every
     class passed through gets a build; Scale never changes class; best
@@ -6117,8 +6165,8 @@ and polish.
     meet. Matches the built code; no code change. COMMITTED and pushed
     2026-10-29 (section 1).
 
-  LOCAL MEET (vs other players) — DESIGN DECIDED (user, 2026-10-29,
-  GAME_DESIGN 29.10 "The Local meet — first build"), COMMITTED and pushed
+  LOCAL MEET (vs other players) â€” DESIGN DECIDED (user, 2026-10-29,
+  GAME_DESIGN 29.10 "The Local meet â€” first build"), COMMITTED and pushed
   2026-10-29 (section 1).
   Picked from options: everyone lifts together on their own platforms (9
   rounds); one ranking by score = Total / class reference Total (class
@@ -6274,7 +6322,7 @@ and polish.
   in art/previews/ are not tracked, like earlier previews). User's own plan ("my original idea of
   how i want meets ran", reference photos) + the awards ceremony; layout picks
   were Claude's recommendations, accepted ("I approve build order"); recorded
-  in GAME_DESIGN §29.10 "Venue redesign and awards ceremony". Build order:
+  in GAME_DESIGN Â§29.10 "Venue redesign and awards ceremony". Build order:
   (1) layout + new models [this], (2) awards ceremony (winner camera, theme
   song and celebration slots), (3) working warm-up racks (practice, no CN).
   - Blender: art/scripts/build_local_meet_02.py -> art/blender/LocalMeet_02
@@ -6321,7 +6369,7 @@ and polish.
 
   LOCAL MEET VENUE REDESIGN, part 2: the awards ceremony (2026-10-29).
   COMMITTED with the user's approval ("you can commit"); `git log` for the
-  hash. GAME_DESIGN §29.10 "(2) built".
+  hash. GAME_DESIGN Â§29.10 "(2) built".
   - USER TEST (2026-10-29): played a full Local meet in Studio: "everything
     works" (venue, seated referees, the awards stage swap, the camera, the
     theme and cheer, the celebration). Asked whether the LOCAL MEET and
@@ -6356,7 +6404,7 @@ and polish.
 
   LOCAL MEET VENUE REDESIGN, part 3 + PLATFORM SCREENS (2026-10-29).
   COMMITTED AND PUSHED with the user's approval ("Commit and push now",
-  before a full-meet test); `git log` for the hash. GAME_DESIGN §29.10 "(3)
+  before a full-meet test); `git log` for the hash. GAME_DESIGN Â§29.10 "(3)
   built" and "Platform screens".
   - Warm-up racks: new src/server/Meet/LocalMeetWarmUp.luau (prompt per
     rack, one player per rack, LIFT checked with AttemptChoice and started
@@ -6382,7 +6430,7 @@ and polish.
     through the entrance prompt (keyboard E), held E at warm-up rack 1, the
     WARM-UP card showed (22.5 kg = 90% of a 25 kg squat CN), LIFT started the
     real squat minigame at meet difficulty ("unproven weight +10"), it timed
-    out to NO LIFT and the card came back with "LAST SQUAT 22.5 KG · NO
+    out to NO LIFT and the card came back with "LAST SQUAT 22.5 KG Â· NO
     LIFT"; LEAVE RACK freed the player and re-enabled the prompt. Screens:
     all eight say OPEN; a sample lifter card built from the command bar on
     platform 4 (TEMP, not in the game) drew correctly; the facts strip turns
@@ -6418,7 +6466,7 @@ and polish.
   GYM RECORD WALL, planned (2026-10-30). NOTHING BUILT YET. User: "Plan the
   record wall", then picked: any good lift counts (no total needed), venue +
   whole-server announcement, own records announced too. Recorded in
-  GAME_DESIGN §31.6 "The gym record wall — first build". Found: the chalk
+  GAME_DESIGN Â§31.6 "The gym record wall â€” first build". Found: the chalk
   wall's cells already exist (RoomProps FRONT.RecordsWall, frames
   "Record_<class>_<LIFT>" with Avatar / Holder / Kg); CardioRhythmLeaderboard
   is the pattern for a game-wide save (Studio_ stores or memory in Studio);
@@ -6483,11 +6531,11 @@ and polish.
   the command bar (memory only, gone when Play stopped) for the user (59 kg
   S/B/D 25 + Total 75), builderman (83 kg) and Roblox (120+ kg): each cell
   showed the headshot, the looked-up username and the kg; empty cells kept
-  "?" / "—" / "— KG"; screenshot of the wall reads well.
+  "?" / "â€”" / "â€” KG"; screenshot of the wall reads well.
   - New src/server/World/GymRecordsWall.luau: fills every cell of the chalk
     GYM RECORDS table from GymRecords (headshot via rbxthumb, username from
     the server or GetNameFromUserIdAsync, cached; "190 KG"); an empty record
-    shows "?", "—", "— KG"; redraws a class on GymRecords.onChanged; in
+    shows "?", "â€”", "â€” KG"; redraws a class on GymRecords.onChanged; in
     Studio the title says "GYM RECORDS (STUDIO TEST)".
   - RoomProps FRONT.RecordsWall tags the table GymRecordsConfig.WallTag
     ("GymRecordsTable"); GymRecordsConfig gains WallTag.
@@ -6515,7 +6563,7 @@ and polish.
     GymRecords edit again (re-saved; every file checked against disk).
     Studio Play (by Claude), TEMP announcements fired from the command bar
     (display only): the card showed "treylicious1 / 190 KG SQUAT / 83 KG
-    CLASS · OLD RECORD: builderman 180 KG / + NEW TOTAL RECORD 540 KG"
+    CLASS Â· OLD RECORD: builderman 180 KG / + NEW TOTAL RECORD 540 KG"
     (screenshot reads well); "BEAT THEIR OWN 100 KG" and "FIRST RECORD IN
     THIS CLASS" variants queued one after another and the card slid away;
     no errors; the chat channel exists (the chat line itself not looked at).
@@ -6524,7 +6572,7 @@ and polish.
   top-line news: "on top and less visible ... I dont want players getting
   annoyed"; "a teleport button on the left, where you can tp to any place";
   a confirmed record weight "gets announced + a tiny option to tp to
-  watch"). COMMITTED AND PUSHED with step 4 (see above). GAME_DESIGN: §31.6 "(4)"
+  watch"). COMMITTED AND PUSHED with step 4 (see above). GAME_DESIGN: Â§31.6 "(4)"
   CHANGED note, and "The TELEPORT menu" under "One UI style".
   - GymRecordAnnouncer rewritten: no card; one outlined line at the very top
     (coloured name / record / kg), 7 s (attempts 12 s), at most 3 lines,
@@ -6571,7 +6619,7 @@ and polish.
   Step 4c BUILT (2026-10-30, user, from a screenshot of the platform screen:
   "more visible when someone is going for a gym record ... a bigger sign at
   the top saying GYM RECORD ATTEMPT"). COMMITTED AND PUSHED with the
-  user's approval ("Commit and push"); `git log` for the hash. GAME_DESIGN §31.6 "The
+  user's approval ("Commit and push"); `git log` for the hash. GAME_DESIGN Â§31.6 "The
   platform during a record attempt".
   - LifterDisplay: Card.recordAttempt {title, detail}?; a BillboardGui
     "RecordAttemptSign" (23 x 6 studs, as wide as the screen, 2 studs above
@@ -6579,7 +6627,7 @@ and polish.
     italic title, yellow detail line, edge flashing white/yellow every 0.5 s
     while shown; the facts strip turns red with "GYM RECORD ATTEMPT!" first.
   - LocalMeetService: Lifter.recordAttempt, set in announceAttempt (detail
-    "30 KG SQUAT · RECORD 25 KG", "+ TOTAL") with a board redraw; cleared at
+    "30 KG SQUAT Â· RECORD 25 KG", "+ TOTAL") with a board redraw; cleared at
     the round's start, at the lift's result and on withdraw; boardFor passes
     it in the card.
   - Checks: luau-lsp, no errors. The user's own Studio meet log (before this
@@ -6599,11 +6647,11 @@ and polish.
   The user approved the record sign ("Its good").
 
   MONEY SYSTEM PLANNED (2026-10-30, user: "Plan the money system", picked
-  from options): GAME_DESIGN §30.6. One currency, COINS, from official meets
+  from options): GAME_DESIGN Â§30.6. One currency, COINS, from official meets
   only (prize pot by place, finishing bonus, 9/9 bonus, gym record bonus:
   full for taking someone else's, small for your own, none for an empty
   spot); first thing to buy: cosmetic gear in the Shop. The deadlift-typing
-  cosmetic currency is a later step. Amounts [PROVISIONAL] in §30.6. Build
+  cosmetic currency is a later step. Amounts [PROVISIONAL] in Â§30.6. Build
   order: (1) coins in the save, (2) on screen, (3) meets pay, (4) the Shop,
   (5) wearing the gear. Nothing built yet.
   Money step 1 BUILT (2026-10-30, user: "Start step 1"). COMMITTED AND PUSHED
@@ -6665,7 +6713,7 @@ and polish.
     only): MeetPayout checks + a real addCoins payout on the first player.
   - Checks: luau-lsp, no errors. Studio Play (by Claude) with the probe on:
     21 passed, 0 failed; real path 0 -> 225 coins through
-    PlayerDataService.addCoins, attribute 225, pop-ups shown ("+150 COINS ·
+    PlayerDataService.addCoins, attribute 225, pop-ups shown ("+150 COINS Â·
     1ST PLACE"), a 1,000,000 spend NotEnough (nothing changed). Probe back
     to ENABLED = false. NOT tested: a whole real Local meet paying out
     (needs lifts passed by hand) and the record bonus from a real record.
@@ -6696,14 +6744,14 @@ and polish.
     on): save checker 457 passed 0 failed; payout probe 21 passed; profile
     loaded at version 13; counter point + prompt; holding E opened the
     menu; belt, wrap and singlet previews read well; bought Ice Wraps with
-    the probe's 225 coins -> 25 left, OWNED, "-200 COINS · SHOP: ICE WRAPS"
+    the probe's 225 coins -> 25 left, OWNED, "-200 COINS Â· SHOP: ICE WRAPS"
     pop-up, status message; direct remote cheats refused (owned, too
     expensive, made-up id, number, table, spam, from the lobby); teleporting
     away closed the menu. Fixes after screenshots: card price hidden under
     BUY (preview 150 -> 128 px); singlets framed small (framing on coloured
     parts). Probes back to ENABLED = false. Studio saved nothing.
   MONEY STEP 5 PLANNED (2026-10-30, user: "Start step 5", picked from
-  options): GAME_DESIGN §30.6 "Step (5), wearing the gear — plan". All four
+  options): GAME_DESIGN Â§30.6 "Step (5), wearing the gear â€” plan". All four
   kinds are 3D Blender models (singlet too); always visible; put on / take
   off anywhere from a GEAR tab -> MY GEAR (CHANGED: replaces "change at the
   Lockers"); R15 only. Build order: (5a) the four worn models in Blender
@@ -6854,7 +6902,7 @@ and polish.
     sleeve one solid tube, belt and wraps right. Probe back to ENABLED =
     false.
   MONEY SYSTEM STEPS 1-5 DONE.
-  ROADMAP (2026-10-31, user's ideas): new GAME_DESIGN §35 "Roadmap and big
+  ROADMAP (2026-10-31, user's ideas): new GAME_DESIGN Â§35 "Roadmap and big
   ideas": cosmetics as a main goal incl. plate + barbell designs
   [APPROVED direction]; Gym-Express pass with a novelty plate design as
   its final reward [IDEA, cosmetic only]; meet ladder Local -> Regionals ->
@@ -6863,9 +6911,9 @@ and polish.
   ladder, details open]; DripStone (look of one item + stats of another)
   [IDEA, needs the equipment-stats decision first]; not designed yet:
   Origins, Coaches, map, avatar body, equipment stats. Recommended order
-  in §35.7. Committed with ladder step 1.
+  in Â§35.7. Committed with ladder step 1.
   MEET LADDER DESIGNED (2026-10-31, user: "Design the meet ladder", picked
-  from options): GAME_DESIGN §35.8. Local meets randomly become Regional
+  from options): GAME_DESIGN Â§35.8. Local meets randomly become Regional
   (~1 in 4) or State (~1 in 10), announced when sign-ups open; anyone may
   enter; top 3 get a bigger pot (x2 / x3), titles and trophies, and later
   a rare drop chance; ladder points (1st 3 / 2nd 2 / 3rd 1, +1 for a total,
@@ -6874,7 +6922,7 @@ and polish.
   titles but stop earning points. Numbers [PROVISIONAL]. Step 1 built below.
   LADDER STEP 1 BUILT (2026-10-31, user: "Build step 1"). COMMITTED AND
   PUSHED with the user's approval ("Commit and push"); `git log` for the
-  hash. The roadmap (§35) and the ladder design (§35.8) are in the same
+  hash. The roadmap (Â§35) and the ladder design (Â§35.8) are in the same
   commit.
   - New src/shared/Config/MeetLevelConfig.luau: Levels (Local / Regional
     0.25 / State 0.10 chance, pot x1 / x2 / x3, ladder multipliers, titles),
@@ -6914,22 +6962,22 @@ and polish.
     State 4 -> none); State pot 600 vs Local 200 for 2 lifters. Forced a
     State meet: log "the next meet is a STATE MEET (prize pot x3)", the news
     line with GO shown in the gym (screenshot), the lobby card "STATE
-    MEET" + "PRIZE POT x3 · TOP 3 EARN TITLES", the banner and the desk
+    MEET" + "PRIZE POT x3 Â· TOP 3 EARN TITLES", the banner and the desk
     monitor say STATE MEET / Prize pot x3 / Top 3 earn titles (screenshot).
     NOT TESTED: a whole State meet (title saved, result line, trophies in
     hand, the awards backdrop title), and clicking GO (same teleport as the
     record-news WATCH button).
-  ROADMAP ADDITIONS (2026-10-31, user): GAME_DESIGN §35.9 Shop crates
+  ROADMAP ADDITIONS (2026-10-31, user): GAME_DESIGN Â§35.9 Shop crates
   (roll the item: singlet / wraps / sleeves / belt, then roll its stats
-  by rarity Common..Legendary with technique bonuses; WOULD CHANGE §30.6's
+  by rarity Common..Legendary with technique bonuses; WOULD CHANGE Â§30.6's
   "appearance only", needs a gear-stats design; guardrail: stats only from
-  coins, never Robux) and §35.10 super-rare equipment (squat suit, bench
+  coins, never Robux) and Â§35.10 super-rare equipment (squat suit, bench
   shirt, deadlift suit; drop chance Local 0.01% / Regional 0.1% / State
-  0.5% / Nationals 1% / Worlds 10% / Sheffield 25%). §35.11: one shared
+  0.5% / Nationals 1% / Worlds 10% / Sheffield 25%). Â§35.11: one shared
   gear-stats design session settles crates, equipment and DripStone.
   COMMITTED with ladder step 2 (user "Commit and push", 2026-11-01).
   LADDER STEP 2 (2026-11-01, user "Build step 2"): ladder points and
-  seasons, GAME_DESIGN §35.8 "Step 2 built". COMMITTED and pushed (user
+  seasons, GAME_DESIGN Â§35.8 "Step 2 built". COMMITTED and pushed (user
   "Commit and push", 2026-11-01) as "Add ladder points and monthly seasons
   toward Nationals (meet ladder step 2)"; `git log` for the hash.
   - MeetLevelConfig: Ladder {PlacePoints 3/2/1, FinishPoints 1,
@@ -6958,7 +7006,7 @@ and polish.
     NOT TESTED: a real meet paying points (the result line, the big screen
     fact); a real save with old Local wins converting.
   STATE CHAMPIONSHIP (2026-11-01, user): State moves to its own arena;
-  vision and decisions in GAME_DESIGN §36 (4 racks with a live minigame
+  vision and decisions in GAME_DESIGN Â§36 (4 racks with a live minigame
   screen above each, slower and made to watch, walk-outs / struggle and
   fail effects / celebrations from crates, spectate zones, voice-scream
   help bar + coins). Decided: enter with ladder points; points PER WEIGHT
@@ -6978,7 +7026,7 @@ and polish.
   addLadderPoints take the class (refused with no build for it).
   LocalMeetService pays the weigh-in class; lines "for State (74 kg)",
   big screen "QUALIFIED FOR STATE". STATS "STATE LADDER x / 25" + "<class>
-  class · season ends in N days". Checks: luau-lsp clean in changed files;
+  class Â· season ends in N days". Checks: luau-lsp clean in changed files;
   Studio Play (by Claude): save checker 514 passed 0 failed (test 54
   rewritten: 30 checks), player loaded at version 17, STATS screenshot
   OK; probe back to ENABLED = false. NOT TESTED: a real meet paying points.
@@ -6986,24 +7034,24 @@ and polish.
   2026-11-01) as "Move State to its own arena plan and keep ladder points
   per weight class"; `git log` for the hash.
 - EVEN SCORE TOTALS (user, 2026-11-01): Local and Regional meets now score
-  Total ÷ MeetLevelConfig.ScoreTotals (made up, ~8% per class, 670 → 1150)
+  Total Ã· MeetLevelConfig.ScoreTotals (made up, ~8% per class, 670 â†’ 1150)
   instead of ReferenceRecordConfig's uneven real records (which still drive
   difficulty / prestige / Sheffield). MeetLevelConfig checks at startup that
   every class has one. Changed: MeetLevelConfig.luau, MeetPlacing.luau,
-  GAME_DESIGN §29.10 placing row. CHECKED in Studio (Edit, cloned modules):
+  GAME_DESIGN Â§29.10 placing row. CHECKED in Studio (Edit, cloned modules):
   all 8 classes load, 59 kg 200 kg = 29.9% beats 120+ kg 330 kg = 28.7%, a
   bomb-out gets no place. NOT TESTED in a real meet. Committed with the
   tie-break below.
 - GOOD LIFTS TIE-BREAK (user picked "Good lifts as tie-break" over ranking
-  by good lifts first, 2026-11-01): MeetPlacing ties go score → more good
-  lifts → lighter bodyweight → entry order. LocalMeetService passes
+  by good lifts first, 2026-11-01): MeetPlacing ties go score â†’ more good
+  lifts â†’ lighter bodyweight â†’ entry order. LocalMeetService passes
   goodLiftCount(lifter) to both rankings (live standings and final) and the
   payout's 9/9 count uses the same helper. CHECKED in Studio (Edit, cloned
   modules): 310 kg on 6/9 beats 300 kg on 9/9; on 300 kg, 9/9 beats 8/9,
   then the lighter 8/9. TESTED by the user in a real Local meet
   (2026-11-01): the meet still works normally.
 - FILES OFF DRIVE C: (user, 2026-11-01; C: had 1.6 GB free): project
-  extras now live in `D:\Powerlifting Roblox Extras\` — `RobloxKits\` (all
+  extras now live in `D:\Powerlifting Roblox Extras\` â€” `RobloxKits\` (all
   kits, 6,099 files; `C:\Users\treyn\Downloads\RobloxKits` is a junction to
   it, so the 40 kit paths in art scripts / materials.json still resolve),
   `Downloads\` (kit zips/rbxm, Blender zip) and `Art originals\` (the SBD
@@ -7014,17 +7062,17 @@ and polish.
   COMMITTED and pushed together with the score Totals above (user "Commit
   and push", 2026-11-01) as "Score meets against even class Totals and
   break ties by good lifts"; `git log` for the hash.
-- STATE MEET DESIGN DECIDED (user, 2026-11-01, GAME_DESIGN §36.4): every
+- STATE MEET DESIGN DECIDED (user, 2026-11-01, GAME_DESIGN Â§36.4): every
   20 min with 2+ qualified sign-ups; one ranking by score, top 3 titles;
-  ×3 pot + titles/trophies + Nationals spot (top 3) + season finisher
+  Ã—3 pot + titles/trophies + Nationals spot (top 3) + season finisher
   badge; 4 racks (one per lifter, screen above each), lifting one at a
   time, max 4. NOT built. NOT committed (doc only).
   ARENA BLOCKOUT BUILT (2026-11-01), AWAITING THE USER'S OK: photos re-sent
-  and described in GAME_DESIGN §36.1. `art/scripts/build_state_arena_01.py`
-  → `art/blender/StateArena_01.blend` (CHECK PASSED, 25 meshes, ~6,850
-  tris): StandWedge + DomeWedge (15° slices, each reused 24×), ArenaFloor,
+  and described in GAME_DESIGN Â§36.1. `art/scripts/build_state_arena_01.py`
+  â†’ `art/blender/StateArena_01.blend` (CHECK PASSED, 25 meshes, ~6,850
+  tris): StandWedge + DomeWedge (15Â° slices, each reused 24Ã—), ArenaFloor,
   CentreCube, RackGantry (screen over each rack), ArenaEntrance (outside,
-  110 studs across). Sizes: floor r 80, mat 130×80, lower tier r 82-112,
+  110 studs across). Sizes: floor r 80, mat 130Ã—80, lower tier r 82-112,
   upper r 116-146, suites to r 154, dome top z 98 (~312 studs across).
   Previews: `art/previews/StateArena_01_blockout_{stands,floor,outside}.png`.
   DETAIL PASS DONE (user "Looks good, detail it", 2026-11-01): real seats
@@ -7043,7 +7091,7 @@ and polish.
     its collection before building), uploaded as group 529442797:
     rbxassetid://108120033847582 (materials.json "StateArena_01").
     In Roblox the pieces keep their Blender positions mirrored in X
-    (Blender (x, y, z) → Roblox (-x, z, y)), front -Y → -Z.
+    (Blender (x, y, z) â†’ Roblox (-x, z, y)), front -Y â†’ -Z.
   - StarterGymConfig: PropAssets entry, 8 new PropPaints (Concrete,
     ArenaSeat, DomeNavy, Brick, RoofBeige, MatGrey, SuiteDark,
     TintedGlass), PropColourways for the 11 items, cloth pieces.
@@ -7071,14 +7119,14 @@ and polish.
     reversed, entrance off the edge of the 512-stud baseplate (moved).
     Audit after: world parts 7,355 (OK), shadow casters 2,726 (OK, was
     2,953), lights 189/200, screens 119/120 (near budget), unique meshes
-    702 — OVER the 600 budget (the arena adds ~87; the world was ~615
+    702 â€” OVER the 600 budget (the arena adds ~87; the world was ~615
     before). Screenshots: art/previews/StateArena_ingame_*.jpg.
   - NOT TESTED: phones, several players, the TELEPORT menu from inside.
     COMMITTED and pushed (user "Commit and push", 2026-11-01) with the
-    State design (§36.4), the photo notes, the even score Totals note and
+    State design (Â§36.4), the photo notes, the even score Totals note and
     the files-off-C: note, as "Build the State arena and its entrance (State
     step 1)"; `git log` for the hash. Previews in art/previews/ are not
-    tracked, like earlier ones. NEXT: the State meet itself (§36.4) on the
+    tracked, like earlier ones. NEXT: the State meet itself (Â§36.4) on the
     4 racks.
 - ARENA FLOOR ADDITIONS (user, 2026-11-01, with a screenshot: "fill in a
   banner" between the rack screen and the rack, "make sure the meet area is
@@ -7134,7 +7182,7 @@ and polish.
     above, as "Add gantry banners, barricades, a warm-up area and a closed
     meet area to the State arena"; `git log` for the hash.
 - KINDER STATE QUALIFYING (user 2026-11-01, "Yes, all three"; GAME_DESIGN
-  §35.8 "Kinder to new and impatient players", §36.3 built note):
+  Â§35.8 "Kinder to new and impatient players", Â§36.3 built note):
   - MeetLevelConfig.Ladder: FirstStateTarget 10 (until a player has
     qualified once, any class/season), PerfectMeetPoints 1 (a 9/9 meet,
     times the level), SeasonCarryShare 0.5 (from the season just before
@@ -7156,12 +7204,12 @@ and polish.
     PlayerProfileSchema, ProfileOperations, LocalMeetService,
     PlayerDataProbe, GAME_DESIGN.md, DEVELOPMENT_STATUS.md.
 - MEETS AS THE MAIN STRENGTH SOURCE + ALWAYS-RUNNING MEETS (design only, user
-  2026-11-01, picked from options; GAME_DESIGN §37, with change notes in
-  §29.10, §30.6, §33.3b, §34.2, §34.8):
-  - §37.1: a day's meet CN allowance = 2x one lift's full day of training
+  2026-11-01, picked from options; GAME_DESIGN Â§37, with change notes in
+  Â§29.10, Â§30.6, Â§33.3b, Â§34.2, Â§34.8):
+  - Â§37.1: a day's meet CN allowance = 2x one lift's full day of training
     (about 2/3 of strength from meets); a raise in a meet with only 1 real
     player uses twice the allowance. Applies to every meet against others.
-  - §37.2: timed Local (and rolled Regional) meets run with 1 real player;
+  - Â§37.2: timed Local (and rolled Regional) meets run with 1 real player;
     computer lifters fill to 4, near the real lifters' level, and never take a
     real player's reward. 1 real player pays finishing + 9/9 coins, finishing
     ladder points, Scale and half strength; no pot, records, titles or win.
@@ -7193,7 +7241,7 @@ and polish.
   - USER TEST (Studio, 2026-11-01, full rewards alone): 2nd overall behind
     Dana (CPU) with 77.5 kg, but reward place 1st among real lifters: win,
     ladder +4, pot 150, Bench CN raised. Computer lifters took no reward.
-- MEET CLARITY (user 2026-11-01, GAME_DESIGN §37.4), BUILT, NOT COMMITTED:
+- MEET CLARITY (user 2026-11-01, GAME_DESIGN Â§37.4), BUILT, NOT COMMITTED:
   private coach (LocalMeetVenue.coachFor moves the coach bubble into the
   lifter's PlayerGui; CPU coaches quiet; clearStaff destroys it); THE RACE
   (MockMeetRemotes.RaceView sent with Choose; LocalMeetService raceFor /
@@ -7202,7 +7250,7 @@ and polish.
   "No total today" after a bomb-out. TESTED in Studio: race places correct
   (22.5 tie = 4th, 25 = 1st), "Silas (CPU) missed 27.5 kg! 25 kg takes
   3rd.", 0 coach bubbles left in workspace. luau-lsp 0 errors.
-- MEET PRESENTATION (user 2026-11-01, GAME_DESIGN §37.5; 4 steps). STEP 1
+- MEET PRESENTATION (user 2026-11-01, GAME_DESIGN Â§37.5; 4 steps). STEP 1
   STAGING BUILT, NOT COMMITTED: LocalMeetVenue Platform gains waitSpot (warm-up
   room behind the doorway), walkOut path, rack, privateTags; referee chairs
   left/front/right; coach at the doorway; staffFor (all staff tags into the
@@ -7227,8 +7275,8 @@ and polish.
   0.6->1.9 over phase 1, bench lying + "START!", deadlift stance, walk back to
   the doorway. NOT TESTED: a good lift's finish + RACK/PRESS/DOWN timing,
   2-player view, the user's visual check.
-  USER PLAY-TEST FIXES (2026-11-01, GAME_DESIGN §37.5 table), BUILT, NOT
-  COMMITTED: rack turned π (MockMeetArena.placeRack `turn`), lift spot behind
+  USER PLAY-TEST FIXES (2026-11-01, GAME_DESIGN Â§37.5 table), BUILT, NOT
+  COMMITTED: rack turned Ï€ (MockMeetArena.placeRack `turn`), lift spot behind
   it (LIFT_SPOT_BEHIND 6.2), side refs at PLATFORM_Z+3.5; walk = doorway ->
   behind the platform's middle -> MeetLiftAnimation.approachFor (straight in);
   all lifts face the rack; MeetLiftAnimation.unrack (squat 3-step walk-out,
@@ -7247,7 +7295,7 @@ and polish.
   good lift (walkBack) and on the podium. TESTED: 6 sample avatars spawned in
   Edit and photographed (then removed); live meet CPUs had hair + idle.
   FAIL ANIMATIONS + SPOTTERS BUILT 2026-11-02, NOT COMMITTED (GAME_DESIGN
-  §37.5 "The fail animations", from the user's 22 YouTube moments; user
+  Â§37.5 "The fail animations", from the user's 22 YouTube moments; user
   picked three spotters: bald, CENTRAL tee, black shorts/shoes):
   - New `art/scripts/fail_animations.py` (loads station_animations.py; six
     fails as key poses; preview_fails() / export_all(), run with
@@ -7285,7 +7333,7 @@ and polish.
     at 2.6 s. The back spotter stepped in to rack-local (0, -2.7) and back.
     No errors.
   - Edit photo: CENTRAL tees, arms reaching.
-  SECOND PLAY TEST FIXES 2026-11-02, NOT COMMITTED (GAME_DESIGN §37.5
+  SECOND PLAY TEST FIXES 2026-11-02, NOT COMMITTED (GAME_DESIGN Â§37.5
   "Changes after the user's second play test"):
   - New `src/client/Meet/MeetLiftProgress.luau`, called from ControlUI,
     PowerUI and TypingUI redraw. New remote LocalMeetLiftProgress
@@ -7350,7 +7398,7 @@ and polish.
   a dev-only fixture (`src\server\Dev\MigrationFixtureV6.server.luau:206`, a
   disposable key). The info notes are FindFirstChild chains. None fixed.
   MEET SOUNDS 2026-11-04, BUILT AND RUN, NOT COMMITTED, NOT YET HEARD (GAME_DESIGN
-  §37.5 "Meet sounds"): new `src/shared/Config/MeetSoundConfig.luau` and
+  Â§37.5 "Meet sounds"): new `src/shared/Config/MeetSoundConfig.luau` and
   `src/client/Meet/MeetSoundController.luau`; remote LocalMeetSound;
   `LocalMeetService` soundCue() and refereeCommand().
   DO NOT upload `RobloxKits/SFX`: no licence, ripped from other games.
@@ -7498,7 +7546,7 @@ and polish.
   an event. Four ideas, best first: (1) "your moment", (2) stakes that build, (3) a real
   crowd in the stands (costs performance: one reused low-detail Blender crowd model, warned
   up front), (4) rituals before the lift. The user chose to build (1) first.
-  "YOUR MOMENT" BUILT 2026-11-05, NOT COMMITTED (GAME_DESIGN §37.5): new client
+  "YOUR MOMENT" BUILT 2026-11-05, NOT COMMITTED (GAME_DESIGN Â§37.5): new client
   `MeetLiftMoment` (camera and card), `stakesFor` in `LocalMeetService` (a `stakes` line in the
   Ready state), `LocalMeetConfig.LiftMoment` (shots, timings), and the scorecard, bottom panel
   and standings hidden from Ready until the verdict. Mock Meets unchanged (no crowd).
@@ -7589,7 +7637,7 @@ and polish.
   and GO on screen both times, GO took the player into the venue, no script errors, disk checksum matched.
   FIVE-MEET VENUE 2026-11-05, COMMITTED and pushed to `origin/main` with the user's approval as "Run
   five meets at once in five halls, with a sign-up list and a full crowd" (run `git log` for the hash),
-  NOT PUBLISHED (user: "Yes, start the venue"; GAME_DESIGN §29.10): `LocalMeetVenue.build(hallIndex)` makes halls in Workspace folder
+  NOT PUBLISHED (user: "Yes, start the venue"; GAME_DESIGN Â§29.10): `LocalMeetVenue.build(hallIndex)` makes halls in Workspace folder
   `LocalMeetVenue` (Hall_1..5), 1400 studs apart (`LocalMeetConfig.hallOrigin`). `LocalMeetService`
   state moved into `type Hall`; `activeLifter`, `signedUpAt`; `Visit.hall`; staggered `startAfter`; one
   `LocalMeetWarmUp` over all racks; standings, awards and sounds go only to that hall; new remote
@@ -7616,7 +7664,7 @@ and polish.
   "Let every meet menu close and reopen, and shrink them on phones" (run `git log` for the hash), NOT
   PUBLISHED (user after a phone test: "the
   menus are really huge, for every platform make sure they can close out any menu they want and open it
-  back up the same way"): `UIStyle.collapsible` puts a − / + on MEETS, STANDINGS, SCORECARD, the meet's weight
+  back up the same way"): `UIStyle.collapsible` puts a âˆ’ / + on MEETS, STANDINGS, SCORECARD, the meet's weight
   and result panel, and WARM-UP. Closed, the title tag and + stay. A new weight choice or the meet's end
   reopens that panel. Standings boxes are as tall as their rows and start closed on a phone. The MEETS list
   is smaller on a phone (about 292 x 167 pt, was about 330 x 206). Full-screen menus already close (BACK or
@@ -7661,7 +7709,7 @@ and polish.
   User, 2026-11-05: "Keyboard is good and works" (their report on the phone keyboard).
   PRACTICE AT GYM RACKS 2026-11-05, approved by the user ("Commit feels good"), COMMITTED on `main` as "Let players
   practice any lift and weight at a gym rack" (4ad8a07), pushed to `origin/main` with the user's approval (this note corrected after the push), NOT PUBLISHED
-  (GAME_DESIGN §34.3): "Practice Lifts" is a
+  (GAME_DESIGN Â§34.3): "Practice Lifts" is a
   third choice in the rack menu (prompt now "Train / Practice"). New server `GymPractice` is a second
   `LocalMeetWarmUp` with no prompts of its own, so lift, weight rules, minigames, animations, bar sounds and the
   card (titled PRACTICE) are the warm-up room's code. `TrainingStationRules` has a new session state
@@ -7695,7 +7743,7 @@ and polish.
   button hidden while lifting in a meet; a phone.
   Left out of the commit on purpose, still uncommitted: `.claude/`, `art/previews/`,
   `art/exports/ScaleTest_2StudCube.fbx`, `art/blender/PowerRack_01.blend`, `References/DBD.md`.
-  STAKES THAT BUILD BUILT 2026-11-05, COMMITTED AND PUSHED (the commit after 6a33ee1), NOT PUBLISHED (GAME_DESIGN §37.5): `LocalMeetConfig.StakesBuild`
+  STAKES THAT BUILD BUILT 2026-11-05, COMMITTED AND PUSHED (the commit after 6a33ee1), NOT PUBLISHED (GAME_DESIGN Â§37.5): `LocalMeetConfig.StakesBuild`
   holds a value per level (1 opener, 2 second, 3 third, 4 top) for crowd, shouts, stage light, camera and the crowd's
   answer. `LocalMeetService`: `stakesFor` also says whether it raises the level; `stakesLevelFor`; `momentAfter`;
   `officialBest`; `placeOf`. Sound cues can carry a volume (`LocalMeetSound`'s third value); `LocalMeetVenue.setStageLight`;
@@ -7711,7 +7759,7 @@ and polish.
   NOT VERIFIED: how any of it sounds or how the brighter light looks (Claude can't hear; volumes are first guesses,
   look at level 4 first); FOR THE WIN, FOR 2ND PLACE and FOR A NEW BEST on a real player's card (no such attempt came
   up); NEW BEST!; two real players; a phone; a Mock Meet after the panel change.
-  MANY MORE CROWD VOICES 2026-11-05, COMMITTED AND PUSHED (same commit as stakes), NOT PUBLISHED (user asked; GAME_DESIGN §37.5, table of lines): 58 new
+  MANY MORE CROWD VOICES 2026-11-05, COMMITTED AND PUSHED (same commit as stakes), NOT PUBLISHED (user asked; GAME_DESIGN Â§37.5, table of lines): 58 new
   ElevenLabs Sound Effects, made in bulk, about 1,165 credits (60 takes at 17, 14 word checks at 5.5-16.5). Prompts and
   ids in `art/sounds/elevenlabs_shouts.json`; cut and levelled by `art/scripts/make_lift_shouts.py` (now 3 s at most, and it
   only makes what isn't uploaded); all uploaded under the group. WAVs in `D:\Powerlifting Roblox Extras\Sounds\Shouts`,
@@ -7736,7 +7784,7 @@ and polish.
   then what they choose. Practice, the WATCH fix, stakes and voices all need a publish from Studio to reach the live game. Meet
   idea left: rituals before the lift. Left out of the commit on purpose, still uncommitted: `.claude/`, `art/previews/`,
   `art/exports/ScaleTest_2StudCube.fbx`, `art/blender/PowerRack_01.blend`, `References/DBD.md`.
-  USER'S LIVE TEST 2026-11-06 -> CHALK UP AND PLAIN ATTEMPT SELECTION, COMMITTED AND PUSHED (the commit after 07f7492), NOT PUBLISHED (GAME_DESIGN §37.5):
+  USER'S LIVE TEST 2026-11-06 -> CHALK UP AND PLAIN ATTEMPT SELECTION, COMMITTED AND PUSHED (the commit after 07f7492), NOT PUBLISHED (GAME_DESIGN Â§37.5):
   - Quick picks: `AttemptChoice.quickPicks` (all different, all allowed); `MockMeetUI` shows true %, hides spare buttons.
   - Race: `raceFor` counts rivals' declared weights (`subtotalIfMade`; computer lifters now declare before anyone chooses;
     `refreshRaces` re-sends when a player declares); RaceView `lastAttempt`, rival `declaredKg`. `drawRace` and `coachLineFor`
@@ -7755,8 +7803,8 @@ and polish.
     NOT VERIFIED: how the animation looks moving (user's eyes), the sounds (Claude can't hear), a phone's screen, two real players,
     a real last attempt showing TO WIN THE MEET (the test lifter bombed or the run stopped first; wording tested on the panel only),
     a Mock Meet after the quick pick change. The Mock Meet has no chalk routine yet.
-  - FOR LATER (user, recorded in §37.5): real turn-based meets: sit on a bench to wait, get up on your turn, chalk, choose.
-  OVER THE LIMIT 2026-11-06, COMMITTED AND PUSHED (same commit), NOT PUBLISHED (user's screenshot of PASSED at CN 25; GAME_DESIGN §37.5, user picked 150% ceiling, growing
+  - FOR LATER (user, recorded in Â§37.5): real turn-based meets: sit on a bench to wait, get up on your turn, chalk, choose.
+  OVER THE LIMIT 2026-11-06, COMMITTED AND PUSHED (same commit), NOT PUBLISHED (user's screenshot of PASSED at CN 25; GAME_DESIGN Â§37.5, user picked 150% ceiling, growing
   coins, 125% limit kept, total and place only): `LiftAttemptConfig.MeetCeilingPercent`; `AttemptChoice.meetBounds`, `isOverLimit`, `bestWithinLimit`,
   `overLimit` argument on `nextWeights` and `check` (real lifters at meets only; computer lifters, warm-ups stay at 125%); quick picks add over-limit weights
   in yellow with a line saying what they do; `MeetCnAllowance.settle` skips them; `CoinConfig.overLimitCoins`, `MeetPayout.forMeet` items; Local and Mock
@@ -7769,7 +7817,7 @@ and polish.
   polling it. NOT VERIFIED: coins actually paid in a meet with a total (the test lifter can't make bench, so it bombed: only the sums are tested); OVER THE
   LIMIT on the Ready card (bombed lifters get no stakes); a Mock Meet; a phone.
   USER'S TWO-PLAYER TEST 2026-11-06: over-limit lifts and coins worked in a real meet (+385 coins, total 90 kg, by the user).
-  POINTS AND NEW STANDINGS 2026-11-06, COMMITTED AND PUSHED (same commit), NOT PUBLISHED (GAME_DESIGN §37.4 "Points"): `MeetLevelConfig.Points` replaces ScoreTotals; `MeetPlacing.points`,
+  POINTS AND NEW STANDINGS 2026-11-06, COMMITTED AND PUSHED (same commit), NOT PUBLISHED (GAME_DESIGN Â§37.4 "Points"): `MeetLevelConfig.Points` replaces ScoreTotals; `MeetPlacing.points`,
   `totalForPoints`, `rank` by points on real bodyweight; race, stakes, scoreboard, result note and venue wording ("Most points win") follow. `LocalMeetLobbyUI`
   standings: place, name, class, total, points, own row highlighted, a line with the gaps (`StandingRow.userId`, `.points`).
   BUG FOUND from the user's screenshot: computer lifters' keys were -1, -2, ... and a Studio test server's players have UserIds -1, -2, ..., so two lifters
@@ -7779,7 +7827,7 @@ and polish.
   a spectator, no script errors. NOT VERIFIED: the gaps line on a real scored row in a real meet (the test lifter missed its squats), the key fix with two
   real test players (only the user's test can show it), a phone.
   USER, same day, after the points and standings: "Its good." They did not say what they re-tested. NEXT: a publish from Studio takes all this live; then what they choose. Left out of the commit on purpose: `.claude/`, `art/previews/`, `art/exports/ScaleTest_2StudCube.fbx`, `art/blender/PowerRack_01.blend`, `References/DBD.md`.
-  SIGN UP FROM ANYWHERE 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN §37.5): client `MeetsTab` (key M) opens `LocalMeetLobbyUI`'s list outside the venue; lobby
+  SIGN UP FROM ANYWHERE 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN Â§37.5): client `MeetsTab` (key M) opens `LocalMeetLobbyUI`'s list outside the venue; lobby
   sent to everyone, `LocalMeetLobbyRequest` remote with its own limit, `hereIndex` optional; `leaveVenue` keeps the sign-up (PlayerRemoving removes it); `bringToMeet`
   (forward-declared `enterVenue`) at the start; `TrainingStationService.letGo`, `CardioMachineService.hopOff`; `LocalMeetConfig.CallSeconds`, `MeetsTabOffsetY`.
   PHONE (user: "The point system and weight selection was not on it"): the standings were hidden on purpose while choosing on a phone and started closed; now they stay,
@@ -7788,7 +7836,7 @@ and polish.
   treadmill (real E press) and from training squat CN at a rack (real clicks; training menu closed); EXIT keeps the sign-up; the 15 s notice; phone setting: standings and
   weight panel side by side by screenshot; no script errors from this code. NOT VERIFIED: a real phone or its small screen; two players; out of a gym lift or practice; a
   player in a Mock Meet at the start; dead at the start; the tab's new height by eye (its numbers clear the coins).
-  GEAR STATS DESIGNED 2026-11-06 (GAME_DESIGN §35.12, user picked every option). GEAR AND CRATES BUILT, COMMITTED, NOT PUBLISHED; DripStone and the three rare suits NOT BUILT:
+  GEAR STATS DESIGNED 2026-11-06 (GAME_DESIGN Â§35.12, user picked every option). GEAR AND CRATES BUILT, COMMITTED, NOT PUBLISHED; DripStone and the three rare suits NOT BUILT:
   save version 19 (`inventory.pieces`, `wearingPieces`, `nextPieceId`; migration keeps everything owned and repairs); `GearStatsConfig`, shared `GearStats` (roll, sums, modifier source on
   EffectiveTechnique); `ProfileOperations.openCrate`, `scrapPiece`, `setWornPiece`; `TechniqueTraining.rawPointsFor(seconds, speedBonus)`; ShopService OpenCrate (roll on the server, at the counter);
   GearService SetWornPiece, ScrapPiece; Shop's CRATES tab with reveal; MY GEAR cards with stats, SCRAP and a per-lift total. Sounds CrateOpen, CrateBig (ElevenLabs, 34 credits). Max 100 pieces (my pick).
@@ -7807,11 +7855,11 @@ and polish.
   TESTED IN STUDIO: the first opening after Play showed the whole crate; the belt, wraps and sleeves crates showed their colour and lettering (the singlet's before a small camera change); latches, lid and light seen in captures; the reel spins under the fading light; a tap skips the intro and stops its sounds; walking away during it closes everything and keeps the piece; 60 fps on this PC over one measured intro of 2.6 s. Studio may already have the meshes on disk, so the first-open fix is NOT proven on a fresh download. NOT VERIFIED: a phone, how the sounds sound.
   STRAY FOLDER: a preview render landed in C:\art\previews by mistake; the safety check blocked removing it, so the user is asked to delete C:\art.
   USER'S VERDICT 2026-11-06 on the crate opening: "rolling chest is good" (approved; they didn't say which device, or mention the sounds).
-  RARE SUITS AND KNEE WRAPS 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN §35.12; the user rejected flat shells, then approved the upload): models in art/scripts/build_worn_gear_01.py with art/scripts/worn_rough.py, new WornGear_01 upload (WornGearConfig.AssetId 130216457283907, CHECK PASSED), rough canvas Suit_RoughCanvas (art/scripts/make_suit_canvas.py). Squat and deadlift suits go in the Singlet slot; the bench shirt has a new BenchShirt slot under the singlet (WornGearFit fits the singlet wider over it, WornGearConfig.OverShirt) and holds the arms forward (art/scripts/shirt_animations.py, Movement priority, so Action animations take over). GearStatsConfig.Suits: +15 on one lift. Drops in LocalMeetService.rollSuit, chances in MeetLevelConfig, only at meets with a prize pot; GearService.giveSuit; news in GymRecordAnnouncer. Fifth crate KneeWraps (GearCrate_01 re-uploaded, 101716180690166, with its label). Admin panel: GIVE A SUIT. Studio attribute ForceSuitDrop (a suit's id) drops that suit at any meet. Studio attribute StudioSuitDropChance (0 to 1) replaces the normal chance, to test the random path. Admin panel YOUR NEXT MEET DROPS does the same for the admin's own next meet with a total, in the live game too, with the real news line (NOT COMMITTED).
+  RARE SUITS AND KNEE WRAPS 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN Â§35.12; the user rejected flat shells, then approved the upload): models in art/scripts/build_worn_gear_01.py with art/scripts/worn_rough.py, new WornGear_01 upload (WornGearConfig.AssetId 130216457283907, CHECK PASSED), rough canvas Suit_RoughCanvas (art/scripts/make_suit_canvas.py). Squat and deadlift suits go in the Singlet slot; the bench shirt has a new BenchShirt slot under the singlet (WornGearFit fits the singlet wider over it, WornGearConfig.OverShirt) and holds the arms forward (art/scripts/shirt_animations.py, Movement priority, so Action animations take over). GearStatsConfig.Suits: +15 on one lift. Drops in LocalMeetService.rollSuit, chances in MeetLevelConfig, only at meets with a prize pot; GearService.giveSuit; news in GymRecordAnnouncer. Fifth crate KneeWraps (GearCrate_01 re-uploaded, 101716180690166, with its label). Admin panel: GIVE A SUIT. Studio attribute ForceSuitDrop (a suit's id) drops that suit at any meet. Studio attribute StudioSuitDropChance (0 to 1) replaces the normal chance, to test the random path. Admin panel YOUR NEXT MEET DROPS does the same for the admin's own next meet with a total, in the live game too, with the real news line (NOT COMMITTED).
   TESTED IN STUDIO: all three suits and wraps worn on a real character with the canvas on them; a singlet and a suit go on wider over the shirt and back; arms forward with the shirt on, down with it off, an Action animation took them over and gave them back; stats: squat and deadlift +23, bench +27 with Legendary gear, no training speed from a suit; 4,000 rolls of each crate gave only its own looks and never a suit; scrap pays 5,000; a made-up suit id and a non-admin refused; MY GEAR's rows and previews, the wraps crate's intro and reel, the admin panel. Rendered the news line by firing its remote by hand. USER CONFIRMED 2026-11-06: a forced drop at the end of a real meet works ("The drop does work"). USER CONFIRMED 2026-11-06: a random drop through the normal path works, with StudioSuitDropChance at 1, and no drop at a meet with ForceSoloMeet on at that same chance. USER CONFIRMED 2026-11-06: "everything saves" after rejoining the real game (so this was published; which build was not checked). USER CONFIRMED 2026-11-06, "they are all good", asked about on a phone: the suits, the crate intro and reel, the sounds, the shirt's arms walking, a meet in the gear with the news line. NOT VERIFIED: two players seeing the news, the arm pose while walking (only seen standing).
-  LATER, NOT BUILT (user's plan, GAME_DESIGN §35.12): skin crates that reroll a suit's cosmetic only. Not to be started unless asked. (The coach's cutscene and the suit test are built, below.)
-  COACH'S CUTSCENE AND SUIT TEST 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN §35.12, user's picks): SAVE VERSION 20 (inventory.suitTests, suitTrial; migrations[19] takes any worn suit off, so suits already owned are locked). Client Meet/SuitCutscene (fired after the awards, coach figure copied from ReplicatedStorage.CoachFigure); MockMeetService.startSuitTest and runSuitTest (100/105/110% of CN, GearStatsConfig.SuitTest, 24 h, 20 s in Studio); GearService locks the suit and has the StartSuitTest remote; MY GEAR shows TEST or the wait; admin panel RESET SUIT TESTS.
-  TESTED IN STUDIO: a version 19 save migrates and keeps everything else; weights at several CNs; start, fail, wait, a day later, pass and refusals on the save's steps directly; a locked suit refused and counts +0; the cutscene from a fired remote, its framing, TAKE THE TEST into the room with the shirt on and arms forward; the test's opening and attempt screens; walking out takes the gear off and starts the wait; retry refused until the wait ends; made-up pieces refused; reset. USER CONFIRMED 2026-11-06: failing the test through real lifts works. NOT VERIFIED: PASSING THROUGH REAL LIFTS: the user tried and could not make all three (not known whether the weights are too hard for a fresh character or it was just a miss), so the unlock after a real pass has never been seen. Also a phone, a real save, the 24 h itself. Skin crates, Competitor and Strength crates and rarity skins NOT BUILT (GAME_DESIGN §35.12). Voice for the coach's lines not made.
+  LATER, NOT BUILT (user's plan, GAME_DESIGN Â§35.12): skin crates that reroll a suit's cosmetic only. Not to be started unless asked. (The coach's cutscene and the suit test are built, below.)
+  COACH'S CUTSCENE AND SUIT TEST 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN Â§35.12, user's picks): SAVE VERSION 20 (inventory.suitTests, suitTrial; migrations[19] takes any worn suit off, so suits already owned are locked). Client Meet/SuitCutscene (fired after the awards, coach figure copied from ReplicatedStorage.CoachFigure); MockMeetService.startSuitTest and runSuitTest (100/105/110% of CN, GearStatsConfig.SuitTest, 24 h, 20 s in Studio); GearService locks the suit and has the StartSuitTest remote; MY GEAR shows TEST or the wait; admin panel RESET SUIT TESTS.
+  TESTED IN STUDIO: a version 19 save migrates and keeps everything else; weights at several CNs; start, fail, wait, a day later, pass and refusals on the save's steps directly; a locked suit refused and counts +0; the cutscene from a fired remote, its framing, TAKE THE TEST into the room with the shirt on and arms forward; the test's opening and attempt screens; walking out takes the gear off and starts the wait; retry refused until the wait ends; made-up pieces refused; reset. USER CONFIRMED 2026-11-06: failing the test through real lifts works. NOT VERIFIED: PASSING THROUGH REAL LIFTS: the user tried and could not make all three (not known whether the weights are too hard for a fresh character or it was just a miss), so the unlock after a real pass has never been seen. Also a phone, a real save, the 24 h itself. Skin crates, Competitor and Strength crates and rarity skins NOT BUILT (GAME_DESIGN Â§35.12). Voice for the coach's lines not made.
   CUTSCENE REBUILT TWICE 2026-11-06, COMMITTED, NOT PUBLISHED (user: GUI over the real scene like their reference; no coach turned to the screen, no bolt; really holding the gear): client/Meet/SuitCutscene: UI hidden, one fixed camera shot from then to the end (lens 50, put back after), the coach walks in carrying the suit, stops 4 studs from the player, the player's hands take it, the coach's let go and they stay facing the player; the dialogue then opens over that same shot: a portrait of the coach (ViewportFrame copy) on a new panel, name, words, speech tabs. Hands grip through IKControls onto attachments on the suit, so any body size works; a body without hands falls back to the arms animation. Art is our own, art/scripts/make_cutscene_art.py: Cutscene_Bubble rbxassetid://111472851400982, Cutscene_Panel rbxassetid://101738144418251 (GearStatsConfig.CutsceneArt; the bolt asset is no longer used). The camera turns to fit each screen shape, leaving the left for the dialogue. Suit meshes preloaded, for 2 seconds at most, before the UI goes.
   COACH'S CLIPBOARD 2026-11-06, COMMITTED, NOT PUBLISHED: MeetFigures.build had it anchored, floating in front of the chest, on every coach. Now welded in the left hand (the talking animation's clipboard hand), 1.1 tall, hanging at the side; same part count, no collision.
   TESTED IN STUDIO (cutscene fired by hand, in one very wide Studio window): the walk, the handover, the dialogue with the squat suit, the dialogue with the bench shirt; measured with weight 1: both player's hands 0.2 studs from their grips, the coach facing the player exactly, 4 studs off, feet on the player's floor, no clipboard; "Not yet." and the 40 second timeout bring back UI, camera, lens and movement and leave no coach or IK behind; clipboard welded and seen standing and in the talk animation. "Let's do it." goes to the test room in the suit at 25/27.5/30 kg, leaving no IK or coach behind, lens back to 70; the deadlift suit's shot. NOT VERIFIED: a phone or a 16:9 screen, sound (Claude can't hear), the clipboard in a real meet's chalk scene and during a coach's walk.
@@ -7821,13 +7869,13 @@ and polish.
   USER'S CALL 2026-11-06, "Round down", COMMITTED, NOT PUBLISHED: GearStats.suitTestWeights used to force each weight heavier than the last (Claude's addition), so a low Competition Number went over the approved 110% (CN 25 gave 25, 27.5, 30, which is 120%). It now rounds each share down: CN 25 gives 25, 25, 27.5. TESTED IN STUDIO: 317 Competition Numbers from 10 to 800 are never over the share nor a full step under, and 100 gives 100, 105, 110; a test at CN 25 ran 25, 25, 27.5 through to PASSED (lifts passed by the temporary patch, since removed). Also a fresh Studio character has Scale 0, so every lift logs +10.0 difficulty; that fell to +0.0 at opener weight after one meet in the same session.
   COSTS TO WATCH: triangles as worn: suit about 10,000, bench shirt 12,000, knee wraps 3,600 (singlet 2,500, sleeves 2,600); bench's +27 against +23.
   PUBLISHED 2026-11-06 (user: "i published", after pushing 391d914; the "NOT PUBLISHED" marks on the suit test, cutscene, clipboard and rounding lines above are now out of date; which Studio build went up, and whether servers were restarted, not checked). NOT VERIFIED IN THE LIVE GAME: save version 20 on a real save, a phone layout of the cutscene, a pass with real lifts surviving a rejoin.
-  STATE MEET BUILT 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN §36.4; user: "State meet", picked: choose from the bench, strict lightest first; live screens next): LocalMeetService runs the arena as the last hall (`Hall.state`), reusing sign-ups, weigh-in, lifts, standings, pay and awards: StateArenaConfig timetable (20 min; Studio 2 min, 1 lifter, no qualifying unless workspace attribute StudioStateNeedsQualifying); stateLadder checks the class's ladder at sign-up and start; no computer lifters; `current.rewards` always true. runRound: `turns` puts everyone on their bench to choose, then liftGroup({ lifter }) in weight order (sitLifter, standFromBench). LocalMeetVenue.platformGear and awardsStage shared with StateArenaVenue, whose `meet` field is the hall. The rack now faces +Z as in the halls. StateArenaService only has the door now (LocalMeetService.enterState). The meet screen's title follows the level (`meetTitle`), so Regional now says REGIONAL MEET too. MEETS list has a sixth row.
+  STATE MEET BUILT 2026-11-06, COMMITTED, NOT PUBLISHED (GAME_DESIGN Â§36.4; user: "State meet", picked: choose from the bench, strict lightest first; live screens next): LocalMeetService runs the arena as the last hall (`Hall.state`), reusing sign-ups, weigh-in, lifts, standings, pay and awards: StateArenaConfig timetable (20 min; Studio 2 min, 1 lifter, no qualifying unless workspace attribute StudioStateNeedsQualifying); stateLadder checks the class's ladder at sign-up and start; no computer lifters; `current.rewards` always true. runRound: `turns` puts everyone on their bench to choose, then liftGroup({ lifter }) in weight order (sitLifter, standFromBench). LocalMeetVenue.platformGear and awardsStage shared with StateArenaVenue, whose `meet` field is the hall. The rack now faces +Z as in the halls. StateArenaService only has the door now (LocalMeetService.enterState). The meet screen's title follows the level (`meetTitle`), so Regional now says REGIONAL MEET too. MEETS list has a sixth row.
   TESTED IN STUDIO, with a temporary patch (lifts auto-passed, computer lifters on the other racks), since removed: a whole meet of 36 lifts in about 15 min: sat, chose, waiting lines, lightest first, chalk, walk out and back, 85 kg total, x3 pot, podium, title. Without the patch: the door by real E press, the sixth row, refusal and note when not qualified (workspace attribute on), EXIT back to the doors, the title, LEAVE mid-meet ends sitting and goes to the spectators' side, the meet ends when the only lifter leaves; hall gear unchanged by the shared builder. NOT VERIFIED: REAL LIFTS on the arena's rack (the patch skipped the minigames, so the set-up, camera and spotters there were not watched closely), squat/bench/deadlift poses at this rack, TWO REAL PLAYERS (minimum 2, turns between people, spectators), a phone (the six-row list), awards camera, sound.
-  KNOWN: from the bench the gantries and their banners block most of the view of the platforms, so a waiting lifter sees little: the live screens should answer this; raise it if not. COST: whole world 14,067 parts (+101), 736 unique meshes (+5), 5,553 shadow casters (+23), 252 screens (+5) against the 2026-11-05 audit, already over their budgets. NEXT: the live minigame on the rack screens (§36.1), when the user says so.
-  STATE MEET FORMAT CHANGED 2026-11-07, NOT COMMITTED, NOT PUBLISHED (user, after playing; GAME_DESIGN §36.4's [CHANGED] note; safe point before it: b089372): StateArenaVenue builds a meet's racks on demand with setFloor(racks, perRack): between meets only the desk and booths stand there (574 parts in the arena, was 1,852); racks, banners, benches, barricades and working warm-up racks exist only during a meet. One rack per 10 lifters, at most 4, so 40 lifters (MaxRacks is Claude's pick). Racks run at once, each with its own order (runRound's `group`), everyone ranked together. Timer restarts when a meet finishes (startAfter, no clock). Banners pulled back to z 22 and racks 34 apart, warm-up row z 30 gone. Real Seat parts on the benches: lifters jump up and roam (StateArenaVenue.setCompetitor passes the barriers), practise on the warm-up racks (LocalMeetWarmUp canUse takes the rack), and bringBack fetches them on their turn. New MeetFigures kind Caller (yellow, bubble sized in studs so it shrinks with distance) calls UP / ON DECK / IN THE HOLE; lifters get a notice too. Good lift: celebration (celebrationFor), then walk to the bench. Walk-out camera from in front (MeetLiftMoment `cinematic`, LocalMeetConfig.LiftMoment.Cinematic*); walkOutAnimationFor is the slot for crate styles, default walk now. Standings: panel stays 8 rows, your row takes the last when you are lower.
+  KNOWN: from the bench the gantries and their banners block most of the view of the platforms, so a waiting lifter sees little: the live screens should answer this; raise it if not. COST: whole world 14,067 parts (+101), 736 unique meshes (+5), 5,553 shadow casters (+23), 252 screens (+5) against the 2026-11-05 audit, already over their budgets. NEXT: the live minigame on the rack screens (Â§36.1), when the user says so.
+  STATE MEET FORMAT CHANGED 2026-11-07, NOT COMMITTED, NOT PUBLISHED (user, after playing; GAME_DESIGN Â§36.4's [CHANGED] note; safe point before it: b089372): StateArenaVenue builds a meet's racks on demand with setFloor(racks, perRack): between meets only the desk and booths stand there (574 parts in the arena, was 1,852); racks, banners, benches, barricades and working warm-up racks exist only during a meet. One rack per 10 lifters, at most 4, so 40 lifters (MaxRacks is Claude's pick). Racks run at once, each with its own order (runRound's `group`), everyone ranked together. Timer restarts when a meet finishes (startAfter, no clock). Banners pulled back to z 22 and racks 34 apart, warm-up row z 30 gone. Real Seat parts on the benches: lifters jump up and roam (StateArenaVenue.setCompetitor passes the barriers), practise on the warm-up racks (LocalMeetWarmUp canUse takes the rack), and bringBack fetches them on their turn. New MeetFigures kind Caller (yellow, bubble sized in studs so it shrinks with distance) calls UP / ON DECK / IN THE HOLE; lifters get a notice too. Good lift: celebration (celebrationFor), then walk to the bench. Walk-out camera from in front (MeetLiftMoment `cinematic`, LocalMeetConfig.LiftMoment.Cinematic*); walkOutAnimationFor is the slot for crate styles, default walk now. Standings: panel stays 8 rows, your row takes the last when you are lower.
   WeighBooth_01 UPLOADED 2026-11-07 (user: "Yes upload"), rbxassetid://106669210036999, NOT COMMITTED: art/scripts/build_weigh_booth_01.py, art/blender/WeighBooth_01.blend, art/exports/WeighBooth_01.glb, CHECK PASSED, 3,982 triangles; in materials.json, StarterGymConfig's PropAssets and PropColourways; four stand by the desk between meets, seen in Studio. Scenery only (user's pick).
   CALLER'S VOICE AND CHALK STANDS 2026-11-07, NOT COMMITTED, NOT PUBLISHED (user: voice only if it can say any username; chalk stands right behind the banners): client/Meet/MeetCallerVoice uses Roblox's AudioTextToSpeech over the speakers (StateArenaConfig.CallerVoiceId, Speed, Volume), hearing only the lifter's own rack or the nearest caller; server sets the caller's CallerLine attribute. Says "<name>, you're up. On deck, <name>. In the hole, <name>." with DisplayName. Chalk stand behind each rack's own banner (WAIT_Z 26), the caller 9 studs aside. TESTED IN STUDIO: a real line generated and played (2.3 s, "played" true); a made-up name line with underscores generated (5.9 s, Success); the stand seen behind the banner; the lift patch removed and checked gone. NOT VERIFIED: HOW IT SOUNDS (Claude can't hear; voice 1 picked blind, ids 1 to 11), in the published game (requests are per the live limit; a forum report of LoadAsync hanging was on the server, this runs on the client), a phone.
-  COACH FOLLOWS BEHIND, ALL MEETS 2026-11-07, NOT COMMITTED, NOT PUBLISHED (user: the coach came out in front of the lifter on the same path; then, after Claude left them standing still: "I said coaches follow behind ... make sure the coach is watching just not inside my character while walking"; §37.5): the lifter leaves first, the coach follows LocalMeetConfig.CoachFollowSeconds (1 s) later on their own line (Platform.coachWay), stops at coachDoorSpot, off the lifter's route, and turns to watch, and says their word on arriving. On the way back they let the lifter pass, then follow to coachSpot (coachFollowBack). A computer lifter's coach just stands at coachDoorSpot. Coach's places moved to the far side of the doorway (halls); at State the lifter's and coach's lines are offset in the gap, so two racks sharing it keep apart. Chalk: coachBackVia / coachFrontVia go round the lifter. TESTED IN STUDIO, lifts auto-passed by a temporary patch since removed, lifter and coach sampled ten times a second: Local meet, 8 walks, and State, 9 walks: never under 4.0 studs once the lifter has left the chalk spot; about 7 to 10 studs behind one second into a walk out; at the bar 16 to 20 studs off, facing 0.98. Under 4 only at the chalk stand, on purpose: 2 studs on squat, hands on the lifter's back, and the first step away from there. NOT VERIFIED: seen with real lifts; a Regional meet (same code); PLATFORMS 7 AND 8 of a hall share a doorway, so with 8 real lifters coach 8's watching spot is about 2.2 studs from lifter 7's walk (rare, not fixed); at State, another rack's coach can pass near a lifter in a shared gap.
+  COACH FOLLOWS BEHIND, ALL MEETS 2026-11-07, NOT COMMITTED, NOT PUBLISHED (user: the coach came out in front of the lifter on the same path; then, after Claude left them standing still: "I said coaches follow behind ... make sure the coach is watching just not inside my character while walking"; Â§37.5): the lifter leaves first, the coach follows LocalMeetConfig.CoachFollowSeconds (1 s) later on their own line (Platform.coachWay), stops at coachDoorSpot, off the lifter's route, and turns to watch, and says their word on arriving. On the way back they let the lifter pass, then follow to coachSpot (coachFollowBack). A computer lifter's coach just stands at coachDoorSpot. Coach's places moved to the far side of the doorway (halls); at State the lifter's and coach's lines are offset in the gap, so two racks sharing it keep apart. Chalk: coachBackVia / coachFrontVia go round the lifter. TESTED IN STUDIO, lifts auto-passed by a temporary patch since removed, lifter and coach sampled ten times a second: Local meet, 8 walks, and State, 9 walks: never under 4.0 studs once the lifter has left the chalk spot; about 7 to 10 studs behind one second into a walk out; at the bar 16 to 20 studs off, facing 0.98. Under 4 only at the chalk stand, on purpose: 2 studs on squat, hands on the lifter's back, and the first step away from there. NOT VERIFIED: seen with real lifts; a Regional meet (same code); PLATFORMS 7 AND 8 of a hall share a doorway, so with 8 real lifters coach 8's watching spot is about 2.2 studs from lifter 7's walk (rare, not fixed); at State, another rack's coach can pass near a lifter in a shared gap.
   TESTED IN STUDIO, with a temporary patch (lifts auto-passed; computer lifters to make up 12 and 14 lifters; one attempt per lift for the 12), since removed and checked gone: 14 lifters gave 2 racks at x +17 and -17 with benches, 12 lifters ran to the end, desk gone during the meet and back after, racks gone after, timer restarted (Studio's 2 minutes), list 0/40. Jump off the seat frees the lifter (Sit false, not anchored); stepped on warm-up rack 46 with E during the meet; the turn took them off it and walked them back; caller's lines on both racks; walk-out camera, lift, GOOD LIFT, awards. A normal Local meet still runs, title LOCAL MEET, gear from the shared builder. No errors. NOT VERIFIED: real lifts on this layout, a real practice lift during a meet, a full 40 lifters or 4 racks (cost!), two real players, sitting back down seen by eye, the celebration seen by eye, a phone, sound. COST: up to about 32 staff figures with 4 racks, while a meet runs.
   ADMIN PANEL 2026-11-06, COMMITTED, NOT PUBLISHED (user: give myself coins in the live game; a phone can only test the real game): server/Admin/AdminService (allowed accounts on the server only, checked on every call: 127085964 treylicious1; acts on the admin's own real save; every use logged), shared AdminRemotes and AdminConfig (a client sends a button id, never an amount), client UI/AdminPanel (ADMIN tab above MEETS). Tools: give coins, set own crates' rarity (ShopService.setForcedRarity). Studio attribute StudioNotAdmin takes the rights away to test refusals.
   TESTED IN STUDIO: coins and a forced rarity through the panel's buttons, forced Legendary reached 2 real crates and normal odds came back; made-up buttons, amounts, rarities and tools all refused; a too-fast press refused; with the account not allowed, no tab on joining and direct calls refused with no coins given; fits the phone layout (ForcePhoneScreens). NOT VERIFIED: the live game (needs publishing), a real phone, a real save keeping the coins (Studio saves nothing).
@@ -7840,7 +7888,7 @@ and polish.
   side with a screen above each, judges' tables, a floor warm-up area,
   barriers, camera stands, a spectate zone per rack.
   NEXT ACTION: build the State arena in Blender from the user's photos
-  (§36.1), then the State meet on it; rewards after (§36.5 build order).
+  (Â§36.1), then the State meet on it; rewards after (Â§36.5 build order).
   OLDER NEXT ACTION: the user tests ladder step 2 in a real meet (points on the
   result screen, STATS after it); then Nationals design (ladder step 3) or
   the gear-stats design session.
@@ -7879,7 +7927,7 @@ and polish.
   Screens on them stay as StyledScreen SurfaceGuis. (The rewards step that
   was blocked on the weight-class build decision is done, above.)
   Other open threads: the records
-  system (needs a decision; no meet system exists yet, §33), more machines,
+  system (needs a decision; no meet system exists yet, Â§33), more machines,
   the mirror on a phone, the remaining room interiors (Classroom, Media Room,
   Warm-up, Max Testing), the spare room.
   OLD NEXT ACTION (Cardio built above): ask the user what is next.
@@ -8039,7 +8087,7 @@ Roblox: height +Y, J-cup (front) side **-Z**, Blender "Left" at +X (corrected
 `SafetyPins`, `FrameBolts`. One material per part. J-cup/safety heights provisional.
 
 **ComboRack_01 (art, 2026-10-18; the model every gym station uses):** black
-combo rack with a bench (GAME_DESIGN §34.12 decision 15; reference
+combo rack with a bench (GAME_DESIGN Â§34.12 decision 15; reference
 `References/Visual Style/Images/Rack_ERCombo_Bench.webp`, simplified, no brand
 text). Build script `art/scripts/build_combo_rack_01.py` (run in an empty
 file; the blockout version is in `a816769`), source `art/blender/ComboRack_01.blend`,
@@ -8096,7 +8144,7 @@ re-export to the same path, commit.
 **Rojo and MeshParts (Rojo 7.7.1, from its source):** the plugin cannot write
 MeshPart `MeshId`/`MeshContent`/`InitialSize`/`PhysicsData`, so MeshParts sync
 only through the plugin's "Enable Sync Fallback" setting (ON, default): the
-server serializes the part and Studio swaps it in. An orange ⚠ in Rojo's
+server serializes the part and Studio swaps it in. An orange âš  in Rojo's
 View Changes means a change FAILED to apply. The first live-sync attempt failed
 (cause not captured); the second succeeded. If it fails again, read the
 `[Rojo-Warn]` lines and `rojo serve -vv` output. The plugin's Log Level
@@ -8183,7 +8231,7 @@ Starter Gym step 6a + shop gear + sauna upstairs (Studio-tested 2026-10-25; COMM
 - Changed: `src/server/World/StarterGymBuilder.luau`, `src/shared/Config/StarterGymConfig.luau`,
   `src/client/World/AutoDoorAnimator.luau` (swing doors), `default.project.json`
   (PropTemplates.ShopGear_01), `tools/studio/StarterGym_VerifyShell.luau`,
-  `GAME_DESIGN.md` (§27 room quality, CENTRAL, sauna upstairs, room purposes),
+  `GAME_DESIGN.md` (Â§27 room quality, CENTRAL, sauna upstairs, room purposes),
   `DEVELOPMENT_STATUS.md`.
 - Also `art/blender/ShopGear_01.blend` and `art/exports/ShopGear_01.fbx`: the
   user chose (2026-10-25) to include them in the public repo.
@@ -8199,7 +8247,7 @@ Starter Gym step 3, gym shell v1 + v2 stage 1 (Studio-tested; COMMITTED and push
   `src/server/Training/TrainingStationService.luau` (no rack sign; prompt text),
   `src/server/Dev/GymRackWatchProbe.server.luau` (reads the prompt),
   `tools/studio/ComboRack01_VerifyRacks.luau` (expects no sign),
-  `GAME_DESIGN.md` (§27 v2 building, rack signs),
+  `GAME_DESIGN.md` (Â§27 v2 building, rack signs),
   `References/Visual Style/Visual Style.md` (shell references and the user's picks),
   `DEVELOPMENT_STATUS.md`.
 - Keep OUT: the same unrelated files as above.
@@ -8211,7 +8259,7 @@ Starter Gym steps 1-2 (Studio-tested; COMMITTED and pushed 2026-10-19; listed fo
   `src/server/Training/StationPoses.luau`,
   `src/client/Training/StationPoseAnimator.luau` (weak tables -> strong,
   the GymRack_28 J-cup fix), `tools/studio/ComboRack01_VerifyRacks.luau` (count and
-  spacing checks, PASS lines counted), `GAME_DESIGN.md` (§27 floor plan),
+  spacing checks, PASS lines counted), `GAME_DESIGN.md` (Â§27 floor plan),
   `DEVELOPMENT_STATUS.md`.
 - Keep OUT: the same unrelated files as above.
 
@@ -8229,8 +8277,8 @@ ComboRack_01 station swap (COMMITTED and pushed 2026-10-18; Studio-tested; liste
   `src/server/Training/RackSpawner.luau`, `src/server/Training/TrainingStationService.luau`
   (StationVisuals call only), `src/shared/Config/TrainingStationConfig.luau`,
   `DEVELOPMENT_STATUS.md`, `GAME_DESIGN.md` (decision 15 status cell; the file
-  also holds the 2026-10-18 approved decisions written earlier: §27 layout
-  direction and §34.12 decision 15).
+  also holds the 2026-10-18 approved decisions written earlier: Â§27 layout
+  direction and Â§34.12 decision 15).
 - Not changed: progression, player data, training rules, registration, menu,
   ticks, PowerRack_01 template and profile.
 - Checks by Claude: luau-lsp with sourcemap 0 errors in every changed Luau file
@@ -8303,7 +8351,7 @@ Step 6D.2c files (7 entries, COMMITTED 2026-10-17; listed for reference):
 - Changed: `src/shared/Config/TrainingStationConfig.luau`,
   `src/server/Training/TrainingStationService.luau`,
   `src/server/Training/RackSpawner.luau`, `tools/studio/Step6D2a_VerifyRacks.luau`,
-  `GAME_DESIGN.md` (§34.12 decision 12 + implementation note), `DEVELOPMENT_STATUS.md`.
+  `GAME_DESIGN.md` (Â§34.12 decision 12 + implementation note), `DEVELOPMENT_STATUS.md`.
 - Keep OUT: the same unrelated files as above.
 
 Closed rooms, spa wing, themed fronts batch 1 and the Strongman Shed (2026-10-26;
@@ -8328,7 +8376,7 @@ hash).
   stations are now spawned racks. If the template were missing from a running
   place, there would be NO training stations (before 6D.2c the placeholders
   still worked). The saved cloud place had the template at the 6D.2b check.
-- Since 2026-10-19 the racks follow the approved floor plan (GAME_DESIGN §27,
+- Since 2026-10-19 the racks follow the approved floor plan (GAME_DESIGN Â§27,
   Option B, 30 racks); its exact numbers are provisional, in
   `TrainingStationConfig.GymLayout`. There are no gym walls or floor yet.
   All racks face 0, i.e. their open J-cup front faces -Z (corrected
@@ -8376,7 +8424,7 @@ below, except cross-session persistence, which was skipped by decision):**
   InitialSize and PhysicsData present). Mapping touches only
   `ServerStorage.RackTemplates`; project nodes without `$path` ignore unknown
   instances, so the working rack and other ServerStorage content are untouched.
-- Live sync: test 1 failed (⚠ on every MeshPart, template absent); after a place
+- Live sync: test 1 failed (âš  on every MeshPart, template absent); after a place
   backup and reconnect (Sync Fallback ON), test 2 succeeded.
 - `tools/studio/Phase0_SpawnTemplateTest.luau` cloned the template to a marked
   `Workspace.TemplateTest` 12 studs beside the working rack. User verified: 21
@@ -8551,7 +8599,7 @@ passed in Studio (user, 2026-10-17), committed and pushed 2026-10-17.**
   build call removed, comment); `RackSpawner` (placeholder-ID reservation
   removed, comments); `Step6D2a_VerifyRacks` (expects exactly 4 gym racks, no
   TrainingStations folder, no PlaceholderStation* instance or ID, no
-  PlaceholderStations config list); GAME_DESIGN §34.12 decision 12 marked
+  PlaceholderStations config list); GAME_DESIGN Â§34.12 decision 12 marked
   [RETIRED] 6D.2c, implementation note updated.
 - Not changed: progression, player data, training rules, registration, menu,
   ticks, the template, the Rojo mapping, `GymRack_01`/`02`. Two harmless text

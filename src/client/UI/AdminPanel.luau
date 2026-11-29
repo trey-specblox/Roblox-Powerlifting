@@ -38,6 +38,7 @@ local EntranceConfig = require(ConfigFolder:WaitForChild("EntranceConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -541,7 +542,7 @@ function AdminPanel.start()
 
 	showPage("Tools")
 	apply(firstView)
-	tab.Activated:Connect(function()
+	local function toggle()
 		if holder.Visible then
 			holder.Visible = false
 			return
@@ -549,7 +550,11 @@ function AdminPanel.start()
 		holder.Visible = true
 		status.Text = ""
 		refresh()
-	end)
+	end
+	tab.Activated:Connect(toggle)
+	HudBar.add(tab, { id = "Admin", label = "ADMIN", order = 9, accent = C.red, onPress = toggle, isOpen = function()
+		return holder.Visible
+	end })
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 end

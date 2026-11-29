@@ -20,6 +20,7 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local MenuKeys = require(UIFolder:WaitForChild("MenuKeys"))
+local HudBar = require(UIFolder:WaitForChild("HudBar"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -59,6 +60,9 @@ function MeetsTab.build(onToggle: () -> ()): Tab
 	keyHint.Visible = not UIStyle.isTouchOnly()
 
 	tab.Activated:Connect(onToggle)
+	-- (the button is on the bottom menu bar now: HudBar, user 2026-11-29)
+	HudBar.add(tab, { id = "Meets", label = "MEETS", key = OPEN_KEY, order = 1, accent = Color3.fromRGB(226, 46, 56),
+		onPress = onToggle })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gui.Enabled and MenuKeys.allowed(gameProcessed) and input.KeyCode == OPEN_KEY then
 			onToggle()
@@ -73,6 +77,7 @@ function MeetsTab.build(onToggle: () -> ()): Tab
 		setCountdown = function(text: string?)
 			label.Text = text or "MEETS"
 			label.TextColor3 = if text then C.yellow else C.white
+			HudBar.setLabel("Meets", text, if text then C.yellow else nil)
 		end,
 	}
 end

@@ -54,9 +54,9 @@ name and what it is; "Unlock now" with a price on the right. Bundles as big card
 | Attempt choice | The PASS tab covered the quick picks (fixed); 6 blocks of text (YOUR CNs, YOUR OPENER, ALLOWED, THE RACE...) on one card is a lot to read with a timer running. |
 | Battle pass | Remade 2026-11-28 from the reference (see `src/client/UI/BattlePassMenu.luau`). |
 
-## Suggested order for the rest (not started)
+## Suggested order for the rest
 
-1. HUD: one compact menu bar (or a phone-style menu like Ken's) instead of the 8-box column; key hints inside the buttons.
+1. HUD: one compact menu bar (or a phone-style menu like Ken's) instead of the 8-box column; key hints inside the buttons. **DONE 2026-11-29** (src/client/UI/HudBar.luau: a bottom hotbar; coins top-left; the bar hides while a menu is open).
 2. Inventory: full screen, big item renders in a grid, a real character preview, no thin columns.
 3. Attempt card: the weight and CONFIRM big; the rest one short line; the race as a small strip.
 4. Meet world panels: no overlaps; LEAVE separate from its hint.
