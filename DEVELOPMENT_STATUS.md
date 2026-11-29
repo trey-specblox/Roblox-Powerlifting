@@ -15,8 +15,8 @@ CURRENT MILESTONE block).
 
 **INVENTORY ITEM PICTURES + SEE-THROUGH PASS (2026-11-29) [BUILT, CHECKED IN STUDIO; the 17 pictures UPLOADED (user: "Yes, all
 of it"; ids in art/ui/items/item_icons.json and ItemIconConfig, all Approved, all load in Studio); the wrist wraps' thumb
-loop removed on the user's word ("theres this hoop on top of the wrist wraps, remove that"); COMMITTED (see the status
-commit after it for publish and push)].** (1) BATTLE PASS (user: "get rid the black make it transparent, like the pass reference ... a blurred
+loop removed on the user's word ("theres this hoop on top of the wrist wraps, remove that"); COMMITTED fd779c3, PUBLISHED as
+version 1214 (Studio "Add publish notes to v1214", 2026-11-29 13:15), PUSHED].** (1) BATTLE PASS (user: "get rid the black make it transparent, like the pass reference ... a blurred
 transparant background"): BattlePassMenu's backdrop rests at 0.35 over a 20 blur, the game shows through; the news lines
 and the coin count step aside while it is open and come back (checked). (2) ITEM PICTURES (user: "Work on inventory item
 renders"): one clean render per crate item (17: 5 belts, 4 knee sleeves, 4 wrist wraps, 4 singlets) in its ShopConfig
