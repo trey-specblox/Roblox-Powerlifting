@@ -18,8 +18,9 @@ original prompt, about the ui, gui overhaul ... it is very important that we hav
 same style with different personalities like the medal clip i showed") [BUILT, CHECKED IN STUDIO (PC + iPhone 17 Pro
 emulator); every picture UPLOADED (user: "upload publish commit push all of it"): the silhouette 118373603881865, the
 Teleport places Lobby 135089805026233, Shop 130325980509572, Mock Meet 99255105002183, Local Meet 137667422448972,
-Kitchen 104041073334908 (all Approved, seen on the tiles in Studio); COMMITTED (see the next status commit for publish
-and push)].** New shared kit: src/client/UI/UIMotion.luau (pop,
+Kitchen 104041073334908 (all Approved, seen on the tiles in Studio); COMMITTED 891dc39, PUBLISHED as version 1204
+(Studio: "Add publish notes to v1204", 2026-11-29 12:13), PUSHED]. NOT tested: a real phone, two players, the Inventory
+with real items.** New shared kit: src/client/UI/UIMotion.luau (pop,
 stagger, hover lift + outline + press spring, shine, decode, wipe, countUp, sparkle, slideIn) and src/client/UI/UIScreen.luau
 (UIScreen.adopt(gui, holder, options): full-screen solid backdrop + blur in its own ScreenGui, the menu raised to
 DisplayOrder 40 while open; the old title tag swapped for cut-out "ransom" letters with the screen's picture; a
