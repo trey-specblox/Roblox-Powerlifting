@@ -13,8 +13,8 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
-**SUMO AT THE GYM TRAINING RACKS (2026-11-28, user: "work on the next step") [BUILT, TESTED IN STUDIO; NOT committed, NOT
-published].** CoachingService puts each player's deadlift style in the player attribute DeadliftStyle (when the save
+**SUMO AT THE GYM TRAINING RACKS (2026-11-28, user: "work on the next step") [BUILT, TESTED IN STUDIO; COMMITTED 3fb3335,
+PUBLISHED version 1166].** CoachingService puts each player's deadlift style in the player attribute DeadliftStyle (when the save
 loads and on every switch); client StationPoseAnimator trains the deadlift in StationAnimationConfig.Sumo's rep for a
 sumo lifter; StationRepSounds finds either rep (repIdsFor). Studio: the attribute read Conventional at join, Sumo after
 switching; with StationPose = Deadlift the own character played StationDeadliftSumo (111141818622985). Files:
