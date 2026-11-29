@@ -14,8 +14,8 @@ CURRENT MILESTONE block).
 ## 0. NEXT ACTION (start here)
 
 **ONE BOTTOM MENU BAR REPLACES THE SIDE COLUMN OF TABS (2026-11-29, user: "publish and push, and start working on the
-next steps of the main prompt" = the UI study's order, step 1: References/UI Study.md) [BUILT, TESTED IN STUDIO; NOT
-committed, NOT published].** The battle pass preview was PUSHED (eb83f15) and PUBLISHED first (Studio: "Published new
+next steps of the main prompt" = the UI study's order, step 1: References/UI Study.md) [BUILT, TESTED IN STUDIO;
+COMMITTED a938986, PUBLISHED 2026-11-29 (user: "Commit and publish"); NOT pushed].** The battle pass preview was PUSHED (eb83f15) and PUBLISHED first (Studio: "Published new
 changes ... to Roblox", 2026-11-29). New client UI/HudBar: MEETS, STATS, INVENTORY, TELEPORT, EMOTES, RANKS, PASS and
 ADMIN (admins only) are square buttons on one bar at the bottom centre (Ken-style hotbar): dark tile, bold upright name
 (one size for all), a coloured foot per menu, the key in a white badge on top (computer only; bigger buttons and no badges
@@ -57,8 +57,7 @@ iPhone 17 Pro (750x381 view) with phone mode forced: bar x 165-585, jump button 
 art/ui/hudbar/icon_hud_*_v2.png (+ meets, admin) UPLOADED 2026-11-29 (user: "Yes, upload") as group-owned images,
 ids in art/ui/hudbar/hud_bar_icons.json and HudBar.ICONS; all 6 Approved (Open Cloud check) and showing in a Studio play
 test with the local preview copies moved aside (content/textures/CentralPreview_off; nothing in the game uses it now).
-Studio pictures D:/ClaudeScratch/hudbar/6_new_pictures_closeup.jpg, 7_iphone17pro.jpg, 11_uploaded.jpg. Still NOT
-committed, NOT published. Next in the UI study's order: the
+Studio pictures D:/ClaudeScratch/hudbar/6_new_pictures_closeup.jpg, 7_iphone17pro.jpg, 11_uploaded.jpg. Next in the UI study's order: the
 Inventory screen.
 
 **BATTLE PASS REMADE FROM THE USER'S REFERENCE + UI STUDY (2026-11-28/29, user: "Remake the battlepass again, use this
