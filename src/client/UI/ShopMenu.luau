@@ -248,9 +248,20 @@ function ShopMenu.start()
 		local currentPiece: GearStats.Piece? = nil
 		local preview: ViewportFrame? = nil
 		local scrapSureUntil = 0
+		-- The faint crate behind the reveal box (UIScreen picture) shows only while the box is empty: behind a revealed
+		-- piece it ran under its words (Studio 2026-11-29).
+		local function showWatermark(on: boolean)
+			local mark = holder:FindFirstChild("Body")
+			mark = mark and mark:FindFirstChild("Pattern")
+			mark = mark and mark:FindFirstChild("Watermark")
+			if mark and mark:IsA("GuiObject") then
+				mark.Visible = on
+			end
+		end
 		local function clearReveal()
 			currentId, currentPiece = nil, nil
 			waiting.Visible = true
+			showWatermark(true)
 			if preview then
 				preview:Destroy()
 				preview = nil
@@ -270,6 +281,7 @@ function ShopMenu.start()
 			clearReveal()
 			currentId, currentPiece = id, piece
 			waiting.Visible = false
+			showWatermark(false)
 			preview = GearPreview.build(reveal, look, UDim2.fromOffset(14, 12), UDim2.new(1, -28, 0, 144))
 			rarityText.Text, rarityText.TextColor3 = string.upper(rarity.id), rarity.colour
 			nameText.Text = string.upper(look.name)

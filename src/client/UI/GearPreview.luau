@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local ShopRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ShopRemotes"))
+local ItemIconConfig = require(Shared:WaitForChild("Config"):WaitForChild("ItemIconConfig"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
@@ -31,6 +32,19 @@ function GearPreview.build(parent: GuiObject, item: ShopConfig.Item, position: U
 	viewport.LightColor = Color3.fromRGB(255, 255, 255)
 	viewport.LightDirection = Vector3.new(-0.4, -1, -0.6)
 	viewport.Parent = parent
+	-- The item's picture when it has one (ItemIconConfig): a crisp render instead of the small 3D view. (Still a
+	-- ViewportFrame, holding the picture, so every menu that sizes, fades or clears its previews works unchanged.)
+	local picture = ItemIconConfig.icon(item.id)
+	if picture then
+		local image = Instance.new("ImageLabel")
+		image.Name = "Picture"
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Image = picture
+		image.Parent = viewport
+		return viewport
+	end
 	local models = ReplicatedStorage:FindFirstChild(ShopRemotes.PREVIEWS_NAME)
 	local template = models and models:FindFirstChild(item.model)
 	if template == nil or not template:IsA("Model") then

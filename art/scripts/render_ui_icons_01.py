@@ -51,8 +51,33 @@ SPECS = {
     "icon_hud_teleport": dict(keep=("IconPin",), drop=(), az=-20, el=14, fill=0.88, build="pin"),
     "icon_hud_admin": dict(keep=("IconWrench",), drop=(), az=-10, el=30, fill=0.9, build="wrench"),
 }
-spec = SPECS[ICON]
 scene = bpy.context.scene
+import os
+
+# "item:<ShopConfig id>": the INVENTORY's item pictures (user 2026-11-29: "Work on inventory item renders"), each in its
+# own colours from art/ui/items/item_icon_specs.json (art/scripts/item_icon_specs_01.py reads ShopConfig). Belts are the
+# approved lever belt (PremiumLeverBelt_01.blend; memory powerlifting-lever-belt) in the item's leather, suede and stitch
+# colours, the lever kept gunmetal; the rest are the shop's gear models (ShopGear_01.blend) coloured part by part as
+# GearPreview colours them ("<Model>_<Part>").
+ITEM_VIEWS = {
+    "LeverBelt": dict(keep=("LeverBeltPremium_",), drop=(), az=-20, el=4, fill=0.95, res=1024, lens=70, sun=2.5),
+    # (ItemGear_01.blend, build_item_gear_01.py: the shop's own sleeve and wrap were too plain close up)
+    "KneeSleeve": dict(keep=("ItemKneeSleeve_",), drop=(), az=int(os.environ.get("ITEM_AZ", "-15")),
+                       el=int(os.environ.get("ITEM_EL", "24")), fill=0.9, res=768, lens=70, sun=2.0),
+    "WristWrap": dict(keep=("ItemWristWrap_",), drop=(), az=int(os.environ.get("ITEM_AZ", "-30")),
+                      el=int(os.environ.get("ITEM_EL", "28")), fill=0.9, res=768, lens=70, sun=2.0),
+    "MannequinSinglet": dict(keep=("MannequinSinglet_",), drop=("MannequinSinglet_Stand",), az=-20, el=8, fill=0.92,
+                             res=768, lens=70, sun=2.0),
+}
+item = None
+if ICON.startswith("item:"):
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.dirname(bpy.data.filepath)))  # (<root>/art/blender/<file>.blend)
+    item = json.load(open(os.path.join(root, "art", "ui", "items", "item_icon_specs.json"), encoding="utf-8"))["items"][ICON[5:]]
+    spec = dict(ITEM_VIEWS[item["model"]])
+else:
+    spec = SPECS[ICON]
 
 
 def principled(name, colour, metal=0.0, rough=0.5):
@@ -278,6 +303,40 @@ if spec.get("tint"):
                     colour, metal, rough = palette[base_name]
                     made[base_name] = principled(base_name + "_" + spec["tint"], colour, metal=metal, rough=rough)
                 slot.material = made[base_name]
+
+if item is not None:
+    def linear(rgb255):
+        return tuple(((c / 255 + 0.055) / 1.055) ** 2.4 if c / 255 > 0.04045 else c / 255 / 12.92 for c in rgb255)
+
+    colours = item["colours"]
+    made = {}
+
+    def painted(key, rough, metal=0.0):
+        if key not in made:
+            made[key] = principled("Item_" + key, linear(colours[key]), metal=metal, rough=rough)
+        return made[key]
+
+    if item["model"] == "LeverBelt":
+        # leather outside, suede inside, the stitching; lever, badge and holes as approved
+        belt_map = {"LBP_Leather": ("Outer", 0.38), "LBP_Suede": ("Lining", 0.95), "LBP_Stitch": ("Stitch", 0.75)}
+        for obj in kept:
+            for slot in obj.material_slots:
+                base = slot.material and slot.material.name.split(".")[0]
+                if base in belt_map and belt_map[base][0] in colours:
+                    key, rough = belt_map[base]
+                    slot.material = painted(key, rough)
+    else:
+        prefix = spec["keep"][0]
+        alias = {"Loop": "Body"}
+        for obj in kept:
+            part = obj.name.split(".")[0][len(prefix):]
+            part = part if part in colours else alias.get(part, part)
+            if part in colours:
+                mat = painted(part, 0.55)
+                if not obj.material_slots:
+                    obj.data.materials.append(mat)
+                for slot in obj.material_slots:
+                    slot.material = mat
 
 if spec.get("xmas"):
     red = principled("Xmas_Red", (0.72, 0.03, 0.05), rough=0.45)

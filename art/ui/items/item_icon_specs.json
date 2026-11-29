@@ -1,0 +1,713 @@
+{
+ "about": "Generated from ShopConfig.luau by art/scripts/item_icon_specs_01.py (sRGB 0-255).",
+ "items": {
+  "belt_black": {
+   "name": "Classic Black Belt",
+   "model": "LeverBelt",
+   "category": "BELTS",
+   "colours": {
+    "Outer": [
+     22,
+     22,
+     24
+    ],
+    "Lining": [
+     190,
+     28,
+     36
+    ],
+    "Stitch": [
+     78,
+     78,
+     82
+    ],
+    "Lever": [
+     150,
+     152,
+     158
+    ],
+    "Text": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "belt_royal": {
+   "name": "Royal Blue Belt",
+   "model": "LeverBelt",
+   "category": "BELTS",
+   "colours": {
+    "Outer": [
+     28,
+     74,
+     196
+    ],
+    "Lining": [
+     22,
+     22,
+     24
+    ],
+    "Stitch": [
+     238,
+     238,
+     238
+    ],
+    "Lever": [
+     150,
+     152,
+     158
+    ],
+    "Text": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "belt_forest": {
+   "name": "Forest Green Belt",
+   "model": "LeverBelt",
+   "category": "BELTS",
+   "colours": {
+    "Outer": [
+     28,
+     104,
+     58
+    ],
+    "Lining": [
+     232,
+     224,
+     200
+    ],
+    "Stitch": [
+     232,
+     224,
+     200
+    ],
+    "Lever": [
+     150,
+     152,
+     158
+    ],
+    "Text": [
+     232,
+     224,
+     200
+    ]
+   }
+  },
+  "belt_violet": {
+   "name": "Violet Belt",
+   "model": "LeverBelt",
+   "category": "BELTS",
+   "colours": {
+    "Outer": [
+     106,
+     46,
+     168
+    ],
+    "Lining": [
+     250,
+     160,
+     200
+    ],
+    "Stitch": [
+     250,
+     160,
+     200
+    ],
+    "Lever": [
+     150,
+     152,
+     158
+    ],
+    "Text": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "belt_gold": {
+   "name": "Gold Standard Belt",
+   "model": "LeverBelt",
+   "category": "BELTS",
+   "colours": {
+    "Outer": [
+     214,
+     170,
+     52
+    ],
+    "Lining": [
+     22,
+     22,
+     24
+    ],
+    "Stitch": [
+     22,
+     22,
+     24
+    ],
+    "Lever": [
+     60,
+     60,
+     64
+    ],
+    "Text": [
+     22,
+     22,
+     24
+    ]
+   }
+  },
+  "sleeves_black": {
+   "name": "Blackout Sleeves",
+   "model": "KneeSleeve",
+   "category": "KNEE SLEEVES",
+   "colours": {
+    "Body": [
+     22,
+     22,
+     24
+    ],
+    "Stripes": [
+     70,
+     70,
+     74
+    ],
+    "Patch": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "sleeves_navy": {
+   "name": "Central Navy Sleeves",
+   "model": "KneeSleeve",
+   "category": "KNEE SLEEVES",
+   "colours": {
+    "Body": [
+     20,
+     30,
+     74
+    ],
+    "Stripes": [
+     250,
+     206,
+     36
+    ],
+    "Patch": [
+     250,
+     206,
+     36
+    ]
+   }
+  },
+  "sleeves_teal": {
+   "name": "Teal Sleeves",
+   "model": "KneeSleeve",
+   "category": "KNEE SLEEVES",
+   "colours": {
+    "Body": [
+     18,
+     140,
+     140
+    ],
+    "Stripes": [
+     238,
+     238,
+     238
+    ],
+    "Patch": [
+     22,
+     22,
+     24
+    ]
+   }
+  },
+  "sleeves_pink": {
+   "name": "Flamingo Sleeves",
+   "model": "KneeSleeve",
+   "category": "KNEE SLEEVES",
+   "colours": {
+    "Body": [
+     236,
+     96,
+     150
+    ],
+    "Stripes": [
+     238,
+     238,
+     238
+    ],
+    "Patch": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "wraps_classic": {
+   "name": "Classic Wraps",
+   "model": "WristWrap",
+   "category": "WRIST WRAPS",
+   "colours": {
+    "Body": [
+     22,
+     22,
+     24
+    ],
+    "Tail": [
+     22,
+     22,
+     24
+    ],
+    "Stripes": [
+     190,
+     28,
+     36
+    ],
+    "Text": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "wraps_ice": {
+   "name": "Ice Wraps",
+   "model": "WristWrap",
+   "category": "WRIST WRAPS",
+   "colours": {
+    "Body": [
+     238,
+     238,
+     238
+    ],
+    "Tail": [
+     238,
+     238,
+     238
+    ],
+    "Stripes": [
+     70,
+     146,
+     255
+    ],
+    "Text": [
+     20,
+     60,
+     140
+    ]
+   }
+  },
+  "wraps_blaze": {
+   "name": "Blaze Wraps",
+   "model": "WristWrap",
+   "category": "WRIST WRAPS",
+   "colours": {
+    "Body": [
+     240,
+     120,
+     24
+    ],
+    "Tail": [
+     240,
+     120,
+     24
+    ],
+    "Stripes": [
+     22,
+     22,
+     24
+    ],
+    "Text": [
+     22,
+     22,
+     24
+    ]
+   }
+  },
+  "wraps_lime": {
+   "name": "Lime Wraps",
+   "model": "WristWrap",
+   "category": "WRIST WRAPS",
+   "colours": {
+    "Body": [
+     150,
+     210,
+     40
+    ],
+    "Tail": [
+     150,
+     210,
+     40
+    ],
+    "Stripes": [
+     30,
+     60,
+     30
+    ],
+    "Text": [
+     30,
+     60,
+     30
+    ]
+   }
+  },
+  "singlet_central": {
+   "name": "Central Navy Singlet",
+   "model": "MannequinSinglet",
+   "category": "SINGLETS",
+   "colours": {
+    "Black": [
+     20,
+     30,
+     74
+    ],
+    "Red": [
+     250,
+     206,
+     36
+    ],
+    "Trim": [
+     250,
+     206,
+     36
+    ],
+    "Patch": [
+     250,
+     206,
+     36
+    ],
+    "Shorts": [
+     20,
+     30,
+     74
+    ],
+    "ShortsRed": [
+     250,
+     206,
+     36
+    ]
+   }
+  },
+  "singlet_red": {
+   "name": "Meet Day Red Singlet",
+   "model": "MannequinSinglet",
+   "category": "SINGLETS",
+   "colours": {
+    "Black": [
+     190,
+     28,
+     36
+    ],
+    "Red": [
+     22,
+     22,
+     24
+    ],
+    "Trim": [
+     238,
+     238,
+     238
+    ],
+    "Patch": [
+     238,
+     238,
+     238
+    ],
+    "Shorts": [
+     190,
+     28,
+     36
+    ],
+    "ShortsRed": [
+     22,
+     22,
+     24
+    ]
+   }
+  },
+  "singlet_teal": {
+   "name": "Lagoon Singlet",
+   "model": "MannequinSinglet",
+   "category": "SINGLETS",
+   "colours": {
+    "Black": [
+     18,
+     140,
+     140
+    ],
+    "Red": [
+     238,
+     238,
+     238
+    ],
+    "Trim": [
+     238,
+     238,
+     238
+    ],
+    "Patch": [
+     238,
+     238,
+     238
+    ],
+    "Shorts": [
+     18,
+     140,
+     140
+    ],
+    "ShortsRed": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "singlet_gold": {
+   "name": "Black & Gold Singlet",
+   "model": "MannequinSinglet",
+   "category": "SINGLETS",
+   "colours": {
+    "Black": [
+     22,
+     22,
+     24
+    ],
+    "Red": [
+     214,
+     170,
+     52
+    ],
+    "Trim": [
+     214,
+     170,
+     52
+    ],
+    "Patch": [
+     214,
+     170,
+     52
+    ],
+    "Shorts": [
+     22,
+     22,
+     24
+    ],
+    "ShortsRed": [
+     214,
+     170,
+     52
+    ]
+   }
+  },
+  "suit_squat": {
+   "name": "Squat Suit",
+   "model": "PreviewSquatSuit",
+   "category": "SUITS",
+   "colours": {
+    "Body": [
+     176,
+     30,
+     38
+    ],
+    "Panel": [
+     46,
+     46,
+     52
+    ],
+    "Trim": [
+     46,
+     46,
+     52
+    ],
+    "Stitch": [
+     226,
+     196,
+     110
+    ],
+    "Label": [
+     46,
+     46,
+     52
+    ],
+    "Patch": [
+     226,
+     196,
+     110
+    ]
+   }
+  },
+  "suit_deadlift": {
+   "name": "Deadlift Suit",
+   "model": "PreviewDeadliftSuit",
+   "category": "SUITS",
+   "colours": {
+    "Body": [
+     104,
+     52,
+     170
+    ],
+    "Panel": [
+     46,
+     46,
+     52
+    ],
+    "Trim": [
+     46,
+     46,
+     52
+    ],
+    "Stitch": [
+     226,
+     196,
+     110
+    ],
+    "Label": [
+     46,
+     46,
+     52
+    ],
+    "Patch": [
+     226,
+     196,
+     110
+    ]
+   }
+  },
+  "shirt_bench": {
+   "name": "Bench Shirt",
+   "model": "PreviewBenchShirt",
+   "category": "BENCH SHIRTS",
+   "colours": {
+    "Body": [
+     240,
+     120,
+     24
+    ],
+    "Shoulder": [
+     240,
+     120,
+     24
+    ],
+    "Panel": [
+     46,
+     46,
+     52
+    ],
+    "Trim": [
+     46,
+     46,
+     52
+    ],
+    "Stitch": [
+     40,
+     30,
+     20
+    ],
+    "Label": [
+     46,
+     46,
+     52
+    ],
+    "Patch": [
+     238,
+     238,
+     238
+    ]
+   }
+  },
+  "wraps_knee_navy": {
+   "name": "Competition Knee Wraps",
+   "model": "PreviewKneeWrap",
+   "category": "KNEE WRAPS",
+   "colours": {
+    "Body": [
+     40,
+     48,
+     84
+    ],
+    "Stripes": [
+     60,
+     130,
+     240
+    ],
+    "Accent": [
+     220,
+     50,
+     50
+    ]
+   }
+  },
+  "wraps_knee_red": {
+   "name": "Red Knee Wraps",
+   "model": "PreviewKneeWrap",
+   "category": "KNEE WRAPS",
+   "colours": {
+    "Body": [
+     160,
+     32,
+     38
+    ],
+    "Stripes": [
+     238,
+     238,
+     238
+    ],
+    "Accent": [
+     250,
+     206,
+     36
+    ]
+   }
+  },
+  "wraps_knee_grey": {
+   "name": "Heavy Grey Knee Wraps",
+   "model": "PreviewKneeWrap",
+   "category": "KNEE WRAPS",
+   "colours": {
+    "Body": [
+     120,
+     122,
+     128
+    ],
+    "Stripes": [
+     250,
+     206,
+     36
+    ],
+    "Accent": [
+     22,
+     22,
+     24
+    ]
+   }
+  },
+  "wraps_knee_green": {
+   "name": "Green Knee Wraps",
+   "model": "PreviewKneeWrap",
+   "category": "KNEE WRAPS",
+   "colours": {
+    "Body": [
+     30,
+     110,
+     60
+    ],
+    "Stripes": [
+     232,
+     224,
+     200
+    ],
+    "Accent": [
+     250,
+     206,
+     36
+    ]
+   }
+  }
+ }
+}

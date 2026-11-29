@@ -1,0 +1,107 @@
+{
+ "about": "The gear items' pictures (src/shared/Config/ItemIconConfig.luau Icons). Rendered by art/scripts/render_ui_icons_01.py 'item:<id>' from art/ui/items/item_icon_specs.json (art/scripts/item_icon_specs_01.py reads ShopConfig): belts from PremiumLeverBelt_01.blend, sleeves and wraps from ItemGear_01.blend (art/scripts/build_item_gear_01.py), singlets from ShopGear_01.blend; trimmed to their edges. Upload: python art/scripts/upload_group_images.py art/ui/items/item_icons.json",
+ "images": {
+  "Item_belt_black": {
+   "file": "art/ui/items/item_belt_black.png",
+   "ids": {
+    "image": "rbxassetid://109684049456765"
+   }
+  },
+  "Item_belt_forest": {
+   "file": "art/ui/items/item_belt_forest.png",
+   "ids": {
+    "image": "rbxassetid://112341768847965"
+   }
+  },
+  "Item_belt_gold": {
+   "file": "art/ui/items/item_belt_gold.png",
+   "ids": {
+    "image": "rbxassetid://109230835963282"
+   }
+  },
+  "Item_belt_royal": {
+   "file": "art/ui/items/item_belt_royal.png",
+   "ids": {
+    "image": "rbxassetid://76928447341949"
+   }
+  },
+  "Item_belt_violet": {
+   "file": "art/ui/items/item_belt_violet.png",
+   "ids": {
+    "image": "rbxassetid://93142683953246"
+   }
+  },
+  "Item_singlet_central": {
+   "file": "art/ui/items/item_singlet_central.png",
+   "ids": {
+    "image": "rbxassetid://86057469861430"
+   }
+  },
+  "Item_singlet_gold": {
+   "file": "art/ui/items/item_singlet_gold.png",
+   "ids": {
+    "image": "rbxassetid://98087138909660"
+   }
+  },
+  "Item_singlet_red": {
+   "file": "art/ui/items/item_singlet_red.png",
+   "ids": {
+    "image": "rbxassetid://88887253538896"
+   }
+  },
+  "Item_singlet_teal": {
+   "file": "art/ui/items/item_singlet_teal.png",
+   "ids": {
+    "image": "rbxassetid://97148486775258"
+   }
+  },
+  "Item_sleeves_black": {
+   "file": "art/ui/items/item_sleeves_black.png",
+   "ids": {
+    "image": "rbxassetid://111744679630303"
+   }
+  },
+  "Item_sleeves_navy": {
+   "file": "art/ui/items/item_sleeves_navy.png",
+   "ids": {
+    "image": "rbxassetid://138974208677253"
+   }
+  },
+  "Item_sleeves_pink": {
+   "file": "art/ui/items/item_sleeves_pink.png",
+   "ids": {
+    "image": "rbxassetid://122526190427884"
+   }
+  },
+  "Item_sleeves_teal": {
+   "file": "art/ui/items/item_sleeves_teal.png",
+   "ids": {
+    "image": "rbxassetid://116647171620068"
+   }
+  },
+  "Item_wraps_blaze": {
+   "file": "art/ui/items/item_wraps_blaze.png",
+   "ids": {
+    "image": "rbxassetid://70459736164349"
+   }
+  },
+  "Item_wraps_classic": {
+   "file": "art/ui/items/item_wraps_classic.png",
+   "ids": {
+    "image": "rbxassetid://112233778941056"
+   }
+  },
+  "Item_wraps_ice": {
+   "file": "art/ui/items/item_wraps_ice.png",
+   "ids": {
+    "image": "rbxassetid://113984562930285"
+   }
+  },
+  "Item_wraps_lime": {
+   "file": "art/ui/items/item_wraps_lime.png",
+   "ids": {
+    "image": "rbxassetid://104887447820481"
+   }
+  }
+ }
+}

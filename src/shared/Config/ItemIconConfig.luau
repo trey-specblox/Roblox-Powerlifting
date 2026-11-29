@@ -1,0 +1,42 @@
+--!strict
+--[[
+	ItemIconConfig
+	Shared / Config
+
+	The gear items' pictures (user 2026-11-29: "Work on inventory item renders"; References/UI Study.md: "Pictures carry
+	the screen. Big, crisp item art (renders), not small 3D views"). One clean render per ShopConfig item, in its own
+	colours, from art/scripts/render_ui_icons_01.py "item:<id>" (belts: the approved lever belt; sleeves and wraps:
+	art/scripts/build_item_gear_01.py; singlets: the shop's mannequin). Files and upload ids: art/ui/items/item_icons.json.
+
+	GearPreview shows the picture wherever a gear item is drawn (the Inventory, its equipment slots, the Shop's reveal
+	and reel, MY GEAR); an item with no picture here keeps the 3D preview.
+]]
+
+local ItemIconConfig = {}
+
+-- ShopConfig item id -> image
+ItemIconConfig.Icons = {
+	belt_black = "rbxassetid://109684049456765",
+	belt_forest = "rbxassetid://112341768847965",
+	belt_gold = "rbxassetid://109230835963282",
+	belt_royal = "rbxassetid://76928447341949",
+	belt_violet = "rbxassetid://93142683953246",
+	singlet_central = "rbxassetid://86057469861430",
+	singlet_gold = "rbxassetid://98087138909660",
+	singlet_red = "rbxassetid://88887253538896",
+	singlet_teal = "rbxassetid://97148486775258",
+	sleeves_black = "rbxassetid://111744679630303",
+	sleeves_navy = "rbxassetid://138974208677253",
+	sleeves_pink = "rbxassetid://122526190427884",
+	sleeves_teal = "rbxassetid://116647171620068",
+	wraps_blaze = "rbxassetid://70459736164349",
+	wraps_classic = "rbxassetid://112233778941056",
+	wraps_ice = "rbxassetid://113984562930285",
+	wraps_lime = "rbxassetid://104887447820481",
+} :: { [string]: string }
+
+function ItemIconConfig.icon(itemId: string): string?
+	return ItemIconConfig.Icons[itemId]
+end
+
+return ItemIconConfig

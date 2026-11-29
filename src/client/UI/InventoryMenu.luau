@@ -59,7 +59,8 @@ local PANEL_WIDTH, PANEL_HEIGHT = 1000, 620
 local TAB_OFFSET_Y = 144
 local LEFT_W = 150
 local GRID_X, GRID_W, GRID_TOP, GRID_H = 172, 474, 40, 362
-local TILE_W, TILE_H, TILE_GAP = 108, 124, 8
+-- (three a row, big enough for the item pictures: ItemIconConfig, user 2026-11-29 "inventory item renders")
+local TILE_W, TILE_H, TILE_GAP = 146, 164, 10
 local RIGHT_X = 660
 local DESC_Y = 414
 local CONFIRM_SECONDS = 3

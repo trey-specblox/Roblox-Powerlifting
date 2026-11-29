@@ -13,6 +13,26 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**INVENTORY ITEM PICTURES + SEE-THROUGH PASS (2026-11-29) [BUILT, CHECKED IN STUDIO; the 17 pictures UPLOADED (user: "Yes, all
+of it"; ids in art/ui/items/item_icons.json and ItemIconConfig, all Approved, all load in Studio); the wrist wraps' thumb
+loop removed on the user's word ("theres this hoop on top of the wrist wraps, remove that"); COMMITTED (see the status
+commit after it for publish and push)].** (1) BATTLE PASS (user: "get rid the black make it transparent, like the pass reference ... a blurred
+transparant background"): BattlePassMenu's backdrop rests at 0.35 over a 20 blur, the game shows through; the news lines
+and the coin count step aside while it is open and come back (checked). (2) ITEM PICTURES (user: "Work on inventory item
+renders"): one clean render per crate item (17: 5 belts, 4 knee sleeves, 4 wrist wraps, 4 singlets) in its ShopConfig
+colours: render_ui_icons_01.py "item:<id>" reads art/ui/items/item_icon_specs.json (art/scripts/item_icon_specs_01.py);
+belts = the approved lever belt (PremiumLeverBelt_01) in each belt's leather/suede/stitch colours, lever gunmetal;
+sleeves and wraps = NEW close-up item models (art/scripts/build_item_gear_01.py -> art/blender/ItemGear_01.blend, CHECK
+PASSED; the ShopGear_01 sleeve's stripe floated off it and its rolled wrap read as a foam mat); singlets = the shop's
+mannequin. Trimmed to their edges (art/ui/items/item_*.png, manifest item_icons.json). GearPreview shows an item's
+picture (ItemIconConfig) wherever gear is drawn: Inventory tiles (now 3 a row, 146x164), its detail box and equipment
+slots, the Shop's crate reel and reveal (the faint crate behind the reveal hides while an item shows). Checked: four
+crates opened, all four pictures on their tiles, the detail box, WEAR -> the BELT slot shows it; console clean. NOT
+done: the suits, bench shirt and knee wraps (worn-only shells; need a mannequin to picture them). Files:
+src/client/UI/BattlePassMenu.luau, GearPreview.luau, InventoryMenu.luau, ShopMenu.luau,
+src/shared/Config/ItemIconConfig.luau (new), art/scripts/render_ui_icons_01.py, item_icon_specs_01.py,
+build_item_gear_01.py, art/blender/ItemGear_01.blend, art/ui/items/*.
+
 **EVERY MENU'S BACKGROUND INSIDE ITS PANEL (2026-11-29, user: "The changes i made for teleport, do the same thing for
 the other ui's what i mean is the background") [BUILT, CHECKED IN STUDIO; COMMITTED 53d83c8, PUBLISHED as version 1210
 (Studio "Add publish notes to v1210", 2026-11-29 12:46), PUSHED].** UIScreen's

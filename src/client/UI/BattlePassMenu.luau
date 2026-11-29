@@ -654,6 +654,27 @@ function BattlePassMenu.start()
 
 	-- ---------------------------------------------------------------- open / close
 	local blur: BlurEffect? = nil
+	-- how see-through the dark tint over the blurred game is
+	local BACKDROP_REST = 0.35
+	-- The news lines (RecordNews) and the coin count (Coins) would show through the see-through backdrop: hidden while
+	-- the pass is open, back as they were after.
+	local hidden: { ScreenGui } = {}
+	local function stepAside(hide: boolean)
+		if hide then
+			for _, name in ipairs({ "RecordNews", "Coins" }) do
+				local other = player.PlayerGui:FindFirstChild(name)
+				if other and other:IsA("ScreenGui") and other.Enabled then
+					other.Enabled = false
+					table.insert(hidden, other)
+				end
+			end
+		else
+			for _, other in ipairs(hidden) do
+				other.Enabled = true
+			end
+			table.clear(hidden)
+		end
+	end
 	local function drawTop(animate: boolean)
 		levelNumber.Text = tostring(level)
 		local into = xp % BattlePassConfig.XpPerTier
@@ -683,8 +704,12 @@ function BattlePassMenu.start()
 		screen.Visible = true
 		scroller.CanvasPosition = Vector2.zero
 		backdrop.BackgroundTransparency = 1
-		-- (solid: at 0.12, and even 0.03, the side buttons and meet banners still showed through, Studio 2026-11-28)
-		tween(backdrop, 0.25, { BackgroundTransparency = 0 })
+		-- See-through over the blurred game, like the reference pass (user 2026-11-29: "get rid the black make it
+		-- transparent ... a blurred transparant background"). It was solid because the side buttons and meet banners
+		-- showed through (2026-11-28); the side buttons are on the bottom bar now (it hides for the pass), and the news
+		-- lines and the coin count step aside while the pass is open.
+		tween(backdrop, 0.25, { BackgroundTransparency = BACKDROP_REST })
+		stepAside(true)
 		if blur == nil then
 			local made = Instance.new("BlurEffect")
 			made.Name = "PassBlur"
@@ -692,7 +717,7 @@ function BattlePassMenu.start()
 			made.Parent = Lighting
 			blur = made
 		end
-		tween(blur :: BlurEffect, 0.3, { Size = 16 })
+		tween(blur :: BlurEffect, 0.3, { Size = 20 })
 		-- the preview slides in from the left, the season from the right
 		preview.Position = UDim2.fromOffset(-60, PREVIEW_Y)
 		tween(preview, 0.35, { Position = UDim2.fromOffset(0, PREVIEW_Y) })
@@ -710,6 +735,7 @@ function BattlePassMenu.start()
 			return
 		end
 		screen.Visible = false
+		stepAside(false)
 		if blur then
 			blur:Destroy()
 			blur = nil
