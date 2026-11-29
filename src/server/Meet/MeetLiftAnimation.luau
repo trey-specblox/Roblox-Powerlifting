@@ -33,6 +33,7 @@
 	lifter's hands. Visual only: nothing here decides a lift.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local StationAnimationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -120,12 +121,30 @@ export type Handle = {
 	barLeavesAt: number?,
 	-- The re-rack animation while it plays (StationAnimationConfig.Reracks).
 	rerackTrack: AnimationTrack?,
+	-- A sumo deadlift (StationAnimationConfig.Sumo).
+	sumo: boolean?,
 }
 
 -- The lift's published setup animation, or nil.
 local function setupOf(lift: string): StationAnimationConfig.Setup?
 	local setup = StationAnimationConfig.Setups[lift]
 	return if setup and setup.id ~= "" then setup else nil
+end
+
+--[[
+	Whether `character` pulls SUMO on `lift` (GAME_DESIGN §40.5, 2026-11-28): a player whose saved deadlift style is
+	"Sumo" (PlayerDataService checks Coach Sumo's bond still unlocks it); computer lifters pull conventional.
+]]
+local function pullsSumo(character: Model, lift: string): boolean
+	if lift ~= "Deadlift" or StationAnimationConfig.Sumo.animationId == "" then
+		return false
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	if player == nil then
+		return false
+	end
+	local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService") :: any)
+	return PlayerDataService.getDeadliftStyle(player) == "Sumo"
 end
 
 local function animatorOf(character: Model): Animator?
@@ -247,7 +266,11 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		track.Looped = false
 		return track
 	end
-	handle.track = load(StationAnimationConfig.AnimationIds[lift], "MeetLift_" .. lift)
+	-- (the sumo deadlift's own rep and set-ups, same stage times: StationAnimationConfig.Sumo)
+	local sumo = pullsSumo(character, lift)
+	handle.sumo = sumo
+	handle.track = load(if sumo then StationAnimationConfig.Sumo.animationId else StationAnimationConfig.AnimationIds[lift],
+		"MeetLift_" .. lift)
 	local setupStage = stages.setup
 	-- Into the rep animation's setup pose (held, or played for the deadlift's hinge without a setup animation).
 	local function startRep(fade: number)
@@ -258,7 +281,8 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		end
 	end
 
-	local setup = setupOf(lift)
+	local sumoSetups = StationAnimationConfig.Sumo.setups
+	local setup = if sumo and #sumoSetups > 0 then sumoSetups[math.random(1, #sumoSetups)] else setupOf(lift)
 	local setupTrack = if setup then load(setup.id, "MeetSetup_" .. lift) else nil
 	if setup == nil or setupTrack == nil then
 		character:PivotTo(frame)
@@ -446,6 +470,19 @@ end
 	until the fail's release, then goes back to its rest (the spotters take it).
 	Returns how long the finish or the fail lasts, in seconds.
 ]]
+-- Whether `handle`'s lift is a sumo deadlift (StationAnimationConfig.Sumo).
+function MeetLiftAnimation.isSumo(handle: Handle?): boolean
+	return handle ~= nil and handle.sumo == true
+end
+
+-- `fail` for `handle`'s lift: a sumo lifter gets the sumo version of the same fail (it is itself when already sumo).
+function MeetLiftAnimation.failFor(handle: Handle?, fail: StationAnimationConfig.Fail?): StationAnimationConfig.Fail?
+	if fail and handle and handle.sumo then
+		return StationAnimationConfig.sumoFailFor(fail)
+	end
+	return fail
+end
+
 function MeetLiftAnimation.finish(handle: Handle?, good: boolean, fail: StationAnimationConfig.Fail?): number
 	local stages = handle and StationAnimationConfig.MeetStages[handle.lift]
 	if handle == nil or stages == nil then
@@ -456,6 +493,8 @@ function MeetLiftAnimation.finish(handle: Handle?, good: boolean, fail: StationA
 		local token = handle.token
 		local character = handle.character
 		local track = handle.track
+		-- (a sumo lifter's miss: the sumo version of the same fail; StationAnimationConfig.sumoFailFor)
+		fail = MeetLiftAnimation.failFor(handle, fail)
 		if track then
 			track:AdjustSpeed(0)
 		end

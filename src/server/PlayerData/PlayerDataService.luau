@@ -723,11 +723,58 @@ function PlayerDataService.setActiveCoach(player: Player, id: string): boolean
 	return data ~= nil and ProfileOperations.setActiveCoach(data :: any, id)
 end
 
-function PlayerDataService.addCoachBond(player: Player)
+-- (version 39) Bond points for coach `id` ("Owner" or a hired lift coach): a clean lift at a meet, a quest done.
+function PlayerDataService.addCoachBond(player: Player, id: string, points: number): ProfileOperations.BondGain?
 	local data = activeData(player, "addCoachBond")
+	return if data then ProfileOperations.addCoachBond(data, id, points) else nil
+end
+
+-- A real meet finished with a hired lift coach active: their meet count grows by one.
+function PlayerDataService.countCoachMeet(player: Player)
+	local data = activeData(player, "countCoachMeet")
 	if data then
-		ProfileOperations.addCoachBond(data)
+		ProfileOperations.countCoachMeet(data)
 	end
+end
+
+-- (version 39) Coach `id`'s bond level ("Owner" or a lift); 0 with no loaded profile.
+function PlayerDataService.getBondLevel(player: Player, id: string): number
+	local data = profiles[player] and profiles[player]:IsActive() and profiles[player].Data or nil
+	return if data then ProfileOperations.getBondLevel(data, id) else 0
+end
+
+-- (version 39) The active coach ("Owner" or a lift), nil with no loaded profile.
+function PlayerDataService.getActiveCoach(player: Player): string?
+	local data = profiles[player] and profiles[player]:IsActive() and profiles[player].Data or nil
+	return if data then ProfileOperations.getActiveCoach(data) else nil
+end
+
+-- (version 39) "Conventional" or "Sumo".
+function PlayerDataService.getDeadliftStyle(player: Player): string
+	local data = profiles[player] and profiles[player]:IsActive() and profiles[player].Data or nil
+	return if data then ProfileOperations.getDeadliftStyle(data) else "Conventional"
+end
+
+-- (version 39) The coach bonds' boosts: extra gains on `lift` (kept), extra meet coins (the gym owner), and the active
+-- coach's technique boost on `lift` at meets. 0 with no loaded profile.
+function PlayerDataService.coachCoins(player: Player): number
+	local data = profiles[player] and profiles[player]:IsActive() and profiles[player].Data or nil
+	return if data then ProfileOperations.coachCoins(data) else 0
+end
+
+function PlayerDataService.coachTechnique(player: Player, lift: string): number
+	local data = profiles[player] and profiles[player]:IsActive() and profiles[player].Data or nil
+	return if data then ProfileOperations.coachTechnique(data, lift) else 0
+end
+
+function PlayerDataService.setDeadliftStyle(player: Player, style: string): boolean
+	local data = activeData(player, "setDeadliftStyle")
+	return data ~= nil and ProfileOperations.setDeadliftStyle(data :: any, style)
+end
+
+function PlayerDataService.adminSetBondPoints(player: Player, id: string, points: number): boolean
+	local data = activeData(player, "adminSetBondPoints")
+	return data ~= nil and ProfileOperations.adminSetBondPoints(data :: any, id, points)
 end
 
 function PlayerDataService.adminSetCoachStage(player: Player, lift: string, stage: string): boolean

@@ -42,6 +42,16 @@ local function allIds(): { string }
 	for _, setup in pairs(StationAnimationConfig.Setups) do
 		add(setup.id)
 	end
+	-- (the sumo deadlift, 2026-11-28)
+	add(StationAnimationConfig.Sumo.animationId)
+	for _, setup in ipairs(StationAnimationConfig.Sumo.setups) do
+		add(setup.id)
+	end
+	for _, fails in pairs(StationAnimationConfig.Sumo.fails) do
+		for _, fail in ipairs(fails) do
+			add(fail.id)
+		end
+	end
 	for _, rerack in pairs(StationAnimationConfig.Reracks) do
 		add(rerack.id)
 	end

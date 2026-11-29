@@ -5421,6 +5421,22 @@ Open questions:
   comes from purchases (§34.2), and paid items stay cosmetic (§18). Every pass
   reward is cosmetic.
 
+**CHANGED 2026-11-28 (user: "i know i want to add a 'battlepass' like system ... like the game fortnite. Where there
+is a free section and premium section"):**
+- **A FREE track and a PREMIUM track**, unlocked by playing. The free track gets about half the rewards of premium.
+- **Main rewards: WEIGHT (PLATE) DESIGNS** shown on the lifter's bar on the platform, themed by season (for example
+  Christmas: plates gift-wrapped, or a Christmas-tree pattern with lights wrapped round them). Premium ends with another,
+  exclusive plate design.
+- **Seasonal crates** (for example Christmas crates for Christmas skins) come only from the pass, or are bought
+  directly with Robux; **the odds are shown before buying** (Roblox's rule for paid random items).
+- **After maxing premium:** more coins, crates and similar (the user first wanted bonus gains there; agreed with
+  Claude's push-back that paid stat gains would be pay to win). Also **a few skip-cooking-cooldown passes**.
+- **Plate colours:** designs need not keep the IPF plate colours readable (user): the screen above the lifter shows
+  spectators the weight, and the lifter's own panels show the numbers.
+- **Build order (agreed):** one plate design working end to end first, then the pass, then the crates.
+- NOTE (Claude): coins and cooking skips from the paid track are not cosmetic; the guardrail above now applies to
+  direct lifting power (no stats, CN or gains from the pass).
+
 Open questions:
 
 - A free track as well as the paid one?
@@ -7762,6 +7778,62 @@ doesn't cover it. To settle while designing:
     - **Better quests** from your hired coach (approved).
     - **No new lifting styles for now:** squat and bench have no real second style, only deadlift does (sumo), so it
       would be unfair between the lifts.
+    - **CHANGED 2026-11-28: COACH BONDS IN DEPTH (user, after Claude's proposal):** "we need more to it ... Maby a
+      specefic stat gain boost matching with the coach's, Maby a special singlet specifcally for the coaches, i think
+      the sumo stance for sumo is a good idea actually. Maby a title ... players can unlock multiple coaches, and can gain
+      all of the stuff from those coaches, like the specefic stat buffs, BUT they can only choose one coach at a meet".
+      Agreed shape:
+      - **Several coaches, everything kept:** a player can hire every coach and keeps what each bond unlocks; only ONE
+        coach is active at a meet, and only the active coach gives the meet perk below.
+      - **Each lift coach has about 10 bond levels**, raised by meets with that coach active, unlocking in turn:
+        - **a gains boost for that coach's lift** (Squatavious squat, Benchamin bench, Sumo deadlift), growing to
+          **+10% at max bond** (user: "yea lets just do the +10%"), kept for good once earned; the three stack because
+          each is a different lift;
+        - **a title** (for example "Squatavious's Student");
+        - **the coach's signature singlet** (CENTRAL on it);
+        - **Coach Sumo: the SUMO deadlift stance** (below);
+        - **at max bond: the coach's physical look** (decided 2026-11-23).
+      - **The meet perk, active coach only (Claude's suggestion, approved): a TECHNIQUE BOOST** = a small help in that
+        coach's lift minigame (for example a slightly wider timing window), at meets only, growing with bond level and
+        kept small because meets are against real players.
+      - **The Gym Owner (everyone's free starting coach)** has the same bond path and gives the same kinds of things,
+        but **a COIN boost instead of a stat boost** (user: "instead of stats, just a money boost").
+      - **SUMO DEADLIFT (reverses "No new lifting styles for now"):** a deadlift stance anyone who unlocks it can use,
+        with a trade-off so it is a real choice: **the typing game is EASIER, the lockout game is HARDER** (user). It
+        needs a new sumo deadlift animation for every body build, plus its setup and entrance, made from the studied
+        meet videos (References/Meet Study, the new Sheffield study).
+      - **DEFAULTS APPROVED 2026-11-28 (user: "Yes begin the plans with those defaults"):** sumo unlocks at Coach Sumo
+        bond level 3 of 10; with sumo the typing game is about 20% easier and the lockout game about 20% harder; sumo is
+        chosen in Coach Sumo's talk screen; the technique boost reaches a timing window about 15% wider at max bond.
+      - **LEVELLING (user: "I know I want it to take Atleast a week"; Claude's numbers):** bond POINTS from every real
+        meet finished with that coach active: Local 20, Regional 30, State 50, Nationals 80, +10 for 9/9, +10 for the
+        top 3. **At most 140 points per coach per day** (UTC). **10 levels of 100 points**: level 10 takes at least
+        8 days even capping every day (about 2-3 weeks for a few meets a day). The old bond count (meets) carries over
+        at 20 points a meet.
+      - **CHANGED 2026-11-28 (user: "I don't like the fact that your way of extending the coach bond to a week is having a
+        limit, just make it where it takes a lot of meets or playtime that a average player would get maxed out on the
+        coach bond in atleast a week, a idea I have is that depending on the coach you have to get 3/3 on the specific
+        lift the coach coaches, to get 1 level bond, and have stuff like quest that gives bond points, just increase the
+        bond levels to like 100"):** NO daily limit. **100 levels.** A real meet where you go **3/3 on your active
+        coach's lift = one level** (the gym owner, who coaches no one lift: 3/3 on any lift). **That coach's daily quest
+        done = half a level.** So about 100 clean meets for that coach. Everything scales to 100: +0.1% gains a level
+        (+10% at 100), +0.15% technique a level (+15%), the gym owner +0.1% coins a level (+10%); titles at 20, 70 and
+        100; sumo at level 30 (the approved 3 of 10); the singlet at 50; the look at 100. The old meet count carries over
+        at half a level a meet. (Replaces the points-per-meet-level and 140-a-day cap below.)
+      - **What each level gives (lift coaches):** every level +1% gains on the coach's lift (+10% at 10) and +1.5%
+        on that lift's minigame timing window at meets while active (+15% at 10); level 2 a title "<COACH>'S STUDENT";
+        level 3 (Coach Sumo) the SUMO stance; level 5 the coach's signature singlet (a Blender model, after approval);
+        level 7 a title "<COACH>'S PROTEGE"; level 10 the coach's look (its own later phase) and a title
+        "<COACH>'S RIGHT HAND". **The Gym Owner:** every level +1% coins from meets (+10% at 10), the same titles in
+        his name, his singlet at 5.
+      - **BUILT 2026-11-28 (save version 39):** bond points, the daily cap, levels, the titles (a COACHES group on the
+        titles screen), the gains boost (training and meet raises on the coach's lift), the gym owner's meet coins, the
+        technique boost and the sumo trade-off. HOW the technique boost and sumo work in the minigames: they scale that
+        phase's difficulty (the active coach's lift x(1 - 0.015 a level) at meets; sumo's typing pull x0.8, its lockout
+        x1.2), which widens or narrows the timing window and slows or speeds the needle together, rather than the window
+        alone. Asked through the coach: "Can you coach me?" -> "How's our bond?" / "Deadlift stance" (Coach Sumo).
+        NOT YET: the singlets and the coaches' looks (Blender), the gym owner's bond screen (he has no figure in the gym
+        yet), the sumo animations in the game (being made).
     - **Price: 28,000 coins per coach** (first 10,000; changed the same day to 12 hours of Local meets, §41.4).
   - OPEN: where the choice is made, and whether the Mock Meet room's coach and the meet scenes (rituals,
     Nationals opening, the rare suit cutscene) use the chosen coach too.

@@ -1834,13 +1834,15 @@ end
 local function finishLift(lifter: Lifter, lift: string, good: boolean, failedPart: number, weightKg: number,
 	attemptNumber: number): number
 	lifter.livePhase = nil
-	local fail = if good then nil else failAnimationFor(lifter, lift, failedPart, attemptNumber)
+	-- (a sumo lifter's miss is the sumo version of the same fail, 2026-11-28: MeetLiftAnimation.failFor; no new locals)
+	local fail = if good then nil else MeetLiftAnimation.failFor(lifter.liftAnim, failAnimationFor(lifter, lift, failedPart, attemptNumber))
 	local seconds = MeetLiftAnimation.finish(lifter.liftAnim, good, fail)
 	lifter.failSeconds = if fail then fail.length else nil
 	local commands = LocalMeetConfig.RefereeCommands[lift]
 	local handle = lifter.liftAnim
 	local barCue = MeetSoundConfig.endOfLiftCue(lift, good, failedPart, weightKg)
-	local barLandsIn = if fail then fail.release + MeetSoundConfig.fallSeconds(lift, failedPart) else 0
+	local barLandsIn = if fail then fail.release + MeetSoundConfig.fallSeconds(
+		if handle and MeetLiftAnimation.isSumo(handle) then "DeadliftSumo" else lift, failedPart) else 0
 	if good and commands and not commands.goodAtLockout then
 		-- The command only: the bar still has to go back, and makes its sound then (walkBack).
 		task.delay(seconds, function()
@@ -3969,7 +3971,10 @@ local function finishMeet(current: Meet)
 		if not lifter.withdrawn and player then
 			saved = saveLifter(current, lifter, result.total, result.best, current.rewardPlaces[lifter.key])
 			if player.Parent then
+				-- (the gym owner's bond adds its coins, GAME_DESIGN §40.5 2026-11-28: +1% a level, rounded; no new locals:
+				-- this file is at Luau's local limit)
 				for _, item in ipairs(payouts[lifter.key] or {}) do
+					item.amount = math.floor(item.amount * (1 + PlayerDataService.coachCoins(player)) + 0.5)
 					if PlayerDataService.addCoins(player, item.amount, item.reason) == "Added" then
 						lifter.coinsEarned += item.amount
 					end

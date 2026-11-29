@@ -696,7 +696,9 @@ function ProfileOperations.settleMeetCompetitionNumber(data: ProfileData, classK
 	if outcome.newCnKg > current + 1e-9 then
 		-- A meet meal (GAME_DESIGN §40.7, user 2026-11-23) raises the raise itself by its percent; it uses no more of
 		-- the allowance (as steaks give more strength from the same training).
-		local raised = current + (outcome.newCnKg - current) * (1 + GainBoosts.meetBonus((data :: any).boosts, nowUnix))
+		-- (+ the coach bond's gains on this lift, GAME_DESIGN §40.5, 2026-11-28: +1% a level, +10% at level 10)
+		local raised = current + (outcome.newCnKg - current) * (1 + GainBoosts.meetBonus((data :: any).boosts, nowUnix)
+			+ ProfileOperations.coachGains(data, lift))
 		if not isFiniteNumber(raised) or raised < outcome.newCnKg then
 			raised = outcome.newCnKg
 		end
@@ -1988,7 +1990,10 @@ function ProfileOperations.applyTrainingProgression(
 			strength, while the daily allowance above is debited by the plain earnedEV, so a boost never lets anyone
 			train past the daily limit. The formula still shrinks the award near the world-record level.
 		]]
-		local boostedEV = earnedEV * (1 + GainBoosts.trainingBonus((data :: any).boosts, nowUnix))
+		-- (COACH BONDS, GAME_DESIGN §40.5, 2026-11-28: the coach of this lift adds GainsPerLevel a bond level, +10% at
+		-- level 10, kept whichever coach is active; added to the boosts like them, the daily limit still the plain EV)
+		local boostedEV = earnedEV * (1 + GainBoosts.trainingBonus((data :: any).boosts, nowUnix)
+			+ ProfileOperations.coachGains(data, lift))
 		local calculated, _ = CompetitionNumberReward.calculateTrainingAward(
 			lift,
 			weightClassLabel,
@@ -3934,7 +3939,15 @@ end
 	asks (CoachingService).
 ]]
 
-export type CoachingView = { active: string, coaches: { [string]: { stage: string, bond: number } } }
+export type CoachingView = {
+	active: string,
+	coaches: { [string]: { stage: string, bond: number } },
+	-- (version 39) coach id -> bond points and level
+	bonds: { [string]: { points: number, level: number } },
+	deadliftStyle: string,
+}
+-- What some bond points did (addCoachBond).
+export type BondGain = { coach: string, added: number, points: number, levelBefore: number, level: number }
 export type HireOutcome = "Paid" | "NotEnough" | "AlreadyPaid" | "Rejected"
 
 -- The coaching record, repaired in place (nil only when the data itself is unusable).
@@ -3967,7 +3980,24 @@ local function coachingOf(data: ProfileData): PlayerProfileSchema.Coaching?
 		and not (CoachingConfig.isLift(coaching.active) and coaching.coaches[coaching.active].stage == "hired") then
 		coaching.active = CoachingConfig.OwnerId
 	end
+	-- (version 39) bond points, the deadlift style
+	if typeof(coaching.bondPoints) ~= "table" then
+		coaching.bondPoints = {}
+	end
+	for _, id in ipairs(CoachingConfig.BondCoaches) do
+		if not isFiniteNumber(coaching.bondPoints[id]) or coaching.bondPoints[id] < 0 then
+			coaching.bondPoints[id] = 0
+		end
+	end
+	if not table.find(CoachingConfig.DeadliftStyles, coaching.deadliftStyle) then
+		coaching.deadliftStyle = "Conventional"
+	end
 	return coaching
+end
+
+-- (version 39) The bond level of coach `id` ("Owner" or a lift) for this player (0 with no data).
+local function bondLevelOf(coaching: any, id: string): number
+	return CoachingConfig.bondLevel(coaching.bondPoints[id] or 0)
 end
 
 -- A copy of the player's coaching, for screens.
@@ -3976,10 +4006,16 @@ function ProfileOperations.getCoaching(data: ProfileData): CoachingView?
 	if coaching == nil then
 		return nil
 	end
-	local view: CoachingView = { active = coaching.active, coaches = {} }
+	local view: CoachingView = { active = coaching.active, coaches = {}, bonds = {},
+		deadliftStyle = if coaching.deadliftStyle == "Sumo"
+				and bondLevelOf(coaching, CoachingConfig.Sumo.Coach) >= CoachingConfig.Sumo.Level then "Sumo"
+			else "Conventional" }
 	for _, lift in ipairs(CoachingConfig.Lifts) do
 		local record = coaching.coaches[lift]
 		view.coaches[lift] = { stage = record.stage, bond = record.bond }
+	end
+	for _, id in ipairs(CoachingConfig.BondCoaches) do
+		view.bonds[id] = { points = coaching.bondPoints[id], level = bondLevelOf(coaching, id) }
 	end
 	return view
 end
@@ -4042,12 +4078,129 @@ function ProfileOperations.setActiveCoach(data: ProfileData, id: string): boolea
 	return false
 end
 
--- A real meet finished with a hired coach active: their bond grows by one (for the coach's unlocks, later).
-function ProfileOperations.addCoachBond(data: ProfileData)
+--[[
+	Gives coach `id` ("Owner" or a lift) `points` bond points (GAME_DESIGN §40.5, no daily limit since 2026-11-28),
+	stopping at the top level; a lift coach only once hired. Returns what it did (nil with no data or bad input).
+]]
+function ProfileOperations.addCoachBond(data: ProfileData, id: string, points: number): BondGain?
+	local coaching = coachingOf(data)
+	if coaching == nil or not table.find(CoachingConfig.BondCoaches, id) or not isFiniteNumber(points) or points < 0 then
+		return nil
+	end
+	if CoachingConfig.isLift(id) and coaching.coaches[id].stage ~= "hired" then
+		return nil
+	end
+	local bond = CoachingConfig.Bond
+	local levelBefore = bondLevelOf(coaching, id)
+	local top = bond.MaxLevel * bond.PointsPerLevel
+	local added = math.max(0, math.min(math.floor(points), top - coaching.bondPoints[id]))
+	coaching.bondPoints[id] += added
+	ProfileOperations.grantBondTitles(data, os.time())
+	return { coach = id, added = added, points = coaching.bondPoints[id], levelBefore = levelBefore,
+		level = bondLevelOf(coaching, id) }
+end
+
+-- A real meet finished with a hired lift coach active: their meet count (`bond`) grows by one (kept as a count).
+function ProfileOperations.countCoachMeet(data: ProfileData)
 	local coaching = coachingOf(data)
 	if coaching and CoachingConfig.isLift(coaching.active) then
 		coaching.coaches[coaching.active].bond += 1
 	end
+end
+
+-- The bond titles (RankConfig "Bond<coach><level>", group Coaches) for every level each coach has reached, kept as
+-- feats (earned at `nowUnix`). Returns how many were new.
+function ProfileOperations.grantBondTitles(data: ProfileData, nowUnix: number): number
+	local coaching = coachingOf(data)
+	local ranks = usableRanks(data)
+	if coaching == nil or ranks == nil then
+		return 0
+	end
+	local added = 0
+	for _, id in ipairs(CoachingConfig.BondCoaches) do
+		local level = bondLevelOf(coaching, id)
+		for titleLevel in pairs(CoachingConfig.Bond.TitleLevels) do
+			local titleId = "Bond" .. id .. tostring(titleLevel)
+			if level >= titleLevel and RankConfig.TitleById[titleId] and not isFiniteNumber(ranks.feats[titleId]) then
+				ranks.feats[titleId] = math.floor(nowUnix)
+				added += 1
+			end
+		end
+	end
+	return added
+end
+
+-- The coach bond's extra gains on `lift` (0.01 a level of that lift's coach: +10% at level 10), 0 with no data.
+function ProfileOperations.coachGains(data: ProfileData, lift: string): number
+	if typeof(data) ~= "table" or typeof((data :: any).coaching) ~= "table" or not CoachingConfig.isLift(lift) then
+		return 0
+	end
+	local coaching = coachingOf(data)
+	return if coaching then bondLevelOf(coaching, lift) * CoachingConfig.Bond.GainsPerLevel else 0
+end
+
+-- The gym owner's bond: extra coins from meets (0.01 a level: +10% at level 10), 0 with no data.
+function ProfileOperations.coachCoins(data: ProfileData): number
+	local coaching = coachingOf(data)
+	return if coaching then bondLevelOf(coaching, CoachingConfig.OwnerId) * CoachingConfig.Bond.CoinsPerLevel else 0
+end
+
+-- The active coach's technique boost on `lift` at meets (TechniquePerLevel a level, only when that lift's coach is the
+-- active one): how much wider the minigames' timing windows are (0.15 at level 10), 0 otherwise.
+function ProfileOperations.coachTechnique(data: ProfileData, lift: string): number
+	local coaching = coachingOf(data)
+	if coaching == nil or coaching.active ~= lift or not CoachingConfig.isLift(lift) then
+		return 0
+	end
+	return bondLevelOf(coaching, lift) * CoachingConfig.Bond.TechniquePerLevel
+end
+
+-- The bond level of coach `id` ("Owner" or a lift), 0 with no data.
+function ProfileOperations.getBondLevel(data: ProfileData, id: string): number
+	local coaching = coachingOf(data)
+	return if coaching then bondLevelOf(coaching, id) else 0
+end
+
+-- The active coach's id ("Owner" or a lift), or nil with no data.
+function ProfileOperations.getActiveCoach(data: ProfileData): string?
+	local coaching = coachingOf(data)
+	return if coaching then coaching.active else nil
+end
+
+-- "Conventional" or "Sumo" (sumo only while Coach Sumo's bond level still unlocks it).
+function ProfileOperations.getDeadliftStyle(data: ProfileData): string
+	local coaching = coachingOf(data)
+	if coaching == nil then
+		return "Conventional"
+	end
+	if coaching.deadliftStyle == "Sumo" and bondLevelOf(coaching, CoachingConfig.Sumo.Coach) < CoachingConfig.Sumo.Level then
+		return "Conventional"
+	end
+	return coaching.deadliftStyle
+end
+
+-- Chooses the deadlift style. Sumo needs Coach Sumo's bond level CoachingConfig.Sumo.Level. Returns whether it is set.
+function ProfileOperations.setDeadliftStyle(data: ProfileData, style: string): boolean
+	local coaching = coachingOf(data)
+	if coaching == nil or not table.find(CoachingConfig.DeadliftStyles, style) then
+		return false
+	end
+	if style == "Sumo" and bondLevelOf(coaching, CoachingConfig.Sumo.Coach) < CoachingConfig.Sumo.Level then
+		return false
+	end
+	coaching.deadliftStyle = style
+	return true
+end
+
+-- ADMIN (testing): sets coach `id`'s bond points.
+function ProfileOperations.adminSetBondPoints(data: ProfileData, id: string, points: number): boolean
+	local coaching = coachingOf(data)
+	if coaching == nil or not table.find(CoachingConfig.BondCoaches, id) or not isFiniteNumber(points) or points < 0 then
+		return false
+	end
+	coaching.bondPoints[id] = math.min(math.floor(points), CoachingConfig.Bond.MaxLevel * CoachingConfig.Bond.PointsPerLevel)
+	ProfileOperations.grantBondTitles(data, os.time())
+	return true
 end
 
 -- ADMIN (testing): puts `lift`'s coach at `stage` (and the gym owner back in charge if they're no longer hired).

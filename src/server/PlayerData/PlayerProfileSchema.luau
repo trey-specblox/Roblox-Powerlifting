@@ -67,9 +67,9 @@ local PlayerProfileSchema = {}
 	whether the player has watched the chef scene once; version 33: the luck
 	wheel's multiplier, spins and game tries; version 34: meet meals; version
 	35: ranks and feat titles; version 36: the cook timer; version 37: inventory
-	items: food, medals, trophies; version 38: coaching).
+	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 38
+PlayerProfileSchema.CURRENT_VERSION = 39
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -608,12 +608,19 @@ export type Ranks = {
 }
 
 -- Getting coached (version 38, GAME_DESIGN §40.5): each lift coach's stage with this player (CoachingConfig.Stages) and
--- how many real meets they've lifted with that coach as their active coach (the bond, for later); and who is active.
+-- how many real meets they've lifted with that coach as their active coach (`bond`, kept as a count); and who is active.
+-- Version 39 (2026-11-28, "COACH BONDS IN DEPTH"): bond POINTS per coach, the gym owner too (CoachingConfig.Bond: 100
+-- levels of 100, no daily limit), and the deadlift style (sumo unlocks at Coach Sumo's bond level
+-- CoachingConfig.Sumo.Level).
 export type CoachRecord = { stage: string, bond: number }
 export type Coaching = {
 	-- "Owner" (the gym owner, everyone's free basic coach) or a hired coach's lift ("Squat", "Bench", "Deadlift").
 	active: string,
 	coaches: { [string]: CoachRecord },
+	-- coach id ("Owner", "Squat", "Bench", "Deadlift") -> bond points, all time
+	bondPoints: { [string]: number },
+	-- "Conventional" or "Sumo"
+	deadliftStyle: string,
 }
 
 export type Bodyweight = {
@@ -863,6 +870,8 @@ local template: ProfileData = {
 			Bench = { stage = "none", bond = 0 },
 			Deadlift = { stage = "none", bond = 0 },
 		},
+		bondPoints = { Owner = 0, Squat = 0, Bench = 0, Deadlift = 0 },
+		deadliftStyle = "Conventional",
 	},
 
 	meta = {
@@ -2442,6 +2451,36 @@ migrations[37] = function(data: ProfileData)
 	end
 	if coaching.active ~= "Owner" and not (coaching.coaches[coaching.active] and coaching.coaches[coaching.active].stage == "hired") then
 		coaching.active = "Owner"
+	end
+end
+
+--[[
+	Version 38 -> 39: coach bond POINTS (2026-11-28, GAME_DESIGN §40.5 "COACH BONDS IN DEPTH"). The old bond count (real
+	meets with that coach active, clean lifts or not) carries over at BOND_POINTS_PER_OLD_MEET a meet (half a level); the
+	gym owner starts at 0 (his meets weren't counted); the conventional deadlift. REPAIRS, NEVER OVERWRITES: points
+	already there are kept. IDEMPOTENT.
+]]
+local BOND_POINTS_PER_OLD_MEET = 50
+migrations[38] = function(data: ProfileData)
+	local coaching = (data :: any).coaching
+	if typeof(coaching) ~= "table" then
+		return -- (version 37 -> 38 always makes it; nothing to carry over)
+	end
+	if typeof(coaching.bondPoints) ~= "table" then
+		coaching.bondPoints = {}
+	end
+	local function usable(value: any): boolean
+		return typeof(value) == "number" and value == value and value >= 0 and value < math.huge
+	end
+	for _, id in ipairs({ "Owner", "Squat", "Bench", "Deadlift" }) do
+		if not usable(coaching.bondPoints[id]) then
+			local record = typeof(coaching.coaches) == "table" and coaching.coaches[id] or nil
+			local meets = if typeof(record) == "table" and usable(record.bond) then math.floor(record.bond) else 0
+			coaching.bondPoints[id] = meets * BOND_POINTS_PER_OLD_MEET
+		end
+	end
+	if coaching.deadliftStyle ~= "Conventional" and coaching.deadliftStyle ~= "Sumo" then
+		coaching.deadliftStyle = "Conventional"
 	end
 end
 

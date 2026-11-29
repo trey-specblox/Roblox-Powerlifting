@@ -513,6 +513,79 @@ function CoachDialogue.start()
 				plainSay(text)
 				quietTicks = false
 			end
+			-- THE BOND (GAME_DESIGN §40.5 "COACH BONDS IN DEPTH", 2026-11-28): "Bond" = the level, the points to the next
+			-- one, what it gave and what comes next; "Stance" = Coach Sumo's sumo deadlift (from bond level
+			-- CoachingConfig.Sumo.Level). Text only (no takes for these yet). Returns false when the dialogue closed.
+			local function bondTalk(choice: string): boolean
+				-- THE BOND (GAME_DESIGN §40.5 "COACH BONDS IN DEPTH"): the level, the points to the next one, what it
+				-- gave and what comes next; text only (no takes for these yet).
+				local ok, view = pcall(function()
+					return coachingRemotes.get:InvokeServer()
+				end)
+				local bonds = if ok and typeof(view) == "table" and typeof(view.bonds) == "table" then view.bonds else nil
+				local mine = bonds and bonds[liftName]
+				local record = if ok and typeof(view) == "table" and typeof(view.coaches) == "table" then view.coaches[liftName] else nil
+				local bond = CoachingConfig.Bond
+				if typeof(mine) ~= "table" or typeof(record) ~= "table" then
+					say("Give me a second... ask me again.")
+				elseif choice == "Bond" then
+					local level = mine.level
+					local into = mine.points - level * bond.PointsPerLevel
+					local gains = string.format("%.1f", level * bond.GainsPerLevel * 100)
+					local technique = string.format("%.1f", level * bond.TechniquePerLevel * 100)
+					local liftWord = string.lower(liftName)
+					if record.stage ~= "hired" and mine.points <= 0 then
+						say("We don't have a bond yet. Hire me, then go 3 for 3 on " .. liftWord .. " at meets with me in your corner.")
+					elseif level >= bond.MaxLevel then
+						say(string.format("Bond level %d. That's as far as it goes, kid. +%s%% %s gains, and %s%% easier %s at meets when I'm in your corner.",
+							level, gains, liftWord, technique, liftWord))
+					else
+						-- The next thing that isn't just more gains.
+						local nextThing = "more gains"
+						for check = level + 1, bond.MaxLevel do
+							if bond.TitleLevels[check] then
+								nextThing = string.format("a new title at level %d", check)
+								break
+							elseif liftName == CoachingConfig.Sumo.Coach and check == CoachingConfig.Sumo.Level then
+								nextThing = string.format("the SUMO deadlift at level %d", check)
+								break
+							elseif check == bond.SingletLevel then
+								nextThing = string.format("my singlet at level %d", check)
+								break
+							end
+						end
+						say(string.format("Bond level %d, %d of %d to the next. Right now: +%s%% %s gains, %s%% easier %s at meets when I'm your coach. Next big one: %s. Every meet you go 3 for 3 on %s with me is a level, and my daily job is half of one.",
+							level, into, bond.PointsPerLevel, gains, liftWord, technique, liftWord, nextThing, liftWord))
+					end
+				else
+					-- The deadlift stance (sumo needs Coach Sumo's bond level CoachingConfig.Sumo.Level).
+					local style = if typeof(view) == "table" and view.deadliftStyle == "Sumo" then "Sumo" else "Conventional"
+					if mine.level < CoachingConfig.Sumo.Level then
+						say(string.format("Sumo? Get our bond to level %d first. You're at %d.", CoachingConfig.Sumo.Level, mine.level))
+					else
+						say(string.format("You pull %s right now. Sumo makes the pull easier and the lockout harder. Your call.",
+							if style == "Sumo" then "sumo" else "conventional"))
+						local pick = ask({
+							{ text = if style == "Sumo" then "Go back to conventional" else "Pull sumo", value = "Switch" },
+							{ text = "Keep it.", value = "Keep" },
+						})
+						if pick == nil then
+							return false
+						elseif pick == "Switch" then
+							local want = if style == "Sumo" then "Conventional" else "Sumo"
+							local done, set = pcall(function()
+								return coachingRemotes.deadliftStyle:InvokeServer(want)
+							end)
+							if done and set then
+								say(if want == "Sumo" then "Wide stance, knees out, chest up. Let's go." else "Back to conventional. Your call.")
+							else
+								say("Give me a second... ask me again.")
+							end
+						end
+					end
+				end
+				return true
+			end
 			say("What do you need?", { "D1" })
 			while true do
 				local choice = ask({
@@ -593,11 +666,27 @@ function CoachDialogue.start()
 							liftWord, thirdPercent, CoachingConfig.Trial2.TopPlacesWithPlayers), if trial2Spoken then { "D6" } else nil)
 					elseif record.stage == "hired" and typeof(view) == "table" and view.active == liftName then
 						say("I'm your coach. Let's go win some meets.", { "D7" })
+						local options = { { text = "How's our bond?", value = "Bond" } }
+						if liftName == CoachingConfig.Sumo.Coach then
+							table.insert(options, { text = "Deadlift stance", value = "Stance" })
+						end
+						table.insert(options, { text = "Back.", value = "Back" })
+						local more = ask(options)
+						if more == nil then
+							return
+						elseif (more == "Bond" or more == "Stance") and not bondTalk(more) then
+							return
+						end
 					elseif record.stage == "hired" then
 						say("Want me back in your corner?", { "D8" })
-						local back = ask({ { text = "Be my coach.", value = "Active" }, { text = "Not now.", value = "No" } })
+						local back = ask({ { text = "Be my coach.", value = "Active" }, { text = "How's our bond?", value = "Bond" },
+							{ text = "Not now.", value = "No" } })
 						if back == nil then
 							return
+						elseif back == "Bond" then
+							if not bondTalk("Bond") then
+								return
+							end
 						elseif back == "Active" then
 							local done, newView = pcall(function()
 								return coachingRemotes.setActive:InvokeServer(liftName)

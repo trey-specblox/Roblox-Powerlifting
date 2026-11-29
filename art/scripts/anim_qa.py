@@ -47,7 +47,10 @@ BUILDS = os.environ.get("QA_BUILDS", "Skinny,Fat,Muscular").split(",")
 VIEWS = os.environ.get("QA_VIEWS", "front,side,threequarter,back").split(",")
 BAR_MODE = os.environ.get("QA_BAR", "bar" if ("Deadlift" in ANIM or "Squat" in ANIM) else "none")
 # when the game draws the bar in the hands (StationAnimationConfig / setup_animations.BAR_HELD_AT); else it rests
-HELD = {"Station_Deadlift": (1.6, 4.3), "Station_Squat": (0.0, 99.0), "Setup_Squat": (3.1, 99.0)}.get(ANIM)
+HELD = {"Station_Deadlift": (1.6, 4.3), "Station_Squat": (0.0, 99.0), "Setup_Squat": (3.1, 99.0),
+        "Station_DeadliftSumo": (1.6, 4.3)}.get(ANIM)     # (sumo_animations.SUMO_BAR_HELD)
+if os.environ.get("QA_HELD"):                             # (optional "from,to" for another clip; default unchanged)
+    HELD = tuple(float(v) for v in os.environ["QA_HELD"].split(","))
 # where it rests otherwise, from the root's floor point (Roblox: up, and -Z = in front): the deadlift's floor bar 1.0 up
 # and 0.6 in front; the squat's J-cups (torso rig: StationLayout + tallSquatJCupRaise 0.525 -> 4.19 up) 1.32 in front
 # of where the setup ends (setup_animations BAR_SQUAT z -0.28, SQUAT_FINAL_Z -1.6)

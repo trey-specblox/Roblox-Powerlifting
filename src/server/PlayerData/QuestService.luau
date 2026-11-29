@@ -112,6 +112,17 @@ function QuestService.tell(player: Player, progress: { ProfileOperations.QuestPr
 			table.insert(lines, string.format("%s's quest: %d/%d good %s today.", name, step.goodLifts, step.needed, plural))
 		end
 	end
+	-- (COACH BONDS, GAME_DESIGN §40.5, user 2026-11-28: "have stuff like quest that gives bond points") a coach's daily
+	-- quest done gives that coach CoachingConfig.Bond.QuestPoints, once he's hired (the news says so, and any new level).
+	local CoachingService = require(script.Parent:WaitForChild("CoachingService") :: any)
+	local CoachingConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config")
+		:WaitForChild("CoachingConfig") :: any)
+	for _, step in ipairs(progress) do
+		if step.finished then
+			local gain = PlayerDataService.addCoachBond(player, step.lift, CoachingConfig.Bond.QuestPoints)
+			CoachingService.reportBond(player, gain, "his quest", nil, lines)
+		end
+	end
 	set.news:FireClient(player, lines)
 end
 

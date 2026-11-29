@@ -51,7 +51,8 @@ local function viewFor(player: Player): CoachingRemotes.CoachingView?
 	if coaching == nil then
 		return nil
 	end
-	return { active = coaching.active, coaches = coaching.coaches, price = CoachingConfig.Price }
+	return { active = coaching.active, coaches = coaching.coaches, price = CoachingConfig.Price, bonds = coaching.bonds,
+		deadliftStyle = coaching.deadliftStyle }
 end
 
 local function coachName(lift: string): string
@@ -141,10 +142,102 @@ function CoachingService.meetFinished(player: Player, current: any, lifter: any,
 			end
 		end
 	end
-	if CoachingConfig.isLift(coaching.active) then
-		PlayerDataService.addCoachBond(player)
-	end
+	CoachingService.addMeetBond(player, current, lifter, lines, news)
 	tell(player, news)
+end
+
+local function bondCoachName(id: string): string
+	return if id == CoachingConfig.OwnerId then string.upper(CoachingConfig.Owner.name) else string.upper(coachName(id))
+end
+
+-- Tells the player what bond points did: a result-screen line (when `lines` is given) and, on a new level, the news
+-- at the top of the screen with what each new level unlocked.
+function CoachingService.reportBond(player: Player, gain: any, why: string, lines: { string }?, news: { string })
+	local bond = CoachingConfig.Bond
+	if gain == nil or gain.added <= 0 then
+		return
+	end
+	local name = bondCoachName(gain.coach)
+	local text = string.format("BOND +%d with %s (%s): level %d, %d/%d", gain.added, name, why, gain.level,
+		gain.points - gain.level * bond.PointsPerLevel, bond.PointsPerLevel)
+	if lines then
+		table.insert(lines, text)
+	end
+	if gain.level > gain.levelBefore then
+		table.insert(news, string.format("BOND LEVEL %d WITH %s!", gain.level, name))
+		for level = gain.levelBefore + 1, gain.level do
+			for _, unlock in ipairs(CoachingService.unlocksAt(gain.coach, level)) do
+				table.insert(news, unlock)
+			end
+		end
+	elseif not lines then
+		table.insert(news, text)
+	end
+end
+
+--[[
+	THE BOND FROM A MEET (GAME_DESIGN §40.5 "COACH BONDS IN DEPTH"; user 2026-11-28: "depending on the coach you have to
+	get 3/3 on the specific lift the coach coaches, to get 1 level bond"): 3/3 on the ACTIVE coach's lift gives that coach
+	CoachingConfig.Bond.PerfectLiftPoints (one level); the gym owner, who coaches no one lift, takes 3/3 on any lift.
+]]
+function CoachingService.addMeetBond(player: Player, current: any, lifter: any, lines: { string }, news: { string })
+	local coaching = PlayerDataService.getCoaching(player)
+	if coaching == nil then
+		return
+	end
+	local active = coaching.active
+	PlayerDataService.countCoachMeet(player)
+	local histories = lifter.lifts or {}
+	local function threeForThree(lift: string): boolean
+		local history = (histories[lift] and histories[lift].history) or {}
+		if #history < 3 then
+			return false
+		end
+		for index = 1, 3 do
+			if history[index].result ~= "GoodLift" then
+				return false
+			end
+		end
+		return true
+	end
+	local clean: string? = nil
+	if CoachingConfig.isLift(active) then
+		clean = if threeForThree(active) then active else nil
+	else
+		for _, lift in ipairs(CoachingConfig.Lifts) do
+			if threeForThree(lift) then
+				clean = lift
+				break
+			end
+		end
+	end
+	if clean == nil then
+		if CoachingConfig.isLift(active) then
+			table.insert(lines, string.format("Go 3/3 on %s to grow your bond with %s.", string.lower(active), bondCoachName(active)))
+		end
+		return
+	end
+	local gain = PlayerDataService.addCoachBond(player, active, CoachingConfig.Bond.PerfectLiftPoints)
+	CoachingService.reportBond(player, gain, "3/3 " .. string.lower(clean), lines, news)
+end
+
+-- What reaching bond `level` with coach `id` unlocks, as screen lines.
+function CoachingService.unlocksAt(id: string, level: number): { string }
+	local bond = CoachingConfig.Bond
+	local out: { string } = {}
+	if id == CoachingConfig.OwnerId then
+		table.insert(out, string.format("+%.1f%% COINS FROM MEETS", level * bond.CoinsPerLevel * 100))
+	else
+		table.insert(out, string.format("+%.1f%% %s GAINS", level * bond.GainsPerLevel * 100, string.upper(id)))
+	end
+	local title = bond.TitleLevels[level]
+	if title then
+		table.insert(out, "NEW TITLE: " .. string.format(title, bondCoachName(id)))
+	end
+	if id == CoachingConfig.Sumo.Coach and level == CoachingConfig.Sumo.Level then
+		table.insert(out, "SUMO DEADLIFT UNLOCKED (choose it with " .. bondCoachName(id) .. ")")
+	end
+	return out
 end
 
 function CoachingService.start()
@@ -181,6 +274,14 @@ function CoachingService.start()
 		-- (required here, not at the top: MockMeetService requires the player data modules)
 		local MockMeetService = require(ServerFolder:WaitForChild("Meet"):WaitForChild("MockMeetService") :: any)
 		return MockMeetService.startCoachTrial(player, lift)
+	end
+
+	set.deadliftStyle.OnServerInvoke = function(player: Player, style: any): (boolean, CoachingRemotes.CoachingView?)
+		if tooSoon(player) or typeof(style) ~= "string" or #style > 20 then
+			return false, nil
+		end
+		local ok = PlayerDataService.setDeadliftStyle(player, style)
+		return ok, viewFor(player)
 	end
 
 	set.setActive.OnServerInvoke = function(player: Player, id: any): CoachingRemotes.CoachingView?

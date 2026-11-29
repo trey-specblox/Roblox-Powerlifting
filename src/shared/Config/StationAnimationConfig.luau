@@ -236,4 +236,79 @@ function StationAnimationConfig.isBarHeld(lift: string, timePosition: number): b
 	return false
 end
 
+--[[
+	THE SUMO DEADLIFT (GAME_DESIGN §40.5, user 2026-11-28; Coach Sumo's bond unlocks it, CoachingConfig.Sumo): made by
+	art/scripts/sumo_animations.py from References/Meet Study/Sheffield V Study.md §7, uploaded 2026-11-28 with the user's
+	OK. The rep has the SAME stage times as the conventional deadlift (MeetStages.Deadlift, BarHeldWindows.Deadlift), so a
+	sumo lifter's meet plays it in place of AnimationIds.Deadlift; the setup is one of `setups` (A: belt tug and the
+	"gunslinger" stance; B: steps straight in, grips, resets once), each ending on the rep's set pose. `fails`: the sumo
+	fail animations, by fail style ("Default" and FailStyles' keys), each the same part as the conventional one.
+]]
+export type SumoSet = { animationId: string, setups: { Setup }, fails: { [string]: { Fail } } }
+StationAnimationConfig.Sumo = {
+	animationId = "rbxassetid://111141818622985",
+	setups = {
+		{ id = "rbxassetid://118531447667614", length = 6.6, barHeldAt = 6.6 },
+		{ id = "rbxassetid://117222520951113", length = 6.8, barHeldAt = 6.8 },
+	},
+	-- (art/scripts/sumo_fails.py, from the Sheffield V misses; uploaded 2026-11-28 with the user's OK. Part 2 lowers the
+	-- bar with the hands, so `release` is when it touches the floor: MeetSoundConfig.fallSeconds("DeadliftSumo") is 0.)
+	fails = {
+		Default = {
+			{ id = "rbxassetid://93862613569064", length = 4.8, release = 2.55, catch = nil }, -- won't break the floor
+			{ id = "rbxassetid://138420911149708", length = 3.8, release = 1.85, catch = nil }, -- an inch short, soft knees
+		},
+		Bailout = {
+			{ id = "rbxassetid://79780734300613", length = 3.4, release = 0.9, catch = nil },
+			{ id = "rbxassetid://129918483111551", length = 3.0, release = 0.5, catch = nil },
+		},
+		Grinder = {
+			{ id = "rbxassetid://122655021654435", length = 4.8, release = 2.9, catch = nil },
+			{ id = "rbxassetid://78016433000414", length = 3.9, release = 2.7, catch = nil },
+		},
+		Dramatic = {
+			{ id = "rbxassetid://77574980123878", length = 4.8, release = 3.0, catch = nil },
+			{ id = "rbxassetid://134669340905009", length = 3.9, release = 1.8, catch = nil },
+		},
+	},
+} :: SumoSet
+
+-- The sumo version of conventional deadlift fail `fail` (the same style and part), or `fail` itself until it is made.
+function StationAnimationConfig.sumoFailFor(fail: Fail): Fail
+	local function find(list: { Fail }?, style: string): Fail?
+		for index, candidate in ipairs(list or {}) do
+			if candidate.id == fail.id then
+				local sumoList = StationAnimationConfig.Sumo.fails[style]
+				local sumoFail = sumoList and sumoList[index]
+				return if sumoFail and sumoFail.id ~= "" then sumoFail else nil
+			end
+		end
+		return nil
+	end
+	local found = find(StationAnimationConfig.Fails.Deadlift, "Default")
+	if found then
+		return found
+	end
+	for key, style in pairs(StationAnimationConfig.FailStyles) do
+		found = find(style.fails.Deadlift, key)
+		if found then
+			return found
+		end
+	end
+	return fail
+end
+
+-- Every rep animation of `lift` (the deadlift's conventional and sumo ones), for telling which is playing.
+function StationAnimationConfig.repIdsFor(lift: string): { string }
+	local ids = {}
+	local id = StationAnimationConfig.AnimationIds[lift]
+	if id and id ~= "" then
+		table.insert(ids, id)
+	end
+	if lift == "Deadlift" and StationAnimationConfig.Sumo.animationId ~= "" then
+		table.insert(ids, StationAnimationConfig.Sumo.animationId)
+	end
+	return ids
+end
+
 return StationAnimationConfig

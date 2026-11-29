@@ -337,7 +337,7 @@ function RanksMenu.start()
 		end
 		local y = 80
 		local columns = 3
-		for _, group in ipairs({ "Feats", "Clubs", "Meets" }) do
+		for _, group in ipairs({ "Feats", "Clubs", "Meets", "Coaches" }) do
 			UIStyle.sectionHead(list, group, string.upper(group), UDim2.fromOffset(0, y), 120)
 			y += 34
 			local index = 0

@@ -13,6 +13,59 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**BOND LEVELLING REDONE + SUMO IN THE GAME (2026-11-28, user: "I don't like the fact that your way of extending the coach bond
+to a week is having a limit ... get 3/3 on the specific lift the coach coaches, to get 1 level bond, and have stuff like
+quest that gives bond points, just increase the bond levels to like 100"; "You can upload the 3 and start the sumo
+fails") [BUILT, TESTED IN STUDIO; NOT committed, NOT published; sumo fails being made by a helper].**
+- Bonds: no daily cap (bondDay/bondToday removed from save version 39, unreleased); 100 levels of 100 points; 3/3 on the
+  active coach's lift at a meet = +100 (the gym owner: 3/3 on any lift); that coach's daily quest done = +50 (QuestService,
+  hired coaches only); +0.1% gains / +0.15% technique / owner +0.1% coins a level (all +10/15/10% at 100); titles at
+  20/70/100; sumo at 30; singlet at 50. Old meet counts migrate at 50 a meet. Studio: logic in a fresh play session
+  (12 clean meets = level 12; sumo refused at 29, allowed at 30; top at 100 = +10% gains, +15% technique; titles
+  20/70/100); a real Local meet as a level-30 sumo lifter: "BOND +100 with COACH SUMO (3/3 deadlift): level 31, 50/100"
+  (the quest's +50 too) and the news "BOND LEVEL 31 ... +3.1% DEADLIFT GAINS".
+- Sumo animations UPLOADED (user OK): Station_DeadliftSumo 111141818622985, Setup_DeadliftSumo 118531447667614 (6.6 s,
+  belt tug + gunslinger), Setup_DeadliftSumo_B 117222520951113 (6.8 s, reset) (art/scripts/sumo_animations.py; exports in
+  art/animations; anim_qa PASS on all six builds). StationAnimationConfig.Sumo (+ repIdsFor, sumoFailFor for the coming
+  fails), MeetLiftAnimation plays them for a player whose style is Sumo (a random set-up), client StationPoseAnimator
+  follows the bar on the sumo rep, HandShapeConfig grips for the three, MeetAnimationPreload. Studio meet: setup A then
+  the sumo rep played; the bar sat in the hands through the pull (gap 0.00); in-game pictures of the set and lockout
+  (D:/ClaudeScratch/sumo/ingame_*.jpg) look right, head up. Training racks still show the conventional deadlift for
+  sumo lifters.
+- SUMO FAILS (art/scripts/sumo_fails.py, from the Sheffield V misses; anim_qa PASS on all six builds; the user spotted
+  flared wrists in Dramatic_2's arms-wide, fixed with Default_1's shrug: the hand follows the forearm with a 10 deg lift)
+  UPLOADED (user: "Upload"): Default 93862613569064 / 138420911149708, Bailout 79780734300613 / 129918483111551, Grinder
+  122655021654435 / 78016433000414, Dramatic 77574980123878 / 134669340905009, in StationAnimationConfig.Sumo.fails;
+  MeetLiftAnimation.failFor swaps a sumo lifter's fail (LocalMeetService.finishLift); part 2 sets the bar down, so its
+  landing sound has no fall (fallSeconds "DeadliftSumo" = 0). Studio: a forced deadlift miss as a sumo lifter played
+  the sumo Default_1 fail (93862613569064), no conventional fail; no script errors server or client. Known (not changed): the approved hands-on-hips hold
+  (conventional and sumo fails) bends the wrist ~75 deg sideways, more than a real wrist.
+
+**COACH BONDS BUILT (save version 39) (2026-11-28, user: "Yes begin the plans with those defaults ... I want it to take Atleast
+a week") [BUILT, TESTED IN STUDIO; NOT committed, NOT published; sumo animations being made by a helper].**
+Bond POINTS per real meet with the coach active (Local 20 / Regional 30 / State 50 / Nationals 80, +10 9/9, +10 top 3),
+at most 140 a coach a UTC day, 10 levels of 100 (level 10 >= 8 days). Per level: +1% gains on the coach's lift (training
+award and meet CN raise, ProfileOperations.coachGains), +1.5% technique at meets while active (LiftAttemptService scales
+each phase's difficulty x(1 - it)), the gym owner +1% meet coins (LocalMeetService payouts); titles at 2/7/10 as feats
+(RankConfig group "Coaches", RanksMenu shows it); Coach Sumo level 3 unlocks SUMO (coaching.deadliftStyle; typing pull
+x0.8, lockout x1.2). Coach talk: hired coach -> "How's our bond?" / "Deadlift stance". SetDeadliftStyle remote; admin
+BondPoints; SKIP ALL COOLDOWNS clears the bond cap. Studio: v38 -> v39 migration (old meets x20, idempotent); cap/levels/
+titles/sumo unit-checked; a real Local meet with Coach Sumo L3 + sumo: DeadliftPull difficulty x0.76, DeadliftLockout x1.15,
+result line "BOND +40 with COACH SUMO (level 3, 40/100)", Deadlift CN raise 27.5 -> 27.6 kg (+3%); no script errors.
+NOT done: the sumo animations in game (StationAnimationConfig sumo ids after upload), singlets/looks (Blender), the gym
+owner's bond screen. Files: PlayerProfileSchema, ProfileOperations, PlayerDataService, CoachingService, CoachingConfig,
+CoachingRemotes, RankConfig, LiftAttemptService, LocalMeetService, AdminService, client CoachDialogue, RanksMenu,
+GAME_DESIGN.md, DEVELOPMENT_STATUS.md.
+
+**COACH BONDS + BATTLE PASS DECIDED; SHEFFIELD V STUDIED IN FULL (2026-11-28) [design + study done; nothing built yet;
+NOT committed].** GAME_DESIGN §40.5 "COACH BONDS IN DEPTH" (several coaches kept, one active per meet; ~10 levels;
+lift gains boost to +10%; title; signature singlet; Sumo's SUMO deadlift with an easier typing game and a harder lockout
+game; at max the coach's look; active-coach technique boost; the Gym Owner gives a coin boost) and §35.3 battle pass
+(free + premium, plate designs, seasonal crates with odds shown, coins/crates/cook skips after max, no paid stats).
+Study: References/Meet Study/Sheffield V Study.md + Notes/Sheffield V notes S1-S8.md, every second of the 6 h 19 min
+40 s broadcast at 1 fps (214 attempts; §7 the sumo animator spec, 34 sumo pulls). NEXT: the user's OK on the sumo/bond
+build plan.
+
 **LIFT THE CROWD WALK-OUT: PALMS UP (2026-11-28, user: "Fix it", then "Upload") [UPLOADED, loads in Studio; COMMITTED 1504418,
 PUBLISHED version 1159 (user: "Commit and publish")].** Found during the ARM UP fix: Hype_CrowdLift's elbows were pushed out to the sides, which turns a
 forward-reaching forearm palm-DOWN, so both lifts looked like patting the air (palm (0.04,-0.71,-0.71) at the top);

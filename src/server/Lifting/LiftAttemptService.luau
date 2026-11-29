@@ -54,6 +54,7 @@ local DifficultyFolder = Shared:WaitForChild("Difficulty")
 local ModifiersFolder = Shared:WaitForChild("Modifiers")
 
 local LiftAttemptConfig = require(ConfigFolder:WaitForChild("LiftAttemptConfig"))
+local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local LiftAttempt = require(LiftingFolder:WaitForChild("LiftAttempt"))
 local LiftingRemotes = require(LiftingFolder:WaitForChild("LiftingRemotes"))
 local ControlChallenge = require(LiftingFolder:WaitForChild("ControlChallenge"))
@@ -111,6 +112,11 @@ type Attempt = {
 	modifierSnapshot: any,
 	-- The Competition Scale challenge's extra difficulty points (meet attempts only; 0 otherwise), for the HUD.
 	scaleChallengeBonus: number,
+	-- LOCKED at creation (COACH BONDS, GAME_DESIGN §40.5, 2026-11-28): the active coach's technique boost on this lift
+	-- (meet attempts only: every phase's difficulty x (1 - it)), and whether it is a SUMO deadlift (the typing pull
+	-- easier, the lockout harder: CoachingConfig.Sumo).
+	coachTechnique: number,
+	sumo: boolean,
 
 	phases: { PhaseSpec },
 	phaseIndex: number,
@@ -228,6 +234,28 @@ local function resolvePhaseDifficulty(attempt: Attempt, spec: PhaseSpec): any
 			modifiers = boosted
 			log("%s's %s gets +%.2f technique (%s)", attempt.player.Name, spec.phaseName, extra, phaseBoostSource)
 		end
+	end
+
+	-- COACH BONDS (GAME_DESIGN §40.5, 2026-11-28): the active coach's technique boost makes each phase of their lift
+	-- easier at meets, and the sumo deadlift trades an easier typing pull for a harder lockout (CoachingConfig.Sumo).
+	local scale = 1 - (attempt.coachTechnique or 0)
+	if attempt.sumo then
+		if spec.kind == LiftAttempt.PhaseKind.Typing then
+			scale *= 1 - CoachingConfig.Sumo.TypingEasier
+		elseif spec.kind == LiftAttempt.PhaseKind.SkillCheck then
+			scale *= 1 + CoachingConfig.Sumo.LockoutHarder
+		end
+	end
+	if math.abs(scale - 1) > 1e-6 and scale > 0 then
+		local scaled = ModifierSet.create()
+		if modifiers then
+			ModifierSet.merge(scaled, modifiers)
+		end
+		ModifierSet.add(scaled, { channel = ModifierChannel.BaseDifficulty, operation = "Multiply", value = scale,
+			source = "CoachBond" })
+		modifiers = scaled
+		log("%s's %s difficulty x%.2f (coach %.3f, sumo %s)", attempt.player.Name, spec.phaseName, scale,
+			attempt.coachTechnique or 0, tostring(attempt.sumo))
 	end
 
 	return DifficultyResolver.resolve({
@@ -637,6 +665,8 @@ function createAttempt(player: Player, liftName: string, requestedPercent: numbe
 		techniqueSnapshot = techniqueSnapshot,
 		modifierSnapshot = modifierSnapshot,
 		scaleChallengeBonus = scaleChallengeBonus,
+		coachTechnique = if isCompetition then PlayerDataService.coachTechnique(player, sequence.lift) else 0,
+		sumo = sequence.lift == "Deadlift" and PlayerDataService.getDeadliftStyle(player) == "Sumo",
 
 		phases = sequence.phases,
 		phaseIndex = 1,

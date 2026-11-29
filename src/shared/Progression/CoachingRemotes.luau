@@ -14,18 +14,23 @@
 		SetActive     client -> server (RemoteFunction)  (id: string) -> CoachingView?
 			"Be my coach": "Owner" or a hired coach's lift.
 		CoachNews     server -> one client (RemoteEvent)  ({ string })
-			Lines at the top of the screen (trial 2 passed, ...). Display only.
+			Lines at the top of the screen (trial 2 passed, bond points, a new bond level). Display only.
+		SetDeadliftStyle client -> server (RemoteFunction) (style: string) -> (ok: boolean, view: CoachingView?)
+			"Conventional" or "Sumo" (sumo needs Coach Sumo's bond level CoachingConfig.Sumo.Level). Version 39.
 ]]
 
 local CoachingRemotes = {}
 
 CoachingRemotes.FOLDER_NAME = "CoachingRemotes"
 
-export type CoachingView = { active: string, coaches: { [string]: { stage: string, bond: number } }, price: number }
+export type CoachingView = { active: string, coaches: { [string]: { stage: string, bond: number } }, price: number,
+	-- (version 39) coach id ("Owner" or a lift) -> bond points, level (0-10) and points got today (of the daily cap)
+	bonds: { [string]: { points: number, level: number, today: number } }?, deadliftStyle: string? }
 export type RemoteSet = { get: RemoteFunction, hire: RemoteFunction, trial: RemoteFunction, setActive: RemoteFunction,
-	news: RemoteEvent }
+	news: RemoteEvent, deadliftStyle: RemoteFunction }
 
-local NAMES = { get = "GetCoaching", hire = "HireCoach", trial = "StartTrial", setActive = "SetActive", news = "CoachNews" }
+local NAMES = { get = "GetCoaching", hire = "HireCoach", trial = "StartTrial", setActive = "SetActive", news = "CoachNews",
+	deadliftStyle = "SetDeadliftStyle" }
 
 local function child(folder: Instance, name: string, className: string): Instance
 	local existing = folder:FindFirstChild(name)
@@ -53,6 +58,7 @@ function CoachingRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
 		trial = child(folder, NAMES.trial, "RemoteFunction") :: RemoteFunction,
 		setActive = child(folder, NAMES.setActive, "RemoteFunction") :: RemoteFunction,
 		news = child(folder, NAMES.news, "RemoteEvent") :: RemoteEvent,
+		deadliftStyle = child(folder, NAMES.deadliftStyle, "RemoteFunction") :: RemoteFunction,
 	}
 end
 
@@ -65,6 +71,7 @@ function CoachingRemotes.waitForClient(replicatedStorage: Instance): RemoteSet
 		trial = folder:WaitForChild(NAMES.trial) :: RemoteFunction,
 		setActive = folder:WaitForChild(NAMES.setActive) :: RemoteFunction,
 		news = folder:WaitForChild(NAMES.news) :: RemoteEvent,
+		deadliftStyle = folder:WaitForChild(NAMES.deadliftStyle) :: RemoteFunction,
 	}
 end
 

@@ -188,6 +188,26 @@ do
 	end
 end
 
+-- The sumo deadlift (StationAnimationConfig.Sumo, 2026-11-28): the grip while the hands are on the bar, from
+-- art/scripts/sumo_animations.py (rep 1.3-4.4; setup A left from 4.4 and right from 4.5; setup B a first grip 2.3-2.7
+-- before the reset, then left from 4.75 and right from 4.8).
+do
+	local StationAnimationConfig = require(script.Parent:WaitForChild("StationAnimationConfig"))
+	local sumo = StationAnimationConfig.Sumo or { animationId = "", setups = {} }
+	local rep = digits(sumo.animationId)
+	if rep then
+		HandShapeConfig.ByAnimation[rep] = { both(1.3, 4.4, "Grip") }
+	end
+	local setupA = digits(sumo.setups[1] and sumo.setups[1].id)
+	if setupA then
+		HandShapeConfig.ByAnimation[setupA] = { left(4.4, 99, "Grip"), right(4.5, 99, "Grip") }
+	end
+	local setupB = digits(sumo.setups[2] and sumo.setups[2].id)
+	if setupB then
+		HandShapeConfig.ByAnimation[setupB] = { both(2.3, 2.7, "Grip"), left(4.75, 99, "Grip"), right(4.8, 99, "Grip") }
+	end
+end
+
 function HandShapeConfig.timelineFor(animationId: string): { Span }?
 	local key = digits(animationId)
 	return if key then HandShapeConfig.ByAnimation[key] else nil

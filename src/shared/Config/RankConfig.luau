@@ -164,6 +164,19 @@ title("StateChampion", "State Champion", "Win a State meet", 3, "Meets")
 title("NationalsThird", "National 3rd Place", "Place 3rd in your class at Nationals", 3, "Meets")
 title("NationalsRunnerUp", "National Runner-up", "Place 2nd in your class at Nationals", 4, "Meets")
 title("NationalsChampion", "National Champion", "Win your class at Nationals", 4, "Meets")
+-- The coach bond titles (GAME_DESIGN §40.5 "COACH BONDS IN DEPTH", 2026-11-28): reached at bond levels 20, 70 and 100 with
+-- each coach (CoachingConfig.Bond.TitleLevels), kept as feats. Ids "Bond<coach id><level>".
+for _, coach in ipairs({ { id = "Owner", name = "The Gym Owner", short = "The Gym Owner" },
+	{ id = "Squat", name = "Coach Squatavious", short = "Squatavious" }, { id = "Bench", name = "Coach Benchamin", short = "Benchamin" },
+	{ id = "Deadlift", name = "Coach Sumo", short = "Sumo" } }) do
+	local owner = coach.id == "Owner"
+	title("Bond" .. coach.id .. "20", if owner then "The Owner's Student" else coach.short .. "'s Student",
+		"Reach bond level 20 with " .. coach.name, 1, "Coaches")
+	title("Bond" .. coach.id .. "70", if owner then "The Owner's Protege" else coach.short .. "'s Protege",
+		"Reach bond level 70 with " .. coach.name, 2, "Coaches")
+	title("Bond" .. coach.id .. "100", if owner then "The Owner's Right Hand" else coach.short .. "'s Right Hand",
+		"Reach bond level 100 with " .. coach.name, 3, "Coaches")
+end
 
 RankConfig.Titles = titles
 RankConfig.TitleById = {} :: { [string]: Title }

@@ -275,6 +275,22 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		KitchenPans.refresh(target)
 		return true, target.Name .. ": skipped " .. table.concat(skipped, ", ") .. "."
 	end,
+	-- COACH BOND POINTS (GAME_DESIGN §40.5, 2026-11-28, for testing): sets a coach's bond points ({ userId, coach =
+	-- "Owner" | "Squat" | "Bench" | "Deadlift", points }), titles granted as a level would.
+	BondPoints = function(_player: Player, value: any): (boolean, string)
+		local target, problem = targetOf(value)
+		if target == nil then
+			return false, problem
+		end
+		local coach, points = value.coach, value.points
+		if typeof(coach) ~= "string" or typeof(points) ~= "number" then
+			return false, "Needs a coach and points."
+		end
+		if not PlayerDataService.adminSetBondPoints(target, coach, points) then
+			return false, target.Name .. ": not set (unknown coach, or the save hasn't loaded)."
+		end
+		return true, string.format("%s: %s bond = %d points.", target.Name, coach, math.floor(points))
+	end,
 	-- RANK UP (GAME_DESIGN §41): the player's next rank, through the same path a real meet takes (the moment, the
 	-- rewards waiting and the name tag all behave as after a meet).
 	RankUp = function(_player: Player, value: any): (boolean, string)

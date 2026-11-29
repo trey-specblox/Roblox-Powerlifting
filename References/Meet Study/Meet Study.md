@@ -5,6 +5,7 @@ The main reference from the study of real powerlifting meet videos (November 202
 - Who it is for: an animator or game designer who has NOT seen the videos, and the project owner (a beginner).
 - Celebrations are summarised here as rules and patterns. Every single celebration, move by move, is in [[Meet Celebration Catalogue]].
 - Raw notes (one file per batch): [[Meet notes A1]], [[Meet notes A2]], [[Meet notes A3]], [[Meet notes A4]], [[Meet notes A5]], [[Meet notes A6]], [[Meet notes S1]], [[Meet notes S2]], [[Meet notes C1]], [[Meet notes C2]], [[Meet notes C3]], [[Meet notes C4]], [[Meet notes X1]].
+- Follow-up study of one whole meet, every second (Sheffield V, 6 h 19 min, incl. a sumo deadlift animator spec): [[Sheffield V Study]].
 - How to read source references: `video id m:ss` (for the 4-hour broadcast `eu_9nPA3zRs` the times are `mmm:ss`, e.g. 203:05 = 3 h 23 min 05 s). "E1-E5" is the energy scale the note-takers used (1 = nothing or a smile, 5 = jumping, roaring, everything).
 - "Disagreement" boxes mark places where two batches saw things differently.
 

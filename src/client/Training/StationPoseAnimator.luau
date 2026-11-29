@@ -240,13 +240,14 @@ local function holdingBar(character: Model, lift: string): boolean?
 	if typeof(told) == "boolean" then
 		return told
 	end
-	local id = StationAnimationConfig.AnimationIds[lift]
+	-- (the deadlift's conventional or sumo rep, 2026-11-28: the same bar-held windows)
+	local ids = StationAnimationConfig.repIdsFor(lift)
 	local animator = r15Animator(character)
-	if id == nil or id == "" or animator == nil then
+	if #ids == 0 or animator == nil then
 		return nil
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		if track.Animation and track.Animation.AnimationId == id then
+		if track.Animation and table.find(ids, track.Animation.AnimationId) then
 			return StationAnimationConfig.isBarHeld(lift, track.TimePosition)
 		end
 	end
