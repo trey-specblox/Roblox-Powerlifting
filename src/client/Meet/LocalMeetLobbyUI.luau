@@ -36,6 +36,7 @@ local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Local
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local HudBar = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HudBar"))
 local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local C = UIStyle.Colours
 
@@ -218,6 +219,23 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		UDim2.fromOffset(LIST_WIDTH, LIST_TOP + (MEET_COUNT + 1) * LIST_ROW_HEIGHT + 10))
 	UIStyle.titleTag(cardHolder, "Tag", "MEETS", UDim2.fromOffset(-14, -24), UDim2.fromOffset(180, 40), nil, "star")
 	UIStyle.collapsible(cardHolder)
+	-- Never under the bottom bar's buttons (user 2026-11-29, a phone: the list ran under them): the card shrinks, its top
+	-- staying put, when the two would meet.
+	UIStyle.keepAboveBottom(cardHolder, function(): number
+		local top, left, right = HudBar.top()
+		local camera = workspace.CurrentCamera
+		if top == nil or left == nil or right == nil or camera == nil then
+			return 0
+		end
+		local x0 = cardHolder.AbsolutePosition.X
+		if x0 + cardHolder.AbsoluteSize.X < left or x0 > right then
+			return 0
+		end
+		return camera.ViewportSize.Y - top
+	end)
+	HudBar.onChanged(function()
+		UIStyle.refit(cardHolder)
+	end)
 	-- How far a meet could still raise each lift's CN (the meet allowance, GAME_DESIGN 33.3b).
 	-- (on a yellow header strip, as the board's header)
 	local strip = UIStyle.frame(card, "BoardHead", UDim2.fromOffset(10, 23 * LIST_SCALE), UDim2.new(1, -20, 0, 24 * LIST_SCALE), C.yellow)

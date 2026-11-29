@@ -35,6 +35,7 @@ local HudBar = {}
 
 -- Full menus off the bar that are open now (HudBar.setMenuOpen), by name.
 local menusOpen: { [string]: boolean } = {}
+local changedCallbacks: { () -> () } = {}
 
 export type Options = {
 	id: string,
@@ -180,6 +181,24 @@ local function ensure(): (ScreenGui, Frame)
 		Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(1, SIZE + 24), Parent = made })
 	barScale = make("UIScale", { Parent = holder })
 	gui, bar = made, holder
+	-- Screens that keep clear of the bar hear when it moves, resizes, shows or hides (HudBar.onChanged); once a frame.
+	local changeQueued = false
+	local function changed()
+		if changeQueued then
+			return
+		end
+		changeQueued = true
+		task.defer(function()
+			changeQueued = false
+			for _, callback in ipairs(changedCallbacks) do
+				task.spawn(callback)
+			end
+		end)
+	end
+	for _, property in ipairs({ "AbsolutePosition", "AbsoluteSize", "Visible" }) do
+		holder:GetPropertyChangedSignal(property):Connect(changed)
+	end
+	made:GetPropertyChangedSignal("Enabled"):Connect(changed)
 	made:GetPropertyChangedSignal("Enabled"):Connect(layout)
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -368,6 +387,25 @@ function HudBar.setLabel(id: string, text: string?, colour: Color3?)
 			end
 		end
 	end
+end
+
+--[[
+	Where the bar's buttons are on the screen, for a screen keeping clear of them: the top of the tiles in pixels from the
+	screen's top edge (whatever the screen's inset), and their left and right edges; nil while the bar isn't showing.
+]]
+function HudBar.top(): (number?, number?, number?)
+	local holder, scale = bar, barScale
+	if holder == nil or scale == nil or gui == nil or not gui.Enabled or not holder.Visible or holder.AbsoluteSize.X <= 1 then
+		return nil, nil, nil
+	end
+	local inset = if gui.IgnoreGuiInset then 0 else game:GetService("GuiService"):GetGuiInset().Y
+	local top = holder.AbsolutePosition.Y + inset + 18 * scale.Scale -- (the bar's frame has room above the tiles)
+	return top, holder.AbsolutePosition.X, holder.AbsolutePosition.X + holder.AbsoluteSize.X
+end
+
+-- `callback` runs whenever the bar moves, resizes, shows or hides.
+function HudBar.onChanged(callback: () -> ())
+	table.insert(changedCallbacks, callback)
 end
 
 -- The bar's screen (for code that lines something up with a button), or nil before any menu joined.

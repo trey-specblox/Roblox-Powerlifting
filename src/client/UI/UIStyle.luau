@@ -507,11 +507,17 @@ end
 -- Each piece's position at full size, and the one last written for it (weak: a piece goes when it is destroyed).
 local fullSizePositions: { [GuiObject]: UDim2 } = setmetatable({}, { __mode = "k" }) :: any
 local writtenPositions: { [GuiObject]: UDim2 } = setmetatable({}, { __mode = "k" }) :: any
+-- Pieces kept above something at the bottom of the screen (keepAboveBottom): how many pixels up from the screen's bottom
+-- edge they must stay, and how far up a piece was moved so its top stays put while it shrinks.
+local bottomReserves: { [GuiObject]: () -> number } = setmetatable({}, { __mode = "k" }) :: any
+local KEEP_ABOVE_TOP = 56 -- the highest such a piece's top goes (pixels under the top bar: the coins sit above it)
+local KEEP_ABOVE_FLOOR = 0.22 -- and the smallest it may get
+local upShifts: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local function placeScaled(piece: GuiObject)
 	local full = fullSizePositions[piece]
 	local scale = UIStyle.screenScale()
-	local placed = UDim2.new(full.X.Scale, full.X.Offset * scale, full.Y.Scale, full.Y.Offset * scale)
+	local placed = UDim2.new(full.X.Scale, full.X.Offset * scale, full.Y.Scale, full.Y.Offset * scale - (upShifts[piece] or 0))
 	writtenPositions[piece] = placed
 	piece.Position = placed
 end
@@ -540,7 +546,53 @@ fitScale = function(piece: GuiObject): number
 		local room = camera.ViewportSize.X - SCREEN_MARGIN * 2
 		scale = math.min(scale, room / size.X.Offset)
 	end
-	return math.max(scale, FIT_FLOOR)
+	scale = math.max(scale, FIT_FLOOR)
+	-- Kept above the bottom bar (keepAboveBottom): smaller still if its bottom edge would reach the bar, its top edge
+	-- staying where it was (user 2026-11-29, a phone: the MEETS list ran under the bottom buttons).
+	upShifts[piece] = nil
+	local reserve = bottomReserves[piece]
+	local screen = piece:FindFirstAncestorOfClass("ScreenGui")
+	if reserve and screen and size.Y.Scale == 0 and size.Y.Offset > 0 then
+		local keep = reserve()
+		if keep > 0 then
+			local full = fullSizePositions[piece] or piece.Position
+			local area = screen.AbsoluteSize.Y
+			local centre = full.Y.Scale * area + full.Y.Offset * UIStyle.screenScale()
+			local height = size.Y.Offset
+			local anchor = piece.AnchorPoint.Y
+			local top = centre - height * anchor * scale
+			local limit = area - keep - SCREEN_MARGIN
+			local over = top + height * scale - limit
+			if over > 0 then
+				-- First up into the room above (no higher than KEEP_ABOVE_TOP, under the coins, with room for its title
+				-- tag), then smaller if that isn't enough (on a small phone the list is already at FIT_FLOOR there).
+				local newTop = math.max(math.min(top, KEEP_ABOVE_TOP), top - over)
+				local fitted = math.clamp((limit - newTop) / height, KEEP_ABOVE_FLOOR, scale)
+				upShifts[piece] = (centre - height * anchor * scale) - newTop + height * anchor * (scale - fitted)
+				scale = fitted
+			end
+		end
+	end
+	return scale
+end
+
+--[[
+	Keeps a top-level piece of a fitToScreen screen above something at the bottom of the screen: `reserve` says how many
+	pixels up from the screen's bottom edge it must stay clear of (0: nothing there). Call UIStyle.refit(piece) when that
+	changes.
+]]
+function UIStyle.keepAboveBottom(piece: GuiObject, reserve: () -> number)
+	bottomReserves[piece] = reserve
+	UIStyle.refit(piece)
+end
+
+-- Sizes and places one top-level piece of a fitToScreen screen again (after what it depends on changed).
+function UIStyle.refit(piece: GuiObject)
+	local scale = piece:FindFirstChild(FIT_SCALE_NAME)
+	if scale and scale:IsA("UIScale") and fullSizePositions[piece] then
+		scale.Scale = fitScale(piece)
+		placeScaled(piece)
+	end
 end
 
 function UIStyle.fitToScreen(gui: ScreenGui)

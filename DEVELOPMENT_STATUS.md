@@ -13,6 +13,21 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**PHONE FIXES: MEETS LIST CLEAR OF THE BOTTOM BAR, A WAY OUT OF THE EMOTE PANEL (2026-11-29, user from a phone screenshot: "The
+meet menu, overlaps with the buttons below for mobile, and for mobile there is no way to back out the emote panel")
+[BUILT, CHECKED IN STUDIO on a simulated Samsung Galaxy S25 Ultra and on desktop; committed; published (user: "Commit publish
+and push")].**
+- UIStyle.keepAboveBottom(piece, reserve) / UIStyle.refit(piece): a fitToScreen piece moves up (no higher than 56 px under
+  the top bar) and then shrinks (to 0.22 at least) so its bottom stays 12 px above a reserved strip; HudBar.top() (the
+  tiles' top in screen pixels, their left/right; nil while hidden) and HudBar.onChanged(callback). LocalMeetLobbyUI keeps
+  the MEETS card above the bar when the two overlap sideways. Phone: card bottom 278 px, tiles from 293 px (before: they
+  touched; the card was already at FIT_FLOOR 0.3 there). Desktop unchanged (no sideways overlap).
+- EmoteWheel: BACK on the right edge a little above the middle (clear of the meet announcement banner and the jump
+  button), on its own unscaled ScreenGui EmoteWheelExit (the wheel's screen shrinks everything to 0.42 on a phone: inside
+  it BACK was 62 x 14 px), 170 x 40 px; and a tap outside the panel's area closes it (Dismiss). Checked: BACK closes it and
+  the bar comes back; a tap on the hub keeps it open; a tap on the empty right side closes it (taps on the left go to
+  Roblox's movement stick, as expected). Files: UIStyle.luau, HudBar.luau, LocalMeetLobbyUI.luau, EmoteWheel.luau.
+
 **CRATE OPENING: THE CHARACTER SETS DOWN AND UNLOCKS THE CRATE (2026-11-29, user: "Yes, build it", then "Make it where
 he just puts it down. then opens it", then "Commit publish and push so I can test it on my phone") [BUILT, QA PASS,
 UPLOADED, CHECKED IN STUDIO with the uploaded animation; commit fe07820 with the crates work below; PUBLISHED in version 1224].**

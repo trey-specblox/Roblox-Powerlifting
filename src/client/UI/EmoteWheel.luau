@@ -786,6 +786,55 @@ local function build(): (ScreenGui, Frame)
 		end, kind)
 	end)
 
+	--[[
+		Ways out on a phone (user 2026-11-29: "for mobile there is no way to back out the emote panel": it only closed with
+		B or Escape, and the bottom bar steps aside while a menu is open):
+		- BACK on the right edge a little above the middle (clear of the meet announcement banner across the top and of
+		  the jump button bottom right), outside the panel (the panel shrinks to about a third on a phone: inside it
+		  BACK was 62 x 14 px, too small for a finger, Studio 2026-11-29);
+		- a tap anywhere outside the panel's own area.
+	]]
+	-- (on their own screen: this one shrinks everything on it to fit the screen, 0.42 on a phone, which made BACK
+	-- 71 x 17 px again; just under the wheel's screen, so the wheel's buttons stay on top)
+	local exitScreen = Instance.new("ScreenGui")
+	exitScreen.Name = "EmoteWheelExit"
+	exitScreen.ResetOnSpawn = false
+	exitScreen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	exitScreen.DisplayOrder = screen.DisplayOrder - 1
+	exitScreen.Enabled = false
+	exitScreen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local dismiss = Instance.new("TextButton")
+	dismiss.Name = "Dismiss"
+	dismiss.Size = UDim2.fromScale(1, 1)
+	dismiss.BackgroundTransparency = 1
+	dismiss.Text = ""
+	dismiss.AutoButtonColor = false
+	dismiss.ZIndex = 0
+	dismiss.Parent = exitScreen
+	dismiss.Activated:Connect(function(input: InputObject)
+		-- (only outside the panel's area: a near miss between its buttons doesn't close it)
+		-- (the scale the panel is really drawn at, from its drawn size; a tap's position and AbsolutePosition are both
+		-- measured below the top bar unless a screen ignores it)
+		local fit = frame.AbsoluteSize.X / math.max(frame.Size.X.Offset, 1)
+		local inset = game:GetService("GuiService"):GetGuiInset()
+		local centre = frame.AbsolutePosition + frame.AbsoluteSize / 2 - (if screen.IgnoreGuiInset then inset else Vector2.zero)
+		local offset = Vector2.new(input.Position.X, input.Position.Y) - centre
+		if math.abs(offset.X) > CONTENT_WIDTH * fit / 2 or math.abs(offset.Y) > CONTENT_HEIGHT * fit / 2 then
+			play("Tick")
+			close()
+		end
+	end)
+	local back = UIStyle.exitButton(exitScreen, "Back", "BACK", UDim2.new(1, -16, 0.5, -50), function()
+		play("Tick")
+		close()
+	end)
+	back.AnchorPoint = Vector2.new(1, 0.5)
+	back.ZIndex = 5
+	-- (its normal 170 x 40 px: that screen isn't scaled down, so it stays finger-sized on a phone)
+	frame:GetPropertyChangedSignal("Visible"):Connect(function()
+		exitScreen.Enabled = frame.Visible
+	end)
+
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return screen, frame
 end
