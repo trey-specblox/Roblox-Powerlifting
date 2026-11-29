@@ -15,7 +15,7 @@ CURRENT MILESTONE block).
 
 **CRATE OPENING: THE CHARACTER SETS DOWN AND UNLOCKS THE CRATE (2026-11-29, user: "Yes, build it", then "Make it where
 he just puts it down. then opens it", then "Commit publish and push so I can test it on my phone") [BUILT, QA PASS,
-UPLOADED, CHECKED IN STUDIO with the uploaded animation; committed with the crates work below; published].**
+UPLOADED, CHECKED IN STUDIO with the uploaded animation; commit fe07820 with the crates work below; PUBLISHED in version 1224].**
 art/scripts/crate_animations.py -> art/animations/Crate_Open.rbxmx, uploaded as rbxassetid://98396192008384 (2.0 s,
 whole body, feet planted: starts HOLDING the crate at the waist with open palms flat on its sides, looks down, squats and
 sets it down, flicks the two latches up and out, leans back with open hands as the lid flies). anim_qa (Skinny, Fat,
