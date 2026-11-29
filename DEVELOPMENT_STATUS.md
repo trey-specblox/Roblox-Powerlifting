@@ -13,6 +13,67 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**UI OVERHAUL, OVERNIGHT: ONE STYLE, A PERSONALITY PER SCREEN, ANIMATED (2026-11-29, user: "start working more on the
+original prompt, about the ui, gui overhaul ... it is very important that we have the animated ui's and like i said the
+same style with different personalities like the medal clip i showed") [BUILT, CHECKED IN STUDIO (PC + iPhone 17 Pro
+emulator); every picture UPLOADED (user: "upload publish commit push all of it"): the silhouette 118373603881865, the
+Teleport places Lobby 135089805026233, Shop 130325980509572, Mock Meet 99255105002183, Local Meet 137667422448972,
+Kitchen 104041073334908 (all Approved, seen on the tiles in Studio); COMMITTED (see the next status commit for publish
+and push)].** New shared kit: src/client/UI/UIMotion.luau (pop,
+stagger, hover lift + outline + press spring, shine, decode, wipe, countUp, sparkle, slideIn) and src/client/UI/UIScreen.luau
+(UIScreen.adopt(gui, holder, options): full-screen solid backdrop + blur in its own ScreenGui, the menu raised to
+DisplayOrder 40 while open; the old title tag swapped for cut-out "ransom" letters with the screen's picture; a
+personality frame round the panel; on open the panel springs, the letters pop in one by one, a shine crosses, sparkles;
+every button lifts; an opening sound). Screens: INVENTORY = a CENTRAL steel locker (vents, rivets, handle, plate; clank;
+tiles pop in; category tabs are Ken-style white bars, the picked one yellow with a slash and its word flips; a wipe on
+category change; the "nothing here" message moved out of the grid, where it was squeezed into a thin column; the
+six-box body replaced by one smooth silhouette in the same place, slots unchanged, labels bigger); STATS = an athlete ID
+card on a red CENTRAL lanyard with a clip (chalk clap; the numbers count up; radar labels kept inside the card); RANKS =
+a gold championship board (cards pop in, a wipe between RANK ROAD and TITLES); TELEPORT = REBUILT as a DEPARTURES board
+(yellow header + clock, split-flap names that flip in row by row, gates, BOARDING / DEPARTING / DELAYED; tested: GO
+teleports, closes, blur and bar come back); SHOP = a shop front (striped awning, CENTRAL GEAR CO. sign, wooden counter;
+also fixed UNCOMMON / LEGENDARY running into their odds). Also: the top notices pop in with sparkles (still one line of
+outlined text, no card, as approved 2026-10-30); the coin number springs and sparkles on gains; every meet-screen
+button lifts (MockMeetUI); StyledScreen wall boards give a one-line board half the room (the LEAVE board's hint wrapped
+under its tag; measured clear now). NEEDS UPLOAD (user's OK): art/ui/hudbar/icon_inventory_body.png (InventoryMenu
+BODY_IMAGE is a CentralPreview path that shows in Studio only). NOT done: the attempt card simplification (left as is:
+its content was decided earlier; suggestion for the user), the Inventory with real items in it (test awards would not
+save in this Studio session), a real phone. Pictures D:/ClaudeScratch/overhaul/before/*.jpg and after/*.jpg. Files:
+src/client/UI/UIMotion.luau, UIScreen.luau (new), InventoryMenu.luau, StatsScreen.luau, RanksMenu.luau, TeleportMenu.luau,
+ShopMenu.luau, CoinCounter.luau, HudBar.luau (HudBar.icon), src/client/Meet/GymRecordAnnouncer.luau, MockMeetUI.luau,
+src/server/World/StyledScreen.luau, art/scripts/draw_inventory_body_01.py, art/ui/hudbar/icon_inventory_body.png,
+References/UI Study.md, DEVELOPMENT_STATUS.md. THEN (user: "I sent the full medal clip so you can watch it frame by frame
+and see how the reference is animated and the lighting and vfx"): seven moments of the clip read at every frame (60 fps,
+References/UI Study.md "Frame by frame at 60 fps") and the kit tuned to it: menus grow out of their bottom-bar button
+(UIScreen option `button`) and shrink back in, opening streaks + a light line, idle sparkles, a shine on yellow buttons,
+a warm hover glow (Roblox's hover darkening off), a soft glassy tab wipe, the backdrop fading on close. Measured in
+Studio (ghost box 68x63 at the INVENTORY button -> 609x377 panel in 0.17 s, back in 0.12 s; streaks 0.07-0.5 s); console
+clean.
+THEN (user: "For the teleport I don't like the text font, can you just have icons, and text, the meet menu, spectated
+sign up panel can have that style tho"): TELEPORT = five picture tiles (an icon over the place name; they pop in with a
+sparkle; the hovered one lifts and glows; pressing one teleports: tested, Shop tile -> the Shop) on a new "map" frame
+(UIScreen: cream paper, grid, fold lines, a red dashed route to a pin, a compass rose); the icons are flat 2D drawings
+(art/scripts/draw_teleport_places_01.py -> art/ui/teleport/: LOBBY gym front, SHOP CENTRAL shopping bag, MOCK MEET DESK
+loaded bar on a platform, LOCAL MEET the three white referee lights (swapped on the user's word: "The mock meet should
+have the barbell icon, the local meet should have the 3 white light icon"), KITCHEN pan with a steak), shown in Studio from CentralPreview paths in TeleportMenu PLACE_ICONS
+until uploaded (art/ui/teleport/teleport_place_icons.json). The DEPARTURES-board look moved to the MEETS list
+(LocalMeetLobbyUI, in the venue and from the MEETS button): a yellow header strip with the CN-raise line, dark rows,
+each meet's name in split-flap letters (MEET 3 / MEET 3 x2 / STATE x3 / NATIONALS x5) that flip when the list opens
+and when a name changes (seen: Meet 3 flipping to "x2" as it turned Regional), open sign-ups in green; the level word
+(REGIONAL) and TEST moved to the status line. Inventory silhouette now uses the uploaded id (loads: checked). Console
+clean apart from the old 203785492 warning. Files: TeleportMenu.luau, UIScreen.luau, LocalMeetLobbyUI.luau,
+InventoryMenu.luau, art/scripts/draw_teleport_places_01.py, art/ui/teleport/*, art/ui/hudbar/hud_bar_icons.json.
+THEN (user, seeing the full-screen backdrop behind the small Teleport panel: "I do not like that, expand the teleport
+rectangle make it bigger then put the background behind the options ... the teleport panel is too small for the whole
+screen to be covered by the background"): new UIScreen option `inPanel` (Teleport only so far): no full-screen
+backdrop and no blur, the game stays in view round the menu; the accent stripes and the faint big picture sit INSIDE
+the panel behind its contents (clipped at its edges). Teleport's panel is bigger: tiles 200x272 (were 150x214),
+pictures 160, names up to 30 px; panel 1144x392. Checked in Studio (picture D:/ClaudeScratch/teleport/5_teleport_in_panel.jpg).
+THEN (user: "make it a bigger square like increase it vertically so you can have the background with the lines and
+icon behind the choices"): panel 1144x620, the tiles centred in it with the stripes and the faint pin round them; the
+top news lines (RecordNews) step aside while an inPanel menu is open (they ran over the title once the full-screen
+cover was gone) and come back on close (checked). Picture D:/ClaudeScratch/teleport/6_teleport_tall.jpg.
+
 **ONE BOTTOM MENU BAR REPLACES THE SIDE COLUMN OF TABS (2026-11-29, user: "publish and push, and start working on the
 next steps of the main prompt" = the UI study's order, step 1: References/UI Study.md) [BUILT, TESTED IN STUDIO;
 COMMITTED a938986, PUBLISHED 2026-11-29 (user: "Commit and publish"); NOT pushed].** The battle pass preview was PUSHED (eb83f15) and PUBLISHED first (Studio: "Published new

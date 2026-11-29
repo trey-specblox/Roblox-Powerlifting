@@ -43,6 +43,7 @@ local MockMeetConfig = require(ConfigFolder:WaitForChild("MockMeetConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local GymRecordAnnouncer = require(script.Parent:WaitForChild("GymRecordAnnouncer"))
 local C = UIStyle.Colours
 
@@ -112,6 +113,9 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
+	-- (the UI overhaul, user 2026-11-29: animated screens) every button on the meet's screens lifts under the mouse and
+	-- springs when pressed (UIMotion); nothing on the cards moves or changes size otherwise
+	UIMotion.hoverAll(gui)
 
 	-- ------------------------------------------------ title, notice, leave
 	local title = Instance.new("Frame")

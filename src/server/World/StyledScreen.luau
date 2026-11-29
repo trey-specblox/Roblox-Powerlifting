@@ -178,8 +178,9 @@ function StyledScreen.build(part: BasePart, face: Enum.NormalId, tag: string, li
 	local linesHolder = Instance.new("Frame")
 	linesHolder.Name = "Lines"
 	linesHolder.BackgroundTransparency = 1
-	linesHolder.Position = UDim2.fromScale(0, 0.3)
-	linesHolder.Size = UDim2.fromScale(1, 0.62)
+	-- (a little under the tilted tag: its corner dips below its box, UI overhaul 2026-11-29)
+	linesHolder.Position = UDim2.fromScale(0, 0.34)
+	linesHolder.Size = UDim2.fromScale(1, 0.58)
 	linesHolder.Parent = back
 
 	local centralMark = text(back, "Central", UDim2.fromScale(0.95, 0.94), UDim2.fromScale(0.22, 0.08), S.muted, true,
@@ -194,7 +195,9 @@ function StyledScreen.build(part: BasePart, face: Enum.NormalId, tag: string, li
 	end
 	handle.setLines = function(newLines: { string })
 		linesHolder:ClearAllChildren()
-		local share = 1 / math.max(1, #newLines)
+		-- (a one-line board gets half the room, not all of it: "Hold to leave the meet" grew so big it wrapped under the
+		-- LEAVE tag, the user's screenshot, UI study 2026-11-28)
+		local share = 1 / math.max(2, #newLines)
 		for index, line in ipairs(newLines) do
 			local y = (index - 1) * share
 			box(linesHolder, "Marker_" .. index, UDim2.fromScale(0.07, y + share * 0.3), UDim2.fromScale(0.012, share * 0.4),

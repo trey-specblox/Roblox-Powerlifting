@@ -327,6 +327,11 @@ function HudBar.add(tab: GuiButton, options: Options)
 	fit()
 end
 
+-- The picture of menu `id` (the same one its button shows; the menus' own titles use it too), or nil.
+function HudBar.icon(id: string): string?
+	return ICONS[id]
+end
+
 -- The button for menu `id` (e.g. "Inventory"), or nil.
 function HudBar.button(id: string): GuiButton?
 	for _, entry in ipairs(entries) do

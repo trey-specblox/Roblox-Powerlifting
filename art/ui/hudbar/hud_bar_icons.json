@@ -1,5 +1,5 @@
 {
- "about": "The bottom menu bar's pictures (src/client/UI/HudBar.luau ICONS). Renders from art/scripts/render_ui_icons_01.py (meets, ranks, admin), art/scripts/build_hud_backpack_01.py (inventory), drawings from art/scripts/draw_ui_icons_01.py (teleport, emotes). STATS uses the player's headshot and PASS the battle pass's gold belt (art/ui/battlepass). Upload: python art/scripts/upload_group_images.py art/ui/hudbar/hud_bar_icons.json",
+ "about": "The bottom menu bar's pictures (src/client/UI/HudBar.luau ICONS). Renders from art/scripts/render_ui_icons_01.py (meets, ranks, admin), art/scripts/build_hud_backpack_01.py (inventory), drawings from art/scripts/draw_ui_icons_01.py (teleport, emotes). STATS uses the player's headshot and PASS the battle pass's gold belt (art/ui/battlepass). Upload: python art/scripts/upload_group_images.py art/ui/hudbar/hud_bar_icons.json The INVENTORY screen's body silhouette (InventoryMenu BODY_IMAGE) is drawn by art/scripts/draw_inventory_body_01.py.",
  "images": {
   "HudMeets": {
    "file": "art/ui/hudbar/icon_hud_meets.png",
@@ -35,6 +35,12 @@
    "file": "art/ui/hudbar/icon_hud_admin.png",
    "ids": {
     "image": "rbxassetid://95930422265104"
+   }
+  },
+  "InventoryBody": {
+   "file": "art/ui/hudbar/icon_inventory_body.png",
+   "ids": {
+    "image": "rbxassetid://118373603881865"
    }
   }
  }

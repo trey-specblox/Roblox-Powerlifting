@@ -51,6 +51,7 @@ local GearRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("GearRem
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local C = UIStyle.Colours
 
 local GymRecordAnnouncer = {}
@@ -303,6 +304,20 @@ function GymRecordAnnouncer.start()
 		line.Parent = stack
 		table.insert(lines, line)
 		fade(line, 0)
+		-- (the UI overhaul, user 2026-11-29: animated screens, the Ken clip's notices pop in with a sparkle; still one line
+		-- of outlined text with no card, as approved 2026-10-30) the line pops in, a few sparkles at its start, and its
+		-- button springs
+		UIMotion.pop(line, 0, 0.75)
+		task.defer(function()
+			if label.Parent then
+				local at = label.AbsolutePosition - gui.AbsolutePosition
+				UIMotion.sparkle(gui, UDim2.fromOffset(at.X + 4, at.Y + label.AbsoluteSize.Y / 2), 3, C.yellow)
+			end
+		end)
+		local watchButton = line:FindFirstChild("Watch")
+		if watchButton and watchButton:IsA("GuiObject") then
+			UIMotion.pop(watchButton, 0.12, 0.4)
+		end
 		task.delay(seconds, function()
 			if line.Parent then
 				fade(line, 1)

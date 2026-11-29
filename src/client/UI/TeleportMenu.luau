@@ -22,18 +22,32 @@ local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("Telep
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
 local TeleportMenu = {}
 
 local OPEN_KEY = Enum.KeyCode.T
-local PANEL_WIDTH, PANEL_HEIGHT = 560, 290
-local COLUMNS = 2
-local BUTTON_WIDTH, BUTTON_HEIGHT = 250, 50
-local GAP = 10
--- Room inside the scrolling list so the buttons' edges are not clipped.
-local INSET = 4
+-- Five picture tiles in a row (user 2026-11-29: "I don't like the text font, can you just have icons, and text").
+-- (bigger, user 2026-11-29: "expand the teleport rectangle make it bigger"; its stripes and pin are inside it now)
+local TILE_W, TILE_H, TILE_GAP = 200, 272, 20
+-- (taller, user 2026-11-29: "make it a bigger square like increase it vertically so you can have the background with the
+-- lines and icon behind the choices": the tiles sit in the middle with the stripes and the pin round them)
+local PANEL_WIDTH, PANEL_HEIGHT = 5 * TILE_W + 4 * TILE_GAP + 64, 620
+local TILES_Y = math.floor((PANEL_HEIGHT - TILE_H) / 2)
+local PICTURE = 160
+-- Each place's picture (art/scripts/draw_teleport_places_01.py, art/ui/teleport/teleport_place_icons.json); a place
+-- without one shows the bottom bar's teleport pin.
+local PLACE_ICONS: { [string]: string } = {
+	Lobby = "rbxassetid://135089805026233",
+	Shop = "rbxassetid://130325980509572",
+	MockMeet = "rbxassetid://99255105002183",
+	LocalMeet = "rbxassetid://137667422448972",
+	Kitchen = "rbxassetid://104041073334908",
+}
+local GREEN = Color3.fromRGB(70, 214, 96)
 -- Under the STATS tab (StatsScreen: centred on the left edge, 44 px tall, its key hint below it).
 local TAB_OFFSET_Y = 72
 local started = false
@@ -74,77 +88,112 @@ function TeleportMenu.start()
 	keyHint.Text = "[" .. OPEN_KEY.Name .. "]"
 	keyHint.Visible = not UIStyle.isTouchOnly()
 
-	-- The panel.
+	-- The panel: a picture tile per place (the place's icon, its name under it); pressing one asks the server. The tiles
+	-- pop in one after another as it opens (UIScreen's "map" frame round it).
 	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
 	UIStyle.titleTag(holder, "Tag", "TELEPORT", UDim2.fromOffset(-18, -30), UDim2.fromOffset(260, 52), nil, "chevron")
 
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Places"
-	list.Position = UDim2.fromOffset(20, 40)
-	list.Size = UDim2.new(1, -30, 1, -100)
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = C.yellow
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.Parent = body
-
-	local status = UIStyle.text(body, "Status", UDim2.new(0, 20, 1, -52), UDim2.new(1, -220, 0, 40), SIZES.body, C.muted)
+	local hint = UIStyle.text(body, "Hint", UDim2.fromOffset(32, 22), UDim2.new(1, -64, 0, 30), 24, C.muted, UIStyle.heading())
+	hint.Text = "PICK A PLACE"
+	local status = UIStyle.text(body, "Status", UDim2.new(0, 28, 1, -42), UDim2.new(1, -230, 0, 34), SIZES.body, C.muted)
 	status.TextYAlignment = Enum.TextYAlignment.Center
 
+	type Tile = { button: TextButton, edge: UIStroke }
 	local asking = false
-	local function go(destination: TeleportConfig.Destination)
+	local tiles: { Tile } = {}
+	local function go(destination: TeleportConfig.Destination, tile: Tile)
 		if asking then
 			return
 		end
 		asking = true
-		status.TextColor3 = C.muted
-		status.Text = "Teleporting to " .. string.lower(destination.label) .. "…"
+		status.TextColor3 = GREEN
+		status.Text = "GOING TO " .. destination.label .. "..."
+		tile.edge.Color = GREEN
 		local ok, went, message = pcall(function()
 			return remote:InvokeServer(destination.id)
 		end)
 		asking = false
+		tile.edge.Color = C.yellow
 		if ok and went then
 			status.Text = ""
 			holder.Visible = false
 		else
+			tile.edge.Color = C.red
+			task.delay(0.6, function()
+				tile.edge.Color = C.yellow
+			end)
 			status.TextColor3 = C.red
 			status.Text = if ok and typeof(message) == "string" then message else "Can't teleport right now."
 		end
 	end
 
-	-- Each section: a heading, then its places in rows of COLUMNS.
-	local y = INSET
-	for _, group in ipairs(TeleportConfig.Groups) do
-		UIStyle.sectionHead(list, "Head_" .. group, group, UDim2.fromOffset(INSET, y), 150, PANEL_WIDTH - 80, "bar")
-		y += 30
-		local column = 0
-		for _, destination in ipairs(TeleportConfig.Destinations) do
-			if destination.group == group then
-				UIStyle.button(list, destination.id, destination.label,
-					UDim2.fromOffset(INSET + column * (BUTTON_WIDTH + GAP), y), UDim2.fromOffset(BUTTON_WIDTH, BUTTON_HEIGHT), "outline",
-					function()
-						task.spawn(go, destination)
-					end)
-				column += 1
-				if column == COLUMNS then
-					column = 0
-					y += BUTTON_HEIGHT + GAP
-				end
-			end
-		end
-		if column > 0 then
-			y += BUTTON_HEIGHT + GAP
-		end
-		y += 12
+	local count = #TeleportConfig.Destinations
+	local startX = (PANEL_WIDTH - (count * TILE_W + (count - 1) * TILE_GAP)) / 2
+	for index, destination in ipairs(TeleportConfig.Destinations) do
+		local button = Instance.new("TextButton")
+		button.Name = destination.id
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.Position = UDim2.fromOffset(startX + (index - 1) * (TILE_W + TILE_GAP), TILES_Y)
+		button.Size = UDim2.fromOffset(TILE_W, TILE_H)
+		button.BackgroundColor3 = Color3.new(1, 1, 1)
+		button.BorderSizePixel = 0
+		button.Parent = body
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 12)
+		round.Parent = button
+		local edge = UIStyle.stroke(button, C.yellow, 3)
+		local fill = Instance.new("UIGradient")
+		fill.Rotation = 90
+		fill.Color = ColorSequence.new(Color3.fromRGB(70, 82, 128), Color3.fromRGB(20, 22, 34))
+		fill.Parent = button
+		local picture = Instance.new("ImageLabel")
+		picture.Name = "Picture"
+		picture.BackgroundTransparency = 1
+		picture.AnchorPoint = Vector2.new(0.5, 0)
+		picture.Position = UDim2.new(0.5, 0, 0, 20)
+		picture.Size = UDim2.fromOffset(PICTURE, PICTURE)
+		picture.ScaleType = Enum.ScaleType.Fit
+		local icon = PLACE_ICONS[destination.id]
+		picture.Image = if icon and icon ~= "rbxassetid://0" then icon else (HudBar.icon("Teleport") or "")
+		picture.Parent = button
+		-- the name under the picture, on two lines when it needs them (MOCK MEET DESK)
+		local name = UIStyle.text(button, "Name", UDim2.new(0, 10, 0, PICTURE + 32), UDim2.new(1, -20, 0, 70), 30, C.white,
+			UIStyle.heading())
+		name.Text = destination.label
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.TextYAlignment = Enum.TextYAlignment.Center
+		name.TextWrapped = true
+		name.TextScaled = true
+		local limit = Instance.new("UITextSizeConstraint")
+		limit.MaxTextSize = 30
+		limit.Parent = name
+		local tile: Tile = { button = button, edge = edge }
+		table.insert(tiles, tile)
+		button.Activated:Connect(function()
+			task.spawn(go, destination, tile)
+		end)
 	end
-	list.CanvasSize = UDim2.fromOffset(0, y)
+
+	-- The tiles pop in one after another, each with a sparkle.
+	local function popIn()
+		status.Text = ""
+		for index, tile in ipairs(tiles) do
+			tile.edge.Color = C.yellow
+			UIMotion.pop(tile.button, 0.08 + (index - 1) * 0.05, 0.6)
+			task.delay(0.22 + (index - 1) * 0.05, function()
+				UIMotion.sparkle(tile.button, UDim2.fromScale(0.82, 0.1), 1, C.yellow)
+			end)
+		end
+	end
 
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 	end)
+	UIScreen.adopt(gui, holder, { title = "TELEPORT", accent = Color3.fromRGB(70, 214, 96), icon = HudBar.icon("Teleport"),
+		personality = "map", button = "Teleport", inPanel = true, onOpen = popIn })
 
 	local function toggle()
 		holder.Visible = not holder.Visible

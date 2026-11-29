@@ -42,6 +42,8 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local ChampionBadge = require(script.Parent:WaitForChild("ChampionBadge"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -380,6 +382,8 @@ function StatsScreen.start()
 	end
 
 	-- Middle: Competition Number and Scale.
+	-- (set when the card opens: the next draw counts its numbers up)
+	local countNext = false
 	local middleX = 290
 	UIStyle.sectionHead(body, "CNHead", "COMPETITION NUMBER", UDim2.fromOffset(middleX, 40), 236, 300, "bar")
 	local cnRows: { [string]: TextLabel } = {}
@@ -462,6 +466,9 @@ function StatsScreen.start()
 		holder.Visible = false
 		badgeList.Visible = false
 	end)
+	-- (the UI overhaul, user 2026-11-29) the stats are the lifter's athlete ID card on a CENTRAL lanyard
+	UIScreen.adopt(gui, holder, { title = "PLAYER STATS", accent = Color3.fromRGB(70, 146, 255), icon = HudBar.icon("Stats"),
+		personality = "card", sound = "ChalkClap", button = "Stats" })
 
 	-- The radar's fixed grid: pentagon rings at 25/50/75/100 and the spokes.
 	local centre = Vector2.new(150, 160)
@@ -523,6 +530,20 @@ function StatsScreen.start()
 			scaleRows[lift].TextColor3 = if scale > 0 then C.white else C.muted
 		end
 		totalText.Text = kgText(total)
+		-- (the UI overhaul, user 2026-11-29: animated screens) as the card opens, the numbers count up like a scoreboard
+		if countNext then
+			countNext = false
+			local function counter(target: number): (number) -> string
+				return function(n: number): string
+					return if n >= target - 0.001 then kgText(target) else kgText(math.floor(n))
+				end
+			end
+			for _, lift in ipairs(ProgressionConfig.Lifts) do
+				local cn = snapshot.competitionNumber[lift] or 0
+				UIMotion.countUp(cnRows[lift], cn, 0.7, counter(cn))
+			end
+			UIMotion.countUp(totalText, total, 0.9, counter(total))
+		end
 		local bestTotal = snapshot.bestTotalKg or 0
 		bestTotalText.Text = if bestTotal > 0 then kgText(bestTotal) else "—"
 		bestTotalText.TextColor3 = if bestTotal > 0 then C.yellow else C.muted
@@ -558,6 +579,14 @@ function StatsScreen.start()
 				SIZES.small, C.white, UIStyle.heading(), Enum.TextXAlignment.Center)
 			label.TextYAlignment = Enum.TextYAlignment.Center
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			-- (a label that would run past the card's right edge is set right-aligned against that edge instead: DEPTH
+			-- AWARENESS stuck out of the card, the UI overhaul 2026-11-29)
+			local rightLimit = PANEL_WIDTH - 16 - radar.Position.X.Offset
+			if labelAt.X + 75 > rightLimit then
+				label.AnchorPoint = Vector2.new(1, 0.5)
+				label.Position = UDim2.fromOffset(rightLimit, labelAt.Y)
+				label.TextXAlignment = Enum.TextXAlignment.Right
+			end
 			-- Name in white, value in yellow under it (rich text keeps it one label).
 			label.RichText = true
 			label.Text = string.format('%s\n<font color="#FACE24">%.1f</font>', string.upper(view.name), view.effective)
@@ -567,6 +596,7 @@ function StatsScreen.start()
 
 	local asking = false
 	local function open()
+		countNext = not holder.Visible
 		holder.Visible = true
 		if avatar.Image == "" then
 			task.spawn(function()

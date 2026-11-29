@@ -57,7 +57,42 @@ name and what it is; "Unlock now" with a price on the right. Bundles as big card
 ## Suggested order for the rest
 
 1. HUD: one compact menu bar (or a phone-style menu like Ken's) instead of the 8-box column; key hints inside the buttons. **DONE 2026-11-29** (src/client/UI/HudBar.luau: a bottom hotbar; coins top-left; the bar hides while a menu is open).
-2. Inventory: full screen, big item renders in a grid, a real character preview, no thin columns.
+2. Inventory: full screen, big item renders in a grid, a real character preview, no thin columns. **Partly DONE 2026-11-29** (a CENTRAL locker via UIScreen; thin column fixed; one silhouette; Ken tabs; motion). Big item renders per gear piece still to do.
 3. Attempt card: the weight and CONFIRM big; the rest one short line; the race as a small strip.
-4. Meet world panels: no overlaps; LEAVE separate from its hint.
-5. Stats and Ranks: same treatment as the pass (big numbers, clear rows, motion).
+4. Meet world panels: no overlaps; LEAVE separate from its hint. **LEAVE DONE 2026-11-29** (StyledScreen one-line boards).
+5. Stats and Ranks: same treatment as the pass (big numbers, clear rows, motion). **DONE 2026-11-29** (ID card and championship board personalities, count-up, pop-ins, wipe). Teleport rebuilt as a departures board, Shop as a shop front. (Later 2026-11-29 the user disliked the board's font on Teleport: Teleport became picture tiles on a paper map, and the departures board moved to the MEETS sign-up list, where meets, countdowns and statuses suit it.)
+
+## The kit (2026-11-29)
+
+`src/client/UI/UIScreen.luau` + `UIMotion.luau`: any menu built with `UIStyle.panel` joins with one call,
+`UIScreen.adopt(gui, holder, { title, accent, icon, personality, sound, onOpen })`. Personalities so far: locker
+(Inventory), card (Stats), board (Ranks), map (Teleport), store (Shop); the departures board lives on the MEETS list. Same style everywhere: navy grid panel,
+yellow/white/black, cut-out titles, the same motion; different personality: the frame, the picture, the sound.
+
+## Frame by frame at 60 fps (2026-11-29)
+
+The user pointed out the clip is the full reference for animation, lighting and effects. On top of the 5-a-second pass,
+seven moments were extracted at every frame (60 fps; 1,243 frames: phone 0-2.4 s, store open 6.8-9.6 s, store hover
+9.6-12.4 s, store close + macros open 12.4-15 s, tab change 15-18 s, stocks 23-26 s, notices 38.5-42.5 s) and read on
+sheets (`D:\ClaudeScratch\uistudy\full`, `fsheets`). Times below are frames at 60 fps.
+
+| Moment | Frame by frame |
+|---|---|
+| Store opens (f417-461, 0.73 s) | f419 a white side bar starts growing up from the bottom (white, yellow gradient at its foot); f425 white and yellow knife-like slash streaks fly in diagonally; f428 the hero banner shoots in from the top right, small and growing, overshoots (f433) and settles (f436); f433 a thin white light line streaks across; f434-461 the cards grow in one by one from about 60 % size, each in about 5 frames, about 2 frames apart, top row then bottom; f437-444 STORE is revealed letter by letter; f434-464 the tab words and the coin count scramble into place. Everything overlaps; the HUD is gone. |
+| Store hover | the hovered card brightens with a warm gold glow and its art grows a little; small four-point sparkles twinkle round the cards all the time; a dark tooltip follows the mouse (name, "Owned x6"); a white shine sweeps across a BUY button now and then. |
+| Store closes (f774-780) | about 6 frames: everything shrinks and fades; f780-796 nothing; f798 the HUD comes back all at once. |
+| Macros opens (f847-869, 0.37 s) | the panel grows OUT of its hotbar button: a small dark box above the button (f849) growing up and out to full size by f857 (0.17 s); the tilted title grows from small and flies to the top-left corner (f855-867); the contents fade in from f863. The world stays visible behind it. |
+| Tab change (f956-976, 0.35 s) | a wide, soft, translucent white band sweeps left to right across the content; the new page is there behind it. |
+| Panel closes (f1076) | it shrinks back down into its button in about 5 frames. |
+| Notice (f2368-2389) | a thin dark bar appears (f2368), unrolls sideways (f2371), a four-point star pops at its left end and gold edges draw in (f2374), white diagonal glints sweep across (f2377-2383), the icon, then the text (f2389). |
+| Phone (f53-121) | the Y button flashes; the phone rises from the bottom right tilted about 20 degrees and see-through like glass (f57-69, 0.2 s), straightens and turns solid, a wide glass shine crosses it, the wallpaper fades in (f81). |
+| Lighting | white and gold edges glow softly (bloom); the backgrounds are dark gradients; the world is darkened behind full menus. |
+
+**Built from this (UIScreen / UIMotion, 2026-11-29):** each menu grows out of its bottom-bar button in 0.17 s and
+shrinks back into it in 0.12 s (a glowing "ghost" box; measured in Studio: 68x63 at the button to 609x377 at the panel);
+six white and accent streaks fly diagonally as it opens (0.4 s); a thin light line runs across the panel; sparkles keep
+twinkling round the title and the edges while it is open; yellow buttons get a shine every few seconds; a hovered
+button lifts and glows warm instead of darkening; the tab wipe is now a soft glassy band (0.36 s); the backdrop fades out
+on close. **Not copied (a choice for the user):** the notice banner (the Ken notice is a dark bar with gold edges; ours
+stay plain outlined text by the user's 2026-10-30 rule); the world showing behind full menus (ours stay solid, because
+the coins and banners showed through).

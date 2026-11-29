@@ -33,6 +33,8 @@ local RankLook = require(script.Parent:WaitForChild("RankLook"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -91,6 +93,9 @@ function RanksMenu.start()
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 	end)
+	-- (the UI overhaul, user 2026-11-29) the ranks are a gold championship board
+	UIScreen.adopt(gui, holder, { title = "RANKS", accent = C.yellow, icon = HudBar.icon("Ranks"), personality = "board",
+		sound = "Clap", button = "Ranks" })
 
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 30), Size = UDim2.new(1, -40, 0, 150), Parent = body })
 	local pages = make("Frame", { Name = "Pages", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 236), Size = UDim2.new(1, -40, 1, -250), Parent = body })
@@ -445,10 +450,32 @@ function RanksMenu.start()
 		end
 	end
 
+	-- (the UI overhaul, user 2026-11-29: animated screens) the page's cards pop in one after another
+	local function popPage()
+		local scroller = pages:FindFirstChildWhichIsA("ScrollingFrame")
+		if scroller == nil then
+			return
+		end
+		local items: { GuiObject } = {}
+		for _, child in ipairs(scroller:GetChildren()) do
+			if child:IsA("GuiObject") then
+				table.insert(items, child)
+			end
+		end
+		table.sort(items, function(a, b)
+			return a.Position.X.Offset + a.Position.Y.Offset < b.Position.X.Offset + b.Position.Y.Offset
+		end)
+		UIMotion.stagger(items, 0.04, 0.6)
+	end
 	for name, button in pairs(pageButtons) do
 		button.Activated:Connect(function()
+			local changed = page ~= name
 			page = name
 			redraw()
+			if changed then
+				UIMotion.wipe(pages)
+				popPage()
+			end
 			if name == "Titles" then
 				markSeen()
 			end
@@ -463,6 +490,7 @@ function RanksMenu.start()
 		holder.Visible = true
 		status.Text = ""
 		redraw()
+		task.delay(0.12, popPage)
 		if page == "Titles" then
 			markSeen()
 		end

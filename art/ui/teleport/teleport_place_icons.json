@@ -1,0 +1,35 @@
+{
+ "about": "The TELEPORT menu's place pictures (src/client/UI/TeleportMenu.luau PLACE_ICONS), drawn by art/scripts/draw_teleport_places_01.py. Upload: python art/scripts/upload_group_images.py art/ui/teleport/teleport_place_icons.json",
+ "images": {
+  "PlaceLobby": {
+   "file": "art/ui/teleport/icon_place_lobby.png",
+   "ids": {
+    "image": "rbxassetid://135089805026233"
+   }
+  },
+  "PlaceShop": {
+   "file": "art/ui/teleport/icon_place_shop.png",
+   "ids": {
+    "image": "rbxassetid://130325980509572"
+   }
+  },
+  "PlaceMockMeet": {
+   "file": "art/ui/teleport/icon_place_mockmeet.png",
+   "ids": {
+    "image": "rbxassetid://99255105002183"
+   }
+  },
+  "PlaceLocalMeet": {
+   "file": "art/ui/teleport/icon_place_localmeet.png",
+   "ids": {
+    "image": "rbxassetid://137667422448972"
+   }
+  },
+  "PlaceKitchen": {
+   "file": "art/ui/teleport/icon_place_kitchen.png",
+   "ids": {
+    "image": "rbxassetid://104041073334908"
+   }
+  }
+ }
+}

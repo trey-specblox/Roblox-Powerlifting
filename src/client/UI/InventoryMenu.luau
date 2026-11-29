@@ -44,6 +44,8 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local C = UIStyle.Colours
@@ -64,6 +66,8 @@ local CONFIRM_SECONDS = 3
 local FOOD_COLOUR = Color3.fromRGB(255, 150, 90)
 local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 226), Color3.fromRGB(214, 138, 74) }
 local CATEGORIES = { "ALL", "GEAR", "FOOD", "TROPHIES", "MISC", "CLOTHES" }
+-- The equipment figure (art/scripts/draw_inventory_body_01.py; uploaded, art/ui/hudbar/hud_bar_icons.json).
+local BODY_IMAGE = "rbxassetid://118373603881865" -- art/ui/hudbar/icon_inventory_body.png (hud_bar_icons.json)
 
 local started = false
 
@@ -123,6 +127,14 @@ function InventoryMenu.start()
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 	end)
+	-- (the UI overhaul, user 2026-11-29: one style, a personality per screen) the Inventory is a CENTRAL gym locker; its
+	-- tiles pop in as it opens (popTiles, below)
+	local popOnOpen: () -> () = function() end
+	UIScreen.adopt(gui, holder, { title = "INVENTORY", accent = Color3.fromRGB(255, 150, 40), icon = HudBar.icon("Inventory"),
+		personality = "locker", sound = "BarRack", button = "Inventory", onOpen = function()
+			task.wait(0.15)
+			popOnOpen()
+		end })
 
 	local gearView: GearRemotes.GearView? = nil
 	local clothesView: ClothesRemotes.ClothesView? = nil
@@ -136,11 +148,15 @@ function InventoryMenu.start()
 	local categoryButtons: { [string]: TextButton } = {}
 	for index, name in ipairs(CATEGORIES) do
 		local button = make("TextButton", {
-			Name = "Cat_" .. name, Position = UDim2.fromOffset(16, 40 + (index - 1) * 50), Size = UDim2.fromOffset(LEFT_W - 6, 42),
+			Name = "Cat_" .. name, Position = UDim2.fromOffset(16, 40 + (index - 1) * 50), Size = UDim2.fromOffset(LEFT_W - 14, 42),
 			BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.body,
 			TextColor3 = C.white, Text = name, Parent = body,
 		})
-		UIStyle.stroke(button, C.white, 1, 0.5)
+		UIStyle.stroke(button, C.ink, 2, 0)
+		-- the picked tab's slash mark, at its right end (inside it: outside, it ran onto the item grid)
+		local picked = make("Frame", { Name = "Picked", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(22, 30), Visible = false, Parent = button })
+		UIStyle.cue(picked, "slashes", UDim2.fromOffset(0, 0), 30, C.ink)
 		categoryButtons[name] = button
 	end
 	local gearToggle = make("TextButton", {
@@ -161,6 +177,12 @@ function InventoryMenu.start()
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), Parent = grid })
 	make("UIGridLayout", { CellSize = UDim2.fromOffset(TILE_W, TILE_H), CellPadding = UDim2.fromOffset(TILE_GAP, TILE_GAP),
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
+	-- (outside the grid: inside its UIGridLayout the message was squeezed into one tile's width, a thin column; UI study)
+	local noneLabel = UIStyle.text(body, "None", UDim2.fromOffset(GRID_X + 18, GRID_TOP + 18), UDim2.fromOffset(GRID_W - 36, 80), SIZES.body,
+		C.muted, UIStyle.heading())
+	noneLabel.TextWrapped = true
+	noneLabel.Visible = false
+	noneLabel.ZIndex = 3
 	local clothesList = make("ScrollingFrame", {
 		Name = "Clothes", Position = UDim2.fromOffset(GRID_X, GRID_TOP), Size = UDim2.fromOffset(PANEL_WIDTH - GRID_X - 20, GRID_H + 170),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, ScrollBarImageColor3 = C.yellow,
@@ -179,18 +201,11 @@ function InventoryMenu.start()
 	local outlineTop = 34
 	local outline = make("Frame", { Name = "Outline", BackgroundTransparency = 1, Position = UDim2.fromOffset(outlineLeft, outlineTop),
 		Size = UDim2.fromOffset(OUTLINE_W, OUTLINE_H), Parent = equip })
-	local function limb(name: string, x: number, y: number, w: number, h: number, round: boolean?)
-		local part = make("Frame", { Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), BackgroundColor3 = C.white,
-			BackgroundTransparency = 0.88, BorderSizePixel = 0, Parent = outline })
-		UIFancy.corner(part, UDim.new(0, if round then 999 else 12))
-		UIStyle.stroke(part, C.white, 1.5, 0.55)
-	end
-	limb("Head", 74, 0, 52, 52, true)
-	limb("Torso", 44, 58, 112, 124)
-	limb("ArmL", 8, 62, 32, 124)
-	limb("ArmR", 160, 62, 32, 124)
-	limb("LegL", 50, 188, 46, 156)
-	limb("LegR", 104, 188, 46, 156)
+	-- (the UI overhaul, user 2026-11-29: the figure was six boxes each with its own outline, "a crude grey body
+	-- outline" in the UI study) one smooth lifter silhouette in the same place, so the slots still sit on the body
+	-- (art/scripts/draw_inventory_body_01.py)
+	make("ImageLabel", { Name = "Figure", BackgroundTransparency = 1, Image = BODY_IMAGE, Size = UDim2.fromScale(1, 1),
+		ScaleType = Enum.ScaleType.Stretch, Parent = outline })
 	-- The slots sit ON the body where each piece is worn (user 2026-11-24: "the singlet box can be on the top of the chest
 	-- area, belts on the waist area, wrist wraps on the wrist area, knee sleeves on the knee area"); the bench shirt, the
 	-- piece with sleeves, on the upper arm. Centres in the outline's own pixels; each label goes above or below its box
@@ -213,8 +228,9 @@ function InventoryMenu.start()
 			BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, Text = "", Parent = equip })
 		UIFancy.corner(box, UDim.new(0, 10))
 		UIStyle.stroke(box, C.white, 1.5, 0.4)
-		local label = UIStyle.text(box, "Label", UDim2.new(0, -10, if spot.labelAbove then 0 else 1, if spot.labelAbove then -16 else 2),
-			UDim2.new(1, 20, 0, 14), SIZES.small, C.white, UIStyle.heading())
+		-- (bigger: the slot names were tiny and touched the boxes, UI study)
+		local label = UIStyle.text(box, "Label", UDim2.new(0, -18, if spot.labelAbove then 0 else 1, if spot.labelAbove then -21 else 3),
+			UDim2.new(1, 36, 0, 18), SIZES.small, C.white, UIStyle.heading())
 		label.Text = slot.label
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		label.TextScaled = true
@@ -602,12 +618,25 @@ function InventoryMenu.start()
 		end
 	end
 
+	-- (the UI overhaul, user 2026-11-29: the Ken clip's tabs) white bars with black words; the picked one turns yellow,
+	-- slides out a little with a slash mark, and its word flips in
+	local paintedCategory: string? = nil
 	local function paintCategories()
-		for name, button in pairs(categoryButtons) do
+		for index, name in ipairs(CATEGORIES) do
+			local button = categoryButtons[name]
 			local on = name == category
-			button.BackgroundColor3 = if on then C.yellow else C.navyDeep
-			button.TextColor3 = if on then C.ink else C.white
+			button.BackgroundColor3 = if on then C.yellow else C.white
+			button.TextColor3 = C.ink
+			UIMotion.tween(button, 0.18, { Position = UDim2.fromOffset(if on then 22 else 16, 40 + (index - 1) * 50) })
+			local slash = button:FindFirstChild("Picked")
+			if slash and slash:IsA("GuiObject") then
+				slash.Visible = on
+			end
+			if on and paintedCategory ~= name then
+				UIMotion.decode(button, name, 0.25)
+			end
 		end
+		paintedCategory = category
 		local clothes = clothesView
 		gearToggle.Text = if clothes and clothes.gearOn then "GEAR: ON" else "GEAR: OFF"
 		gearToggle.BackgroundColor3 = if clothes and clothes.gearOn then C.yellow else C.navyDeep
@@ -732,19 +761,38 @@ function InventoryMenu.start()
 			end
 		end
 		gridHead.Text = (if slotFilter then category .. " · " .. slotFilter else category) .. string.format("  (%d)", shown)
+		noneLabel.Visible = shown == 0
 		if shown == 0 then
-			local none = UIStyle.text(grid, "None", UDim2.fromOffset(0, 0), UDim2.fromOffset(GRID_W - 20, 60), SIZES.body, C.muted)
-			none.Text = if category == "FOOD" then "No food yet. Cook some at W Chews, then ask the chef for it."
+			noneLabel.Text = if category == "FOOD" then "No food yet. Cook some at W Chews, then ask the chef for it."
 				elseif category == "TROPHIES" then "No medals or trophies yet. Finish top 3 at a meet."
 				elseif category == "GEAR" then "No gear yet. Open a crate at the Shop."
-				else "Nothing here yet."
-			none.TextWrapped = true
+				else "Nothing here yet. Gear from crates, food from W Chews and your medals all land here."
 		end
 	end
 
+	local shownCategory: string? = nil
+	local function popTiles()
+		local tiles = {}
+		for _, child in ipairs(grid:GetChildren()) do
+			if child:IsA("GuiButton") then
+				table.insert(tiles, child)
+			end
+		end
+		table.sort(tiles, function(a, b)
+			return a.LayoutOrder < b.LayoutOrder
+		end)
+		UIMotion.stagger(tiles, 0.025, 0.5)
+	end
 	refreshAll = function()
 		paintCategories()
 		local clothes = category == "CLOTHES"
+		local changed = shownCategory ~= nil and shownCategory ~= category
+		shownCategory = category
+		if changed then
+			UIMotion.wipe(if clothes then clothesList else grid)
+			task.defer(popTiles)
+		end
+		noneLabel.Visible = false
 		grid.Visible, gridHead.Visible = not clothes, not clothes
 		clothesList.Visible = clothes
 		equip.Visible, desc.Visible = not clothes, not clothes
@@ -756,6 +804,7 @@ function InventoryMenu.start()
 		drawSlots()
 		showDescription(find(selectedKey))
 	end
+	popOnOpen = popTiles
 	InventoryMenu._refreshAll = function()
 		refreshAll()
 	end

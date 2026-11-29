@@ -47,6 +47,7 @@ local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
@@ -162,15 +163,20 @@ function ShopMenu.start()
 		local price = UIStyle.text(info, "Price", UDim2.fromOffset(42, 82), UDim2.new(1, -56, 0, 28), SIZES.heading, C.yellow, UIStyle.heading())
 		for index, rarity in ipairs(GearStatsConfig.Rarities) do
 			local y = 116 + (index - 1) * 27
-			local name = UIStyle.text(info, "Name_" .. rarity.id, UDim2.fromOffset(14, y), UDim2.fromOffset(120, 24), SIZES.body, rarity.colour, UIStyle.heading())
+			-- (wider, and shrinking to fit: UNCOMMON and LEGENDARY ran into their odds, the UI overhaul 2026-11-29)
+			local name = UIStyle.text(info, "Name_" .. rarity.id, UDim2.fromOffset(14, y), UDim2.fromOffset(136, 24), SIZES.body, rarity.colour, UIStyle.heading())
 			name.Text = string.upper(rarity.id)
-			local odds = UIStyle.text(info, "Odds_" .. rarity.id, UDim2.fromOffset(130, y), UDim2.fromOffset(54, 24), SIZES.body, C.white)
+			name.TextScaled = true
+			local nameLimit = Instance.new("UITextSizeConstraint")
+			nameLimit.MaxTextSize = SIZES.body
+			nameLimit.Parent = name
+			local odds = UIStyle.text(info, "Odds_" .. rarity.id, UDim2.fromOffset(156, y), UDim2.fromOffset(46, 24), SIZES.body, C.white)
 			odds.Text = string.format("%d%%", math.floor(rarity.odds * 100 + 0.5))
 			odds.TextScaled = true
 			local oddsLimit = Instance.new("UITextSizeConstraint")
 			oddsLimit.MaxTextSize = SIZES.body
 			oddsLimit.Parent = odds
-			local stats = UIStyle.text(info, "Stats_" .. rarity.id, UDim2.fromOffset(186, y), UDim2.fromOffset(232, 24), SIZES.small, C.muted)
+			local stats = UIStyle.text(info, "Stats_" .. rarity.id, UDim2.fromOffset(206, y), UDim2.fromOffset(212, 24), SIZES.small, C.muted)
 			stats.Text = GearStats.statText(rarity.id)
 			stats.TextScaled = true
 		end
@@ -813,6 +819,10 @@ function ShopMenu.start()
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 	end)
+	-- (the UI overhaul, user 2026-11-29: one style, a personality per screen) the Shop is a shop front with an awning;
+	-- its picture is the gear crate (the battle pass's uploaded render)
+	UIScreen.adopt(gui, holder, { title = "SHOP", accent = C.yellow, icon = "rbxassetid://83647025798504", personality = "store",
+		sound = "BarRack" })
 
 	local openedAt: Vector3? = nil
 	local function readFreeCrates()

@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local CoinRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("CoinRemotes"))
 
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -84,6 +85,11 @@ function CoinCounter.start()
 			return
 		end
 		if animate then
+			-- (the UI overhaul, user 2026-11-29: animated screens) the badge springs and sparkles when coins come in
+			if balance > shown.Value then
+				UIMotion.pop(amount, 0, 0.7) -- (the number, not the badge: the badge's own scale fits it to the screen)
+				UIMotion.sparkle(badge, UDim2.fromOffset(24, 22), 3, C.yellow)
+			end
 			TweenService:Create(shown, TweenInfo.new(COUNT_SECONDS, Enum.EasingStyle.Quad), { Value = balance }):Play()
 		else
 			shown.Value = balance

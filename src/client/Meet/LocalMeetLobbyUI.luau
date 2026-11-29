@@ -36,6 +36,7 @@ local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Local
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local C = UIStyle.Colours
 
 local LocalMeetLobbyUI = {}
@@ -88,12 +89,92 @@ local ON_PHONE = UIStyle.isTouchOnly()
 local LIST_SCALE = if ON_PHONE then 1.15 else 1
 local LIST_WIDTH = 560 * LIST_SCALE
 local LIST_TOP = 50 * LIST_SCALE
-local LIST_ROW_HEIGHT = 52 * LIST_SCALE
+local LIST_ROW_HEIGHT = 58 * LIST_SCALE
 local LIST_BUTTON_HEIGHT = 42 * LIST_SCALE
 local LIST_BUTTON_WIDTH = 122 * LIST_SCALE
 local LIST_GAP = 8 * LIST_SCALE
 -- The five halls and the State meet.
 local MEET_COUNT = 6
+-- The DEPARTURES-board look (user 2026-11-29: Teleport's board style belongs on "the meet menu, spectated sign up panel"):
+-- each meet's name in split-flap letters that flip when it changes and when the list opens, a yellow header strip,
+-- dark rows. FLAP_CELLS letters fit the room left of the two buttons ("NATIONALS x5" is 12).
+local FLAP_FONT = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+local FLAP_CELLS = 12
+local FLAP_W = 20 * LIST_SCALE
+local FLAP_GAP = 2 * LIST_SCALE
+local FLAP_H = 27 * LIST_SCALE
+local OPEN_GREEN = Color3.fromRGB(70, 214, 96)
+local CELL_DARK = Color3.fromRGB(50, 54, 68)
+
+-- A split-flap word: a dark cell per letter with a line across its middle. set() flips only the letters that change.
+type Flap = { set: (text: string, colour: Color3) -> (), flipAll: () -> (), show: (visible: boolean) -> () }
+local function flapWord(parent: Instance, name: string, x: number, y: number, cells: number): Flap
+	local letters: { TextLabel } = {}
+	local frames: { Frame } = {}
+	for i = 1, cells do
+		local cell = Instance.new("Frame")
+		cell.Name = name .. "_" .. i
+		cell.Position = UDim2.fromOffset(x + (i - 1) * (FLAP_W + FLAP_GAP), y)
+		cell.Size = UDim2.fromOffset(FLAP_W, FLAP_H)
+		cell.BackgroundColor3 = CELL_DARK
+		cell.BorderSizePixel = 0
+		cell.Parent = parent
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 3)
+		round.Parent = cell
+		UIStyle.stroke(cell, Color3.fromRGB(10, 10, 14), 1)
+		local split = Instance.new("Frame")
+		split.Name = "Split"
+		split.AnchorPoint = Vector2.new(0, 0.5)
+		split.Position = UDim2.fromScale(0, 0.5)
+		split.Size = UDim2.new(1, 0, 0, 1)
+		split.BackgroundColor3 = Color3.fromRGB(8, 8, 12)
+		split.BorderSizePixel = 0
+		split.ZIndex = 3
+		split.Parent = cell
+		local letter = UIStyle.label(cell, "Letter", UDim2.fromScale(0, 0.06), UDim2.fromScale(1, 0.88), C.white, FLAP_FONT,
+			Enum.TextXAlignment.Center)
+		letter.ZIndex = 2
+		letters[i] = letter
+		frames[i] = cell
+	end
+	local target = ""
+	local function letterAt(text: string, i: number): string
+		local ch = string.sub(text, i, i)
+		return if ch == "" then " " else ch
+	end
+	return {
+		set = function(text: string, colour: Color3)
+			for i, letter in ipairs(letters) do
+				letter.TextColor3 = colour
+				local ch = letterAt(text, i)
+				if ch ~= letterAt(target, i) then
+					task.delay((i - 1) * 0.025, function()
+						UIMotion.decode(letter, ch, 0.18)
+					end)
+				end
+			end
+			target = text
+		end,
+		-- every letter flips in from blank, one after another (the list opening)
+		flipAll = function()
+			for i, letter in ipairs(letters) do
+				letter.Text = " "
+				local ch = letterAt(target, i)
+				if ch ~= " " then
+					task.delay(0.05 + (i - 1) * 0.025, function()
+						UIMotion.decode(letter, ch, 0.2)
+					end)
+				end
+			end
+		end,
+		show = function(visible: boolean)
+			for _, cell in ipairs(frames) do
+				cell.Visible = visible
+			end
+		end,
+	}
+end
 
 local function kgText(kg: number): string
 	return if kg == math.floor(kg) then string.format("%d", kg) else string.format("%.1f", kg)
@@ -138,20 +219,40 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	UIStyle.titleTag(cardHolder, "Tag", "MEETS", UDim2.fromOffset(-14, -24), UDim2.fromOffset(180, 40), nil, "star")
 	UIStyle.collapsible(cardHolder)
 	-- How far a meet could still raise each lift's CN (the meet allowance, GAME_DESIGN 33.3b).
+	-- (on a yellow header strip, as the board's header)
+	local strip = UIStyle.frame(card, "BoardHead", UDim2.fromOffset(10, 23 * LIST_SCALE), UDim2.new(1, -20, 0, 24 * LIST_SCALE), C.yellow)
+	strip.ZIndex = 0
+	UIStyle.stroke(strip, C.ink, 2)
 	local allowance = UIStyle.label(card, "Allowance", UDim2.fromOffset(18, 26 * LIST_SCALE),
-		UDim2.new(1, -36, 0, 18 * LIST_SCALE), C.muted)
-	type ListRow = { title: TextLabel, status: TextLabel, signUp: TextButton, spectate: TextButton }
+		UDim2.new(1, -36, 0, 18 * LIST_SCALE), C.ink, UIStyle.heading())
+	-- a dark board row behind each meet
+	local function rowBack(name: string, y: number): Frame
+		local back = UIStyle.frame(card, name, UDim2.fromOffset(8, y + 2 * LIST_SCALE), UDim2.new(1, -16, 0, LIST_ROW_HEIGHT - 4 * LIST_SCALE),
+			Color3.fromRGB(20, 22, 28))
+		back.ZIndex = 0
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0, 6)
+		round.Parent = back
+		UIStyle.stroke(back, Color3.fromRGB(60, 64, 76), 1)
+		return back
+	end
+	type ListRow = { title: TextLabel, flap: Flap, status: TextLabel, signUp: TextButton, spectate: TextButton }
 	local listRows: { ListRow } = {}
 	for index = 1, MEET_COUNT do
 		local y = LIST_TOP + (index - 1) * LIST_ROW_HEIGHT
 		local right = LIST_WIDTH - 14
 		local textWidth = LIST_WIDTH - 2 * (LIST_BUTTON_WIDTH + LIST_GAP) - 30
 		local buttonY = y + (LIST_ROW_HEIGHT - LIST_BUTTON_HEIGHT) / 2
+		rowBack("Row_" .. index, y)
+		-- (the title label stays, hidden: the flap letters show it)
+		local title = UIStyle.label(card, "Title_" .. index, UDim2.fromOffset(18, y + 4 * LIST_SCALE),
+			UDim2.fromOffset(textWidth, 23 * LIST_SCALE), C.white, UIStyle.heading())
+		title.Visible = false
 		listRows[index] = {
-			title = UIStyle.label(card, "Title_" .. index, UDim2.fromOffset(18, y + 4 * LIST_SCALE),
-				UDim2.fromOffset(textWidth, 23 * LIST_SCALE), C.white, UIStyle.heading()),
-			status = UIStyle.label(card, "Status_" .. index, UDim2.fromOffset(18, y + 29 * LIST_SCALE),
-				UDim2.fromOffset(textWidth, 17 * LIST_SCALE), C.muted),
+			title = title,
+			flap = flapWord(card, "Flap_" .. index, 16, y + 5 * LIST_SCALE, FLAP_CELLS),
+			status = UIStyle.label(card, "Status_" .. index, UDim2.fromOffset(18, y + 35 * LIST_SCALE),
+				UDim2.fromOffset(textWidth, 18 * LIST_SCALE), C.muted),
 			signUp = UIStyle.button(card, "SignUp_" .. index, "SIGN UP",
 				UDim2.fromOffset(right - 2 * LIST_BUTTON_WIDTH - LIST_GAP, buttonY),
 				UDim2.fromOffset(LIST_BUTTON_WIDTH, LIST_BUTTON_HEIGHT), "primary", function()
@@ -170,11 +271,14 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local nationalsButtonY = nationalsY + (LIST_ROW_HEIGHT - LIST_BUTTON_HEIGHT) / 2
 	-- What the button does now (sign up / take off, or leave).
 	local nationalsLeaving = false
+	local nationalsBack = rowBack("Row_Nationals", nationalsY)
+	local nationalsTitle = UIStyle.label(card, "Title_Nationals", UDim2.fromOffset(18, nationalsY + 4 * LIST_SCALE),
+		UDim2.fromOffset(nationalsTextWidth, 23 * LIST_SCALE), C.yellow, UIStyle.heading())
+	local nationalsFlap = flapWord(card, "Flap_Nationals", 16, nationalsY + 5 * LIST_SCALE, FLAP_CELLS)
 	local nationalsRow = {
-		title = UIStyle.label(card, "Title_Nationals", UDim2.fromOffset(18, nationalsY + 4 * LIST_SCALE),
-			UDim2.fromOffset(nationalsTextWidth, 23 * LIST_SCALE), C.yellow, UIStyle.heading()),
-		status = UIStyle.label(card, "Status_Nationals", UDim2.fromOffset(18, nationalsY + 29 * LIST_SCALE),
-			UDim2.fromOffset(nationalsTextWidth, 17 * LIST_SCALE), C.muted),
+		title = nationalsTitle,
+		status = UIStyle.label(card, "Status_Nationals", UDim2.fromOffset(18, nationalsY + 35 * LIST_SCALE),
+			UDim2.fromOffset(nationalsTextWidth, 18 * LIST_SCALE), C.muted),
 		button = UIStyle.button(card, "SignUp_Nationals", "SIGN UP",
 			UDim2.fromOffset(LIST_WIDTH - 14 - LIST_BUTTON_WIDTH, nationalsButtonY),
 			UDim2.fromOffset(LIST_BUTTON_WIDTH, LIST_BUTTON_HEIGHT), "primary", function()
@@ -186,6 +290,8 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			end),
 	}
 	nationalsRow.title.Visible, nationalsRow.status.Visible, nationalsRow.button.Visible = false, false, false
+	nationalsBack.Visible = false
+	nationalsFlap.show(false)
 	-- The card is as tall as its rows: the meets, and the NATIONALS row when it shows.
 	local function fitCard(withNationals: boolean)
 		local rows = MEET_COUNT + (if withNationals then 1 else 0)
@@ -259,6 +365,20 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local ui = {} :: Ui
 	ui.gui = gui
 
+	local function flipIn()
+		if not (gui.Enabled and cardHolder.Visible) then
+			return
+		end
+		for _, row in ipairs(listRows) do
+			row.flap.flipAll()
+		end
+		if nationalsShown then
+			nationalsFlap.flipAll()
+		end
+	end
+	gui:GetPropertyChangedSignal("Enabled"):Connect(flipIn)
+	cardHolder:GetPropertyChangedSignal("Visible"):Connect(flipIn)
+
 	local liftingNow = false
 	local inVenueNow = false
 	local clearView = false
@@ -294,6 +414,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			allowance.Text = "…"
 			for _, row in ipairs(listRows) do
 				row.title.Text, row.status.Text = "", ""
+				row.flap.set("", C.white)
 				row.signUp.Visible, row.spectate.Visible = false, false
 			end
 			return
@@ -311,6 +432,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			row.spectate.Visible = meet ~= nil and not liftingNow
 			if meet == nil then
 				row.title.Text, row.status.Text = "", ""
+				row.flap.set("", C.white)
 				continue
 			end
 			-- "MEET 3  ·  REGIONAL x2": a Local meet just says its number.
@@ -319,6 +441,12 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 				then string.format("MEET %d  ·  %s x%d", index, string.gsub(meet.levelLabel, " MEET$", ""), meet.potMultiplier)
 				else "MEET " .. index
 			row.title.TextColor3 = if meet.potMultiplier > 1 then C.yellow else C.white
+			-- On the board: "MEET 3", "MEET 3  x2", "STATE x3"; the level's word starts the status line.
+			row.flap.set(if meet.state then string.format("STATE x%d", meet.potMultiplier)
+				elseif meet.potMultiplier > 1 then string.format("MEET %d  x%d", index, meet.potMultiplier)
+				else "MEET " .. index, row.title.TextColor3)
+			local level = if not meet.state and meet.potMultiplier > 1
+				then string.gsub(meet.levelLabel, " MEET$", "") .. "  ·  " else ""
 			local untilStart = meet.nextStartAt - serverNow
 			local closesIn = meet.signUpClosesAt - serverNow
 			local lifters = string.format("%d/%d", meet.signedUpCount, meet.maxLifters)
@@ -351,8 +479,12 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 				row.signUp.Text = "SIGN UP"
 			else
 				row.status.Text = string.format("STARTS IN %s  ·  %s", clockText(untilStart), lifters)
-				row.status.TextColor3 = C.muted
+				-- open for sign-ups: green, as BOARDING on a departures board
+				row.status.TextColor3 = OPEN_GREEN
 				row.signUp.Text = "SIGN UP"
+			end
+			if level ~= "" then
+				row.status.Text = level .. row.status.Text
 			end
 			row.spectate.Text = if lobby.hereIndex == index then "YOU ARE HERE" elseif lobby.hereIndex then "SPECTATE" else "WATCH"
 			row.spectate.AutoButtonColor = lobby.hereIndex ~= index
@@ -366,13 +498,16 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		if shown ~= nationalsShown then
 			nationalsShown = shown
 			fitCard(shown)
-			nationalsRow.title.Visible, nationalsRow.status.Visible, nationalsRow.button.Visible = shown, shown, shown
+			nationalsRow.status.Visible, nationalsRow.button.Visible = shown, shown
+			nationalsBack.Visible = shown
+			nationalsFlap.show(shown)
 		end
 		if view == nil or not shown then
 			return
 		end
 		local row = nationalsRow
 		row.title.Text = string.format("NATIONALS  ·  x%d%s", view.potMultiplier, if view.test then "  ·  TEST" else "")
+		nationalsFlap.set(string.format("NATIONALS x%d", view.potMultiplier), C.yellow)
 		row.status.TextColor3 = C.muted
 		nationalsLeaving = false
 		row.button.Visible = true
@@ -403,6 +538,10 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			row.status.Text = string.format("STARTS IN %s  ·  %s  ·  NEEDS %d", longClockText(untilStart),
 				count or "ALL SERVERS", view.minimumLifters)
 			row.button.Text = "SIGN UP"
+		end
+		-- (TEST is on the status line: the flap letters hold the name)
+		if view.test then
+			row.status.Text = "TEST  ·  " .. row.status.Text
 		end
 		row.button.Visible = row.button.Visible and not liftingNow
 	end
