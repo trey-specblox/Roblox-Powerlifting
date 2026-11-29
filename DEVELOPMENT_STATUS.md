@@ -15,7 +15,7 @@ CURRENT MILESTONE block).
 
 **PHONE FIXES: MEETS LIST CLEAR OF THE BOTTOM BAR, A WAY OUT OF THE EMOTE PANEL (2026-11-29, user from a phone screenshot: "The
 meet menu, overlaps with the buttons below for mobile, and for mobile there is no way to back out the emote panel")
-[BUILT, CHECKED IN STUDIO on a simulated Samsung Galaxy S25 Ultra and on desktop; committed; published (user: "Commit publish
+[BUILT, CHECKED IN STUDIO on a simulated Samsung Galaxy S25 Ultra and on desktop; commit bacf8d4; PUBLISHED in version 1228 (user: "Commit publish
 and push")].**
 - UIStyle.keepAboveBottom(piece, reserve) / UIStyle.refit(piece): a fitToScreen piece moves up (no higher than 56 px under
   the top bar) and then shrinks (to 0.22 at least) so its bottom stays 12 px above a reserved strip; HudBar.top() (the
