@@ -132,6 +132,26 @@ GearStatsConfig.BigFrom = "Epic"
 	The crate's intro before the reel (client ShopMenu, user 2026-11-06), in seconds: it drops onto the
 	platform, rattles, its latches snap, its lid flies up and a circle of light fills the panel.
 ]]
+--[[
+	The character opening a crate from the Inventory (GAME_DESIGN §40.3, user 2026-11-19 / 2026-11-29: "your character
+	lifts the crate up, puts it down and unlocks it"; then "he just puts it down. then opens it"): the animation Crate_Open
+	(art/scripts/crate_animations.py; it starts holding the crate), the crate's size and distance when no grip can be
+	measured, and the moments the client moves the crate on (seconds into the animation; they match crate_animations.py's
+	EVENTS). With AnimationId "" the crate drops in by itself instead (CrateIntro, below).
+]]
+GearStatsConfig.CrateOpen = {
+	AnimationId = "rbxassetid://98396192008384", -- (uploaded 2026-11-29 with the user's OK)
+	-- the crate's size against the Shop's model, and its centre's distance in front of the character (studs)
+	Scale = 0.4,
+	Ahead = 2.05,
+	-- (the crate is in the hands from the start, user 2026-11-29: "he just puts it down. then opens it")
+	SetDown = 0.75,
+	Latches = 1.05,
+	Lid = 1.25,
+	-- the light starts here and fills the screen in CrateIntro.FlashSeconds
+	Flash = 1.6,
+}
+
 GearStatsConfig.CrateIntro = {
 	DropSeconds = 0.4,
 	DropHeight = 8,

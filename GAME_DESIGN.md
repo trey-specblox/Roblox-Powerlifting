@@ -5821,6 +5821,18 @@ smaller singlet, but that left bench with 2 pieces and no lift reaching +12, so 
   tap skips it. Our own look, with our gear on the cards and a bar in each card's rarity colour. **The reel is only a display:**
   the server rolls and saves the piece before it starts, and the other cards are rolled on the same odds, so it never fakes a
   near miss.
+- **[CHANGED BY THE USER, 2026-11-29] Buying and opening are separate:** "When a player buys a crate I want them to have to go
+  to inventory, and press on the crate to open it. Because when they open it, then the character opening the crate animation
+  plays, then the little animation where you can see what the crate lands on plays. So what this means for the shop, is The
+  left section is the crate options, and the right section can just be the photo of a crate." **Built 2026-11-29:** BUY CRATE
+  at the Shop (still at the counter, press again to confirm) puts an unopened crate into the INVENTORY (a new CRATES tab;
+  crates of a kind stack); OPEN there rolls on the server (the opener's luck applies when opening), then the opening plays in
+  the world (below), then the reel, then the piece with WEAR / SCRAP / CLOSE. The Shop's right half is the crate's picture
+  in its colour. Free rank crates (§41) are **claimed** at the Shop into the Inventory the same way. **[CHANGED BY THE USER,
+  2026-11-29] The character opens it:** "Make it where he just puts it down. then opens it": the character starts holding
+  the crate at the waist, sets it down, flicks its two latches open and leans back as the lid flies up (about 2 s, the
+  animation Crate_Open; built and published 2026-11-29). The crate is sized to fit between each body's hands. The old
+  drop-in (below) remains only as the fallback if the animation can't play. No free skip (§40.3: the skip pass, not built).
 - **The crate's intro, before the reel (user, 2026-11-06):** the crate drops onto a lifting platform with a thud, rattles, its
   latches snap and its lid flies up, then a circle of light fills the panel and fades to show the reel, about 2 seconds, and the
   same tap skips it. Each crate has its own colour and big lettering (user: "the difference is too subtle ... like CENTRAL

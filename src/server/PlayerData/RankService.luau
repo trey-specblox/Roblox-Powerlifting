@@ -37,7 +37,6 @@ local LEGENDARY = 4
 
 local remotes: RankRemotes.RemoteSet? = nil
 local lastAsked: { [Player]: number } = {}
-local crateRandom = Random.new()
 
 local function log(message: string, ...: any)
 	print("[RankService] " .. string.format(message, ...))
@@ -142,23 +141,24 @@ function RankService.titleEarned(player: Player, id: string)
 	end
 end
 
-local function openFreeCrate(player: Player, crateId: any): any
+-- A free rank crate of the chosen kind goes into the Inventory unopened, opened there like a bought one (user
+-- 2026-11-29: crates are opened from the Inventory). (The remote keeps its old name, OpenFreeCrate.)
+local function claimFreeCrate(player: Player, crateId: any): any
 	local crate = GearStats.crate(crateId)
 	if crate == nil then
 		return { ok = false, message = "That crate doesn't exist." }
 	end
-	local piece = GearStats.roll(crateRandom, crate, PlayerDataService.luckMultiplier(player))
-	local outcome, pieceId = PlayerDataService.openFreeCrate(player, piece, GearStatsConfig.MaxPieces)
+	local outcome, itemId = PlayerDataService.claimFreeCrate(player, crate.id)
 	local view = PlayerDataService.getRanks(player)
-	if outcome == "Opened" then
-		return { ok = true, message = GearStats.pieceName(piece) .. "!", piece = piece, pieceId = pieceId, view = view }
+	if outcome == "Claimed" then
+		return { ok = true, message = string.upper(crate.name) .. " is in your INVENTORY. Open it there!", itemId = itemId,
+			view = view }
 	elseif outcome == "NoneLeft" then
 		return { ok = false, message = "No free crates left. Rank up for more!", view = view }
 	elseif outcome == "Full" then
-		return { ok = false, message = string.format("Your gear is full (%d pieces). Scrap some in MY GEAR first.",
-			GearStatsConfig.MaxPieces), view = view }
+		return { ok = false, message = "Your inventory is full. Use or open some items first.", view = view }
 	end
-	return { ok = false, message = "That crate didn't open. Try again.", view = view }
+	return { ok = false, message = "That crate couldn't be claimed. Try again.", view = view }
 end
 
 function RankService.start()
@@ -190,7 +190,7 @@ function RankService.start()
 		if typeof(crateId) ~= "string" or #crateId > 40 then
 			return { ok = false, message = "That crate doesn't exist." }
 		end
-		return openFreeCrate(player, crateId)
+		return claimFreeCrate(player, crateId)
 	end
 	set.setTitle.OnServerInvoke = function(player: Player, id: any): any
 		if tooSoon(player) or typeof(id) ~= "string" or #id > 40 then

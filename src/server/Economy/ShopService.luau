@@ -10,10 +10,13 @@
 		- the counter point (tagged ShopConfig.CounterTag by RoomProps) gets a
 		  "Browse the shop" prompt; holding it opens the client's menu
 		- GetShop answers the player's coins (read only)
-		- OpenCrate opens one crate (one per item: belt, wrist wraps, singlet, knee
-		  sleeves) after checking the crate, that the player is at the counter and has
-		  not asked too fast; the price and the roll are the server's, and
-		  PlayerDataService.openCrate takes the coins and adds the piece together
+		- BuyCrate buys one crate (one per item: belt, wrist wraps, singlet, knee
+		  sleeves, knee wraps) after checking the crate, that the player is at the counter
+		  and has not asked too fast: the coins go and an unopened crate goes into the
+		  Inventory (user 2026-11-29); the price is the server's
+		- OpenCrateItem opens one of the player's unopened crates, anywhere: the roll is
+		  the server's (from that crate, with their luck), and PlayerDataService uses the
+		  crate up and adds the piece together
 		- the gear models are copied into ReplicatedStorage for the menu's
 		  previews (the templates live in ServerStorage)
 ]]
@@ -88,15 +91,36 @@ local function viewFor(player: Player): ShopRemotes.ShopView?
 	return { coins = coins }
 end
 
--- Opens one crate: the roll and the price are the server's; the client only asks.
-local crateRandom = Random.new()
-local function openCrate(player: Player, crateId: any): (boolean, string, ShopRemotes.ShopView?, string?, GearStats.Piece?)
+-- Buys one crate into the Inventory: the price is the server's; the client only asks.
+local function buyCrate(player: Player, crateId: any): (boolean, string, ShopRemotes.ShopView?, string?)
 	local crate = GearStats.crate(crateId)
 	if crate == nil then
-		return false, "The shop doesn't sell that crate.", nil, nil, nil
+		return false, "The shop doesn't sell that crate.", nil, nil
 	end
 	if not atCounter(player) then
-		return false, "Come to the shop counter to open a crate.", nil, nil, nil
+		return false, "Come to the shop counter to buy a crate.", nil, nil
+	end
+	local outcome, itemId = PlayerDataService.buyCrate(player, crate.id, crate.price)
+	local view = viewFor(player)
+	if outcome == "Bought" then
+		return true, string.upper(crate.name) .. " is in your INVENTORY. Open it there!", view, itemId
+	elseif outcome == "NotEnough" then
+		return false, "Not enough coins yet. Earn them at official meets.", view, nil
+	elseif outcome == "Full" then
+		return false, "Your inventory is full. Use or open some items first.", view, nil
+	end
+	return false, "That crate couldn't be bought. Try again.", view, nil
+end
+
+-- Opens one of the player's unopened crates (from the Inventory, anywhere): the roll is the server's.
+local crateRandom = Random.new()
+local function openCrateItem(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?)
+	if typeof(itemId) ~= "string" or #itemId > 20 then
+		return false, "That crate isn't yours.", nil, nil, nil
+	end
+	local crate = GearStats.crate(PlayerDataService.crateOfItem(player, itemId))
+	if crate == nil then
+		return false, "That crate isn't yours.", nil, nil, nil
 	end
 	-- (the opener's luck from the cow's wheel moves the rarities' odds: GAME_DESIGN §40.7)
 	local piece = GearStats.roll(crateRandom, crate, PlayerDataService.luckMultiplier(player))
@@ -108,16 +132,15 @@ local function openCrate(player: Player, crateId: any): (boolean, string, ShopRe
 	if GearStats.rarity(forced) then
 		piece.rarity = forced
 	end
-	local outcome, pieceId = PlayerDataService.openCrate(player, crate.price, piece, GearStatsConfig.MaxPieces)
-	local view = viewFor(player)
+	local outcome, pieceId = PlayerDataService.openCrateItem(player, itemId, piece, GearStatsConfig.MaxPieces)
 	if outcome == "Opened" then
-		return true, GearStats.pieceName(piece) .. "!", view, pieceId, piece
-	elseif outcome == "NotEnough" then
-		return false, "Not enough coins yet. Earn them at official meets.", view, nil, nil
+		return true, GearStats.pieceName(piece) .. "!", pieceId, piece, crate.id
 	elseif outcome == "Full" then
-		return false, string.format("Your gear is full (%d pieces). Scrap some in MY GEAR first.", GearStatsConfig.MaxPieces), view, nil, nil
+		return false, string.format("Your gear is full (%d pieces). Scrap some first.", GearStatsConfig.MaxPieces), nil, nil, nil
+	elseif outcome == "Missing" then
+		return false, "That crate isn't yours.", nil, nil, nil
 	end
-	return false, "That crate didn't open. Try again.", view, nil, nil
+	return false, "That crate didn't open. Try again.", nil, nil, nil
 end
 
 local function setUpCounter(instance: Instance, remotes: ShopRemotes.RemoteSet)
@@ -196,11 +219,17 @@ function ShopService.start()
 		end
 		return viewFor(player)
 	end
-	remotes.crate.OnServerInvoke = function(player: Player, crateId: any): (boolean, string, ShopRemotes.ShopView?, string?, GearStats.Piece?)
+	remotes.crate.OnServerInvoke = function(player: Player, crateId: any): (boolean, string, ShopRemotes.ShopView?, string?)
+		if tooFast(player) then
+			return false, "One moment...", nil, nil
+		end
+		return buyCrate(player, crateId)
+	end
+	remotes.openItem.OnServerInvoke = function(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?)
 		if tooFast(player) then
 			return false, "One moment...", nil, nil, nil
 		end
-		return openCrate(player, crateId)
+		return openCrateItem(player, itemId)
 	end
 	-- Studio only: the workspace attribute StudioStartingCoins gives every joining player that many coins, to test the
 	-- Shop without earning them. Studio saves nothing, and this never runs in a live game.

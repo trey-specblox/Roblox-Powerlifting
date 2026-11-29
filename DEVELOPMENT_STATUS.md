@@ -13,6 +13,42 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**CRATE OPENING: THE CHARACTER SETS DOWN AND UNLOCKS THE CRATE (2026-11-29, user: "Yes, build it", then "Make it where
+he just puts it down. then opens it", then "Commit publish and push so I can test it on my phone") [BUILT, QA PASS,
+UPLOADED, CHECKED IN STUDIO with the uploaded animation; committed with the crates work below; published].**
+art/scripts/crate_animations.py -> art/animations/Crate_Open.rbxmx, uploaded as rbxassetid://98396192008384 (2.0 s,
+whole body, feet planted: starts HOLDING the crate at the waist with open palms flat on its sides, looks down, squats and
+sets it down, flicks the two latches up and out, leans back with open hands as the lid flies). anim_qa (Skinny, Fat,
+Muscular, BigBuff): PASS (arm_in_body 0, arm_in_outfit 0, elbow_back <=0.12, pop 509). Game: GearStatsConfig.CrateOpen
+(SetDown 0.75, Latches 1.05, Lid 1.25, Flash 1.6); CrateOpening downloads the animation first (PreloadAsync, and waits
+for the track to load: on a first opening the hands were measured at rest before this fix), MEASURES where this body's
+hands land as it sets the crate down (an invisible posed copy), sizes the crate between them, holds it in the hands
+(fading in) until SetDown, never below the floor, then latches and lid on the events, close camera, light, reel, result;
+the drop-in stays as the fallback. Studio check with the UPLOADED id on a fresh first opening: held at the waist moving
+with the hands, lands at 0.63 s and stays, lid and latches open, walking/camera/screen restored after CLOSE, console
+clean. The Studio-only test copy was deleted. STILL TO DO: the user's phone test.
+
+**CRATES: BUY AT THE SHOP, OPEN FROM THE INVENTORY (2026-11-29, user: "When a player buys a crate I want them to have to go to
+inventory, and press on the crate to open it ... the character opening the crate animation plays, then the little animation
+where you can see what the crate lands on plays ... The left section is the crate options, and the right section can just be
+the photo of a crate") [BUILT, CHECKED IN STUDIO; NOT committed, NOT published].** Server: inventory items gain
+{ type "Crate", crate <id> } (no schema change; stacking compares the crate kind); ProfileOperations.buyCrate /
+claimFreeCrate / crateOfItem / openCrateItem + PlayerDataService wrappers; ShopRemotes.CRATE is now "BuyCrate" (at the
+counter) and new "OpenCrateItem" (anywhere; the server rolls with luck and the admin/Studio forced rarity); RankService's
+OpenFreeCrate now CLAIMS a free crate into the Inventory. Client: new src/client/UI/CrateOpening.luau (the crate drops in
+front of the character in the world with a close camera, rattles, unlatches, lid, light; then the reel; then YOU GOT with
+WEAR / SCRAP / CLOSE; the player stands still and other screens step aside; it picks a clear side to land and a clear
+camera side; the crate model preloads at start); InventoryMenu: CRATES tab (in MISC's place), crate tiles stacked by kind,
+OPEN; ShopMenu: left = crate options + BUY CRATE / CLAIM FREE CRATE, right = the crate picture in its colour (the reel,
+intro and reveal left the Shop); RanksMenu button says CLAIM. Checked: bought 2 belt + 1 wrist crate (5,000 -> 3,500
+coins), CRATES tab showed BELT CRATE x2 + WRIST WRAP CRATE, OPEN -> reel -> YOU GOT COMMON CLASSIC BLACK BELT; movement,
+camera and bar restored after CLOSE; measured the world part (crate on screen and unblocked throughout, also beside the
+Shop counter after the clear-side fix); console clean. NOT BUILT: the character's lift / put down / unlock animation
+(§40.3; next step); the skip pass. GAME_DESIGN §35.12 updated. Files: ProfileOperations.luau, PlayerDataService.luau,
+ShopService.luau, RankService.luau, ShopRemotes.luau, CrateOpening.luau (new), InventoryMenu.luau, ShopMenu.luau,
+RanksMenu.luau, GAME_DESIGN.md, DEVELOPMENT_STATUS.md. (The suit/bench shirt/knee wrap pictures were handed to their own
+session.)
+
 **INVENTORY ITEM PICTURES + SEE-THROUGH PASS (2026-11-29) [BUILT, CHECKED IN STUDIO; the 17 pictures UPLOADED (user: "Yes, all
 of it"; ids in art/ui/items/item_icons.json and ItemIconConfig, all Approved, all load in Studio); the wrist wraps' thumb
 loop removed on the user's word ("theres this hoop on top of the wrist wraps, remove that"); COMMITTED fd779c3, PUBLISHED as

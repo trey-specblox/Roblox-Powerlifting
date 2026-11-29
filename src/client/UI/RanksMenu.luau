@@ -212,7 +212,7 @@ function RanksMenu.start()
 				end)
 		end
 		if current.freeCrates > 0 then
-			UIFancy.button(right, "Crates", string.format("OPEN %d FREE CRATE%s", current.freeCrates, if current.freeCrates == 1 then "" else "S"),
+			UIFancy.button(right, "Crates", string.format("CLAIM %d FREE CRATE%s", current.freeCrates, if current.freeCrates == 1 then "" else "S"),
 				UDim2.fromOffset(10, if waiting > 0 then 58 else 0), UDim2.fromOffset(280, 50), Color3.fromRGB(255, 220, 80),
 				Color3.fromRGB(220, 150, 20), 22, function()
 					holder.Visible = false

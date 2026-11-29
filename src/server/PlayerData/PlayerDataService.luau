@@ -1102,6 +1102,60 @@ function PlayerDataService.claimRankRewards(player: Player, upTo: number?): Prof
 	return paid
 end
 
+--[[
+	GEAR CRATES IN THE INVENTORY (user 2026-11-29): bought at the Shop, opened from the Inventory, free rank crates claimed
+	into it. ProfileOperations' operations on the player's active profile. SERVER-ONLY: price, crate and roll are the
+	server's.
+]]
+function PlayerDataService.buyCrate(player: Player, crateId: string, price: number)
+	: (ProfileOperations.BuyCrateOutcome?, string?, number?)
+	local data = activeData(player, "buyCrate")
+	if data == nil then
+		return nil, nil, nil
+	end
+	local outcome: ProfileOperations.BuyCrateOutcome, id, balance = ProfileOperations.buyCrate(data, crateId, price)
+	if outcome == "Bought" then
+		print(string.format("[PlayerDataService] %s bought a %s crate for %d coins (item %s): %d left", player.Name, crateId, price,
+			tostring(id), balance :: number))
+		coinsChanged(player, -price, balance :: number, "Gear crate")
+	elseif outcome == "Rejected" then
+		warn(string.format("[PlayerDataService] %s: buying crate %s for %s refused", player.Name, tostring(crateId), tostring(price)))
+	end
+	return outcome, id, balance
+end
+
+function PlayerDataService.claimFreeCrate(player: Player, crateId: string): (ProfileOperations.ClaimCrateOutcome?, string?, number?)
+	local data = activeData(player, "claimFreeCrate")
+	if data == nil then
+		return nil, nil, nil
+	end
+	local outcome: ProfileOperations.ClaimCrateOutcome, id, left = ProfileOperations.claimFreeCrate(data, crateId)
+	if outcome == "Claimed" then
+		print(string.format("[PlayerDataService] %s claimed a free %s crate (item %s): %d free left", player.Name, crateId,
+			tostring(id), left :: number))
+	end
+	return outcome, id, left
+end
+
+function PlayerDataService.crateOfItem(player: Player, id: string): string?
+	local data = activeData(player, "crateOfItem")
+	return if data then ProfileOperations.crateOfItem(data, id) else nil
+end
+
+function PlayerDataService.openCrateItem(player: Player, id: string, piece: any, maxPieces: number)
+	: (ProfileOperations.OpenCrateItemOutcome?, string?)
+	local data = activeData(player, "openCrateItem")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome: ProfileOperations.OpenCrateItemOutcome, pieceId = ProfileOperations.openCrateItem(data, id, piece, maxPieces)
+	if outcome == "Opened" then
+		print(string.format("[PlayerDataService] %s opened crate item %s: piece %s, %s %s (%s)", player.Name, id, tostring(pieceId),
+			tostring(piece.rarity), tostring(piece.slot), tostring(piece.look)))
+	end
+	return outcome, pieceId
+end
+
 function PlayerDataService.openFreeCrate(player: Player, piece: any, maxPieces: number)
 	: (ProfileOperations.FreeCrateOutcome?, string?, number?)
 	local data = activeData(player, "openFreeCrate")

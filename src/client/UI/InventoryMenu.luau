@@ -13,6 +13,8 @@
 		        "x2" for stacks; CLOTHES shows the clothes rows (a piece, then a colour) here instead
 		RIGHT   EQUIPMENT: a lifter outline with a slot for each worn piece (singlet, bench shirt, belt, wrist wraps, knee
 		        sleeves); tapping a slot shows that slot's gear
+		CRATES  unopened gear crates bought at the Shop (or free rank crates claimed there): OPEN plays the crate's
+		        opening and its reel (CrateOpening; user 2026-11-29)
 		BOTTOM  the chosen item: a big preview, its name in its colour, what it does, and its buttons (WEAR / TAKE OFF /
 		        SCRAP / TEST for gear, EAT for food)
 
@@ -47,6 +49,9 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
+local CrateOpening = require(script.Parent:WaitForChild("CrateOpening"))
+local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
+local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -66,7 +71,10 @@ local DESC_Y = 414
 local CONFIRM_SECONDS = 3
 local FOOD_COLOUR = Color3.fromRGB(255, 150, 90)
 local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 226), Color3.fromRGB(214, 138, 74) }
-local CATEGORIES = { "ALL", "GEAR", "FOOD", "TROPHIES", "MISC", "CLOTHES" }
+-- (CRATES in MISC's place, user 2026-11-29: bought crates wait here to be opened; MISC held nothing)
+local CATEGORIES = { "ALL", "GEAR", "CRATES", "FOOD", "TROPHIES", "CLOTHES" }
+-- The crate tiles' picture: the gear crate render (the battle pass's uploaded one; art/ui/battlepass/icon_gear_crate.png).
+local CRATE_PICTURE = "rbxassetid://83647025798504"
 -- The equipment figure (art/scripts/draw_inventory_body_01.py; uploaded, art/ui/hudbar/hud_bar_icons.json).
 local BODY_IMAGE = "rbxassetid://118373603881865" -- art/ui/hudbar/icon_inventory_body.png (hud_bar_icons.json)
 
@@ -75,7 +83,7 @@ local started = false
 -- One thing in the grid: a stat piece, a Shop item, or an inventory item.
 type Entry = {
 	key: string, -- "piece:12", "shop:belt_black", "item:3"
-	category: string, -- GEAR / FOOD / TROPHIES / MISC
+	category: string, -- GEAR / CRATES / FOOD / TROPHIES / MISC (MISC: shown under ALL only)
 	slot: string?, -- gear's slot id
 	name: string,
 	colour: Color3,
@@ -101,6 +109,7 @@ function InventoryMenu.start()
 	local gearRemotes = GearRemotes.waitForClient(ReplicatedStorage)
 	local clothesRemotes = ClothesRemotes.waitForClient(ReplicatedStorage)
 	local itemRemotes = InventoryRemotes.waitForClient(ReplicatedStorage)
+	local shopRemotes = ShopRemotes.waitForClient(ReplicatedStorage)
 
 	local gui = make("ScreenGui", { Name = "Gear", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 })
 	UIStyle.fitToScreen(gui)
@@ -347,6 +356,14 @@ function InventoryMenu.start()
 			if look then
 				GearPreview.build(parent, look, UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4))
 			end
+		elseif entry.item and entry.item.type == "Crate" then
+			-- the crate picture on a glow of the crate's own colour
+			local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55),
+				Size = UDim2.fromScale(0.8, 0.6), BackgroundColor3 = entry.colour, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+				Parent = parent })
+			UIFancy.corner(glow, UDim.new(0.5, 0))
+			make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = CRATE_PICTURE, ScaleType = Enum.ScaleType.Fit,
+				Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.92), Parent = parent })
 		elseif entry.item and entry.item.type == "Food" then
 			modelPreview(parent, if entry.item.food == "Meal" then "MeetMeal" else "BigSteak")
 		elseif entry.item and (entry.item.type == "Trophy" or entry.item.type == "Medal") then
@@ -395,6 +412,12 @@ function InventoryMenu.start()
 				table.insert(list, { key = "item:" .. id, category = "FOOD", name = string.format("%d %s", item.count or 0,
 					if meal then (if item.count == 1 then "MEET MEAL" else "MEET MEALS") else (if item.count == 1 then "STEAK" else "STEAKS")), colour = FOOD_COLOUR, qty = item.qty, item = item, itemId = id,
 					rank = 2000 + (item.count or 0) })
+			elseif item.type == "Crate" then
+				local crate = GearStats.crate(item.crate)
+				if crate then
+					table.insert(list, { key = "item:" .. id, category = "CRATES", name = crate.name,
+						colour = crate.colour:Lerp(Color3.new(1, 1, 1), 0.45), qty = item.qty, item = item, itemId = id, rank = 4000 })
+				end
 			elseif item.type == "Medal" or item.type == "Trophy" then
 				local place = item.place or 3
 				table.insert(list, { key = "item:" .. id, category = "TROPHIES", name = string.format("%s %s %s", string.upper(item.level or ""),
@@ -505,6 +528,34 @@ function InventoryMenu.start()
 		end
 	end
 
+	-- Opens one crate: the server rolls and saves the piece, then the screen closes for the opening and its reel
+	-- (CrateOpening), and the lists are read again afterwards.
+	local function openCrate(itemId: string)
+		if asking or CrateOpening.isBusy() then
+			return
+		end
+		asking = true
+		say("Opening...")
+		local ok, done, message, pieceId, piece, crateId = pcall(function()
+			return shopRemotes.openItem:InvokeServer(itemId)
+		end)
+		asking = false
+		local crate = if ok then GearStats.crate(crateId) else nil
+		if not (ok and done and typeof(pieceId) == "string" and typeof(piece) == "table" and crate) then
+			say(if ok and typeof(message) == "string" then message else "That crate didn't open. Try again.", false)
+			return
+		end
+		say("")
+		selectedKey = nil
+		holder.Visible = false
+		CrateOpening.play(crate, pieceId, piece)
+		-- (read again for the next time the screen opens: the crate is used up and the piece is new)
+		pcall(function()
+			gearView = gearRemotes.get:InvokeServer() or gearView
+			itemsView = itemRemotes.get:InvokeServer() or itemsView
+		end)
+	end
+
 	------------------------------------------------------------------ drawing
 	local function showDescription(entry: Entry?)
 		for _, child in ipairs(descPreview:GetChildren()) do
@@ -514,7 +565,7 @@ function InventoryMenu.start()
 		end
 		primary.Visible, secondary.Visible = false, false
 		primaryAction, secondaryAction = nil, nil
-		holdButton.Visible = entry ~= nil
+		holdButton.Visible = entry ~= nil and not (entry.item and entry.item.type == "Crate")
 		holdKey = if entry then entry.key else nil
 		if entry then
 			local holding = player:GetAttribute("HeldItem") == entry.key
@@ -615,6 +666,22 @@ function InventoryMenu.start()
 			primary.Text, primary.BackgroundColor3 = "EAT", Color3.fromRGB(120, 230, 90)
 			primaryAction = function()
 				eat(entry.itemId :: string)
+			end
+		elseif entry.item and entry.item.type == "Crate" and entry.itemId then
+			local crate = GearStats.crate(entry.item.crate)
+			local pieces = 0
+			if gear then
+				for _ in pairs(gear.pieces) do
+					pieces += 1
+				end
+			end
+			descSub.Text = "UNOPENED CRATE  ·  HELPS " .. (if crate then GearStats.liftsText(crate.slot) else "")
+			descBody.Text = string.format("Open it to see what you get: any rarity from Common to Legendary. Your gear: %d / %d.",
+				pieces, GearStatsConfig.MaxPieces)
+			primary.Visible = true
+			primary.Text, primary.BackgroundColor3 = "OPEN", Color3.fromRGB(120, 230, 90)
+			primaryAction = function()
+				openCrate(entry.itemId :: string)
 			end
 		elseif entry.item then
 			local item = entry.item

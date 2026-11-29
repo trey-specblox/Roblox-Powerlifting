@@ -11,10 +11,15 @@
 			The player held E at the Shop's counter: open the menu.
 		GetShop    client -> server  () -> ShopView?
 			The asking player's coins. Read only.
-		OpenCrate  client -> server  (crateId: string) -> (ok, message, view, pieceId?, piece?)
-			Asks to open one of the gear crates (GAME_DESIGN §35.12). The server checks the
-			crate, the coins and the counter, and rolls what is inside itself; the client
-			only says which crate.
+		BuyCrate   client -> server  (crateId: string) -> (ok, message, view, itemId?)
+			Asks to buy one of the gear crates (GAME_DESIGN §35.12): it goes into the Inventory
+			unopened (user 2026-11-29: "When a player buys a crate I want them to have to go to
+			inventory, and press on the crate to open it"). The server checks the crate, the
+			coins and the counter; the client only says which crate.
+		OpenCrateItem  client -> server  (itemId: string) -> (ok, message, pieceId?, piece?, crateId?)
+			Asks to open one unopened crate from the Inventory, anywhere. The server checks the
+			item is the player's crate and rolls what is inside itself (from that crate, with
+			their luck); the client only says which item.
 
 	The Shop's gear models for the menu's previews are copied by the server
 	into ReplicatedStorage[PREVIEWS_NAME] (the templates live in ServerStorage), and the
@@ -26,7 +31,8 @@ local ShopRemotes = {}
 ShopRemotes.FOLDER_NAME = "ShopRemotes"
 ShopRemotes.OPEN = "OpenShop"
 ShopRemotes.GET = "GetShop"
-ShopRemotes.CRATE = "OpenCrate"
+ShopRemotes.CRATE = "BuyCrate"
+ShopRemotes.OPEN_ITEM = "OpenCrateItem"
 ShopRemotes.PREVIEWS_NAME = "ShopPreviews"
 ShopRemotes.CRATE_MODEL_NAME = "ShopGearCrate"
 
@@ -38,6 +44,7 @@ export type RemoteSet = {
 	open: RemoteEvent,
 	get: RemoteFunction,
 	crate: RemoteFunction,
+	openItem: RemoteFunction,
 }
 
 function ShopRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
@@ -63,6 +70,7 @@ function ShopRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
 		open = make(ShopRemotes.OPEN, "RemoteEvent") :: RemoteEvent,
 		get = make(ShopRemotes.GET, "RemoteFunction") :: RemoteFunction,
 		crate = make(ShopRemotes.CRATE, "RemoteFunction") :: RemoteFunction,
+		openItem = make(ShopRemotes.OPEN_ITEM, "RemoteFunction") :: RemoteFunction,
 	}
 end
 
@@ -73,6 +81,7 @@ function ShopRemotes.waitForClient(replicatedStorage: Instance): RemoteSet
 		open = folder:WaitForChild(ShopRemotes.OPEN) :: RemoteEvent,
 		get = folder:WaitForChild(ShopRemotes.GET) :: RemoteFunction,
 		crate = folder:WaitForChild(ShopRemotes.CRATE) :: RemoteFunction,
+		openItem = folder:WaitForChild(ShopRemotes.OPEN_ITEM) :: RemoteFunction,
 	}
 end
 

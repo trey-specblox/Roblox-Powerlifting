@@ -3802,10 +3802,12 @@ end
 	=====================================================================================================================
 	An item is a record with a `type` and a `qty`; identical items stack (more qty). Food: { type "Food", food "Steak" |
 	"Meal", count, hours } (its boost comes from KitchenConfig when eaten). Medals and trophies: { type "Medal" |
-	"Trophy", level, place }. SECURITY BOUNDARY: the server makes every item from its own results; a client only asks
+	"Trophy", level, place }. Unopened gear crates: { type "Crate", crate <GearStatsConfig crate id> } (bought at the Shop, opened
+	from the Inventory, user 2026-11-29). SECURITY BOUNDARY: the server makes every item from its own results; a client only asks
 	to collect its cook or use an item it owns.
 ]]
-export type Item = { type: string, qty: number, food: string?, count: number?, hours: number?, level: string?, place: number? }
+export type Item = { type: string, qty: number, food: string?, count: number?, hours: number?, level: string?, place: number?,
+	crate: string? }
 export type CollectOutcome = "Collected" | "NotReady" | "Empty" | "Full" | "Rejected"
 export type UseOutcome = "Eaten" | "NotFood" | "Missing" | "Rejected"
 
@@ -3822,7 +3824,7 @@ end
 
 local function sameItem(a: any, b: any): boolean
 	return a.type == b.type and a.food == b.food and a.count == b.count and a.hours == b.hours and a.level == b.level
-		and a.place == b.place
+		and a.place == b.place and a.crate == b.crate
 end
 
 -- Adds one of `record` (stacking onto an identical item). Returns its id, or nil when full or broken.
@@ -3913,6 +3915,92 @@ function ProfileOperations.addAward(data: ProfileData, kind: string, level: stri
 		return nil
 	end
 	return addItem(data, { type = kind, level = level, place = math.floor(place) })
+end
+
+--[[
+	GEAR CRATES IN THE INVENTORY (user 2026-11-29: "When a player buys a crate I want them to have to go to inventory, and
+	press on the crate to open it"; GAME_DESIGN §35.12 and §40.3). Buying takes the coins and puts one unopened crate into
+	the inventory (crates of a kind stack); opening uses one up and adds the piece the server rolled. A free rank crate is
+	claimed into the inventory the same way. SERVER-ONLY callers (ShopService, RankService): the price, the crate's kind
+	and the roll come from GearStatsConfig on the server, never from a client.
+]]
+export type BuyCrateOutcome = "Bought" | "NotEnough" | "Full" | "Rejected"
+export type OpenCrateItemOutcome = "Opened" | "Missing" | "Full" | "Rejected"
+export type ClaimCrateOutcome = "Claimed" | "NoneLeft" | "Full" | "Rejected"
+
+-- Takes `price` coins and adds one crate of `crateId`. Returns the outcome, the crate item's id and the balance.
+function ProfileOperations.buyCrate(data: ProfileData, crateId: string, price: number): (BuyCrateOutcome, string?, number?)
+	local wallet = walletOf(data)
+	if wallet == nil or not isItemId(crateId) or not isWholeCoins(price) then
+		return "Rejected", nil, nil
+	end
+	if wallet.coins < price then
+		return "NotEnough", nil, wallet.coins
+	end
+	local id = addItem(data, { type = "Crate", crate = crateId })
+	if id == nil then
+		return "Full", nil, wallet.coins
+	end
+	wallet.coins -= price
+	wallet.spentTotal += price
+	return "Bought", id, wallet.coins
+end
+
+-- Uses one free rank crate and adds one crate of `crateId`. Returns the outcome, the item's id and the free crates left.
+function ProfileOperations.claimFreeCrate(data: ProfileData, crateId: string): (ClaimCrateOutcome, string?, number?)
+	local ranks = usableRanks(data)
+	if ranks == nil or not isItemId(crateId) then
+		return "Rejected", nil, nil
+	end
+	if ranks.freeCrates < 1 then
+		return "NoneLeft", nil, 0
+	end
+	local id = addItem(data, { type = "Crate", crate = crateId })
+	if id == nil then
+		return "Full", nil, ranks.freeCrates
+	end
+	ranks.freeCrates -= 1
+	return "Claimed", id, ranks.freeCrates
+end
+
+-- The crate id of inventory item `id` when it is an unopened crate, else nil. Reads only.
+function ProfileOperations.crateOfItem(data: ProfileData, id: string): string?
+	local _, items = itemsOf(data)
+	local item = items and typeof(id) == "string" and items[id]
+	if typeof(item) == "table" and item.type == "Crate" and isItemId(item.crate) and isFiniteNumber(item.qty) and item.qty >= 1 then
+		return item.crate
+	end
+	return nil
+end
+
+-- Opens one of crate item `id`: uses it up and adds `piece` (rolled by the server from that crate). Only "Opened" writes.
+function ProfileOperations.openCrateItem(data: ProfileData, id: string, piece: PlayerProfileSchema.StatPiece, maxPieces: number)
+	: (OpenCrateItemOutcome, string?)
+	local _, items = itemsOf(data)
+	local inventory, pieces = piecesOf(data)
+	if items == nil or inventory == nil or typeof(id) ~= "string" or typeof(piece) ~= "table" or not isItemId(piece.slot)
+		or not isItemId(piece.rarity) or not isItemId(piece.look) then
+		return "Rejected", nil
+	end
+	local item = items[id]
+	if typeof(item) ~= "table" or item.type ~= "Crate" or not isFiniteNumber(item.qty) or item.qty < 1 then
+		return "Missing", nil
+	end
+	local count = 0
+	for _ in pairs(pieces) do
+		count += 1
+	end
+	if count >= maxPieces then
+		return "Full", nil
+	end
+	item.qty -= 1
+	if item.qty < 1 then
+		items[id] = nil
+	end
+	local pieceId = tostring(inventory.nextPieceId)
+	inventory.nextPieceId += 1
+	pieces[pieceId] = { slot = piece.slot, rarity = piece.rarity, look = piece.look }
+	return "Opened", pieceId
 end
 
 -- A copy of the items: id -> item. Reads only.
