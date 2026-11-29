@@ -5434,6 +5434,10 @@ is a free section and premium section"):**
 - **Plate colours:** designs need not keep the IPF plate colours readable (user): the screen above the lifter shows
   spectators the weight, and the lifter's own panels show the numbers.
 - **Build order (agreed):** one plate design working end to end first, then the pass, then the crates.
+- **CHANGED 2026-11-28 (user: "We don't need to work on the bar designs yet. That's a last step for when the game is
+  ready"):** plate designs wait until the game is ready for release. A Christmas-wrapped set is prototyped in Blender
+  (art/scripts/build_xmas_plates_01.py; 7 wrapped plates, a gold bow collar with a CENTRAL tag, one texture; not
+  uploaded, not approved). The battle pass SCREEN comes first (user: "Perhaps the battle pass ui,gui").
 - NOTE (Claude): coins and cooking skips from the paid track are not cosmetic; the guardrail above now applies to
   direct lifting power (no stats, CN or gains from the pass).
 

@@ -13,6 +13,71 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**BATTLE PASS REMADE FROM THE USER'S REFERENCE + UI STUDY (2026-11-28/29, user: "Remake the battlepass again, use this
+battlepass as reference ... why is the premium pass a fucking normal clothing belt? Here are reference photos of
+powerlifting belts. REMEMBER IT"; plus the Ken UI clip and screenshots of our screens) [BUILT, CHECKED IN STUDIO; pictures
+UPLOADED; NOT committed, NOT published; the pass still shows in Studio only (Live = false)].** The "powerlifting touches" version (attempt cards, code-drawn
+barbell, a brown prong belt) is REJECTED and replaced. src/client/UI/BattlePassMenu.luau rewritten in the reference's
+layout: full screen, solid backdrop + blur (the HUD and banners no longer show through); PREVIEW of the picked reward
+(big picture, name, row and level, what it is for) with the season and GET PREMIUM on the right; a level box, a white
+speech bubble (how XP is earned), the XP bar with the next level, page arrows (also Left/Right or Q/E); FREE row
+(white badge tile: a red 25 kg plate render) and PREMIUM row (yellow badge tile: a real lever belt render, LOCKED tag
+until premium is owned), 7 levels a page (the last page shows 24-30), each reward a big render standing out of a dark
+tile with a white/yellow foot and its name in bold outlined type, a tick on claimed ones; the level numbers with their
+own small bars; two bundle cards below (PREMIUM PASS, PREMIUM + 10 LEVELS). Motion: staggered pop-ins, page slides,
+hover lift + outline, the picked reward pops, glass shines on the premium badge and the bundles, XP bars fill. Studio
+preview attributes PassPreviewLevel / PassPreviewXp / PassPreviewPremium / PassPreviewClaimed show other states. The
+PASS tab is hidden in meet venues (it covered the SCORECARD and the attempt card's quick picks; tested: hides, closes
+the screen and its blur, comes back). Pictures: new art/scripts/render_ui_icons_01.py renders the game's own models
+(coins, gear crate, red/green Christmas crate placeholder, steak, red plate) and the new lever belt
+(art/scripts/build_premium_lever_belt_01.py -> art/blender/PremiumLeverBelt_01.blend: black 10 mm leather, red suede,
+double stitching, holes, steel lever with a CENTRAL badge; render only, check_models fails it on triangle budget only).
+UPLOADED 2026-11-29 (user: "Yes, upload"): the 7 pictures (coins, gear crate, Christmas crate, steak, red plate, gold
+belt, red belt) are in art/ui/battlepass (sized for Roblox, belts 1024 wide), uploaded with art/scripts/upload_group_images.py
+as images owned by the game's group; ids in art/ui/battlepass/battle_pass_icons.json and BattlePassConfig.Icons; all 7
+Approved (Open Cloud moderation check) and showing in a Studio play test with the local preview copies moved aside. Studio
+(2026-11-29): compiles, no errors in the console; checked level 0 / no premium, level 12 with premium and 10 claimed,
+level 25 without premium, page turning, hover, picking the title. Pictures D:/ClaudeScratch/battlepass/remake_1_new_player.jpg,
+remake_2_level12_premium.jpg, remake_3_bundles.jpg, remake_5_lever_belt.png. BELT v3 (2026-11-29; v2's cropped front strip was rejected: "all you did was take away the whole belt
+look. The lever still looks unrealistic ... the belt does not look like it is attached to any holes"): measured from the
+SBD photos in belt heights: ONE strap going once round and overlapping itself (the holes end under, the buckle end over,
+finishing under the middle of the buckle); two even hole rows (0.08 H across, 0.2 H apart, boolean-cut with tan walls,
+dark behind) running right up to the lever: the first top hole just past the lever body, the bottom row just past the
+arm, as in the photos; the lever as one unit (base plate with a raised border and recessed panel + oval CENTRAL badge,
+lever body joined to it, arm on top with the finger tab, running over the holes), gunmetal; the whole belt seen low and
+three-quarter with a 70 mm lens and a hard key light (render_ui_icons_01.py gained lens/sun options). PremiumBadge =
+icon_lever_belt_v3.png. Checked in the pass in Studio. Pictures D:/ClaudeScratch/battlepass/belt_v3.png,
+belt_compare.jpg (next to the user's photo), belt_v3_in_pass.jpg. GOLD / RED (2026-11-29, user with the reference pass: "change the background
+color a little darker, so you can make the belt full gold ... the premium plus can also be a red background, with a full
+red belt"): render_ui_icons_01.py gained a tint option (icon_lever_belt_gold / icon_lever_belt_red: one colour all over,
+the leather deeper and the lever brighter so it still reads as a belt); Icons.PremiumBadge = the gold belt (PREMIUM badge
+tile, PREMIUM PASS card, the tab), new Icons.PremiumPlusBadge = the red belt (PREMIUM + 10 LEVELS card); the PREMIUM badge
+tile and the PREMIUM PASS card are a darker gold (PREMIUM_DARK 204,142,18), the second card a darker red; the belts drawn
+bigger on the cards. Checked in Studio. Pictures D:/ClaudeScratch/battlepass/belts_gold_red.jpg,
+belts_gold_red_in_pass.jpg. UI study written: References/UI Study.md (the
+Medal clip watched every 0.2 s of all 47.8 s; our screens' faults; a suggested order for the rest). Not checked: a
+phone screen, the sounds by ear. Files: src/client/UI/BattlePassMenu.luau, src/shared/Config/BattlePassConfig.luau,
+art/scripts/render_ui_icons_01.py, art/scripts/build_premium_lever_belt_01.py, art/blender/PremiumLeverBelt_01.blend,
+References/UI Study.md, DEVELOPMENT_STATUS.md.
+
+**BATTLE PASS SCREEN, A PREVIEW (2026-11-28, user: "We don't need to work on the bar designs yet. That's a last step for
+when the game is ready ... Perhaps the battle pass ui,gui") [BUILT, LOOKED AT IN STUDIO; NOT committed, NOT published].**
+Plate designs postponed (GAME_DESIGN §35.3; the Christmas-wrapped set stays a Blender prototype,
+art/scripts/build_xmas_plates_01.py, untracked, not uploaded). New: shared Config/BattlePassConfig (season, 30 tiers,
+XP per tier, a free reward every other tier and a premium one every tier, the last premium tier special: ALL
+PLACEHOLDERS from the approved kinds; Live = false: the tab shows only in Studio) and client UI/BattlePassMenu: a PASS
+tab on the RIGHT edge (key P; under RANKS it ran off a small screen), the gold LEVEL badge, SEASON 1 · WINTER LIFT, days
+left, the XP bar, GET PREMIUM (glossy gold, turning rays; says it isn't on sale yet), and the track: FREE blue tiles /
+tier numbers on a filling line / PREMIUM gold tiles (a small padlock badge while locked, a tick when claimed), the last
+one rainbow "LIMITED!". Pictures are the game's own models (the Shop's crate, a red-and-green crate for the Christmas
+placeholder, the Kitchen's steak for a cook skip) or drawn (coins, the title tag). UI kit used: the Daily Rewards tiles
+and Limited tile (references), Decor rays/glow/gloss through UIFancy. Studio: opens with P, no errors, every picture
+shows (fixed: blank crate/steak when opened before the server shares those models; the final tile's caption overlapped
+its tag). Pictures D:/ClaudeScratch/battlepass/pass_start.jpg, pass_end.jpg. NOT done: pass XP, claiming, premium
+purchase, saved progress, the real rewards. Files: src/shared/Config/BattlePassConfig.luau, src/client/UI/
+BattlePassMenu.luau, src/client/UI/MenuKeys.luau ("Pass" hides on a lifter's turn), src/client/init.client.luau,
+GAME_DESIGN.md, DEVELOPMENT_STATUS.md.
+
 **SUMO AT THE GYM TRAINING RACKS (2026-11-28, user: "work on the next step") [BUILT, TESTED IN STUDIO; COMMITTED 3fb3335,
 PUBLISHED version 1166].** CoachingService puts each player's deadlift style in the player attribute DeadliftStyle (when the save
 loads and on every switch); client StationPoseAnimator trains the deadlift in StationAnimationConfig.Sumo's rep for a

@@ -35,7 +35,7 @@ local MenuKeys = {}
 -- The side menus' screens (their ScreenGui names): ADMIN, MEETS, COINS, STATS, TELEPORT, GEAR, EMOTES, and the shop.
 -- Also the boost and luck chips (BoostBar, "Boosts"), the cow's luck screen ("Luck") and the quest tracker.
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
-	"Boosts", "Luck", "QuestTracker" }
+	"Pass", "Boosts", "Luck", "QuestTracker" }
 
 local onTurn = false
 -- Whether a lift attempt was running at the last check, and whether the screens are hidden now (on the turn OR lifting).

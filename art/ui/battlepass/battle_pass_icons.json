@@ -1,0 +1,47 @@
+{
+ "about": "The battle pass's pictures (src/shared/Config/BattlePassConfig.luau Icons). Rendered by art/scripts/render_ui_icons_01.py from the game's own models; the belts from art/scripts/build_premium_lever_belt_01.py. Upload: python art/scripts/upload_group_images.py art/ui/battlepass/battle_pass_icons.json",
+ "images": {
+  "PassCoins": {
+   "file": "art/ui/battlepass/icon_coins.png",
+   "ids": {
+    "image": "rbxassetid://103952969197298"
+   }
+  },
+  "PassGearCrate": {
+   "file": "art/ui/battlepass/icon_gear_crate.png",
+   "ids": {
+    "image": "rbxassetid://83647025798504"
+   }
+  },
+  "PassChristmasCrate": {
+   "file": "art/ui/battlepass/icon_xmas_crate.png",
+   "ids": {
+    "image": "rbxassetid://131486833080070"
+   }
+  },
+  "PassCookSkip": {
+   "file": "art/ui/battlepass/icon_steak.png",
+   "ids": {
+    "image": "rbxassetid://109178020397530"
+   }
+  },
+  "PassFreeBadge": {
+   "file": "art/ui/battlepass/icon_plate.png",
+   "ids": {
+    "image": "rbxassetid://81133881952750"
+   }
+  },
+  "PassPremiumBelt": {
+   "file": "art/ui/battlepass/icon_lever_belt_gold.png",
+   "ids": {
+    "image": "rbxassetid://93860473456801"
+   }
+  },
+  "PassPremiumPlusBelt": {
+   "file": "art/ui/battlepass/icon_lever_belt_red.png",
+   "ids": {
+    "image": "rbxassetid://79741177164896"
+   }
+  }
+ }
+}

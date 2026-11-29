@@ -53,6 +53,8 @@ local LocalMeetAwardsForRanks = require(script:WaitForChild("Meet"):WaitForChild
 RankMoment.addBlocker(LocalMeetAwardsForRanks.isPlaying)
 task.spawn(RankMoment.start)
 task.spawn(require(UIFolder:WaitForChild("RanksMenu")).start)
+-- The battle pass screen (GAME_DESIGN §35.3, 2026-11-28): a preview with placeholder rewards for now.
+task.spawn(require(UIFolder:WaitForChild("BattlePassMenu")).start)
 task.spawn(require(UIFolder:WaitForChild("RankNameTags")).start)
 
 -- MY GEAR (the GEAR tab): put on and take off owned gear. It only asks; the server checks and dresses.
