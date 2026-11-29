@@ -16,7 +16,7 @@ CURRENT MILESTONE block).
 **BOND LEVELLING REDONE + SUMO IN THE GAME (2026-11-28, user: "I don't like the fact that your way of extending the coach bond
 to a week is having a limit ... get 3/3 on the specific lift the coach coaches, to get 1 level bond, and have stuff like
 quest that gives bond points, just increase the bond levels to like 100"; "You can upload the 3 and start the sumo
-fails") [BUILT, TESTED IN STUDIO; NOT committed, NOT published; sumo fails being made by a helper].**
+fails") [BUILT, TESTED IN STUDIO; COMMITTED 0174bb1, PUBLISHED version 1165 (user: "Commit push publish"), with the sumo fails].**
 - Bonds: no daily cap (bondDay/bondToday removed from save version 39, unreleased); 100 levels of 100 points; 3/3 on the
   active coach's lift at a meet = +100 (the gym owner: 3/3 on any lift); that coach's daily quest done = +50 (QuestService,
   hired coaches only); +0.1% gains / +0.15% technique / owner +0.1% coins a level (all +10/15/10% at 100); titles at
@@ -42,7 +42,7 @@ fails") [BUILT, TESTED IN STUDIO; NOT committed, NOT published; sumo fails being
   (conventional and sumo fails) bends the wrist ~75 deg sideways, more than a real wrist.
 
 **COACH BONDS BUILT (save version 39) (2026-11-28, user: "Yes begin the plans with those defaults ... I want it to take Atleast
-a week") [BUILT, TESTED IN STUDIO; NOT committed, NOT published; sumo animations being made by a helper].**
+a week") [BUILT, TESTED IN STUDIO; superseded by the 100-level rework below; COMMITTED 0174bb1, PUBLISHED 1165].**
 Bond POINTS per real meet with the coach active (Local 20 / Regional 30 / State 50 / Nationals 80, +10 9/9, +10 top 3),
 at most 140 a coach a UTC day, 10 levels of 100 (level 10 >= 8 days). Per level: +1% gains on the coach's lift (training
 award and meet CN raise, ProfileOperations.coachGains), +1.5% technique at meets while active (LiftAttemptService scales
@@ -57,8 +57,7 @@ owner's bond screen. Files: PlayerProfileSchema, ProfileOperations, PlayerDataSe
 CoachingRemotes, RankConfig, LiftAttemptService, LocalMeetService, AdminService, client CoachDialogue, RanksMenu,
 GAME_DESIGN.md, DEVELOPMENT_STATUS.md.
 
-**COACH BONDS + BATTLE PASS DECIDED; SHEFFIELD V STUDIED IN FULL (2026-11-28) [design + study done; nothing built yet;
-NOT committed].** GAME_DESIGN §40.5 "COACH BONDS IN DEPTH" (several coaches kept, one active per meet; ~10 levels;
+**COACH BONDS + BATTLE PASS DECIDED; SHEFFIELD V STUDIED IN FULL (2026-11-28) [design + study done; COMMITTED 0174bb1].** GAME_DESIGN §40.5 "COACH BONDS IN DEPTH" (several coaches kept, one active per meet; ~10 levels;
 lift gains boost to +10%; title; signature singlet; Sumo's SUMO deadlift with an easier typing game and a harder lockout
 game; at max the coach's look; active-coach technique boost; the Gym Owner gives a coin boost) and §35.3 battle pass
 (free + premium, plate designs, seasonal crates with odds shown, coins/crates/cook skips after max, no paid stats).
