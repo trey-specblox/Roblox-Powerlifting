@@ -30,13 +30,17 @@ WornGearConfig.AssetId = 130216457283907
 -- block-body pieces (they float off it).
 -- v16 (2026-11-29, materials.json "CartoonGear16_<Build>", art/scripts/export_cartoon_15.py GEAR_EXPORT_NUM 16): the live
 -- v12 gear with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py);
--- v16 = v15 with the suits' clean tonal seams and bigger chest emblem. Was v15: Skinny 114702136939106, SkinnyFat
+-- v16 = v15 with the suits' clean tonal seams and bigger chest emblem. v17 (2026-11-30, "CartoonGear17_<Build>", user:
+-- "The shirt has these tears and gaps"): the colour seams of the bench shirt, suits and knee wraps closed (thinned whole,
+-- not piece by piece), the bench shirt's chest label moving with the shirt under it, a little room at the armpit.
+-- Was v16: Skinny 88238865937711, SkinnyFat 79325557975663, Fat 85816882811208, Fit 134682238602063, Muscular
+-- 100494177938896, BigBuff 82019520988241; v15: Skinny 114702136939106, SkinnyFat
 -- 105333149138613, Fat 98924427514029, Fit 109111634582566, Muscular 76776606792083, BigBuff 78391441548691; v12: Skinny
 -- 87069610385590, SkinnyFat 84693693860715, Fat 120232504119452, Fit 106726945139710, Muscular 73580207323727, BigBuff
 -- 78011781067261.
 WornGearConfig.CartoonAssetIds = {
-	Skinny = 88238865937711, SkinnyFat = 79325557975663, Fat = 85816882811208, Fit = 134682238602063,
-	Muscular = 100494177938896, BigBuff = 82019520988241,
+	Skinny = 80301809523990, SkinnyFat = 138685731946694, Fat = 91011203868001, Fit = 85832472730504,
+	Muscular = 72760774804255, BigBuff = 72136260536359,
 } :: { [string]: number }
 
 -- The CENTRAL logo on the cartoon gear (art/logos/CentralGearLogo_03_White.png: white letters on clear, materials.json

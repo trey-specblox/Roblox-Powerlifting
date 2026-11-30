@@ -196,8 +196,7 @@ def make_suit(worn, skin, P, N, fill, H, coll, b, body):
     thicken_stacked(suit, FABRIC * 1.5, edge_key=lambda c, k: "Trim")
     log(b, worn, "folds in the thick shell smoothed out (before, left): %d, %d" % unfold7(suit, thresh=-0.2))
     log(b, worn, tris(suit), "triangles")
-    sp = V["split_keys"](suit, coll, b + "_" + worn)
-    thin_pieces(sp, worn)
+    sp = split_thin(suit, coll, b + "_" + worn, worn)
     target = sp.get("Body") or next(iter(sp.values()))
     z_logo = L["SH"] - NECK_FRONT - SUIT_LOGO_DROP
     front = V["front_patch"](body, coll, target, b + "_" + worn + "08Patch", z_logo, SUIT_LOGO_W, SUIT_LOGO_H, "White")
@@ -210,24 +209,54 @@ def make_suit(worn, skin, P, N, fill, H, coll, b, body):
     return to_parts(sp, lambda k: worn + "_" + k, body, coll)
 
 
-def thin_pieces(sp, label):
-    """Dissolves nearly flat runs of small faces inside each colour piece (the open edges, so every colour line and
-    hem, stay exactly where they are); the game then triangulates the larger faces."""
+FINE_N = "_fineNormal"
+
+
+def split_thin(o, coll, prefix, label):
+    """split_keys with the garment thinned first: nearly flat runs of small faces dissolved (the game then triangulates
+    the larger faces). The WHOLE garment is thinned before it is cut into its colour pieces, each colour a material for
+    the dissolve's delimit, so faces merge only within their own colour and a point on a colour seam is kept or dropped
+    for both pieces at once: the pieces still meet exactly. (2026-11-30: thinned piece by piece, a seam's nearly
+    straight points were dropped from one piece and kept in the other, hairline cracks along every colour seam that
+    showed the skin through: the user's "tears and gaps" in the bench shirt; the suits and knee wraps had them too.)
+    The shading keeps the fine garment's smooth normals."""
     import bmesh as _b
-    before = after = 0
-    for key, o in sp.items():
-        if key in ("Patch", "Label"):
-            continue
-        bm = _b.new()
-        bm.from_mesh(o.data)
-        before += sum(len(f.verts) - 2 for f in bm.faces)
-        _b.ops.dissolve_limit(bm, angle_limit=math.radians(THIN_ANGLE), use_dissolve_boundaries=False,
-                              verts=bm.verts[:], edges=bm.edges[:])
-        _b.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
-        after += len(bm.faces)
-        bm.to_mesh(o.data)
-        bm.free()
+    me = o.data
+    names = sorted(set(o["keys"]))
+    kid = {k: i for i, k in enumerate(names)}
+    keys = list(o["keys"])
+    fine = me.attributes.get(FINE_N) or me.attributes.new(FINE_N, "FLOAT_VECTOR", "POINT")
+    for i, v in enumerate(me.vertices):
+        fine.data[i].vector = v.normal
+    bm = _b.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    for f in bm.faces:
+        f.material_index = kid[keys[f.index]]
+    before = sum(len(f.verts) - 2 for f in bm.faces)
+    _b.ops.dissolve_limit(bm, angle_limit=math.radians(THIN_ANGLE), use_dissolve_boundaries=False,
+                          verts=bm.verts[:], edges=bm.edges[:], delimit={"MATERIAL"})
+    _b.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
+    after = len(bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    # (a stray repeated face or two in the knee wraps made the glTF exporter warn "not valid": dropped here, before
+    # the keys are read back, so they stay in step with the faces)
+    me.validate()
+    o["keys"] = [names[p.material_index] for p in me.polygons]
+    for p in me.polygons:
+        p.material_index = 0
     log("", label, "triangles thinned: %d -> %d" % (before, after))
+    sp = V["split_keys"](o, coll, prefix)
+    for piece in sp.values():
+        pm = piece.data
+        src, dst = pm.attributes.get(FINE_N), pm.attributes.get("gearNormal")
+        if src is not None and dst is not None:
+            for i in range(len(pm.vertices)):
+                dst.data[i].vector = src.data[i].vector
+        if src is not None:
+            pm.attributes.remove(src)
+    return sp
 
 
 THIN_ANGLE = 6.0
@@ -391,6 +420,7 @@ BENCH_OVER = 0.0      # its outside where the tee's would be, pressed to the ski
 BENCH_ELBOW_GAP = 0.07  # the sleeves end this far short of the elbow joint, along the upper arm (user 2026-11-29: the
                       # shirt "goes all the way to the top of where the elbows would start")
 BENCH_THICK = FABRIC * 1.8
+BENCH_ROOM = 0.02     # the most room the bench poses may add at rest (build loop: pose_relief)
 CUFF_H = 0.09         # the cuffs' height up the arm
 COLLAR_W = 0.07       # the thick collar band's width
 YOKE_DROP = 0.34      # the chest panel's stitched lower seam: this far under the armpits in the middle ...
@@ -485,8 +515,10 @@ def build_bench8(skin, P, N, fill, H, coll, build, body):
     return o
 
 
-BENCH_LABEL_LIFT = 0.014   # the chest label and logo off the shirt (the game leaves them off when a singlet or suit is
-BENCH_LOGO_LIFT = 0.022    # worn over the shirt: WornGearFit.dressCartoon; laid closer, the singlet came through them)
+BENCH_LABEL_LIFT = 0.020   # the chest label and logo off the shirt (the game leaves them off when a singlet or suit is
+BENCH_LOGO_LIFT = 0.027    # worn over the shirt: WornGearFit.dressCartoon; laid closer, the singlet came through them)
+                           # (2026-11-30: 0.014 / 0.022 let a few label edge points dip 0.008 under BigBuff's chest
+                           # with the bar at the chest)
 
 
 def chest_patch(coll, target, name, z, width, height, lift, uv=True, cols=18, rows=6):
@@ -538,6 +570,44 @@ def even_weights(o):
         o.vertex_groups[gi].add(idx, w / s_, "REPLACE")
 
 
+BENCH_POSES = [("ArmsFwd", "BenchShirt_ArmsForward", 0.0)] + \
+    [("Bench%.1f" % t, "Station_Bench", t) for t in (0.0, 0.6, 1.0, 1.4, 1.8, 2.0, 2.4, 2.8)] + \
+    [("Setup%.2f" % t, "Setup_Bench", t) for t in (4.6, 5.0, 5.4, 6.9)] + \
+    [("Rerack", "Rerack_Bench", None)]
+# (the set-up's unrack, 5.6-6.8 s, is left out: there the upper arm twists 130-160 degrees about itself, an animation
+# fault that crumples every garment at the shoulder; no room at rest can follow it)
+
+
+def surface_weights(dst, src, limit=4):
+    """Each point of dst gets the weights of src's surface exactly under it (interpolated across the nearest face, at
+    most `limit` bones, as Roblox skins), so a label laid on a garment moves exactly as the garment under it and keeps
+    its lift in every pose. (2026-11-30, user: "The shirt has these tears and gaps": with the label's points all moved
+    alike (even_weights), the bench and setup poses bent the shirt's chest up through the label, hiding the logo.)"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.interpolate import poly_3d_calc
+    sme = src.data
+    tree = BVHTree.FromPolygons([v.co for v in sme.vertices], [tuple(p.vertices) for p in sme.polygons])
+    names = {g.index: g.name for g in src.vertex_groups if not g.name.startswith("_")}
+    sw = [{names[g.group]: g.weight for g in v.groups if g.group in names} for v in sme.vertices]
+    dst.vertex_groups.clear()
+    groups = {}
+    for v in dst.data.vertices:
+        loc, _n, fi, _d = tree.find_nearest(v.co)
+        face = list(sme.polygons[fi].vertices)
+        k = poly_3d_calc([sme.vertices[j].co for j in face], loc)
+        acc = {}
+        for j, f in zip(face, k):
+            for bn, x in sw[j].items():
+                acc[bn] = acc.get(bn, 0.0) + x * f
+        top = sorted(acc.items(), key=lambda kv: -kv[1])[:limit]
+        s_ = sum(x for _, x in top) or 1.0
+        for bn, x in top:
+            if x / s_ > 1e-4:
+                g = groups.get(bn) or dst.vertex_groups.new(name=bn)
+                groups[bn] = g
+                g.add([v.index], x / s_, "REPLACE")
+
+
 def torso_only(o):
     """Every point of o follows the upper torso alone (a rigid patch on the chest)."""
     keep = o.vertex_groups.get("UpperTorso")
@@ -556,17 +626,16 @@ def finish_bench(o, coll, b, body, H, covered=None):
     log(b, "BenchShirt", tris(o), "triangles")
     # the chest label and logo cast onto the WHOLE shirt (cast onto the Body piece alone, a ray that met a stitch row
     # missed it, and that end of the label sank into the chest: BigBuff)
-    # (mid-chest, every point moved alike by the AVERAGE of the shirt's weights under it: with each point's own weights
-    # the arms held forward by the bench shirt's hold stretched the chest and bent the label into a wave; held by the
-    # upper torso alone, the shirt moved and came through the label's ends)
+    # Each label point moves exactly as the shirt under it (surface_weights). (Tried before: the nearest face's
+    # average weights bent the label into a wave; the upper torso alone, or every point moved alike by the average,
+    # let the shirt's chest come up through the label in the bench and setup poses: the logo half hidden, user
+    # 2026-11-30.)
     z_logo = H["m"]["armpit"] - BENCH_LOGO_DROP
     label = chest_patch(coll, o, b + "_BenchLabel", z_logo, 0.90, 0.28, BENCH_LABEL_LIFT, uv=False)
     logo = chest_patch(coll, o, b + "_BenchLogo", z_logo, 0.80, 0.20, BENCH_LOGO_LIFT)
     for patch in (label, logo):
-        copy_weights_nearest(patch, o)
-        even_weights(patch)
-    sp = V["split_keys"](o, coll, b + "_WornBenchShirt")
-    thin_pieces(sp, "BenchShirt")
+        surface_weights(patch, o)
+    sp = split_thin(o, coll, b + "_WornBenchShirt", "BenchShirt")
     sp["Label"], sp["Patch"] = label, logo
     materials(sp, "WornBenchShirt")
     return to_parts(sp, lambda k: "WornBenchShirt_" + k, body, coll)
@@ -660,8 +729,7 @@ def build_knee_wraps8(skin, P, N, fill, H, coll, build, body):
     dedupe_faces(o)
     thicken_stacked(o, WRAP_THICK, edge_key=lambda c, k: "Accent")
     log(build, "KneeWraps", tris(o), "triangles")
-    pieces = V["split_keys"](o, coll, build + "_WornKneeWrap")
-    thin_pieces(pieces, "KneeWraps")
+    pieces = split_thin(o, coll, build + "_WornKneeWrap", "KneeWraps")
     materials(pieces, "WornKneeWrap")
     return pieces
 
@@ -698,6 +766,15 @@ for b in BUILDS08:
     bench = build_bench8(skin, P, N, fill, H, coll, b, body)
     bench_cover = covered_by7(bench, singlet)
     log(b, "BenchShirt", "points under the singlet held by the torso:", hold_straps7(bench, s["pit"], only=bench_cover))
+    # A little room at rest only where the bench hold, press and reach need it (the front of the armpit, where the
+    # Fat chest came through in the hold; user 2026-11-30 "tears and gaps"), at most BENCH_ROOM. (Tried with the
+    # set-up's unrack and 0.05: it loosened the shirt at rest and pushed it through a singlet worn over it. Weight
+    # smoothing round the shoulders did nothing and was dropped.)
+    _cap = float(os.environ.get("GEAR08_BENCH_RELIEF", str(BENCH_ROOM)))
+    if _cap:
+        drop_group(bench, ARM_CUT)
+        log(b, "BenchShirt", "room for the bench poses, largest move: %.3f" % F["pose_relief"](
+            bench, body, poses=[("Rest", None, None)] + BENCH_POSES, margin=0.003, cap=_cap, rounds=2))
     hold_straps7(tee, s["pit"], only=covered_by7(tee, singlet))
     thicken_stacked(tee, FABRIC)
     pieces = V["split_keys"](tee, coll, b + "_Tee")

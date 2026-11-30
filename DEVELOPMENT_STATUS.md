@@ -13,6 +13,27 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**GEAR v17: BENCH SHIRT TEARS AND GAPS FIXED (2026-11-30, user: "The shirt has these tears and gaps fix that"; "Yes,
+upload") [UPLOADED v17 (CartoonGear17_<Build>, all six moderation-approved, load checked in Studio: every piece skinned,
+counts match Blender), ids in WornGearConfig.CartoonAssetIds; NOT committed, NOT pushed, NOT published, NOT yet seen
+worn in a play test].**
+- Seams: the gear was thinned colour piece by colour piece, which dropped a seam's nearly straight points from one piece
+  and kept them in the next: hairline cracks showing the skin along every colour seam of the bench shirt, both suits and
+  the knee wraps (~7,300 mismatched seam points over the six builds). build_cartoon_gear_08.py split_thin now thins the
+  whole garment first (colour keys as the dissolve's material delimit) and keeps the fine normals: 0 cracks on the shirt
+  and suits, 12 stray edge points on the wraps. Triangles ~5-10% up on v16.
+- The chest label/logo moved as one stiff piece (even_weights) and the bench poses bent the shirt's chest up through it
+  (logo half hidden, "band floating"): surface_weights gives each point the shirt's own interpolated weights; lift
+  0.020 / 0.027. On top in every pose on every build but 3 dark-edge points on BigBuff at the chest (0.006).
+- BENCH_ROOM: up to 0.02 at rest where the bench hold, press and reach need it (front of the armpit; Fat showed skin in
+  the hold). The singlet over the shirt looks the same as before.
+- STILL OPEN: in Setup_Bench's unrack (5.6-6.8 s) the upper arm twists 130-160 degrees about itself (setup_animations.py
+  solve_arm barely penalises twist): every garment, the approved singlet too, shows skin at the shoulders for that
+  second. Proposed to the user as its own task (fix the animation). Also: small fabric folds at the front of the armpit
+  in reach/hold (no skin), specks at the back of the shoulders on Fat/BigBuff in the reach (against the bench pad).
+- Pictures: art/previews/Gear17_BenchShirt_*.jpg. Check scripts (scratch): D:\ClaudeScratch\benchfix (diag2.py pose
+  checks, seams_all.py, pose_view.py, twist.py).
+
 **BOTTOM BAR FIX FOLLOW-UP (2026-11-30, user: "why is the buttons not popping up") [committed, NOT pushed, NOT
 published].** The 54bf618 blocker check counted a screen as "up" whenever it was Enabled, but NationalsMeetUI and Luck
 stay Enabled all game, so the bottom bar never came back. Now a "" blocker counts only while one of its own pieces is

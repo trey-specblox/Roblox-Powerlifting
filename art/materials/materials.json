@@ -2455,6 +2455,60 @@
    "ids": {
     "model": "rbxassetid://82019520988241"
    }
+  },
+  "CartoonGear17_Skinny": {
+   "about": "Worn lifting gear v17 for the Skinny body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_Skinny.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_Skinny",
+   "ids": {
+    "model": "rbxassetid://80301809523990"
+   }
+  },
+  "CartoonGear17_SkinnyFat": {
+   "about": "Worn lifting gear v17 for the SkinnyFat body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_SkinnyFat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_SkinnyFat",
+   "ids": {
+    "model": "rbxassetid://138685731946694"
+   }
+  },
+  "CartoonGear17_Fat": {
+   "about": "Worn lifting gear v17 for the Fat body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_Fat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_Fat",
+   "ids": {
+    "model": "rbxassetid://91011203868001"
+   }
+  },
+  "CartoonGear17_Fit": {
+   "about": "Worn lifting gear v17 for the Fit body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_Fit.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_Fit",
+   "ids": {
+    "model": "rbxassetid://85832472730504"
+   }
+  },
+  "CartoonGear17_Muscular": {
+   "about": "Worn lifting gear v17 for the Muscular body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_Muscular.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_Muscular",
+   "ids": {
+    "model": "rbxassetid://72760774804255"
+   }
+  },
+  "CartoonGear17_BigBuff": {
+   "about": "Worn lifting gear v17 for the BigBuff body (2026-11-30): v16 with the user's \"The shirt has these tears and gaps\" fixed. (1) Seams: the gear was thinned piece by piece, which dropped a seam's nearly straight points from one colour piece and kept them in the next, leaving hairline cracks that showed the skin along every colour seam of the bench shirt, both suits and the knee wraps; it is now thinned whole before it is cut into colour pieces, so the pieces meet exactly. (2) The bench shirt's chest label and logo move exactly as the shirt under them (they moved as one stiff piece and the bench poses bent the chest up through them), laid a little higher. (3) Up to 0.02 of room at rest where the bench hold, press and reach need it (the front of the armpit). Triangles about 5-10% up on v16. art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 17). CHECK PASSED.",
+   "file": "art/exports/CartoonGear17_BigBuff.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear16_BigBuff",
+   "ids": {
+    "model": "rbxassetid://72136260536359"
+   }
   }
  },
  "images": {
