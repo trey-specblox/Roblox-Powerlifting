@@ -203,9 +203,21 @@ def hand_world(ut, side, a):
     return (lower @ T(c0) @ T(c1).inverted()).to_translation(), upper
 
 
-def solve_arm(ut, side, target, start, elbow_down=None):
+def arm_twist(side, a):
+    """How far the upper arm is turned about its own length (degrees, + = the same way on both sides): the twist part
+    of the shoulder's whole rotation (raise, swing and the `twist` angle together), as the skinned shoulder feels it."""
+    q = arm_tf(side, a)[0].to_quaternion()
+    w, y = q.w, q.y
+    if abs(w) + abs(y) < 1e-9:
+        return 0.0
+    deg = (math.degrees(2 * math.atan2(y, w)) + 180.0) % 360.0 - 180.0
+    return deg if side == "Right" else -deg
+
+
+def solve_arm(ut, side, target, start, elbow_down=None, twist_cap=None):
     """Arm angles putting `side`'s hand centre on `target` (world), starting from `start` (the last answer, so the arm
-    never flips). `elbow_down`: a world direction the elbow should hang toward."""
+    never flips). `elbow_down`: a world direction the elbow should hang toward. `twist_cap`: the most (degrees) the upper
+    arm may turn about its own length (arm_twist) before it costs as much as a real miss would."""
     def cost(a):
         if not (-5 <= a["elbow"] <= 150):
             return 1e9
@@ -214,6 +226,8 @@ def solve_arm(ut, side, target, start, elbow_down=None):
         if elbow_down is not None:
             point = (upper.to_3x3() @ Vector((0, -1, 0))).normalized()
             c += 0.05 * (1 - point.dot(elbow_down))
+        if twist_cap is not None:
+            c += 0.02 * max(0.0, abs(arm_twist(side, a)) - twist_cap)
         return c
     a, best = dict(start), cost(start)
     for step in (8, 4, 2, 1, 0.5, 0.25):
@@ -239,11 +253,12 @@ class Setup:
          bar:     (world centre, held) or None
     solved in time order every STEP, the last `blend_s` seconds easing into the rep animation's pose."""
 
-    def __init__(self, lift, length, body, blend_s=0.4, arm_step_limit=None):
+    def __init__(self, lift, length, body, blend_s=0.4, arm_step_limit=None, twist_cap=None):
         self.lift, self.length, self.body, self.blend_s = lift, length, body, blend_s
         # (degrees) the most any arm angle may change from one STEP to the next on a reach (solve_arm): the arm then
         # can't snap to another shape mid-reach, it gets there a little later instead
         self.arm_step_limit = arm_step_limit
+        self.twist_cap = twist_cap         # (degrees, solve_arm) how far the upper arms may turn about their length
         self.frames, self.bars, self.worst, self.virtual = None, None, 0.0, None
 
     def _solve(self):
@@ -292,7 +307,7 @@ class Setup:
                     a = target
                 else:
                     a, miss = solve_arm(ut, side, target, arms_now[side],
-                                        root.to_3x3() @ Vector((0, -1, 0.3)).normalized())
+                                        root.to_3x3() @ Vector((0, -1, 0.3)).normalized(), self.twist_cap)
                     if self.arm_step_limit is not None:
                         lim, prev = self.arm_step_limit, arms_now[side]
                         a = {k: prev[k] + max(-lim, min(lim, a[k] - prev[k])) for k in a}
@@ -592,7 +607,12 @@ def _bench_body(t):
 # (2026-11-15, Studio: lying back and reaching up for the bar, the straight arm ran out of reach at 4.40 s and the solve
 #  snapped to a bent arm in one frame, elbow 3 -> 40 deg and the shoulder 17 deg round: 1020 deg/s in the game, the
 #  user's "elbows and shoulders doing a full 360" at the bench set-up. 6 deg a step at most: the elbow bends over ~0.4 s.)
-BENCH = Setup("Bench", BENCH_LENGTH, _bench_body, blend_s=0.35, arm_step_limit=6.0)
+# (2026-11-30, the user's "tears and gaps" in the bench shirt: from the J-cups to arms' length (5.6-6.8 s) nothing
+#  stopped the straight arms turning about their own length, 130-160 deg against 39 before and 71-78 in the rep's hold,
+#  and that crumpled the skin at the front of the shoulders through the shirt and the singlet on every build. The twist
+#  is now capped at 72 deg; the arms below it are solved exactly as before.)
+BENCH_TWIST_CAP = 72.0
+BENCH = Setup("Bench", BENCH_LENGTH, _bench_body, blend_s=0.35, arm_step_limit=6.0, twist_cap=BENCH_TWIST_CAP)
 
 
 # ---------------------------------------------------------------- deadlift

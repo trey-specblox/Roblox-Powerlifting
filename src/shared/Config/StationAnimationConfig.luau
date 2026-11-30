@@ -75,7 +75,7 @@ export type MeetStages = {
 export type Setup = { id: string, length: number, barHeldAt: number }
 StationAnimationConfig.Setups = {
 	Squat = { id = "rbxassetid://105312305574023", length = 6.7, barHeldAt = 3.1 },
-	Bench = { id = "rbxassetid://86170083963565", length = 6.9, barHeldAt = 5.4 },
+	Bench = { id = "rbxassetid://139609225346389", length = 6.9, barHeldAt = 5.4 },
 	Deadlift = { id = "rbxassetid://136288103219025", length = 3.3, barHeldAt = 3.3 },
 } :: { [string]: Setup }
 
@@ -92,7 +92,7 @@ StationAnimationConfig.Setups = {
 export type Rerack = { id: string, length: number, barRackedAt: number }
 StationAnimationConfig.Reracks = {
 	Squat = { id = "rbxassetid://129712664822259", length = 5.36, barRackedAt = 2.88 },
-	Bench = { id = "rbxassetid://75146839274605", length = 5.75, barRackedAt = 1.25 },
+	Bench = { id = "rbxassetid://112048076868868", length = 5.75, barRackedAt = 1.25 },
 } :: { [string]: Rerack }
 
 -- Where the squat bar sits on the upper back, in the UpperTorso's own space: this height (above its centre) on every

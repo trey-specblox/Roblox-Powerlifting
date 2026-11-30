@@ -13,6 +13,20 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**BENCH SETUP ARM TWIST FIXED (2026-11-30, follow-up of gear v17 below; user: "Yes, upload both") [UPLOADED Setup_Bench
+rbxassetid://139609225346389 and Rerack_Bench rbxassetid://112048076868868, ids in StationAnimationConfig.Setups.Bench /
+Reracks.Bench; NOT committed, NOT pushed, NOT published, NOT tested in Studio].**
+- Cause: setup_animations.py solve_arm left the upper arm's turn about its own length nearly free, so in the unrack
+  (5.6-6.8 s) the arms rolled 130-160 degrees and crumpled the shoulders through the shirt and singlet.
+- Fix: arm_twist() + a twist_cap option on solve_arm/Setup; only BENCH uses it (BENCH_TWIST_CAP 72). Frames under the
+  cap solve as before; Setup_Squat and Setup_Deadlift rebuild byte-identical. Rerack_Bench rebuilt from it with
+  `reverse_animation.py Setup_Bench.rbxmx Rerack_Bench.rbxmx Rerack_Bench 0 6.9 1.2` (reproduces the old one exactly).
+- Measured: twist (Skinny) 39 -> 63-67 -> 39-48 -> 71 (was up to 160). Skin through the bench shirt / singlet at
+  5.8-6.5 s, all six builds: at most 2 points 0.009 deep (was up to 69 points, 0.18 / 0.20 deep). anim_qa PASS, worst
+  numbers unchanged; close-up with the bar: the bar now sits in the curled fingers (before, the fists turned sideways
+  and the bar ran beside them). Scratch: D:\ClaudeScratch\twistfix (qa, qa_bar sheets; probe.py, twist.py, diag2.py).
+- Next: a Studio play test of a bench attempt (setup, lift, re-rack) wearing the bench shirt and the singlet.
+
 **GEAR v17: BENCH SHIRT TEARS AND GAPS FIXED (2026-11-30, user: "The shirt has these tears and gaps fix that"; "Yes,
 upload") [UPLOADED v17 (CartoonGear17_<Build>, all six moderation-approved, load checked in Studio: every piece skinned,
 counts match Blender), ids in WornGearConfig.CartoonAssetIds; commit 0f24639, NOT pushed, NOT published, NOT yet seen
@@ -27,9 +41,8 @@ worn in a play test].**
   0.020 / 0.027. On top in every pose on every build but 3 dark-edge points on BigBuff at the chest (0.006).
 - BENCH_ROOM: up to 0.02 at rest where the bench hold, press and reach need it (front of the armpit; Fat showed skin in
   the hold). The singlet over the shirt looks the same as before.
-- STILL OPEN: in Setup_Bench's unrack (5.6-6.8 s) the upper arm twists 130-160 degrees about itself (setup_animations.py
-  solve_arm barely penalises twist): every garment, the approved singlet too, shows skin at the shoulders for that
-  second. Proposed to the user as its own task (fix the animation). Also: small fabric folds at the front of the armpit
+- FIXED SINCE (see the entry above): the upper-arm twist in Setup_Bench's unrack that showed skin at the shoulders.
+  Still open: small fabric folds at the front of the armpit
   in reach/hold (no skin), specks at the back of the shoulders on Fat/BigBuff in the reach (against the bench pad).
 - Pictures: art/previews/Gear17_BenchShirt_*.jpg. Check scripts (scratch): D:\ClaudeScratch\benchfix (diag2.py pose
   checks, seams_all.py, pose_view.py, twist.py).
