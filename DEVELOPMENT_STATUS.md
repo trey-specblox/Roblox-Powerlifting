@@ -15,7 +15,9 @@ CURRENT MILESTONE block).
 
 **EMOTE PANEL OVERHAUL: A FULL MENU, PERSONALITY "DJ HYPE DECK" (2026-11-29, user: "Can you overhaul the emote panel as
 well, make it in the style of the others, but with its own personality") [BUILT, CHECKED IN STUDIO on desktop and a
-simulated Samsung Galaxy S25 Ultra; committed and pushed (user: "Commit publish push"); publish result below].**
+simulated Samsung Galaxy S25 Ultra; commit cca3af4, pushed; PUBLISHED in version 1235 (user: "Commit publish push"; a
+first publish went through before a PC restart, its version unseen: the reopened cloud place had the new code, so it was
+published again to confirm the number)].**
 - EmoteWheel is now a UIStyle panel (1040 x 640) given the shared look by UIScreen.adopt (cut-out EMOTES title with the
   bar's icon, open motion, streaks, bottom bar steps aside), personality "deck" (new in UIScreen: black deck casing,
   gloss, party lights along the bottom edge, rubber feet, CENTRAL SOUND plate), accent purple (the bar's EMOTES colour).
