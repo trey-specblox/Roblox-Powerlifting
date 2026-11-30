@@ -18,8 +18,8 @@ DOUBLE-SIDED (2026-11-30, user with meet photos: bar "on the 'belly' area ... el
 "hands and fingers need to be fully around the bar"; "way too outwards, going through the red plates"; "Fix the
 wrist"; then "Yes, upload all 11") [UPLOADED 11: Station_Bench 78708471506261, Setup_Bench 70675220178009, Rerack_Bench
 84697637514270, Fail_Bench_1/2 135707922105861 / 85462995982930, Bailout 82159453669347 / 108524636742495, Grinder
-95745110249967 / 110691580881034, Dramatic 137981332504417 / 120784685682644; ids in StationAnimationConfig; NOT
-committed, NOT pushed, NOT published, NOT tested in Studio].**
+95745110249967 / 110691580881034, Dramatic 137981332504417 / 120784685682644; ids in StationAnimationConfig;
+COMMITTED 9507310, NOT pushed, NOT published, NOT tested in Studio].**
 - Press (station_animations.py, torso rig `_bench_grip_table`): the bar touches the lower chest (0.49 below the
   shoulders, was 0.62: just over the belt), elbows tucked ~61 degrees and under the bar (was a 91-121 degree "T" with
   the elbows toward the head), forearms ~17 off vertical, the hand's Grip hole on the bar with the WRIST STRAIGHT
