@@ -15,7 +15,7 @@ CURRENT MILESTONE block).
 
 **GEAR v17: BENCH SHIRT TEARS AND GAPS FIXED (2026-11-30, user: "The shirt has these tears and gaps fix that"; "Yes,
 upload") [UPLOADED v17 (CartoonGear17_<Build>, all six moderation-approved, load checked in Studio: every piece skinned,
-counts match Blender), ids in WornGearConfig.CartoonAssetIds; NOT committed, NOT pushed, NOT published, NOT yet seen
+counts match Blender), ids in WornGearConfig.CartoonAssetIds; commit 0f24639, NOT pushed, NOT published, NOT yet seen
 worn in a play test].**
 - Seams: the gear was thinned colour piece by colour piece, which dropped a seam's nearly straight points from one piece
   and kept them in the next: hairline cracks showing the skin along every colour seam of the bench shirt, both suits and
