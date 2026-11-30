@@ -15,7 +15,7 @@ CURRENT MILESTONE block).
 
 **BENCH SETUP ARM TWIST FIXED (2026-11-30, follow-up of gear v17 below; user: "Yes, upload both") [UPLOADED Setup_Bench
 rbxassetid://139609225346389 and Rerack_Bench rbxassetid://112048076868868, ids in StationAnimationConfig.Setups.Bench /
-Reracks.Bench; NOT committed, NOT pushed, NOT published, NOT tested in Studio].**
+Reracks.Bench; COMMITTED 886d7fa, NOT pushed, NOT published, NOT tested in Studio].**
 - Cause: setup_animations.py solve_arm left the upper arm's turn about its own length nearly free, so in the unrack
   (5.6-6.8 s) the arms rolled 130-160 degrees and crumpled the shoulders through the shirt and singlet.
 - Fix: arm_twist() + a twist_cap option on solve_arm/Setup; only BENCH uses it (BENCH_TWIST_CAP 72). Frames under the
