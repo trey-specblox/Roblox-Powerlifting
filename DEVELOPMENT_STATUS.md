@@ -15,7 +15,7 @@ CURRENT MILESTONE block).
 
 **GEAR v15: SQUAT SUIT, DEADLIFT SUIT, BENCH SHIRT AND KNEE WRAPS REDESIGNED + THEIR ITEM PICTURES (2026-11-29, user
 "Yes, upload") [UPLOADED, ids in WornGearConfig.CartoonAssetIds and ItemIconConfig; loads checked in Studio edit mode;
-NOT committed, NOT published, NOT play-tested in Studio].**
+commit e051221 (user "Yes, commit"); NOT pushed, NOT published, NOT play-tested in Studio].**
 - From the user's photos (References/Equipped Gear/, notes in Equipped Gear.md): suits = the approved v7 singlet's cut,
   two-tone, double stitching, mid-thigh legs (deadlift shorter); bench shirt skin-tight, sleeves to the elbow, no armpit
   gap, chest logo, dark back; knee wraps wound in overlapping turns. Raised stitching/hems, compression creases; pictures
@@ -28,7 +28,7 @@ NOT committed, NOT published, NOT play-tested in Studio].**
   checked in Blender (squat bottom, bench, deadlift, arms-forward hold). Deep-squat hip and knee-back folds match the
   approved singlet/sleeves (body deformation).
 - Still to do: a Studio play test wearing each suit, the bench shirt (with and without a singlet) and the knee wraps on a
-  couple of builds; commit; publish. Performance: suits 13.6k-17.6k triangles, bench shirt ~9k, wraps ~5.5k per build
+  couple of builds; push; publish. Performance: suits 13.6k-17.6k triangles, bench shirt ~9k, wraps ~5.5k per build
   (worn only by players who own the rare drops).
 
 **EMOTE PANEL OVERHAUL: A FULL MENU, PERSONALITY "DJ HYPE DECK" (2026-11-29, user: "Can you overhaul the emote panel as
