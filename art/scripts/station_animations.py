@@ -20,7 +20,7 @@
 #
 # Run inside Blender (bpy + mathutils). preview("Squat") / export("Squat").
 import math, os
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 ROOT_DIR = r"D:\Powerlifting Roblox"
 OUT_DIR = os.environ.get("ANIM_OUT_DIR") or os.path.join(ROOT_DIR, "art", "animations")   # (env: a scratch folder)
@@ -760,11 +760,62 @@ BENCH_LOCKOUT = Vector((-1.9, up_body(0.75), reach(-1.52)))    # over the should
 # Where the left elbow sits at lockout: shoulder level, turned out (the touch and
 # lockout must be on the same arm "branch" or the arm would flip mid-rep).
 BENCH_ELBOW_AT_LOCKOUT = Vector((-1.6, up_body(0.74), reach(-0.66)))
-BENCH_CHEST = Vector((-1.9, up_body(0.3), -0.6))        # touching mid-chest
-# Where the left elbow goes at the touch: flared out, about level with the chest
-# and the torso's mid-plane (not hanging toward the floor), so it does not look
-# like the bar was dropped (user review 2026-10-19).
-BENCH_ELBOW_AT_CHEST = Vector((-1.86, up_body(0.74), 0.02))
+# The touch (user 2026-11-30 with meet photos: "touching the bar on the 'belly' area, instead of the chest ... the
+# arms/elbows seem to flare and bend instead of being aligned, and being straight"): the bar comes down on the LOWER
+# CHEST, about 0.48 below the shoulder joints (was up_body(0.3), 0.62 below: just over the belt), with the elbows TUCKED
+# about 60 degrees from the body (was a 90-120 degree "T" with the elbows above the bar) and the forearms STRAIGHT UP
+# under the bar, as every lifter in the photos. The elbow sits under the bar, below the body's mid-plane.
+BENCH_CHEST = Vector((-1.9, up_body(0.40), -0.64))     # (-0.64: just on the chest of BigBuff, the deepest)
+BENCH_ELBOW_AT_CHEST = Vector((-1.85, up_body(0.40), 0.70))
+# The GRIP (user 2026-11-30: "the hands are not even fully gripping the bar, hands and fingers need to be fully around
+# the bar"; "pinching at the elbow area"; "going way too outwards"; "Fix the wrist, it is not straight ... it looks like
+# the lifter is bending their wrist"). Torso rig: the hands hold the bar in the Grip swap's hole (GRIP_POINT, the
+# fingers wrapped round it; the game draws the bench bar there too, StationPoseAnimator.benchGrip) and the WRIST IS
+# STRAIGHT: the hand stays in line with the forearm and only turns about it (bench_straight_wrist), to lay the hole along
+# the bar with the thumb in and the palm toward the feet.
+# The grip is BENCH_GRIP_X out from the middle (was 1.9 at the hand centres): the cartoon arms are long for the chest's
+# depth, so the narrower the grip the deeper the elbow folds at the touch (2.05: 126 degrees, the "pinching"; 2.4 opened
+# it to 104 but read as "way too outwards"); 2.2 folds ~117, the hands well inside the collars (+-3.25). A forearm can't
+# stand straight under the grip (the upper arm is too short for it), so it may lean; the solve keeps it as square to
+# the bar as it can (seen from the feet) so the bar crosses the fist square. (env BENCH_*: what-if values only)
+BENCH_GRIP_X = float(os.environ.get("BENCH_GRIP_X", "2.2"))
+# (how far the elbows may hang below the shoulders toward the floor at the touch: 1.0 = free. With the wrist straight
+#  and the bar in the fingers the tucked elbow hangs ~0.81 below, as a real bencher's at the bottom; anim_qa allows
+#  the bench's elbows that, its elbow_back limit being for standing moves)
+BENCH_ELBOW_DEPTH = float(os.environ.get("BENCH_ELBOW_DEPTH", "1.0"))
+BENCH_SQUARE = float(os.environ.get("BENCH_SQUARE", "0.5"))      # (cost of the forearm leaning out, seen from the feet)
+BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))          # (pull of the elbow toward its tucked spot at the touch)
+BENCH_GRIP_CHEST = Vector((-BENCH_GRIP_X, up_body(float(os.environ.get("BENCH_TOUCH_UP", "0.40"))),
+                           -float(os.environ.get("BENCH_TOUCH_DEPTH", "0.70"))))
+BENCH_GRIP_LOCKOUT = Vector((-BENCH_GRIP_X, up_body(0.75), -float(os.environ.get("BENCH_LOCK_DEPTH", "2.45"))))
+
+
+def bench_straight_wrist(lower3, inward):
+    """The wrist turn (about the forearm only: the wrist straight) that lays the Grip hole's axis (the hand's -Z, the
+    thumb's way) as near `inward` (toward the bar's middle, the lower arm's frame given as lower3) as it can go."""
+    d = lower3.transposed() @ inward
+    return ry(math.degrees(math.atan2(-d.x, -d.z)))
+
+
+def bench_inward(side):
+    return Vector((1.0, 0.0, 0.0)) if side == "Left" else Vector((-1.0, 0.0, 0.0))
+
+
+def bench_grip_of(w, side):
+    """Where `side`'s Grip hole is with the wrist straight (root part's frame), for an arm pose without wrist turns."""
+    lower3 = w[side + "LowerArm"].to_3x3()
+    hand3 = lower3 @ bench_straight_wrist(lower3, bench_inward(side)).to_3x3()
+    return joint_point(w, side + "Wrist") + hand3 @ grip_from_wrist(side)
+
+
+def bench_wrists(pose, weight=1.0):
+    """The straight wrists' turns for this arm pose (weight < 1: part way from the hand's rest turn)."""
+    w = forward_kinematics(Matrix.Identity(4), pose)
+    out = {}
+    for side in ("Left", "Right"):
+        full = bench_straight_wrist(w[side + "LowerArm"].to_3x3(), bench_inward(side)).to_quaternion()
+        out[side + "Wrist"] = Quaternion().slerp(full, max(0.0, min(1.0, weight))).to_matrix().to_4x4()
+    return out
 # Legs: feet planted wide on the floor, knees out; shins tilt slightly down the body.
 BENCH_STANCE_OUT, BENCH_TOES_OUT, BENCH_LEG_TWIST, BENCH_SHIN = 38.0, 20.0, 0.0, -80.0
 BENCH_ANKLE_Z = BENCH_ROOT_HEIGHT - 0.252      # ankle 0.252 above the floor
@@ -798,8 +849,12 @@ def _bench_preference(w, a):
     point = (w["LeftUpperArm"].to_3x3() @ Vector((0, 0, 1))).normalized()
     return (max(0.0, hand.z + 0.3 - elbow.z)
             + max(0.0, elbow.x + 1.35)                 # left elbow at x <= -1.35
-            + 0.15 * (1 - abs(forearm.z))
+            + BENCH_FOREARM_UPRIGHT * (1 - abs(forearm.z))
             + 0.4 * (1 - point.dot(ELBOW_POINT)))
+
+# (2026-11-30) how much a forearm off straight-up costs on the way down and at the touch (was 0.15: the forearms leaned
+# 30-36 degrees with the elbows toward the head)
+BENCH_FOREARM_UPRIGHT = 2.0
 
 HAND_WEIGHT = 5.0                  # the hands must stay on the bar
 
@@ -810,6 +865,8 @@ def _bench_table(steps=20):
     a straight line to its lockout spot, with straight arms preferred near the top.
     Walking from the touch keeps the whole rep on one arm branch: no mid-rep flip."""
     body = _bench_legs()
+    if RIG == "torso":
+        return body, _bench_grip_table(body, steps)
 
     def flare(w):
         return (joint_point(w, "LeftElbow") - BENCH_ELBOW_AT_CHEST).length
@@ -835,14 +892,75 @@ def _bench_table(steps=20):
         elbow_target = BENCH_ELBOW_AT_LOCKOUT.lerp(elbow_touch, u)
 
         def follow(w, angles, elbow_target=elbow_target, u=u):
+            # (2026-11-30) and the forearm upright under the bar all the way down, more so the lower the bar
+            forearm = (joint_point(w, "LeftWrist") - joint_point(w, "LeftElbow")).normalized()
             return ((joint_point(w, "LeftElbow") - elbow_target).length
-                    + (1 - u) ** 2 * 0.006 * max(0.0, angles["elbow"]))
+                    + (1 - u) ** 2 * 0.006 * max(0.0, angles["elbow"])
+                    + u * BENCH_FOREARM_UPRIGHT * (1 - abs(forearm.z)))
 
         a, _ = solve_arms(body, BENCH_LOCKOUT.lerp(BENCH_CHEST, u), table[-1], follow, 20.0,
                           steps=(8, 4, 2, 1, 0.5, 0.25))
         table.append(a)
     table.reverse()
+    # (2026-11-30) the lockout stays the approved hold exactly: the set-up (Setup_Bench) and the re-rack end and start on
+    # it, so the tucked touch must not move it (the walk up from the new touch lands within 0.05 of it)
+    table[0] = dict(BENCH_LOCKOUT_ANGLES)
     return body, table
+
+
+BENCH_LOCKOUT_ANGLES = {"raise": 70.75, "swing": 57.75, "twist": -35.0, "elbow": 10.75}
+
+
+def _bench_grip_table(body, steps):
+    """(torso rig) The rep with the hands LOCKED on the bar (the Grip hole on the bar, the wrist straight: bench_grip_of):
+    the same walk as _bench_table, each arm solved for that grip point, the touch first, tucked with the forearm
+    straight up, then step by step up to the straight-armed lockout."""
+    def solve(grip, start, extra, steps_=(16, 8, 4, 2, 1, 0.5, 0.25)):
+        def cost(w, angles):
+            return 20.0 * (bench_grip_of(w, "Left") - grip).length + extra(w, angles)
+        return solve_arms(body, grip, start, cost, 0.0, steps=steps_)
+
+    def forearm_up(w):
+        # upright seen from the side (the elbow under the bar along the body, never toward the head), a little lean
+        # out or in allowed seen from the feet (the long cartoon forearm can't stand straight under a wide grip)
+        f = (joint_point(w, "LeftWrist") - joint_point(w, "LeftElbow")).normalized()
+        return abs(f.y) + BENCH_SQUARE * abs(f.x)
+
+    # the tucked elbow at the touch: under the bar along the body, the forearm and hand hanging from the bar, and 0.4 in
+    # from the hand (straight under the hand is out of the upper arm's reach, and aiming there flared the elbows up)
+    elbow_chest = BENCH_GRIP_CHEST + Vector((0.4, 0.0, 1.45))
+
+    def too_deep(elbow):
+        # (anim_qa elbow_back: 0.77-0.79 on Muscular and BigBuff, limit 0.75) the elbows no further than this behind the
+        # shoulders toward the floor at the touch
+        return 20.0 * max(0.0, elbow.z - BENCH_ELBOW_DEPTH)
+
+    def touch_pref(w, angles):
+        elbow = joint_point(w, "LeftElbow")
+        point = (w["LeftUpperArm"].to_3x3() @ Vector((0, 0, 1))).normalized()
+        return (BENCH_FOREARM_UPRIGHT * forearm_up(w) + BENCH_TUCK * (elbow - elbow_chest).length
+                + max(0.0, elbow.x + 1.35) + 0.4 * (1 - point.dot(ELBOW_POINT)) + too_deep(elbow))
+    touch = None
+    for start in ({"raise": r, "swing": s, "twist": tw, "elbow": 98.0}
+                  for r in (20, 40, 60, 80) for s in (-30, -15, 0, 15) for tw in (-60, -40, -20, 0, 20)):
+        a, c = solve(BENCH_GRIP_CHEST, start, touch_pref)
+        if touch is None or c < touch[1]:
+            touch = (a, c)
+    table = [touch[0]]
+    elbow_touch = joint_point(forward_kinematics(Matrix.Identity(4), dict(body, **arms(touch[0]))), "LeftElbow")
+    for i in range(steps - 1, -1, -1):
+        u = smooth(i / steps)
+
+        def follow(w, angles, u=u):
+            # the elbow keeps under the bar (forearm upright) and straightens toward the top
+            elbow = joint_point(w, "LeftElbow")
+            return (u * BENCH_FOREARM_UPRIGHT * forearm_up(w) + 0.3 * u * (elbow - elbow_touch).length
+                    + (1 - u) ** 2 * 0.01 * max(0.0, angles["elbow"]) + too_deep(elbow))
+        a, _ = solve(BENCH_GRIP_LOCKOUT.lerp(BENCH_GRIP_CHEST, u), table[-1], follow, (8, 4, 2, 1, 0.5, 0.25))
+        table.append(a)
+    table.reverse()
+    return table
+
 
 _BENCH = None
 
@@ -855,6 +973,8 @@ def bench_pose(t):
     u = 0.0 if t < a or t >= d else (t - a) / (b - a) if t < b else 1.0 if t < c else 1.0 - (t - c) / (d - c)
     pose = dict(body)
     pose.update(arms(lerp_angles(table, max(0.0, min(1.0, u)))))
+    if RIG == "torso":
+        pose.update(bench_wrists(pose))
     return pose
 
 # ---- Deadlift. The lifter stands behind the floor bar facing it (StationPoses):

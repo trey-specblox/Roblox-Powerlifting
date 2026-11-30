@@ -87,6 +87,15 @@ function WornGearConfig.logoFace(worn: string, partName: string): Enum.NormalId
 	return WornGearConfig.LogoFaces[worn] or Enum.NormalId.Front
 end
 
+--[[
+	Worn models drawn from both sides (MeshPart.DoubleSided). Roblox draws a face from its front only; where the bench
+	poses fold the bench shirt over itself (the front of the armpit with the arms up holding the bar: the body's own crease
+	there, made deeper by the stiff shirt), the folded bit faces the body and vanished, and the skin showed through like a
+	tear (user's Studio screenshots 2026-11-30, "I still see tears"). Drawn from both sides, the fold shows as shirt.
+	Costs those pieces' triangles a second time, for lifters wearing that item only.
+]]
+WornGearConfig.DoubleSidedWorn = { WornBenchShirt = true } :: { [string]: boolean }
+
 -- Holds the arms forward while a bench shirt is worn (art/scripts/shirt_animations.py; Movement priority, so every lift,
 -- chalk, station and cardio animation, all Action, takes over by itself).
 WornGearConfig.BenchShirtArmsAnimation = "rbxassetid://92842342723709"

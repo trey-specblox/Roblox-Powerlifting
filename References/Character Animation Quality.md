@@ -116,7 +116,20 @@ hips straight, shoulders over or just behind the hips, arms straight, the bar ag
 surface (contact, not separation, not sinking more than a cloth's thickness); hands just outside the shoulders,
 wrists straight, elbows under/behind the bar; the duck-under is approach, back under the bar, hands set, bar seated,
 brace, then unrack.
-**Bench:** existing standard (StationAnimationConfig); same contact rules for the bar and the hands.
+**Bench:** existing standard (StationAnimationConfig); same contact rules for the bar and the hands. The user's rule
+(2026-11-30, with meet photos): the bar touches the LOWER CHEST, never the belly; the elbows TUCK (~60 degrees from the
+body) and stay under the bar with the forearms straight up, never flared out level with the shoulders or bent toward the
+head (station_animations.py BENCH_CHEST / BENCH_ELBOW_AT_CHEST / BENCH_FOREARM_UPRIGHT; the fails share the table).
+Same day: the hands hold the bar IN THE FINGERS ("hands and fingers need to be fully around the bar"): the wrists turn
+so the Grip swap's hole lies along the bar (bench_hand_rot / bench_wrists, set-up and fails too) and the game draws the
+bench bar there (StationPoseAnimator.benchGrip), never at the hand centres. The WRIST IS STRAIGHT: the hand stays in
+line with the forearm and only turns about it to lay the bar across the fingers ("it looks like the lifter is bending
+their wrist"; bench_straight_wrist). Grip 2.2 from the middle (2.4 read as "way too outwards"; the collars are at
++-3.25). At the touch: elbows tucked ~61 degrees and under the bar, forearms ~17 degrees off vertical, the elbow folded
+~124 degrees. Known limit of this skeleton (shoulders +-1.0, upper arm 1.2, long forearm + the bar in the fingers): the
+fold can't open further without a too-wide grip; the elbows hang ~0.85 below the torso (anim_qa allows bench 0.95).
+Both arms of the set-up's grip are mirrored so they always move together. QA bench pictures draw the game's full bar.
+Future, not built: in a bench shirt the arms stay out in front from sitting down until the grip.
 
 ### 3.2 Contact
 - Intended contact is required: a chest slap touches the chest, a trap slap the trap, a belt grab the belt.

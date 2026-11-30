@@ -201,8 +201,12 @@ def cylinder(name, radius, depth, rgba, verts=20):
 # ---------------------------------------------------------------- the bar (shaft 7.2 long, plates 1.0 in radius
 # so the bar's centre sits 1.0 up when they stand on the floor; small end markers for the side view)
 bars = {}
+# (bench, 2026-11-30: the short bar put its plates at the hands and the user read the grip as "going through the red
+# plates") the bench bar as the game's Barbell_01: inner collars at +-3.25, the first plate's middle at +-3.42
+GAME_BAR = "Bench" in ANIM
+PLATE_X = 3.42 if GAME_BAR else 2.35
 for b in BUILDS:
-    shaft = cylinder(b + "_QABar", 0.07, 5.0, (0.6, 0.61, 0.65, 1), 16)     # (cut short: neighbours stay clear)
+    shaft = cylinder(b + "_QABar", 0.07, 6.5 if GAME_BAR else 5.0, (0.6, 0.61, 0.65, 1), 16)   # (else cut short)
     plates = [cylinder("%s_QAPlate%d" % (b, i), 1.0, 0.22, (0.75, 0.12, 0.1, 1), 40) for i in range(2)]
     marks = [cylinder("%s_QAMark%d" % (b, i), 0.13, 0.05, (0.85, 0.15, 0.1, 1), 16) for i in range(2)]
     bars[b] = (shaft, plates, marks)
@@ -221,7 +225,7 @@ def place_bar(b, centre_b, shown, view):
     shaft.matrix_world = Matrix.Translation(centre_b) @ rot.to_4x4()
     side = rigs[b].matrix_world.to_3x3() @ Vector((1, 0, 0))
     for i, s in enumerate((-1, 1)):
-        plates[i].matrix_world = Matrix.Translation(centre_b + side * s * 2.35) @ rot.to_4x4()
+        plates[i].matrix_world = Matrix.Translation(centre_b + side * s * PLATE_X) @ rot.to_4x4()
         marks[i].matrix_world = Matrix.Translation(centre_b + side * s * 1.95) @ rot.to_4x4()
         plates[i].hide_render = view in ("side", "inside")   # (a plate would hide the shins from the side)
         marks[i].hide_render = view not in ("side", "inside") or bool(FOCUS)
@@ -662,7 +666,7 @@ FOCUS = os.environ.get("QA_FOCUS", "")
 FOCUS_AT = []
 if FOCUS:
     TILE = (640, 640)
-GAP = 5.3
+GAP = 8.5 if GAME_BAR else 5.3        # (bench: the full-length bar, each figure clear of its neighbours' plates)
 VIEW = {  # direction from the target to the camera (Blender: the lifters face -Y), how builds are spread
     "front": ((0.0, -1.0, 0.16), "x"), "back": ((0.0, 1.0, 0.22), "x"),
     "threequarter": ((-0.75, -1.0, 0.3), "x"), "side": ((-1.0, 0.0, 0.06), "y"),
@@ -820,6 +824,11 @@ if "Squat" in ANIM:
     BIG_BUILD_ARM = 0.32
 if ANIM.startswith("Entrance_Walk_"):
     FAIL_LIMITS["foot_slide"] = 99.0
+# (2026-11-30) lying on the bench, "behind the shoulder along the chest's back" is DOWN toward the floor: at the touch a
+# bencher's tucked elbows hang below the torso, and with the wrist straight and the bar in the fingers (the user's
+# rules that day) they hang ~0.85 there on the biggest builds. Allowed to 0.95 in bench animations.
+if "Bench" in ANIM:
+    FAIL_LIMITS["elbow_back"] = 0.95
 for _f in os.environ.get("QA_FAIL_LIMITS", "").split(";"):
     if "=" in _f:
         FAIL_LIMITS[_f.split("=")[0].strip()] = float(_f.split("=")[1])

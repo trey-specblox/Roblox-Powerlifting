@@ -20,7 +20,7 @@ local StationAnimationConfig = {}
 -- group's owner personally) will not play in this game.
 StationAnimationConfig.AnimationIds = {
 	Squat = "rbxassetid://93862678697152",
-	Bench = "rbxassetid://91290587737913",
+	Bench = "rbxassetid://78708471506261",
 	Deadlift = "rbxassetid://121881660138525",
 } :: { [string]: string }
 
@@ -75,7 +75,7 @@ export type MeetStages = {
 export type Setup = { id: string, length: number, barHeldAt: number }
 StationAnimationConfig.Setups = {
 	Squat = { id = "rbxassetid://105312305574023", length = 6.7, barHeldAt = 3.1 },
-	Bench = { id = "rbxassetid://139609225346389", length = 6.9, barHeldAt = 5.4 },
+	Bench = { id = "rbxassetid://70675220178009", length = 6.9, barHeldAt = 5.4 },
 	Deadlift = { id = "rbxassetid://136288103219025", length = 3.3, barHeldAt = 3.3 },
 } :: { [string]: Setup }
 
@@ -92,7 +92,7 @@ StationAnimationConfig.Setups = {
 export type Rerack = { id: string, length: number, barRackedAt: number }
 StationAnimationConfig.Reracks = {
 	Squat = { id = "rbxassetid://129712664822259", length = 5.36, barRackedAt = 2.88 },
-	Bench = { id = "rbxassetid://112048076868868", length = 5.75, barRackedAt = 1.25 },
+	Bench = { id = "rbxassetid://84697637514270", length = 5.75, barRackedAt = 1.25 },
 } :: { [string]: Rerack }
 
 -- Where the squat bar sits on the upper back, in the UpperTorso's own space: this height (above its centre) on every
@@ -128,8 +128,8 @@ StationAnimationConfig.Fails = {
 		{ id = "rbxassetid://127355917928131", length = 5.6, release = 2.6, catch = 2.1 }, -- 2: "Stuck in the hole"
 	},
 	Bench = {
-		{ id = "rbxassetid://124478490835987", length = 4.4, release = 2.2, catch = 1.5 }, -- 1: "Crushed on the way down"
-		{ id = "rbxassetid://103028067244730", length = 4.4, release = 2.8, catch = 2.2 }, -- 2: "Stalls on the press"
+		{ id = "rbxassetid://135707922105861", length = 4.4, release = 2.2, catch = 1.5 }, -- 1: "Crushed on the way down"
+		{ id = "rbxassetid://85462995982930", length = 4.4, release = 2.8, catch = 2.2 }, -- 2: "Stalls on the press"
 	},
 	Deadlift = {
 		-- Both remade and published 2026-11-03 with art/scripts/upload_animations.py.
@@ -156,8 +156,8 @@ StationAnimationConfig.FailStyles = {
 				{ id = "rbxassetid://72918566908918", length = 3.4, release = 0.55, catch = 0.45 },
 			},
 			Bench = {
-				{ id = "rbxassetid://93137864299030", length = 3.0, release = 0.7, catch = 0.45 },
-				{ id = "rbxassetid://103114364144509", length = 3.0, release = 0.8, catch = 0.55 },
+				{ id = "rbxassetid://82159453669347", length = 3.0, release = 0.7, catch = 0.45 },
+				{ id = "rbxassetid://108524636742495", length = 3.0, release = 0.8, catch = 0.55 },
 			},
 			Deadlift = {
 				{ id = "rbxassetid://76480209643361", length = 3.4, release = 0.9, catch = nil },
@@ -175,8 +175,8 @@ StationAnimationConfig.FailStyles = {
 				{ id = "rbxassetid://135544922972092", length = 5.6, release = 3.8, catch = 3.4 },
 			},
 			Bench = {
-				{ id = "rbxassetid://129243804826692", length = 4.6, release = 3.4, catch = 3.1 },
-				{ id = "rbxassetid://90296660700963", length = 4.6, release = 3.3, catch = 2.9 },
+				{ id = "rbxassetid://95745110249967", length = 4.6, release = 3.4, catch = 3.1 },
+				{ id = "rbxassetid://110691580881034", length = 4.6, release = 3.3, catch = 2.9 },
 			},
 			Deadlift = {
 				{ id = "rbxassetid://76643900124672", length = 4.8, release = 2.9, catch = nil },
@@ -194,8 +194,8 @@ StationAnimationConfig.FailStyles = {
 				{ id = "rbxassetid://113791706475144", length = 5.6, release = 2.6, catch = 2.1 },
 			},
 			Bench = {
-				{ id = "rbxassetid://120321652775597", length = 4.6, release = 2.2, catch = 1.5 },
-				{ id = "rbxassetid://94701650988818", length = 4.6, release = 2.8, catch = 2.2 },
+				{ id = "rbxassetid://137981332504417", length = 4.6, release = 2.2, catch = 1.5 },
+				{ id = "rbxassetid://120784685682644", length = 4.6, release = 2.8, catch = 2.2 },
 			},
 			Deadlift = {
 				{ id = "rbxassetid://113427254731337", length = 4.8, release = 3.0, catch = nil },

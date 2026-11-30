@@ -302,6 +302,9 @@ function WornGearFit.dressCartoon(character: Model, worn: { [string]: string }, 
 			copy.CanQuery = false
 			copy.Massless = true
 			copy.CastShadow = false
+			if WornGearConfig.DoubleSidedWorn[wornName :: string] then
+				copy.DoubleSided = true -- (folds in the bench poses would otherwise show the skin through, WornGearConfig)
+			end
 			local offset = at:ToObjectSpace(piece.CFrame)
 			copy.CFrame = bodyPart.CFrame * offset
 			local bands = if isLogo then WornGearConfig.LogoBands[wornName :: string] else nil

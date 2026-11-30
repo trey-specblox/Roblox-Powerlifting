@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 
 local StationAnimationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local HandShapeConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 -- The cartoon bodies' open hands close while they hold the bar (GAME_DESIGN §38.7).
 local HandShapeAnimator = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("HandShapeAnimator"))
 
@@ -60,6 +61,23 @@ local function barSpot(character: Model, lift: string, handsMid: Vector3): Vecto
 	end
 	local z = math.min(inTorso.Z, -body.benchBarClear)
 	return upper.CFrame:PointToWorldSpace(Vector3.new(inTorso.X, inTorso.Y, z))
+end
+
+--[[
+	Where a cartoon body's hand holds the BENCH bar: the hole of the Grip hand swap (the fingers wrapped round it), not
+	the hand's centre (user 2026-11-30: "the hands are not even fully gripping the bar, hands and fingers need to be fully
+	around the bar"). In the hand part's own space at the build's hand size (art/scripts/station_animations.py
+	GRIP_POINT, the hole of build_cartoon_hands_04.py): toward the palm (+X on the left hand, -X on the right) and down
+	the fingers. The bench animation turns the wrists so the hole lies along the bar. Other bodies: the hand's centre.
+]]
+local GRIP_HAND_SIZE = 1.22 -- (the middle build's, Fit; HandShapeConfig.HandSize)
+local function benchGrip(character: Model, hand: BasePart, side: number): Vector3
+	local build = character:GetAttribute("LifterBodyBuild")
+	if typeof(build) ~= "string" or ClothesConfig.Bodies[build] == nil then
+		return hand.Position
+	end
+	local size = HandShapeConfig.HandSize[build] or GRIP_HAND_SIZE
+	return hand.CFrame:PointToWorldSpace(Vector3.new(side * (0.135 * size + 0.07), -(0.34 * size - 0.125), 0))
 end
 
 local StationPoseAnimator = {}
@@ -276,7 +294,10 @@ local function followHands(character: Model, rack: Instance?, lift: string, acti
 	local leftHand = character:FindFirstChild("LeftHand")
 	local rightHand = character:FindFirstChild("RightHand")
 	if held and leftHand and leftHand:IsA("BasePart") and rightHand and rightHand:IsA("BasePart") then
-		local mid = barSpot(character, lift, (leftHand.Position + rightHand.Position) / 2)
+		local handsMid = if lift == "Bench"
+			then (benchGrip(character, leftHand, 1) + benchGrip(character, rightHand, -1)) / 2
+			else (leftHand.Position + rightHand.Position) / 2
+		local mid = barSpot(character, lift, handsMid)
 		local inHands = CFrame.new(mid) * rack:GetPivot().Rotation
 		if state.wasHeld == false and state.shown then
 			state.grabFrom, state.grabAt = state.shown, os.clock()

@@ -13,9 +13,34 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**BENCH PRESS REMADE: BAR ON THE CHEST, TUCKED ELBOWS, HANDS ROUND THE BAR, STRAIGHT WRISTS + BENCH SHIRT DRAWN
+DOUBLE-SIDED (2026-11-30, user with meet photos: bar "on the 'belly' area ... elbows flare"; "pinching at the elbow";
+"hands and fingers need to be fully around the bar"; "way too outwards, going through the red plates"; "Fix the
+wrist"; then "Yes, upload all 11") [UPLOADED 11: Station_Bench 78708471506261, Setup_Bench 70675220178009, Rerack_Bench
+84697637514270, Fail_Bench_1/2 135707922105861 / 85462995982930, Bailout 82159453669347 / 108524636742495, Grinder
+95745110249967 / 110691580881034, Dramatic 137981332504417 / 120784685682644; ids in StationAnimationConfig; NOT
+committed, NOT pushed, NOT published, NOT tested in Studio].**
+- Press (station_animations.py, torso rig `_bench_grip_table`): the bar touches the lower chest (0.49 below the
+  shoulders, was 0.62: just over the belt), elbows tucked ~61 degrees and under the bar (was a 91-121 degree "T" with
+  the elbows toward the head), forearms ~17 off vertical, the hand's Grip hole on the bar with the WRIST STRAIGHT
+  (bench_straight_wrist: the hand only turns about the forearm), grip 2.2 from the middle (BENCH_GRIP_X).
+- Game: StationPoseAnimator.benchGrip draws the bench bar in each hand's Grip hole (was between the hand centres, so the
+  fingers closed beside the bar). WornGearConfig.DoubleSidedWorn: the bench shirt's pieces are DoubleSided (folds at
+  the front of the armpit in the hold turned faces inward and showed the skin like tears).
+- Setup (setup_animations.py): the same straight-wrist grip from the reach on; the right arm mirrors the left while
+  gripping (they had settled in different shapes). Re-rack rebuilt from it (reverse_animation.py ... 0 6.9 1.2). The 8
+  bench fails (fail_animations.py, fail_styles.py) share the press table and the wrists.
+- Checks: anim_qa PASS (press 4 builds, setup, fails); twist 15-65 both arms alike; skin through the bench shirt at
+  most 0.028, through the singlet 0.011 (six builds). anim_qa: bench elbow_back allowed 0.95 (lying, "behind" is toward
+  the floor), bench pictures draw the game's full bar and spread the figures.
+- Known limit (told the user): the elbow still folds ~124 degrees at the touch (the long forearm + the bar in the
+  fingers on this skeleton); only a much wider grip opens it (rejected). A real fix = arm proportions / elbow skin.
+- Next: a Studio play test of a bench attempt (setup, press, re-rack, a missed lift) in the bench shirt, close on the
+  hands and shoulders. Future (memory bench-shirt-arms-forward): in a bench shirt the arms stay out in front until the grip.
+
 **BENCH SETUP ARM TWIST FIXED (2026-11-30, follow-up of gear v17 below; user: "Yes, upload both") [UPLOADED Setup_Bench
-rbxassetid://139609225346389 and Rerack_Bench rbxassetid://112048076868868, ids in StationAnimationConfig.Setups.Bench /
-Reracks.Bench; COMMITTED 886d7fa, NOT pushed, NOT published, NOT tested in Studio].**
+rbxassetid://139609225346389 and Rerack_Bench rbxassetid://112048076868868 (both REPLACED by the entry above), ids in
+StationAnimationConfig.Setups.Bench / Reracks.Bench; COMMITTED 886d7fa, NOT pushed, NOT published, NOT tested in Studio].**
 - Cause: setup_animations.py solve_arm left the upper arm's turn about its own length nearly free, so in the unrack
   (5.6-6.8 s) the arms rolled 130-160 degrees and crumpled the shoulders through the shirt and singlet.
 - Fix: arm_twist() + a twist_cap option on solve_arm/Setup; only BENCH uses it (BENCH_TWIST_CAP 72). Frames under the

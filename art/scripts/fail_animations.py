@@ -343,6 +343,8 @@ def build_bench(p, extra_u=0.0):
     al, ar = S.arms(arm(p["ul"])), S.arms(arm(p["ur"]))
     pose["LeftShoulder"], pose["LeftElbow"] = al["LeftShoulder"], al["LeftElbow"]
     pose["RightShoulder"], pose["RightElbow"] = ar["RightShoulder"], ar["RightElbow"]
+    if S.RIG == "torso":   # (the hands round the bar as the rep holds it, letting go as they relax)
+        pose.update(S.bench_wrists(pose, 1.0 - p["relax"]))
     return pose
 
 def _bench_1_keys():

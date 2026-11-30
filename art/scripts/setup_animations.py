@@ -193,14 +193,28 @@ def arm_tf(side, a):
     return rz(a["raise"]) @ rx(a["swing"]) @ ry(-a["twist"]), rx(a["elbow"])
 
 
-def hand_world(ut, side, a):
+def hand_world(ut, side, a, grip=None):
+    """The hand's centre (wrist straight) and the upper arm's frame. grip = (inward, mix): mix of the way from the hand's
+    centre to its Grip hole with the wrist straight and turned to lay the hole along `inward` (S.bench_straight_wrist)."""
     sh, el = arm_tf(side, a)
     _, _, c0, c1 = S.JOINTS[side + "Shoulder"]
     upper = ut @ T(c0) @ sh @ T(c1).inverted()
     _, _, c0, c1 = S.JOINTS[side + "Elbow"]
     lower = upper @ T(c0) @ el @ T(c1).inverted()
     _, _, c0, c1 = S.JOINTS[side + "Wrist"]
-    return (lower @ T(c0) @ T(c1).inverted()).to_translation(), upper
+    centre = (lower @ T(c0) @ T(c1).inverted()).to_translation()
+    if grip is None:
+        return centre, upper
+    inward, mix = grip
+    l3 = lower.to_3x3()
+    hole = lower @ Vector(c0) + l3 @ S.bench_straight_wrist(l3, inward).to_3x3() @ S.grip_from_wrist(side)
+    return centre.lerp(hole, mix), upper
+
+
+def lower_rot(ut, side, a):
+    """The lower arm's rotation (world) for arm angles a."""
+    sh, el = arm_tf(side, a)
+    return (ut.to_3x3() @ sh.to_3x3() @ el.to_3x3())
 
 
 def arm_twist(side, a):
@@ -214,14 +228,14 @@ def arm_twist(side, a):
     return deg if side == "Right" else -deg
 
 
-def solve_arm(ut, side, target, start, elbow_down=None, twist_cap=None):
+def solve_arm(ut, side, target, start, elbow_down=None, twist_cap=None, grip=None):
     """Arm angles putting `side`'s hand centre on `target` (world), starting from `start` (the last answer, so the arm
     never flips). `elbow_down`: a world direction the elbow should hang toward. `twist_cap`: the most (degrees) the upper
     arm may turn about its own length (arm_twist) before it costs as much as a real miss would."""
     def cost(a):
         if not (-5 <= a["elbow"] <= 150):
             return 1e9
-        hand, upper = hand_world(ut, side, a)
+        hand, upper = hand_world(ut, side, a, grip)
         c = 20.0 * (hand - target).length + 0.002 * abs(a["twist"]) + 0.001 * abs(a["raise"])
         if elbow_down is not None:
             point = (upper.to_3x3() @ Vector((0, -1, 0))).normalized()
@@ -241,7 +255,7 @@ def solve_arm(ut, side, target, start, elbow_down=None, twist_cap=None):
                     c = cost(b)
                     if c < best - 1e-7:
                         a, best, improved = b, c, True
-    miss = (hand_world(ut, side, a)[0] - target).length
+    miss = (hand_world(ut, side, a, grip)[0] - target).length
     return a, miss
 
 
@@ -273,6 +287,7 @@ class Setup:
             lt, ut = upper_frames(root, pose)
             for side, (ankle, rot, knee) in feet.items():
                 leg_ik(pose, lt, side, ankle, rot, knee)
+            gripped = {}
             for side in ("Left", "Right"):
                 target = targets.get(side)
                 if isinstance(target, tuple) and target[0] == "lock":
@@ -301,21 +316,40 @@ class Setup:
                     arms_now[side] = dict(a)
                     pose.update(tfs)
                     continue
+                grip = None
+                if isinstance(target, tuple) and target[0] == "grip":
+                    # (torso rig, bench) ("grip", point, inward, mix): the hand's centre (mix 0) on to its Grip hole
+                    # (mix 1) on the point, the wrist STRAIGHT and turned about the forearm by mix to lay the hole along
+                    # `inward` (the bar in the fingers; user 2026-11-30 "the wrist ... should be straight")
+                    _tag, target, inward, turned = target
+                    grip = (inward, turned)
                 if target is None:
                     a = HANG
                 elif isinstance(target, dict):
                     a = target
+                elif grip is not None and side == "Right" and "Left" in gripped:
+                    # (2026-11-30, user: the arms "moving weirdly and not all together") the lying body and both grips
+                    # are mirror images, so the right arm copies the left's angles (arm_tf mirrors them); solved on
+                    # its own the arm could settle in another shape (twist 17 against the left's 56 holding the bar)
+                    a = dict(gripped["Left"])
+                    miss = (hand_world(ut, side, a, grip)[0] - target).length
+                    self.worst = max(self.worst, miss)
                 else:
                     a, miss = solve_arm(ut, side, target, arms_now[side],
-                                        root.to_3x3() @ Vector((0, -1, 0.3)).normalized(), self.twist_cap)
+                                        root.to_3x3() @ Vector((0, -1, 0.3)).normalized(), self.twist_cap,
+                                        grip=grip)
                     if self.arm_step_limit is not None:
                         lim, prev = self.arm_step_limit, arms_now[side]
                         a = {k: prev[k] + max(-lim, min(lim, a[k] - prev[k])) for k in a}
-                        miss = (hand_world(ut, side, a)[0] - target).length
+                        miss = (hand_world(ut, side, a, grip)[0] - target).length
                     self.worst = max(self.worst, miss)
                 arms_now[side] = dict(a)
                 sh, el = arm_tf(side, a)
                 pose[side + "Shoulder"], pose[side + "Elbow"] = sh, el
+                if grip is not None:
+                    gripped[side] = dict(a)
+                    full = S.bench_straight_wrist(lower_rot(ut, side, a), grip[0]).to_quaternion()
+                    pose[side + "Wrist"] = Quaternion().slerp(full, grip[1]).to_matrix().to_4x4()
             # About the real root part: the virtual root's offset goes into the Root joint.
             moved = C0_ROOT.inverted() @ final.inverted() @ root @ C0_ROOT
             real = dict(pose)
@@ -493,6 +527,13 @@ BE = {"grip": 1.9}
 BENCH_UNRACK, BENCH_LENGTH = 5.4, 6.9
 _wb = S.forward_kinematics(FINAL["Bench"], S.bench_pose(0.6))
 BENCH_LOCK_BAR = S.hands_mid(_wb)
+# (torso rig, 2026-11-30: the hands hold the bar in the Grip hole, fingers round it, as the rep does) each hand's Grip
+# hole from the bar's centre, and the hand's turn, in the rep's lockout: the set-up grips the bar exactly so
+BENCH_GRIP_OFF = {}
+if S.RIG == "torso":
+    BENCH_LOCK_BAR = (S.grip_point(_wb, "Left") + S.grip_point(_wb, "Right")) / 2
+    for _s in ("Left", "Right"):
+        BENCH_GRIP_OFF[_s] = S.grip_point(_wb, _s) - BENCH_LOCK_BAR
 BENCH_ANKLES = {"Left": _wb["LeftFoot"] @ Vector(S.JOINTS["LeftAnkle"][3]),
                 "Right": _wb["RightFoot"] @ Vector(S.JOINTS["RightAnkle"][3])}
 BENCH_FOOT_ROT = {s: _wb[s + "Foot"].to_3x3().to_4x4() for s in ("Left", "Right")}
@@ -589,6 +630,18 @@ def _bench_body(t):
         on_thigh = knee_pt + Vector((0, 0.78, 0)) + left_dir * (0.55 * sign)   # (resting ON the thigh, not in it)
         beside = hang + left_dir * (0.35 * sign)    # (a little out from the sides lying back: tight in, 0.25 into Skinny)
         on_bar = bar + left_dir * (BE["grip"] * sign)
+        if BENCH_GRIP_OFF:
+            # the Grip hole on the bar, the wrist straight; during the reach the aim moves from the hand's centre beside
+            # the hips to the hole on the bar as the wrist turns onto it
+            inward = left_dir * -sign
+            on_grip = bar + BENCH_GRIP_OFF[side]
+            if 4.3 <= t < 4.95:
+                u = smooth((t - 4.3) / 0.65)
+                targets[side] = ("grip", beside.lerp(on_grip, u), inward, u)
+                continue
+            if t >= 4.95:
+                targets[side] = ("grip", on_grip, inward, 1.0)
+                continue
         if t < 3.3:
             targets[side] = dict(BENCH_HANG)  # (relaxed arms while he sits: the big hands resting on the thighs dipped
             #                                   their fingers into Skinny's legs, 0.24-0.30; 2026-11-15)
