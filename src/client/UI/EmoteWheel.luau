@@ -8,22 +8,30 @@
 	that tells users that they can switch between emotes, Entrances, celebrations etc. And they can collect them. Give the
 	user 3 slots ... 1st attempt celebration, 2nd attempt celebration 3rd attempt. Do the same for walk outs").
 
-	B (or the EMOTES tab on the left edge, for phones) opens it, styled like the spin screen (the user's UI kit: chunky
-	gradient fills, a shine, outlined Fredoka text, UIShadow glows):
+	B (or EMOTES on the bottom bar) opens it. It is a full menu like the others (user 2026-11-29: "overhaul the emote panel
+	as well, make it in the style of the others, but with its own personality"): a UIStyle panel given the shared look by
+	UIScreen.adopt (cut-out title, open motion, the bottom bar stepping aside), and its personality is a DJ HYPE DECK
+	(UIScreen "deck": a black deck casing with party lights), as the emotes, walk-outs and celebrations are the show-off
+	side of the game and Hype Man hands them out. Inside (the kit's chunky gradient buttons, outlined Fredoka text, glows):
 
-		page chips   EMOTES · WALK-OUTS · CELEBRATIONS · FAILS across the top, the open one gold (click one to go there),
-		             and under them the hint: switch pages with the arrows, collect them all at Hype Man
-		arrows       big gold < and > either side of the wheel, gently pulsing so they're noticed
-		EMOTES       the ring of eight round buttons: the ones you have in their rarity's colour, the others dark and
-		             locked ("win it at Hype Man"). Pick one and your character does it for everyone; walking ends it.
-		the others   three slot circles over the hub, 1ST / 2ND / 3RD ATTEMPT, each showing what is in it; under the hub
-		             your collection (the ones you have lit, the rest dark and locked, how many you have in the hub).
-		             Click a slot, then one you have: it goes in that slot. WATCH shows them all (CelebrationViewer).
+		pads         EMOTES · WALK-OUTS · CELEBRATIONS · FAILS across the top as a deck's pads, the open one lit purple
+		speakers     a speaker cabinet each side: a tweeter, a woofer whose cone thumps to a beat, its dust cap the gold
+		             < or > page arrow, and a level meter bouncing under it
+		EMOTES       a spinning record: the ring of eight round buttons on it (the ones you have in their rarity's colour,
+		             the others dark and locked, "win it at Hype Man"), the record's label in the middle saying what you
+		             point at, a tonearm resting on its edge. Pick one and your character does it for everyone; walking
+		             ends it.
+		the others   three slot circles in a row, 1ST / 2ND / 3RD ATTEMPT, each showing what is in it; under them your
+		             collection (the ones you have lit, the rest dark and locked); under that the deck's LCD display
+		             saying what you point at, and WATCH (CelebrationViewer, all of them played on your avatar).
+		             Click a slot, then one you have: it goes in that slot.
+		BACK         the panel's own BACK, as every menu; a tap outside the panel also closes it (phones).
 
 	It only asks: the server checks the emote is yours (EmoteRemotes.PlayEmote) and that you own what goes in a slot
 	(CelebrationRemotes SetLoadoutSlot). It also plays every emote's sound, locked to the animation, for whoever does one
 	nearby (client CelebrationFx). Sounds: a tick on every page or slot click, a drop when a slot is filled.
-	PERFORMANCE: nothing runs while the wheel is closed but one key listener; the arrows' pulse runs only while open.
+	PERFORMANCE: nothing runs while the panel is closed but one key listener; the record's spin, the woofers' thump, the
+	arrows' pulse and the level meters (10 bars, a tween each half beat) run only while it is open.
 ]]
 
 local Players = game:GetService("Players")
@@ -40,6 +48,8 @@ local EmoteRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("EmoteRemo
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
@@ -51,25 +61,38 @@ local EmoteWheel = {}
 
 -- Under the GEAR tab (each tab sits 72 px under the one above).
 local TAB_OFFSET_Y = 216
-local RADIUS = 170
+-- The panel (design pixels; UIStyle.fitToScreen shrinks it on small screens) and its accent (the bottom bar's EMOTES).
+local PANEL_WIDTH, PANEL_HEIGHT = 1040, 640
+local CX = PANEL_WIDTH / 2
+local ACCENT = Color3.fromRGB(170, 90, 255)
+local PINK = Color3.fromRGB(255, 96, 196)
+-- The pads across the top.
+local PAD_W, PAD_H, PAD_GAP, PAD_Y = 168, 46, 10, 18
+-- The speaker cabinets either side (in a cabinet: the tweeter's and woofer's centres, the level meter's floor).
+local SPEAKER_W, SPEAKER_X, SPEAKER_TOP, SPEAKER_H = 160, 24, 84, 532
+local TWEETER, TWEETER_Y = 64, 70
+local WOOFER, WOOFER_Y = 140, 250
+local ARROW = 78
+local EQ_BARS, EQ_W, EQ_GAP, EQ_BOTTOM, EQ_MAX = 5, 18, 8, 504, 150
+-- The beat the woofers and meters keep (124 a minute).
+local BEAT = 60 / 124
+-- The record (EMOTES): the platter's size and centre, the ring of emotes on it, the label in the middle.
+local PLATTER, PLATTER_Y = 536, 352
+local RADIUS = 186
 local SLOT = 118
-local HUB = 150
--- The collection under the hub: round cells, five a row, two rows showing (it scrolls).
+-- (the emotes' records, a little bigger than the slots' so the names read)
+local EMOTE_RECORD = 126
+local HUB = 164
+-- The other pages: the three slots in a row, the collection under them (round cells, five a row, two rows showing, it
+-- scrolls), then the LCD display and WATCH.
+local SLOTS_Y, SLOT_STEP = 180, 170
 local CELL = 100
 local CELL_GAP = 10
 local GRID_COLUMNS = 5
-local GRID_TOP = HUB / 2 + 22
+local GRID_TOP = 266
 local GRID_HEIGHT = 2 * CELL + CELL_GAP + 6
--- The arrows, either side of the wheel.
-local ARROW = 72
-local ARROW_X = RADIUS + SLOT / 2 + 66
--- The page chips and the hint over the wheel.
-local CHIP_Y = -(RADIUS + SLOT / 2 + 74)
-local HINT_Y = -(RADIUS + SLOT / 2 + 40)
--- Everything the wheel draws, chips to collection, so it can shrink to fit a small screen (its pop-in UIScale is the
--- one Roblox uses, so UIStyle.fitToScreen's can't do it).
-local CONTENT_WIDTH = 690
-local CONTENT_HEIGHT = 660
+local LCD_X, LCD_Y, LCD_W, LCD_H = CX - 300, 500, 440, 96
+local LCD_TEXT = Color3.fromRGB(130, 250, 220)
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(12, 12, 16)
 local FREE_COLOUR = Color3.fromRGB(150, 196, 255)
@@ -80,23 +103,29 @@ local LOCKED_BOTTOM = Color3.fromRGB(30, 33, 44)
 local BAD = Color3.fromRGB(255, 120, 120)
 local TITLE_FONT = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)
 
-type SlotButton = { button: TextButton, fill: UIGradient, label: TextLabel, sub: TextLabel, badge: Frame,
-	badgeFill: UIGradient, ring: UIStroke, glow: UIShadow, pop: UIScale }
-type Cell = { button: TextButton, fill: UIGradient, label: TextLabel, sub: TextLabel, item: LoadoutConfig.Item }
+type SlotButton = { button: TextButton, record: any, badge: Frame, badgeFill: UIGradient, glow: UIShadow, pop: UIScale }
+type Cell = { button: TextButton, record: any, item: LoadoutConfig.Item }
 
 local started = false
 local remotes: EmoteRemotes.RemoteSet? = nil
 local spinRemotes: CelebrationRemotes.SpinRemotes? = nil
-local wheel: Frame? = nil
+local wheel: Frame? = nil -- (the panel's holder)
 local hubTitle: TextLabel? = nil
 local hubText: TextLabel? = nil
+local lcdTitle: TextLabel? = nil
+local lcdText: TextLabel? = nil
 local emotePage: Frame? = nil
 local loadoutPage: Frame? = nil
 local grid: ScrollingFrame? = nil
-local chips: { [string]: { fill: UIGradient, label: TextLabel } } = {}
-local arrowPulses: { Tween } = {}
+local chips: { [string]: { fill: UIGradient, label: TextLabel, glow: UIShadow, led: Frame, button: TextButton } } = {}
+-- What moves while it is open (the record's spin, the woofers' thump, the arrows' pulse), and the level meters' bars.
+local liveTweens: { Tween } = {}
+local eqBars: { Frame } = {}
+local speakers: { Frame } = {}
+local hubFrame: Frame? = nil
+local openToken = 0
 local sounds: { [string]: Sound } = {}
-local emoteSlots: { [string]: { fill: UIGradient, label: TextLabel, lock: TextLabel, button: TextButton } } = {}
+local emoteSlots: { [string]: { record: any, button: TextButton } } = {}
 local slotButtons: { SlotButton } = {}
 local cells: { Cell } = {}
 local owned: { [string]: boolean } = {}
@@ -216,15 +245,190 @@ local function hoverPop(button: GuiObject, onEnter: (() -> ())?): UIScale
 	return pop
 end
 
-local function lit(fill: UIGradient, colour: Color3)
-	fill.Color = ColorSequence.new(colour:Lerp(WHITE, 0.35), colour:Lerp(INK, 0.15))
+--[[
+	A mini vinyl record (user 2026-11-29: the pale circles with small text were to "change up"; they picked mini records):
+	every emote, attempt slot and collection piece is a small black grooved record with a shine, its round label in the
+	piece's rarity colour, the name across it in large outlined text, a small pill at the bottom (its rarity, LOCKED, or
+	which attempts it is on) and a padlock at the top when locked. Under the pointer the record spins once.
+]]
+type Record = { button: TextButton, labelFill: UIGradient, ring: UIStroke, name: TextLabel, pill: Frame, tag: TextLabel,
+	lock: Frame }
+local GROOVE = Color3.fromRGB(18, 18, 22)
+local LOCK_METAL = Color3.fromRGB(214, 216, 224)
+
+local function recordButton(parent: Instance, id: string, size: number, position: UDim2, title: string): Record
+	local button = Instance.new("TextButton")
+	button.Name = id
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = position
+	button.Size = UDim2.fromOffset(size, size)
+	button.BackgroundColor3 = WHITE
+	button.AutoButtonColor = false
+	button.Text = ""
+	button.Parent = parent
+	round(button)
+	local ring = Instance.new("UIStroke")
+	ring.Thickness = 3
+	ring.Color = INK
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Parent = button
+	local sheen = Instance.new("UIGradient")
+	sheen.Rotation = 45
+	sheen.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, GROOVE), ColorSequenceKeypoint.new(0.36, GROOVE),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(86, 86, 102)), ColorSequenceKeypoint.new(0.64, GROOVE),
+		ColorSequenceKeypoint.new(1, GROOVE),
+	})
+	sheen.Parent = button
+	for _, share in ipairs({ 0.9, 0.8 }) do
+		local groove = Instance.new("Frame")
+		groove.Name = "Groove"
+		groove.AnchorPoint = Vector2.new(0.5, 0.5)
+		groove.Position = UDim2.fromScale(0.5, 0.5)
+		groove.Size = UDim2.fromScale(share, share)
+		groove.BackgroundTransparency = 1
+		groove.Parent = button
+		round(groove)
+		local line = Instance.new("UIStroke")
+		line.Thickness = 1
+		line.Color = WHITE
+		line.Transparency = 0.84
+		line.Parent = groove
+	end
+	-- the round label in the middle, in the rarity's colour
+	local label = Instance.new("Frame")
+	label.Name = "Label"
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(0.64, 0.64)
+	label.BackgroundColor3 = WHITE
+	label.BorderSizePixel = 0
+	label.Parent = button
+	round(label)
+	local labelEdge = Instance.new("UIStroke")
+	labelEdge.Thickness = 2
+	labelEdge.Color = INK
+	labelEdge.Parent = label
+	local labelFill = Instance.new("UIGradient")
+	labelFill.Rotation = 90
+	labelFill.Parent = label
+	-- the name, large, across the whole record
+	local name = outlined(button, "Name", title, 20, UDim2.new(0.05, 0, 0.5, -size * 0.2), UDim2.new(0.9, 0, 0, size * 0.4))
+	name.TextScaled = true
+	name.ZIndex = 2
+	local nameSize = Instance.new("UITextSizeConstraint")
+	nameSize.MaxTextSize = math.floor(size * 0.17)
+	nameSize.Parent = name
+	-- the pill at the bottom
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.AnchorPoint = Vector2.new(0.5, 0.5)
+	pill.Position = UDim2.new(0.5, 0, 1, -size * 0.12)
+	pill.Size = UDim2.fromOffset(size * 0.66, math.max(15, size * 0.17))
+	pill.BackgroundColor3 = INK
+	pill.ZIndex = 3
+	pill.Parent = button
+	round(pill)
+	local pillEdge = Instance.new("UIStroke")
+	pillEdge.Thickness = 1.5
+	pillEdge.Color = WHITE
+	pillEdge.Transparency = 0.55
+	pillEdge.Parent = pill
+	local tag = Instance.new("TextLabel")
+	tag.Name = "Tag"
+	tag.BackgroundTransparency = 1
+	tag.Position = UDim2.fromOffset(4, 1)
+	tag.Size = UDim2.new(1, -8, 1, -2)
+	tag.FontFace = TITLE_FONT
+	tag.TextScaled = true
+	tag.TextColor3 = WHITE
+	tag.Text = ""
+	tag.ZIndex = 3
+	tag.Parent = pill
+	local tagSize = Instance.new("UITextSizeConstraint")
+	tagSize.MaxTextSize = 13
+	tagSize.Parent = tag
+	-- the padlock at the top (its shackle behind its body)
+	local lock = Instance.new("Frame")
+	lock.Name = "Lock"
+	lock.AnchorPoint = Vector2.new(0.5, 0.5)
+	lock.Position = UDim2.new(0.5, 0, 0, size * 0.13)
+	lock.Size = UDim2.fromOffset(size * 0.17, size * 0.2)
+	lock.BackgroundTransparency = 1
+	lock.ZIndex = 3
+	lock.Parent = button
+	local shackle = Instance.new("Frame")
+	shackle.Name = "Shackle"
+	shackle.AnchorPoint = Vector2.new(0.5, 0)
+	shackle.Position = UDim2.fromScale(0.5, 0)
+	shackle.Size = UDim2.fromScale(0.66, 0.7)
+	shackle.BackgroundTransparency = 1
+	shackle.ZIndex = 3
+	shackle.Parent = lock
+	round(shackle)
+	local shackleLine = Instance.new("UIStroke")
+	shackleLine.Thickness = math.max(2, size * 0.03)
+	shackleLine.Color = LOCK_METAL
+	shackleLine.Parent = shackle
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.AnchorPoint = Vector2.new(0.5, 1)
+	body.Position = UDim2.fromScale(0.5, 1)
+	body.Size = UDim2.fromScale(1, 0.58)
+	body.BackgroundColor3 = LOCK_METAL
+	body.BorderSizePixel = 0
+	body.ZIndex = 4
+	body.Parent = lock
+	local bodyCorner = Instance.new("UICorner")
+	bodyCorner.CornerRadius = UDim.new(0, 3)
+	bodyCorner.Parent = body
+	local bodyEdge = Instance.new("UIStroke")
+	bodyEdge.Thickness = 2
+	bodyEdge.Color = INK
+	bodyEdge.Parent = body
+	-- under the pointer the record spins once (its shine goes round)
+	local spinning = false
+	button.MouseEnter:Connect(function()
+		if spinning then
+			return
+		end
+		spinning = true
+		sheen.Rotation = 45
+		local spin = TweenService:Create(sheen, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 405 })
+		spin.Completed:Once(function()
+			sheen.Rotation = 45
+			spinning = false
+		end)
+		spin:Play()
+	end)
+	return { button = button, labelFill = labelFill, ring = ring, name = name, pill = pill, tag = tag, lock = lock }
 end
 
+-- Lights a record in `colour` (nil: locked, grey with the padlock), with `tag` on its pill (nil or "": no pill).
+local function setRecord(record: Record, colour: Color3?, tag: string?, tagColour: Color3?)
+	if colour then
+		record.labelFill.Color = ColorSequence.new(colour:Lerp(WHITE, 0.3), colour:Lerp(INK, 0.25))
+	else
+		record.labelFill.Color = ColorSequence.new(LOCKED_TOP, LOCKED_BOTTOM)
+	end
+	record.name.TextTransparency = if colour then 0 else 0.3
+	record.lock.Visible = colour == nil
+	record.pill.Visible = tag ~= nil and tag ~= ""
+	record.tag.Text = tag or ""
+	record.tag.TextColor3 = tagColour or WHITE
+end
+
+-- What you point at: on the record's label (EMOTES) and on the LCD display (the other pages).
 local function setHub(text: string, colour: Color3?)
 	local label = hubText
 	if label then
 		label.Text = text
 		label.TextColor3 = colour or WHITE
+	end
+	local screenText = lcdText
+	if screenText then
+		screenText.Text = text
+		screenText.TextColor3 = if colour then colour:Lerp(WHITE, 0.35) else LCD_TEXT
 	end
 end
 
@@ -262,13 +466,8 @@ local function refreshEmotes()
 	for id, slot in pairs(emoteSlots) do
 		local emote = EmoteConfig.byId[id]
 		local have = owned[id] == true
-		if have then
-			lit(slot.fill, rarityColour(emote.rarity))
-		else
-			slot.fill.Color = ColorSequence.new(LOCKED_TOP, LOCKED_BOTTOM)
-		end
-		slot.label.TextTransparency = if have then 0 else 0.35
-		slot.lock.Visible = not have
+		setRecord(slot.record, if have then rarityColour(emote.rarity) else nil,
+			if have then string.upper(emote.rarity) else "LOCKED")
 	end
 end
 
@@ -279,14 +478,13 @@ local function refreshLoadout()
 	end
 	for index, slot in ipairs(slotButtons) do
 		local item = itemOf(page, slotIds[page][index])
-		lit(slot.fill, rarityColour(if item then item.rarity else "Default"))
-		slot.label.Text = if item then item.name else "?"
-		slot.sub.Text = if item then string.upper(item.rarity) else ""
+		setRecord(slot.record, rarityColour(if item then item.rarity else "Default"), if item then string.upper(item.rarity) else nil)
+		slot.record.name.Text = if item then string.upper(item.name) else "?"
 		local chosen = index == selectedSlot
 		slot.badgeFill.Color = if chosen then ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
 			else ColorSequence.new(Color3.fromRGB(70, 78, 96), Color3.fromRGB(34, 38, 50))
-		slot.ring.Color = if chosen then GOLD_TOP else INK
-		slot.ring.Thickness = if chosen then 5 else 3
+		slot.record.ring.Color = if chosen then GOLD_TOP else INK
+		slot.record.ring.Thickness = if chosen then 5 else 3
 		slot.glow.Enabled = chosen
 	end
 	-- The collection: the ones you have first, then the locked ones (each in rarity order).
@@ -305,30 +503,27 @@ local function refreshLoadout()
 			local have = ownedLoadout[page][item.id] == true
 			if (pass == 1) == have then
 				order += 1
-				local button, fill = roundButton(list, item.id, CELL, UDim2.new())
+				local record = recordButton(list, item.id, CELL, UDim2.new(), string.upper(item.name))
+				local button = record.button
 				-- (The grid places it: no centring anchor.)
 				button.AnchorPoint = Vector2.zero
 				button.LayoutOrder = order
-				local label = outlined(button, "Label", string.upper(item.name), 14, UDim2.fromOffset(6, 22),
-					UDim2.new(1, -12, 0, 44))
-				label.ZIndex = 2
-				label.TextTransparency = if have then 0 else 0.35
-				local sub = outlined(button, "Sub", "", 11, UDim2.new(0, 6, 1, -30), UDim2.new(1, -12, 0, 14))
-				sub.ZIndex = 2
 				if have then
-					lit(fill, rarityColour(item.rarity))
+					-- which attempts it is on: "ON 1ST" for one, "ON 1·2·3" for more (the long form didn't fit the pill)
 					local inSlots = {}
 					for index, id in ipairs(slotIds[page]) do
 						if id == item.id then
-							table.insert(inSlots, ({ "1ST", "2ND", "3RD" })[index])
+							table.insert(inSlots, index)
 						end
 					end
-					sub.Text = if #inSlots > 0 then "ON " .. table.concat(inSlots, " ") else ""
-					sub.TextColor3 = GOLD_TOP
+					if #inSlots > 0 then
+						local on = if #inSlots == 1 then ({ "1ST", "2ND", "3RD" })[inSlots[1]] else table.concat(inSlots, "·")
+						setRecord(record, rarityColour(item.rarity), "ON " .. on, GOLD_TOP)
+					else
+						setRecord(record, rarityColour(item.rarity), string.upper(item.rarity))
+					end
 				else
-					fill.Color = ColorSequence.new(LOCKED_TOP, LOCKED_BOTTOM)
-					sub.Text = "LOCKED"
-					sub.TextColor3 = Color3.fromRGB(200, 200, 210)
+					setRecord(record, nil, "LOCKED")
 				end
 				hoverPop(button, function()
 					if have then
@@ -344,7 +539,7 @@ local function refreshLoadout()
 				button.Activated:Connect(function()
 					task.spawn(EmoteWheel.equip, kind, item.id)
 				end)
-				table.insert(cells, { button = button, fill = fill, label = label, sub = sub, item = item })
+				table.insert(cells, { button = button, record = record, item = item })
 			end
 		end
 	end
@@ -385,22 +580,45 @@ local function close()
 	if frame and frame.Visible then
 		frame.Visible = false
 	end
-	for _, pulse in ipairs(arrowPulses) do
-		pulse:Pause()
+	openToken += 1
+	for _, live in ipairs(liveTweens) do
+		live:Pause()
 	end
+end
+
+-- The level meters, each bar jumping to a new height every half beat (higher on the beat) while the panel is open.
+local function runMeters(token: number)
+	task.spawn(function()
+		local half = 0
+		while openToken == token do
+			half += 1
+			for _, bar in ipairs(eqBars) do
+				local level = math.random() * 0.65 + (if half % 2 == 1 then 0.35 else 0)
+				TweenService:Create(bar, TweenInfo.new(BEAT * 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+					{ Size = UDim2.fromOffset(EQ_W, 14 + level * (EQ_MAX - 14)) }):Play()
+			end
+			task.wait(BEAT / 2)
+		end
+	end)
 end
 
 -- Shows a page: the ring of emotes, or a kind's three slots and collection.
 local function showPage(newPage: string)
 	page = newPage
+	-- the open page's pad lit up purple and glowing, its light on; the others dark rubber
 	for name, chip in pairs(chips) do
 		local on = name == newPage
-		chip.fill.Color = if on then ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
-			else ColorSequence.new(Color3.fromRGB(70, 78, 96), Color3.fromRGB(34, 38, 50))
-		chip.label.TextTransparency = if on then 0 else 0.3
+		chip.fill.Color = if on then ColorSequence.new(ACCENT:Lerp(WHITE, 0.3), ACCENT:Lerp(INK, 0.3))
+			else ColorSequence.new(Color3.fromRGB(58, 60, 72), Color3.fromRGB(24, 25, 32))
+		chip.label.TextTransparency = if on then 0 else 0.35
+		chip.glow.Enabled = on
+		chip.led.BackgroundColor3 = if on then WHITE else Color3.fromRGB(70, 60, 90)
 	end
 	if hubTitle then
 		hubTitle.Text = LoadoutConfig.Titles[newPage]
+	end
+	if lcdTitle then
+		lcdTitle.Text = LoadoutConfig.Titles[newPage]
 	end
 	if emotePage then
 		emotePage.Visible = newPage == "Emote"
@@ -486,6 +704,38 @@ function EmoteWheel.equip(kind: string, id: string)
 	end
 end
 
+-- A plain circle (a disc of the deck: the platter, the record, a speaker's parts), centred at `position`.
+local function disc(parent: Instance, name: string, size: UDim2, position: UDim2, colour: Color3): Frame
+	local made = Instance.new("Frame")
+	made.Name = name
+	made.AnchorPoint = Vector2.new(0.5, 0.5)
+	made.Position = position
+	made.Size = size
+	made.BackgroundColor3 = colour
+	made.BorderSizePixel = 0
+	made.Parent = parent
+	round(made)
+	return made
+end
+
+local function inkStroke(target: GuiObject, thickness: number, colour: Color3?, transparency: number?): UIStroke
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = thickness
+	stroke.Color = colour or INK
+	stroke.Transparency = transparency or 0
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = target
+	return stroke
+end
+
+local function gradient(target: GuiObject, top: Color3, bottom: Color3, rotation: number?): UIGradient
+	local made = Instance.new("UIGradient")
+	made.Rotation = rotation or 90
+	made.Color = ColorSequence.new(top, bottom)
+	made.Parent = target
+	return made
+end
+
 local function build(): (ScreenGui, Frame)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "EmoteWheel"
@@ -525,173 +775,299 @@ local function build(): (ScreenGui, Frame)
 		EmoteWheel.toggle()
 	end)
 	HudBar.add(tab, { id = "Emotes", label = "EMOTES", key = EmoteConfig.WheelKey, order = 5,
-		accent = Color3.fromRGB(170, 90, 255), onPress = function()
+		accent = ACCENT, onPress = function()
 			EmoteWheel.toggle()
 		end, isOpen = function()
 			return EmoteWheel.isOpen()
 		end })
 
-	-- The wheel: a hub with the pages around it.
-	local frame = Instance.new("Frame")
-	frame.Name = "Wheel"
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromOffset(2 * RADIUS + SLOT + 20, 2 * RADIUS + SLOT + 20)
-	frame.BackgroundTransparency = 1
-	frame.Visible = false
-	frame.Parent = screen
-	local scale = Instance.new("UIScale")
-	scale.Name = "Pop"
-	scale.Parent = frame
+	-- The panel (UIScreen gives it the shared title, motion and the deck round it, below).
+	local holder, body = UIStyle.panel(screen, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Visible = false
+	UIStyle.titleTag(holder, "Tag", "EMOTES", UDim2.fromOffset(-18, -30), UDim2.fromOffset(260, 52), nil, "star")
 
-	-- The page chips: which pages there are, the open one gold (the indicator), each one clickable.
-	local chipRow = Instance.new("Frame")
-	chipRow.Name = "Pages"
-	chipRow.AnchorPoint = Vector2.new(0.5, 0.5)
-	chipRow.Position = UDim2.new(0.5, 0, 0.5, CHIP_Y)
-	chipRow.Size = UDim2.fromOffset(4 * 142 + 3 * 8, 38)
-	chipRow.BackgroundTransparency = 1
-	chipRow.Parent = frame
-	local chipLayout = Instance.new("UIListLayout")
-	chipLayout.FillDirection = Enum.FillDirection.Horizontal
-	chipLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	chipLayout.Padding = UDim.new(0, 8)
-	chipLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	chipLayout.Parent = chipRow
+	-- THE PADS: one per page, the open one lit (showPage), each clickable.
+	local padRow = Instance.new("Frame")
+	padRow.Name = "Pads"
+	padRow.AnchorPoint = Vector2.new(0.5, 0)
+	padRow.Position = UDim2.fromOffset(CX, PAD_Y)
+	padRow.Size = UDim2.fromOffset(4 * PAD_W + 3 * PAD_GAP, PAD_H)
+	padRow.BackgroundTransparency = 1
+	padRow.ZIndex = 2
+	padRow.Parent = body
+	local padLayout = Instance.new("UIListLayout")
+	padLayout.FillDirection = Enum.FillDirection.Horizontal
+	padLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	padLayout.Padding = UDim.new(0, PAD_GAP)
+	padLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	padLayout.Parent = padRow
 	for index, name in ipairs(LoadoutConfig.Pages) do
-		local chip = Instance.new("TextButton")
-		chip.Name = name
-		chip.LayoutOrder = index
-		chip.Size = UDim2.fromOffset(142, 38)
-		chip.BackgroundColor3 = WHITE
-		chip.AutoButtonColor = false
-		chip.Text = ""
-		chip.Parent = chipRow
-		local chipCorner = Instance.new("UICorner")
-		chipCorner.CornerRadius = UDim.new(0, 12)
-		chipCorner.Parent = chip
-		local chipStroke = Instance.new("UIStroke")
-		chipStroke.Thickness = 3
-		chipStroke.Color = INK
-		chipStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		chipStroke.Parent = chip
-		local chipFill = Instance.new("UIGradient")
-		chipFill.Rotation = 90
-		chipFill.Parent = chip
-		local chipLabel = outlined(chip, "Label", LoadoutConfig.Titles[name], 16, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
-		hoverPop(chip)
-		chip.Activated:Connect(function()
+		local pad = Instance.new("TextButton")
+		pad.Name = name
+		pad.LayoutOrder = index
+		pad.Size = UDim2.fromOffset(PAD_W, PAD_H)
+		pad.BackgroundColor3 = WHITE
+		pad.AutoButtonColor = false
+		pad.Text = ""
+		pad.ZIndex = 2
+		pad.Parent = padRow
+		local padCorner = Instance.new("UICorner")
+		padCorner.CornerRadius = UDim.new(0, 10)
+		padCorner.Parent = pad
+		inkStroke(pad, 3)
+		local padFill = gradient(pad, WHITE, WHITE)
+		local padGlow = Instance.new("UIShadow")
+		padGlow.Color = ACCENT
+		padGlow.BlurRadius = UDim.new(0, 22)
+		padGlow.Transparency = 0.3
+		padGlow.Enabled = false
+		padGlow.Parent = pad
+		-- the pad's light, a strip along its bottom
+		local led = Instance.new("Frame")
+		led.Name = "Light"
+		led.AnchorPoint = Vector2.new(0.5, 1)
+		led.Position = UDim2.new(0.5, 0, 1, -5)
+		led.Size = UDim2.new(0.5, 0, 0, 4)
+		led.BorderSizePixel = 0
+		led.ZIndex = 3
+		led.Parent = pad
+		round(led)
+		local padLabel = outlined(pad, "Label", LoadoutConfig.Titles[name], 20, UDim2.fromOffset(4, -3), UDim2.new(1, -8, 1, -4))
+		padLabel.ZIndex = 3
+		hoverPop(pad)
+		pad.Activated:Connect(function()
 			if page ~= name then
 				play("Tick")
 				showPage(name)
 			end
 		end)
-		chips[name] = { fill = chipFill, label = chipLabel }
+		chips[name] = { fill = padFill, label = padLabel, glow = padGlow, led = led, button = pad }
 	end
-	local hint = outlined(frame, "Hint", "< >  switch pages  ·  collect them all at Hype Man", 15,
-		UDim2.new(0, -60, 0.5, HINT_Y - 10), UDim2.new(1, 120, 0, 20))
-	hint.TextColor3 = GOLD_TOP
 
-	-- The arrows either side, gently pulsing while the wheel is open.
+	-- THE SPEAKERS, one each side: a tweeter, a woofer (its cone thumps to the beat, its dust cap the page arrow) and a
+	-- level meter.
 	for _, side in ipairs({ -1, 1 }) do
-		local arrow, arrowFill = roundButton(frame, if side < 0 then "PreviousPage" else "NextPage", ARROW,
-			UDim2.new(0.5, side * ARROW_X, 0.5, 0))
+		local cabinet = Instance.new("Frame")
+		cabinet.Name = if side < 0 then "LeftSpeaker" else "RightSpeaker"
+		cabinet.Position = UDim2.fromOffset(if side < 0 then SPEAKER_X else PANEL_WIDTH - SPEAKER_X - SPEAKER_W, SPEAKER_TOP)
+		cabinet.Size = UDim2.fromOffset(SPEAKER_W, SPEAKER_H)
+		cabinet.BackgroundColor3 = WHITE
+		cabinet.BorderSizePixel = 0
+		cabinet.ZIndex = 2
+		cabinet.Parent = body
+		local cabinetCorner = Instance.new("UICorner")
+		cabinetCorner.CornerRadius = UDim.new(0, 14)
+		cabinetCorner.Parent = cabinet
+		inkStroke(cabinet, 3)
+		gradient(cabinet, Color3.fromRGB(56, 57, 68), Color3.fromRGB(18, 18, 23))
+		table.insert(speakers, cabinet)
+		for _, at in ipairs({ UDim2.fromOffset(12, 12), UDim2.new(1, -12, 0, 12), UDim2.new(0, 12, 1, -12), UDim2.new(1, -12, 1, -12) }) do
+			local screw = disc(cabinet, "Screw", UDim2.fromOffset(9, 9), at, Color3.fromRGB(150, 154, 166))
+			inkStroke(screw, 1, Color3.fromRGB(40, 42, 50))
+		end
+		-- the tweeter: a metal ring, a dark cone, a small dome
+		local tweeter = disc(cabinet, "Tweeter", UDim2.fromOffset(TWEETER, TWEETER), UDim2.fromOffset(SPEAKER_W / 2, TWEETER_Y), WHITE)
+		inkStroke(tweeter, 3)
+		gradient(tweeter, Color3.fromRGB(226, 230, 238), Color3.fromRGB(110, 116, 128), 45)
+		disc(tweeter, "Cone", UDim2.fromScale(0.68, 0.68), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(22, 22, 28))
+		local dome = disc(tweeter, "Dome", UDim2.fromScale(0.3, 0.3), UDim2.fromScale(0.5, 0.5), WHITE)
+		gradient(dome, Color3.fromRGB(200, 204, 214), Color3.fromRGB(70, 74, 86), 45)
+		-- the woofer: its rubber surround, then the cone, which thumps
+		local surround = disc(cabinet, "Woofer", UDim2.fromOffset(WOOFER, WOOFER), UDim2.fromOffset(SPEAKER_W / 2, WOOFER_Y),
+			Color3.fromRGB(30, 30, 36))
+		inkStroke(surround, 3)
+		local rim = disc(surround, "Rim", UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.5), WHITE)
+		rim.BackgroundTransparency = 1
+		inkStroke(rim, 2, WHITE, 0.82)
+		local cone = disc(surround, "Cone", UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.5, 0.5), WHITE)
+		gradient(cone, Color3.fromRGB(84, 84, 98), Color3.fromRGB(14, 14, 18))
+		inkStroke(cone, 2)
+		local thump = Instance.new("UIScale")
+		thump.Name = "Thump"
+		thump.Parent = cone
+		table.insert(liveTweens, TweenService:Create(thump, TweenInfo.new(BEAT / 2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out,
+			-1, true), { Scale = 1.06 }))
+		-- the page arrow, the woofer's gold dust cap
+		local arrow, arrowFill = roundButton(cone, if side < 0 then "PreviousPage" else "NextPage", ARROW, UDim2.fromScale(0.5, 0.5))
 		arrowFill.Color = ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
 		local glow = Instance.new("UIShadow")
 		glow.Color = GOLD_TOP
-		glow.BlurRadius = UDim.new(0, 24)
-		glow.Transparency = 0.5
+		glow.BlurRadius = UDim.new(0, 22)
+		glow.Transparency = 0.45
 		glow.Parent = arrow
-		local glyph = outlined(arrow, "Glyph", if side < 0 then "<" else ">", 44, UDim2.fromOffset(0, -2), UDim2.fromScale(1, 1))
+		local glyph = outlined(arrow, "Glyph", if side < 0 then "<" else ">", 46, UDim2.fromOffset(0, -2), UDim2.fromScale(1, 1))
 		glyph.ZIndex = 2
 		local pop = hoverPop(arrow)
-		table.insert(arrowPulses, TweenService:Create(glyph, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+		table.insert(liveTweens, TweenService:Create(glyph, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 			{ Position = UDim2.fromOffset(side * 5, -2) }))
 		arrow.Activated:Connect(function()
 			pop.Scale = 0.9
 			TweenService:Create(pop, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 			turnPage(side)
 		end)
+		-- the level meter: five bars on a dark floor, purple at the foot, pink at the top
+		local left = (SPEAKER_W - (EQ_BARS * EQ_W + (EQ_BARS - 1) * EQ_GAP)) / 2
+		local well = Instance.new("Frame")
+		well.Name = "Meter"
+		well.Position = UDim2.fromOffset(left - 8, EQ_BOTTOM - EQ_MAX - 8)
+		well.Size = UDim2.fromOffset(SPEAKER_W - 2 * left + 16, EQ_MAX + 16)
+		well.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+		well.BorderSizePixel = 0
+		well.Parent = cabinet
+		local wellCorner = Instance.new("UICorner")
+		wellCorner.CornerRadius = UDim.new(0, 8)
+		wellCorner.Parent = well
+		inkStroke(well, 2)
+		for k = 1, EQ_BARS do
+			local bar = Instance.new("Frame")
+			bar.Name = "Bar"
+			bar.AnchorPoint = Vector2.new(0, 1)
+			bar.Position = UDim2.fromOffset(8 + (k - 1) * (EQ_W + EQ_GAP), EQ_MAX + 8)
+			bar.Size = UDim2.fromOffset(EQ_W, 14 + (k % 3) * 20)
+			bar.BackgroundColor3 = WHITE
+			bar.BorderSizePixel = 0
+			bar.Parent = well
+			local barCorner = Instance.new("UICorner")
+			barCorner.CornerRadius = UDim.new(0, 4)
+			barCorner.Parent = bar
+			gradient(bar, PINK, ACCENT)
+			table.insert(eqBars, bar)
+		end
 	end
 
-	local hub = Instance.new("Frame")
-	hub.Name = "Hub"
-	hub.AnchorPoint = Vector2.new(0.5, 0.5)
-	hub.Position = UDim2.fromScale(0.5, 0.5)
-	hub.Size = UDim2.fromOffset(HUB, HUB)
-	hub.BackgroundColor3 = Color3.fromRGB(14, 18, 26)
-	hub.BackgroundTransparency = 0.1
-	hub.ZIndex = 3
-	hub.Parent = frame
-	round(hub)
-	local hubStroke = Instance.new("UIStroke")
-	hubStroke.Thickness = 3
-	hubStroke.Color = INK
-	hubStroke.Parent = hub
-	local glow = Instance.new("UIShadow")
-	glow.Color = Color3.fromRGB(250, 206, 36)
-	glow.BlurRadius = UDim.new(0, 40)
-	glow.Transparency = 0.55
-	glow.Parent = hub
-	local title = outlined(hub, "Title", "EMOTES", 22, UDim2.fromOffset(10, 18), UDim2.new(1, -20, 0, 28))
-	title.TextScaled = true
-	title.ZIndex = 3
-	local titleSize = Instance.new("UITextSizeConstraint")
-	titleSize.MaxTextSize = 22
-	titleSize.Parent = title
-	hubTitle = title
-	local text = outlined(hub, "Text", "Pick one", 13, UDim2.fromOffset(12, 50), UDim2.new(1, -24, 0, 84))
-	text.ZIndex = 3
-	hubText = text
-
-	-- EMOTES: the ring of eight.
+	-- EMOTES: the record, the ring of eight on it.
 	local emotes = Instance.new("Frame")
 	emotes.Name = "EmotePage"
 	emotes.BackgroundTransparency = 1
 	emotes.Size = UDim2.fromScale(1, 1)
-	emotes.Parent = frame
+	emotes.ZIndex = 2
+	emotes.Parent = body
 	emotePage = emotes
+	-- the platter (brushed metal) and on it a purple felt slipmat printed CENTRAL SOUND, slowly turning (user 2026-11-29:
+	-- the emotes are mini records now, so the big black record under them became a mat they stand out on)
+	local platter = disc(emotes, "Platter", UDim2.fromOffset(PLATTER, PLATTER), UDim2.fromOffset(CX, PLATTER_Y), WHITE)
+	inkStroke(platter, 3)
+	gradient(platter, Color3.fromRGB(222, 226, 234), Color3.fromRGB(106, 112, 124), 45)
+	local mat = disc(platter, "Slipmat", UDim2.fromOffset(PLATTER - 26, PLATTER - 26), UDim2.fromScale(0.5, 0.5), WHITE)
+	inkStroke(mat, 2)
+	gradient(mat, ACCENT:Lerp(INK, 0.35), ACCENT:Lerp(INK, 0.72))
+	local matEdge = disc(mat, "Edge", UDim2.fromScale(0.95, 0.95), UDim2.fromScale(0.5, 0.5), WHITE)
+	matEdge.BackgroundTransparency = 1
+	inkStroke(matEdge, 2, PINK, 0.55)
+	for _, side in ipairs({ 1, -1 }) do
+		local printed = Instance.new("TextLabel")
+		printed.Name = "Print"
+		printed.AnchorPoint = Vector2.new(0.5, 0.5)
+		printed.Position = UDim2.new(0.5, 0, 0.5, -side * (PLATTER / 2 - 46))
+		printed.Size = UDim2.fromOffset(220, 26)
+		printed.Rotation = if side > 0 then 0 else 180
+		printed.BackgroundTransparency = 1
+		printed.FontFace = TITLE_FONT
+		printed.Text = "CENTRAL SOUND"
+		printed.TextSize = 22
+		printed.TextColor3 = WHITE
+		printed.TextTransparency = 0.72
+		printed.Parent = mat
+	end
+	table.insert(liveTweens, TweenService:Create(mat, TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+		{ Rotation = 360 }))
+	-- the tonearm, its pivot off the platter's top-right corner and its head resting on the record's edge
+	local pivotAt = Vector2.new(CX + 272, PLATTER_Y - 242)
+	local headAt = Vector2.new(CX + 250, PLATTER_Y - 90)
+	local along = headAt - pivotAt
+	local arm = Instance.new("Frame")
+	arm.Name = "Tonearm"
+	arm.AnchorPoint = Vector2.new(0.5, 0.5)
+	arm.Position = UDim2.fromOffset((pivotAt.X + headAt.X) / 2, (pivotAt.Y + headAt.Y) / 2)
+	arm.Size = UDim2.fromOffset(9, along.Magnitude)
+	arm.Rotation = math.deg(math.atan2(-along.X, along.Y))
+	arm.BackgroundColor3 = WHITE
+	arm.BorderSizePixel = 0
+	arm.Parent = emotes
+	round(arm)
+	inkStroke(arm, 2)
+	gradient(arm, Color3.fromRGB(236, 238, 244), Color3.fromRGB(130, 136, 150), 0)
+	local head = Instance.new("Frame")
+	head.Name = "Head"
+	head.AnchorPoint = Vector2.new(0.5, 0.5)
+	head.Position = UDim2.fromOffset(headAt.X, headAt.Y)
+	head.Size = UDim2.fromOffset(22, 32)
+	head.Rotation = arm.Rotation
+	head.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+	head.BorderSizePixel = 0
+	head.Parent = emotes
+	local headCorner = Instance.new("UICorner")
+	headCorner.CornerRadius = UDim.new(0, 5)
+	headCorner.Parent = head
+	inkStroke(head, 2, ACCENT)
+	local pivot = disc(emotes, "Pivot", UDim2.fromOffset(44, 44), UDim2.fromOffset(pivotAt.X, pivotAt.Y), WHITE)
+	inkStroke(pivot, 3)
+	gradient(pivot, Color3.fromRGB(236, 238, 244), Color3.fromRGB(110, 116, 128), 45)
+	-- the label in the middle: what you point at
+	local hub = disc(emotes, "Hub", UDim2.fromOffset(HUB, HUB), UDim2.fromOffset(CX, PLATTER_Y), WHITE)
+	hub.ZIndex = 4
+	-- (dark with a purple edge: on the purple mat a purple label didn't stand out, and the names it shows are in their
+	-- rarity colours)
+	inkStroke(hub, 4, ACCENT)
+	gradient(hub, Color3.fromRGB(40, 40, 52), Color3.fromRGB(12, 12, 18))
+	local hubGlow = Instance.new("UIShadow")
+	hubGlow.Color = ACCENT
+	hubGlow.BlurRadius = UDim.new(0, 36)
+	hubGlow.Transparency = 0.45
+	hubGlow.Parent = hub
+	local hubRing = disc(hub, "Ring", UDim2.fromScale(0.88, 0.88), UDim2.fromScale(0.5, 0.5), WHITE)
+	hubRing.BackgroundTransparency = 1
+	hubRing.ZIndex = 4
+	inkStroke(hubRing, 2, WHITE, 0.6)
+	hubFrame = hub
+	local title = outlined(hub, "Title", "EMOTES", 24, UDim2.fromOffset(14, 26), UDim2.new(1, -28, 0, 30))
+	title.TextScaled = true
+	title.ZIndex = 4
+	local titleSize = Instance.new("UITextSizeConstraint")
+	titleSize.MaxTextSize = 24
+	titleSize.Parent = title
+	hubTitle = title
+	local text = outlined(hub, "Text", "Pick one", 18, UDim2.fromOffset(14, 58), UDim2.new(1, -28, 0, 84))
+	text.TextYAlignment = Enum.TextYAlignment.Top
+	text.ZIndex = 4
+	hubText = text
 	for index, emote in ipairs(EmoteConfig.List) do
 		local angle = math.rad(-90 + (index - 1) * 360 / #EmoteConfig.List)
-		local button, fill = roundButton(emotes, emote.id, SLOT,
-			UDim2.new(0.5, math.cos(angle) * RADIUS, 0.5, math.sin(angle) * RADIUS))
-		local label = outlined(button, "Label", string.upper(emote.name), 17, UDim2.fromOffset(8, 28), UDim2.new(1, -16, 0, 50))
-		label.ZIndex = 2
-		local lock = outlined(button, "Lock", "LOCKED", 12, UDim2.new(0, 8, 1, -34), UDim2.new(1, -16, 0, 16))
-		lock.ZIndex = 2
-		lock.TextColor3 = Color3.fromRGB(200, 200, 210)
+		local record = recordButton(emotes, emote.id, EMOTE_RECORD,
+			UDim2.fromOffset(CX + math.cos(angle) * RADIUS, PLATTER_Y + math.sin(angle) * RADIUS), string.upper(emote.name))
+		local button = record.button
+		button.ZIndex = 3
+		button.LayoutOrder = index
 		hoverPop(button, function()
 			setHub(string.upper(emote.name) .. (if owned[emote.id] then "" else "\nwin it at Hype Man"), rarityColour(emote.rarity))
 		end)
+		button.MouseLeave:Connect(hubForPage)
 		button.Activated:Connect(function()
 			task.spawn(playEmote, emote.id)
 		end)
-		emoteSlots[emote.id] = { fill = fill, label = label, lock = lock, button = button }
+		emoteSlots[emote.id] = { record = record, button = button }
 	end
 
-	-- WALK-OUTS / CELEBRATIONS / FAILS: three slots over the hub, the collection under it.
+	-- WALK-OUTS / CELEBRATIONS / FAILS: three slots in a row, the collection under them, the display and WATCH under that.
 	local loadout = Instance.new("Frame")
 	loadout.Name = "LoadoutPage"
 	loadout.BackgroundTransparency = 1
 	loadout.Size = UDim2.fromScale(1, 1)
 	loadout.Visible = false
-	loadout.Parent = frame
+	loadout.ZIndex = 2
+	loadout.Parent = body
 	loadoutPage = loadout
 	for index = 1, LoadoutConfig.Slots do
-		local angle = math.rad(-90 + (index - 2) * 60)
-		local button, fill, ring = roundButton(loadout, "Slot" .. index, SLOT,
-			UDim2.new(0.5, math.cos(angle) * RADIUS, 0.5, math.sin(angle) * RADIUS))
+		local record = recordButton(loadout, "Slot" .. index, SLOT, UDim2.fromOffset(CX + (index - 2) * SLOT_STEP, SLOTS_Y), "")
+		local button = record.button
 		local slotGlow = Instance.new("UIShadow")
 		slotGlow.Color = GOLD_TOP
 		slotGlow.BlurRadius = UDim.new(0, 30)
 		slotGlow.Transparency = 0.35
 		slotGlow.Enabled = false
 		slotGlow.Parent = button
-		local label = outlined(button, "Label", "", 16, UDim2.fromOffset(8, 30), UDim2.new(1, -16, 0, 48))
-		label.ZIndex = 2
-		local sub = outlined(button, "Sub", "", 11, UDim2.new(0, 8, 1, -30), UDim2.new(1, -16, 0, 14))
-		sub.ZIndex = 2
-		-- The attempt's badge on top of the circle.
+		-- The attempt's sticker on top of the record.
 		local badge = Instance.new("Frame")
 		badge.Name = "Badge"
 		badge.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -703,11 +1079,7 @@ local function build(): (ScreenGui, Frame)
 		local badgeCorner = Instance.new("UICorner")
 		badgeCorner.CornerRadius = UDim.new(0, 9)
 		badgeCorner.Parent = badge
-		local badgeStroke = Instance.new("UIStroke")
-		badgeStroke.Thickness = 2.5
-		badgeStroke.Color = INK
-		badgeStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		badgeStroke.Parent = badge
+		inkStroke(badge, 2.5)
 		local badgeFill = Instance.new("UIGradient")
 		badgeFill.Rotation = 90
 		badgeFill.Parent = badge
@@ -725,19 +1097,18 @@ local function build(): (ScreenGui, Frame)
 			refreshLoadout()
 			setHub(string.format("%s:\nnow pick one below", LoadoutConfig.SlotNames[index]), GOLD_TOP)
 		end)
-		slotButtons[index] = { button = button, fill = fill, label = label, sub = sub, badge = badge, badgeFill = badgeFill,
-			ring = ring, glow = slotGlow, pop = pop }
+		slotButtons[index] = { button = button, record = record, badge = badge, badgeFill = badgeFill, glow = slotGlow, pop = pop }
 	end
 
 	local list = Instance.new("ScrollingFrame")
 	list.Name = "Collection"
 	list.AnchorPoint = Vector2.new(0.5, 0)
-	list.Position = UDim2.new(0.5, 0, 0.5, GRID_TOP)
+	list.Position = UDim2.fromOffset(CX, GRID_TOP)
 	list.Size = UDim2.fromOffset(GRID_COLUMNS * CELL + (GRID_COLUMNS - 1) * CELL_GAP + 22, GRID_HEIGHT)
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
 	list.ScrollBarThickness = 6
-	list.ScrollBarImageColor3 = GOLD_TOP
+	list.ScrollBarImageColor3 = ACCENT
 	list.ScrollingDirection = Enum.ScrollingDirection.Y
 	list.CanvasSize = UDim2.new()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -753,12 +1124,68 @@ local function build(): (ScreenGui, Frame)
 	layout.Parent = list
 	grid = list
 
+	-- the deck's LCD display: the page's name and what you point at, in glowing green on dark glass, with scan lines
+	local lcd = Instance.new("Frame")
+	lcd.Name = "Display"
+	lcd.Position = UDim2.fromOffset(LCD_X, LCD_Y)
+	lcd.Size = UDim2.fromOffset(LCD_W, LCD_H)
+	lcd.BackgroundColor3 = WHITE
+	lcd.BorderSizePixel = 0
+	lcd.Parent = loadout
+	local lcdCorner = Instance.new("UICorner")
+	lcdCorner.CornerRadius = UDim.new(0, 10)
+	lcdCorner.Parent = lcd
+	inkStroke(lcd, 3)
+	gradient(lcd, Color3.fromRGB(22, 52, 48), Color3.fromRGB(8, 20, 19))
+	local function lcdLabel(name: string, size: number, position: UDim2, frameSize: UDim2): TextLabel
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.Position = position
+		label.Size = frameSize
+		label.FontFace = TITLE_FONT
+		label.TextSize = size
+		label.TextColor3 = LCD_TEXT
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextYAlignment = Enum.TextYAlignment.Top
+		label.TextWrapped = true
+		label.Text = ""
+		label.Parent = lcd
+		inkStroke(label, 2, LCD_TEXT, 0.82).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		return label
+	end
+	local screenTitle = lcdLabel("Title", 18, UDim2.fromOffset(16, 8), UDim2.new(1, -32, 0, 22))
+	screenTitle.TextColor3 = Color3.fromRGB(200, 255, 240)
+	lcdTitle = screenTitle
+	lcdText = lcdLabel("Text", 19, UDim2.fromOffset(16, 32), UDim2.new(1, -32, 1, -36))
+	local scan = Instance.new("Frame")
+	scan.Name = "Scanlines"
+	scan.BackgroundTransparency = 1
+	scan.ClipsDescendants = true
+	scan.Size = UDim2.fromScale(1, 1)
+	scan.ZIndex = 2
+	scan.Parent = lcd
+	local scanLayout = Instance.new("UIListLayout")
+	scanLayout.Padding = UDim.new(0, 2)
+	scanLayout.Parent = scan
+	for k = 1, math.ceil(LCD_H / 3) do
+		local line = Instance.new("Frame")
+		line.Name = "Line"
+		line.LayoutOrder = k
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.BackgroundColor3 = Color3.new(0, 0, 0)
+		line.BackgroundTransparency = 0.78
+		line.BorderSizePixel = 0
+		line.ZIndex = 2
+		line.Parent = scan
+	end
+
 	-- WATCH: every one of the page's kind, played on your avatar (the spin screen's SEE ALL viewer).
 	local watch = Instance.new("TextButton")
 	watch.Name = "Watch"
 	watch.AnchorPoint = Vector2.new(0.5, 0.5)
-	watch.Position = UDim2.new(0.5, RADIUS + 46, 0.5, GRID_TOP - 30)
-	watch.Size = UDim2.fromOffset(112, 34)
+	watch.Position = UDim2.fromOffset(LCD_X + LCD_W + 90, LCD_Y + LCD_H / 2)
+	watch.Size = UDim2.fromOffset(140, 52)
 	watch.BackgroundColor3 = WHITE
 	watch.AutoButtonColor = false
 	watch.Text = ""
@@ -766,16 +1193,9 @@ local function build(): (ScreenGui, Frame)
 	local watchCorner = Instance.new("UICorner")
 	watchCorner.CornerRadius = UDim.new(0, 12)
 	watchCorner.Parent = watch
-	local watchStroke = Instance.new("UIStroke")
-	watchStroke.Thickness = 3
-	watchStroke.Color = INK
-	watchStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	watchStroke.Parent = watch
-	local watchFill = Instance.new("UIGradient")
-	watchFill.Rotation = 90
-	watchFill.Color = ColorSequence.new(Color3.fromRGB(120, 220, 255), Color3.fromRGB(40, 130, 220))
-	watchFill.Parent = watch
-	outlined(watch, "Label", "WATCH", 17, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
+	inkStroke(watch, 3)
+	gradient(watch, Color3.fromRGB(120, 220, 255), Color3.fromRGB(40, 130, 220))
+	outlined(watch, "Label", "WATCH", 20, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
 	hoverPop(watch)
 	watch.Activated:Connect(function()
 		local kind = page
@@ -786,21 +1206,60 @@ local function build(): (ScreenGui, Frame)
 		end, kind)
 	end)
 
+	local back = UIStyle.exitButton(holder, "BackButton", "BACK", UDim2.new(1, 20, 1, 20), function()
+		play("Tick")
+		close()
+	end)
+	back.AnchorPoint = Vector2.new(1, 0)
+	if UIStyle.isTouchOnly() then
+		-- (on a phone the panel is drawn at about a third, so BACK was 59 x 14 px, too small for a thumb, Studio
+		-- 2026-11-29: half as big again there, growing left and down, clear of the panel's buttons)
+		local bigger = Instance.new("UIScale")
+		bigger.Scale = 1.5
+		bigger.Parent = back
+	end
+
+	-- As it opens: the speakers slide in from the sides, the pads pop in one after another, then the record's buttons
+	-- (or the three slots) round it, the label last.
+	local function popIn()
+		for index, cabinet in ipairs(speakers) do
+			UIMotion.slideIn(cabinet, Vector2.new(if index == 1 then -50 else 50, 0), 0.04)
+		end
+		local pads = {}
+		for _, name in ipairs(LoadoutConfig.Pages) do
+			table.insert(pads, chips[name].button)
+		end
+		UIMotion.stagger(pads, 0.04, 0.6)
+		if page == "Emote" then
+			local ring = {}
+			for _, emote in ipairs(EmoteConfig.List) do
+				table.insert(ring, emoteSlots[emote.id].button)
+			end
+			for index, button in ipairs(ring) do
+				UIMotion.pop(button, 0.12 + (index - 1) * 0.035, 0.5)
+			end
+			if hubFrame then
+				UIMotion.pop(hubFrame, 0.1, 0.7)
+			end
+		else
+			for index, slot in ipairs(slotButtons) do
+				UIMotion.pop(slot.button, 0.12 + (index - 1) * 0.05, 0.5)
+			end
+		end
+	end
+	UIScreen.adopt(screen, holder, { title = "EMOTES", accent = ACCENT, icon = HudBar.icon("Emotes"), personality = "deck",
+		button = "Emotes", inPanel = true, picture = false, onOpen = popIn })
+
 	--[[
-		Ways out on a phone (user 2026-11-29: "for mobile there is no way to back out the emote panel": it only closed with
-		B or Escape, and the bottom bar steps aside while a menu is open):
-		- BACK on the right edge a little above the middle (clear of the meet announcement banner across the top and of
-		  the jump button bottom right), outside the panel (the panel shrinks to about a third on a phone: inside it
-		  BACK was 62 x 14 px, too small for a finger, Studio 2026-11-29);
-		- a tap anywhere outside the panel's own area.
+		A tap outside the panel closes it too (user 2026-11-29, phones: "there is no way to back out the emote panel"; its
+		BACK is the panel's own now, as every menu's). A full-screen see-through button on its own screen just under the
+		menu (UIScreen raises the menu's screen to 40 while open, its backdrop's to 39), only while the panel is open.
 	]]
-	-- (on their own screen: this one shrinks everything on it to fit the screen, 0.42 on a phone, which made BACK
-	-- 71 x 17 px again; just under the wheel's screen, so the wheel's buttons stay on top)
 	local exitScreen = Instance.new("ScreenGui")
 	exitScreen.Name = "EmoteWheelExit"
 	exitScreen.ResetOnSpawn = false
 	exitScreen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	exitScreen.DisplayOrder = screen.DisplayOrder - 1
+	exitScreen.DisplayOrder = 38
 	exitScreen.Enabled = false
 	exitScreen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local dismiss = Instance.new("TextButton")
@@ -812,31 +1271,24 @@ local function build(): (ScreenGui, Frame)
 	dismiss.ZIndex = 0
 	dismiss.Parent = exitScreen
 	dismiss.Activated:Connect(function(input: InputObject)
-		-- (only outside the panel's area: a near miss between its buttons doesn't close it)
-		-- (the scale the panel is really drawn at, from its drawn size; a tap's position and AbsolutePosition are both
-		-- measured below the top bar unless a screen ignores it)
-		local fit = frame.AbsoluteSize.X / math.max(frame.Size.X.Offset, 1)
-		local inset = game:GetService("GuiService"):GetGuiInset()
-		local centre = frame.AbsolutePosition + frame.AbsoluteSize / 2 - (if screen.IgnoreGuiInset then inset else Vector2.zero)
-		local offset = Vector2.new(input.Position.X, input.Position.Y) - centre
-		if math.abs(offset.X) > CONTENT_WIDTH * fit / 2 or math.abs(offset.Y) > CONTENT_HEIGHT * fit / 2 then
+		-- (only well outside the panel, its title above it and its BACK under it: a near miss doesn't close it; a tap's
+		-- position and the panel's AbsolutePosition are both measured below the top bar)
+		local at, size = holder.AbsolutePosition, holder.AbsoluteSize
+		local margin = 0.08 * size.Y
+		local x, y = input.Position.X, input.Position.Y
+		if x < at.X - margin or x > at.X + size.X + margin or y < at.Y - 3 * margin or y > at.Y + size.Y + 2 * margin then
 			play("Tick")
 			close()
 		end
 	end)
-	local back = UIStyle.exitButton(exitScreen, "Back", "BACK", UDim2.new(1, -16, 0.5, -50), function()
-		play("Tick")
-		close()
-	end)
-	back.AnchorPoint = Vector2.new(1, 0.5)
-	back.ZIndex = 5
-	-- (its normal 170 x 40 px: that screen isn't scaled down, so it stays finger-sized on a phone)
-	frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		exitScreen.Enabled = frame.Visible
-	end)
+	local function syncExit()
+		exitScreen.Enabled = holder.Visible and screen.Enabled
+	end
+	holder:GetPropertyChangedSignal("Visible"):Connect(syncExit)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(syncExit)
 
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return screen, frame
+	return screen, holder
 end
 
 function EmoteWheel.isOpen(): boolean
@@ -850,17 +1302,14 @@ function EmoteWheel.open(onPage: string?)
 	if frame == nil or CelebrationViewer.isOpen() then
 		return
 	end
-	frame.Visible = true
-	local pop = frame:FindFirstChild("Pop") :: UIScale
-	local screenGui = frame.Parent
-	local area = if screenGui and screenGui:IsA("ScreenGui") then screenGui.AbsoluteSize else Vector2.new(1920, 1080)
-	local fit = math.min(1, (area.X - 16) / CONTENT_WIDTH, (area.Y - 16) / CONTENT_HEIGHT)
-	pop.Scale = 0.85 * fit
-	TweenService:Create(pop, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
-	for _, pulse in ipairs(arrowPulses) do
-		pulse:Play()
-	end
+	-- (the page first: UIScreen pops the page's buttons in as the panel turns visible)
 	showPage(if onPage and table.find(LoadoutConfig.Pages, onPage) then onPage else page)
+	frame.Visible = true
+	openToken += 1
+	runMeters(openToken)
+	for _, live in ipairs(liveTweens) do
+		live:Play()
+	end
 	task.spawn(function()
 		local set = spinRemotes
 		if set == nil then

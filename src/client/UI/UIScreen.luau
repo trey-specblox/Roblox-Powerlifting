@@ -19,7 +19,8 @@
 		PERSONALITY  a frame round the panel that makes it a thing: "locker" (steel, vents, handle, CENTRAL plate),
 		             "card" (an athlete's ID card on a red lanyard), "board" (a gold championship board with stars),
 		             "departures" (a black departures board with screws), "store" (a shop front: striped awning,
-		             CENTRAL GEAR CO. sign, wooden counter), "map" (a paper map with a route, a pin and a compass)
+		             CENTRAL GEAR CO. sign, wooden counter), "map" (a paper map with a route, a pin and a compass),
+	             "deck" (a black DJ deck casing with party lights and a CENTRAL SOUND plate)
 		MOTION       on opening: the backdrop fades in, the panel springs up, the title's letters pop in one after another,
 		             a shine crosses the panel and a few sparkles pop by the title (UIMotion); every button lifts under the
 		             mouse; options.onOpen() lets the menu pop its own tiles in
@@ -48,7 +49,7 @@ export type Options = {
 	title: string,
 	accent: Color3?,
 	icon: string?, -- the screen's picture (the bottom bar's), beside the title and faint on the backdrop
-	personality: string?, -- "locker" | "card" | "board" | "departures" | "store" | "map"
+	personality: string?, -- "locker" | "card" | "board" | "departures" | "store" | "map" | "deck"
 	sound: string?, -- a MeetSoundConfig cue
 	button: string?, -- the bottom bar button it opens from (HudBar id): the panel grows out of it and shrinks back in
 	-- The DEFAULT (nil or true): no full-screen backdrop or blur; the stripes and the faint big picture go INSIDE the
@@ -323,8 +324,46 @@ local function store(holder: Frame, accent: Color3)
 		TextColor3 = accent, TextSize = 17, ZIndex = 3, Parent = sign })
 end
 
+-- A DJ hype deck (EMOTES, user 2026-11-29: "in the style of the others, but with its own personality"): a glossy black
+-- deck casing, a shine along its top edge, a row of party lights along the bottom edge, rubber feet, and a CENTRAL SOUND
+-- plate. The speakers, the record and the pads are the menu's own (EmoteWheel).
+local function deck(holder: Frame, accent: Color3)
+	local frame = make("Frame", { Name = "Deck", Position = UDim2.fromOffset(-22, -22), Size = UDim2.new(1, 44, 1, 44),
+		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 0, Parent = holder })
+	corner(frame, 16)
+	stroke(frame, 3)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(64, 64, 76), Color3.fromRGB(12, 12, 16)), Parent = frame })
+	local gloss = make("Frame", { Name = "Gloss", Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -32, 0, 10),
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0, Parent = frame })
+	corner(gloss, 5)
+	make("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(0.55, 1), Parent = gloss })
+	-- party lights along the bottom edge, accent and pink in turn
+	local pink = Color3.fromRGB(255, 96, 196)
+	for k = 0, 21 do
+		local light = make("Frame", { Name = "Light", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.04 + k * 0.0438, 0, 1, -11),
+			Size = UDim2.fromOffset(10, 10), BackgroundColor3 = if k % 2 == 0 then accent else pink, BorderSizePixel = 0, ZIndex = 0,
+			Parent = frame })
+		make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = light })
+		make("UIShadow", { Color = light.BackgroundColor3, BlurRadius = UDim.new(0, 8), Transparency = 0.4, Parent = light })
+	end
+	-- rubber feet
+	for _, x in ipairs({ 0.08, 0.92 }) do
+		local foot = make("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 1, -2),
+			Size = UDim2.fromOffset(70, 12), BackgroundColor3 = Color3.fromRGB(26, 26, 30), BorderSizePixel = 0, ZIndex = -1, Parent = frame })
+		corner(foot, 4)
+		stroke(foot, 2)
+	end
+	-- the plate on the top edge, right of the title
+	local plate = make("Frame", { Name = "Plate", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -40, 0, 0),
+		Size = UDim2.fromOffset(200, 26), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 2, Parent = frame })
+	corner(plate, 6)
+	stroke(plate, 2, accent)
+	make("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = UIStyle.heading(), Text = "CENTRAL SOUND",
+		TextColor3 = accent, TextSize = 16, ZIndex = 2, Parent = plate })
+end
+
 local PERSONALITIES: { [string]: (Frame, Color3) -> () } = {
-	locker = locker, card = card, board = board, departures = departures, store = store, map = map,
+	locker = locker, card = card, board = board, departures = departures, store = store, map = map, deck = deck,
 }
 
 --[[

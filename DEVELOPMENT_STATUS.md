@@ -13,6 +13,34 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**EMOTE PANEL OVERHAUL: A FULL MENU, PERSONALITY "DJ HYPE DECK" (2026-11-29, user: "Can you overhaul the emote panel as
+well, make it in the style of the others, but with its own personality") [BUILT, CHECKED IN STUDIO on desktop and a
+simulated Samsung Galaxy S25 Ultra; committed and pushed (user: "Commit publish push"); publish result below].**
+- EmoteWheel is now a UIStyle panel (1040 x 640) given the shared look by UIScreen.adopt (cut-out EMOTES title with the
+  bar's icon, open motion, streaks, bottom bar steps aside), personality "deck" (new in UIScreen: black deck casing,
+  gloss, party lights along the bottom edge, rubber feet, CENTRAL SOUND plate), accent purple (the bar's EMOTES colour).
+- Inside: the four pages as deck pads (open one lit purple and glowing); a speaker cabinet each side (tweeter; woofer
+  whose cone thumps at 124 bpm, its gold dust cap the < / > page arrow; a 5-bar level meter); EMOTES is a spinning record
+  on a metal platter (the ring of eight on it, the record's purple label in the middle says what you point at, a
+  tonearm on its edge); the other pages: three slots in a row, the collection under them, an LCD display (green glass,
+  scan lines) with the page's name and what you point at, and WATCH. Logic, remotes and server checks unchanged.
+- Ways out: the panel's own BACK (as every menu; on phones drawn 1.5x, 89 x 21 px) and a tap outside the panel
+  (EmoteWheelExit now only holds the Dismiss button; the old big edge BACK is gone, the panel's BACK replaces it).
+- Checked in Studio: opens with B, pads and arrows switch pages, hover shows the name on the label, Wave plays and
+  closes the panel and the bar returns; phone: panel at 0.35 (Teleport is 0.36), BACK tap closes it, a tap on the
+  empty right side closes it, > arrow turns the page; console clean. Simulator reset, ForcePhoneScreens cleared.
+- MINI RECORDS (same day, user: "Change up the emote wheel, and the circles", picked "Mini records" from 3 options): every
+  circle (the 8 emotes, the 3 attempt slots, the collection) is now a small black grooved vinyl record with a shine, a
+  round label in its rarity colour, the name across it in large outlined text (TextScaled, up to 17% of the record), a
+  pill at the bottom (rarity / LOCKED / "ON 1ST" or "ON 1·2·3") and a padlock on top when locked; it spins once under
+  the pointer. Emote records 126 px (slots 118, cells 100). The big black record became a purple felt SLIPMAT printed
+  CENTRAL SOUND that turns slowly (14 s a turn); the middle label is dark with a purple edge. Checked in Studio on
+  desktop and the S25 Ultra sim (both pages), console clean apart from the old 203785492 warning.
+- Performance: only while open (slipmat turn, 2 woofer thumps, 2 arrow pulses, 10 meter bars tweened every half
+  beat). Files: src/client/UI/EmoteWheel.luau, src/client/UI/UIScreen.luau.
+- Not done: no open sound yet (a record scratch would suit it; would need an ElevenLabs credit OK); all menus' text is
+  small on a phone at 0.35 scale (not only this one).
+
 **PHONE FIXES: MEETS LIST CLEAR OF THE BOTTOM BAR, A WAY OUT OF THE EMOTE PANEL (2026-11-29, user from a phone screenshot: "The
 meet menu, overlaps with the buttons below for mobile, and for mobile there is no way to back out the emote panel")
 [BUILT, CHECKED IN STUDIO on a simulated Samsung Galaxy S25 Ultra and on desktop; commit bacf8d4; PUBLISHED in version 1228 (user: "Commit publish
