@@ -13,6 +13,12 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**BOTTOM BAR FIX FOLLOW-UP (2026-11-30, user: "why is the buttons not popping up") [committed, NOT pushed, NOT
+published].** The 54bf618 blocker check counted a screen as "up" whenever it was Enabled, but NationalsMeetUI and Luck
+stay Enabled all game, so the bottom bar never came back. Now a "" blocker counts only while one of its own pieces is
+visible, and Luck counts only while its Picks row is visible. Checked in a Studio play test: HudBar and Boosts on at the
+start; showing Luck's Picks hid the bar and hiding it brought the bar back.
+
 **GEAR v16 + THE BOTTOM BAR NEVER COVERS A PANEL (2026-11-29, user "Yes upload") [UPLOADED v16 (CartoonGear16_<Build>,
 approved, loads checked in Studio), ids in WornGearConfig / ItemIconConfig; commit 54bf618, NOT pushed, NOT published; the bar fix NOT
 yet seen in a play test (the running one predates it)].**

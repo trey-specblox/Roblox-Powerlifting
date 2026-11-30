@@ -46,10 +46,11 @@ local MenuKeys = {}
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
 	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker" }
 
--- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the whole screen
--- being on) or the name of the frame in it that is the panel (a screen that stays on and shows or hides its panel).
+-- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the screen being on
+-- with anything in it showing) or the name of the frame in it that is the panel (a screen that stays on all game and
+-- shows or hides its panel: Luck and TrainingMenu are always on).
 local BAR_BLOCKERS: { [string]: string } = {
-	MockMeet = "", LocalMeet = "", LocalMeetWarmUp = "", NationalsMeetUI = "", TrainingMenu = "Panel", Luck = "",
+	MockMeet = "", LocalMeet = "", LocalMeetWarmUp = "", NationalsMeetUI = "", TrainingMenu = "Panel", Luck = "Picks",
 	Kitchen = "", SuitCutscene = "", ChefLine = "", ChefSceneSkip = "", CardioRhythm = "",
 }
 -- What steps aside for them: the bottom menu bar and the boost / luck chips.
@@ -137,7 +138,13 @@ local function bottomPanelUp(): boolean
 		local gui = playerGui:FindFirstChild(name)
 		if gui and gui:IsA("ScreenGui") and gui.Enabled then
 			if frameName == "" then
-				return true
+				-- (on AND showing something: NationalsMeetUI stays on all game, its pieces hidden)
+				for _, child in ipairs(gui:GetChildren()) do
+					if child:IsA("GuiObject") and child.Visible then
+						return true
+					end
+				end
+				continue
 			end
 			local frame = gui:FindFirstChild(frameName, true)
 			if frame and frame:IsA("GuiObject") and frame.Visible then
