@@ -14,7 +14,7 @@ CURRENT MILESTONE block).
 ## 0. NEXT ACTION (start here)
 
 **GEAR v16 + THE BOTTOM BAR NEVER COVERS A PANEL (2026-11-29, user "Yes upload") [UPLOADED v16 (CartoonGear16_<Build>,
-approved, loads checked in Studio), ids in WornGearConfig / ItemIconConfig; NOT committed, NOT published; the bar fix NOT
+approved, loads checked in Studio), ids in WornGearConfig / ItemIconConfig; commit 54bf618, NOT pushed, NOT published; the bar fix NOT
 yet seen in a play test (the running one predates it)].**
 - The suit test's LIFT button was under the bottom menu bar. MenuKeys now hides the bar and boost chips while any panel
   in BAR_BLOCKERS is up (MockMeet, LocalMeet, LocalMeetWarmUp, NationalsMeetUI, TrainingMenu's Panel, Luck, Kitchen,
