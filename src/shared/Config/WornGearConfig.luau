@@ -28,9 +28,13 @@ WornGearConfig.AssetId = 130216457283907
 -- "<Worn>_<ColourKey>__<Part>", worn
 -- like the clothes (WornGearFit.dressCartoon). 0 = not uploaded yet: a cartoon body then wears nothing rather than the
 -- block-body pieces (they float off it).
+-- v15 (2026-11-29, materials.json "CartoonGear15_<Build>", art/scripts/export_cartoon_15.py): the live v12 gear with the
+-- squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py). Was v12:
+-- Skinny 87069610385590, SkinnyFat 84693693860715, Fat 120232504119452, Fit 106726945139710, Muscular 73580207323727,
+-- BigBuff 78011781067261.
 WornGearConfig.CartoonAssetIds = {
-	Skinny = 87069610385590, SkinnyFat = 84693693860715, Fat = 120232504119452, Fit = 106726945139710,
-	Muscular = 73580207323727, BigBuff = 78011781067261,
+	Skinny = 114702136939106, SkinnyFat = 105333149138613, Fat = 98924427514029, Fit = 109111634582566,
+	Muscular = 76776606792083, BigBuff = 78391441548691,
 } :: { [string]: number }
 
 -- The CENTRAL logo on the cartoon gear (art/logos/CentralGearLogo_03_White.png: white letters on clear, materials.json
@@ -40,10 +44,11 @@ WornGearConfig.CartoonAssetIds = {
 WornGearConfig.LogoImageId = 114644943724696
 WornGearConfig.LogoKeys = { Patch = true, Text = true } :: { [string]: boolean }
 WornGearConfig.LabelKeys = { Label = true } :: { [string]: boolean }
--- Which side of its patch each worn model's logo faces (wrist wraps: the outer side of each wrist).
+-- Which side of its patch each worn model's logo faces (wrist wraps: the outer side of each wrist). The bench shirt's
+-- logo is across the chest since gear v15 (art/scripts/build_cartoon_gear_08.py, 2026-11-29; was on the back).
 WornGearConfig.LogoFaces = {
 	WornSinglet = Enum.NormalId.Front, WornSquatSuit = Enum.NormalId.Front, WornDeadliftSuit = Enum.NormalId.Front,
-	WornBenchShirt = Enum.NormalId.Back, WornLeverBelt = Enum.NormalId.Back, WornKneeSleeve = Enum.NormalId.Front,
+	WornBenchShirt = Enum.NormalId.Front, WornLeverBelt = Enum.NormalId.Back, WornKneeSleeve = Enum.NormalId.Front,
 } :: { [string]: Enum.NormalId }
 
 --[[

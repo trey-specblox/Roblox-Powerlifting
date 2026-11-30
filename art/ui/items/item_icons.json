@@ -102,6 +102,48 @@
    "ids": {
     "image": "rbxassetid://104887447820481"
    }
+  },
+  "Item_suit_squat": {
+   "file": "art/ui/items/item_suit_squat.png",
+   "ids": {
+    "image": "rbxassetid://97281180201427"
+   }
+  },
+  "Item_suit_deadlift": {
+   "file": "art/ui/items/item_suit_deadlift.png",
+   "ids": {
+    "image": "rbxassetid://81371322922217"
+   }
+  },
+  "Item_shirt_bench": {
+   "file": "art/ui/items/item_shirt_bench.png",
+   "ids": {
+    "image": "rbxassetid://138341092333553"
+   }
+  },
+  "Item_wraps_knee_navy": {
+   "file": "art/ui/items/item_wraps_knee_navy.png",
+   "ids": {
+    "image": "rbxassetid://79639096418623"
+   }
+  },
+  "Item_wraps_knee_red": {
+   "file": "art/ui/items/item_wraps_knee_red.png",
+   "ids": {
+    "image": "rbxassetid://100532352889464"
+   }
+  },
+  "Item_wraps_knee_grey": {
+   "file": "art/ui/items/item_wraps_knee_grey.png",
+   "ids": {
+    "image": "rbxassetid://118263277102705"
+   }
+  },
+  "Item_wraps_knee_green": {
+   "file": "art/ui/items/item_wraps_knee_green.png",
+   "ids": {
+    "image": "rbxassetid://103559058331816"
+   }
   }
  }
 }

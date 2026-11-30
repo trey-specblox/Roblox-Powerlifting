@@ -444,7 +444,10 @@ end
 
 --[[
 	Rebuilds the character's clothes from the save. `worn` is the gear actually being worn (GearService): with the gear
-	toggle on and a singlet or suit worn, the bottom comes off so the legs show; the shirt always stays.
+	toggle on and a singlet or suit worn, the bottom comes off so the legs show; the shirt stays, except under a bench
+	shirt (gear v15, 2026-11-29: the bench shirt is skin-tight and covers the whole shirt, whose stiffened cuffs came
+	through it; an exception to the 2026-11-16 "gear never removes anything under it", approved by the user
+	2026-11-29).
 ]]
 function LifterBodyService.dressOutfit(player: Player, character: Model, worn: { [string]: string })
 	local old = character:FindFirstChild(ClothesConfig.FolderName)
@@ -463,7 +466,8 @@ function LifterBodyService.dressOutfit(player: Player, character: Model, worn: {
 	dress(character, build, function(kind)
 		local choice = outfit[kind]
 		local colour = choice and ClothesConfig.colour(choice.colour)
-		if choice == nil or colour == nil or (kind == "Bottom" and gearOn and worn.Singlet ~= nil) then
+		if choice == nil or colour == nil or (kind == "Bottom" and gearOn and worn.Singlet ~= nil)
+			or (kind == "Shirt" and gearOn and worn.BenchShirt ~= nil) then
 			return nil, nil
 		end
 		return ClothesConfig.item(choice.item), colour.colour

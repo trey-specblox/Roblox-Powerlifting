@@ -5881,6 +5881,14 @@ smaller singlet, but that left bench with 2 pieces and no lift reaching +12, so 
   out in front, as a real shirt forces them.
 - **How they look (user, 2026-11-06: "way more texturized ... very rough ... rough and 3d modeled ... cannot just be a flat
   plane"):** rough stiff canvas with real depth: creases, doubled straps, raised stitching, rolled hems, sewn patches.
+- **Redesigned from the user's photos (2026-11-29, References/Equipped Gear, uploaded as gear v15):** the **suits are the
+  approved singlet's cut** (high round neck, wide piped straps, high armholes, crotch covered), two-tone (a centre panel
+  narrowing to the crotch, straps, sides and legs in the side colour), contrasting double stitching, legs to mid-thigh (the
+  deadlift suit's shorter). The **bench shirt is skin-tight with no gap at the armpit**, sleeves to just above the elbow,
+  thick dark collar and cuffs, a stitched chest panel with a big CENTRAL logo (left off when a singlet or suit is worn over
+  it) and a dark back and sides; its item picture shows the arms held forward. The **knee wraps** are a thick strap wound
+  in overlapping turns, each turn's edge standing out, a bold stripe along it. All of it in the rough canvas, with raised
+  stitching and hems and compression creases.
 - **Knee wraps are a new item of their own (user, 2026-11-06),** not part of the suits: a striped strap wound round the knee.
   They have **their own crate, the fifth** (500 coins, the same odds), and are worn **in place of the sleeves**, helping squat as sleeves do
   (Claude's suggestion, accepted when the user approved the upload).
@@ -7300,7 +7308,9 @@ singlets. The shirt shall be slightly showing through the empty space of the sin
 - **The gear toggle** (a button in the gear menu): **gear ON** puts on everything in the gear slots (singlet or
   squat/deadlift suit, bench shirt, belt, knee sleeves or wraps, wrist wraps) and **takes the shorts/pants off, so
   the legs show**. **The shirt stays on under the singlet or suit**, showing through its open sides, neckline and
-  arm holes. Shoes stay on. **Gear OFF** is the outfit alone.
+  arm holes. **Except under a bench shirt (user 2026-11-29, "Yes, upload"):** the bench shirt is skin-tight and
+  covers the whole shirt, so the shirt comes off while it is worn (over the shirt, the shirt's cuffs came through it).
+  Shoes stay on. **Gear OFF** is the outfit alone.
 - **How it's built (Claude, tested 2026-11-12):** each piece of clothing and gear is its own Blender mesh, shaped
   over the new body and bending with it exactly like the skin (a test piece followed a raised arm and bent elbow
   in Studio). Colours come from the part colour, so one mesh serves every colour.

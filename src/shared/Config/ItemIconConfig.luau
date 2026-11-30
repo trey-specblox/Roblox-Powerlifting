@@ -33,6 +33,15 @@ ItemIconConfig.Icons = {
 	wraps_classic = "rbxassetid://112233778941056",
 	wraps_ice = "rbxassetid://113984562930285",
 	wraps_lime = "rbxassetid://104887447820481",
+	-- the rare suits, bench shirt and knee wraps (2026-11-29): the gear v15 models (art/scripts/build_cartoon_gear_08.py)
+	-- on the Fit body, the bench shirt with the arms held out as the game holds them
+	suit_squat = "rbxassetid://97281180201427",
+	suit_deadlift = "rbxassetid://81371322922217",
+	shirt_bench = "rbxassetid://138341092333553",
+	wraps_knee_navy = "rbxassetid://79639096418623",
+	wraps_knee_red = "rbxassetid://100532352889464",
+	wraps_knee_grey = "rbxassetid://118263277102705",
+	wraps_knee_green = "rbxassetid://103559058331816",
 } :: { [string]: string }
 
 function ItemIconConfig.icon(itemId: string): string?

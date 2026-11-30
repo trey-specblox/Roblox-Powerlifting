@@ -282,6 +282,10 @@ function WornGearFit.dressCartoon(character: Model, worn: { [string]: string }, 
 			if (isLogo or WornGearConfig.LabelKeys[colourKey :: string]) and WornGearConfig.LogoImageId == 0 then
 				continue -- no logo uploaded yet: no patch and no empty label box
 			end
+			if wornName == "WornBenchShirt" and worn.Singlet ~= nil
+				and (isLogo or WornGearConfig.LabelKeys[colourKey :: string]) then
+				continue -- the bench shirt's chest logo is under the singlet or suit worn over it (it would show through)
+			end
 			local copy = piece:Clone() :: MeshPart
 			for _, d in ipairs(copy:GetChildren()) do
 				d:Destroy()

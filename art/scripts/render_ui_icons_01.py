@@ -59,6 +59,10 @@ import os
 # approved lever belt (PremiumLeverBelt_01.blend; memory powerlifting-lever-belt) in the item's leather, suede and stitch
 # colours, the lever kept gunmetal; the rest are the shop's gear models (ShopGear_01.blend) coloured part by part as
 # GearPreview colours them ("<Model>_<Part>").
+def _fit_body(*parts):
+    return tuple("Fit_" + part for part in parts)
+
+
 ITEM_VIEWS = {
     "LeverBelt": dict(keep=("LeverBeltPremium_",), drop=(), az=-20, el=4, fill=0.95, res=1024, lens=70, sun=2.5),
     # (ItemGear_01.blend, build_item_gear_01.py: the shop's own sleeve and wrap were too plain close up)
@@ -68,6 +72,37 @@ ITEM_VIEWS = {
                       el=int(os.environ.get("ITEM_EL", "28")), fill=0.9, res=768, lens=70, sun=2.0),
     "MannequinSinglet": dict(keep=("MannequinSinglet_",), drop=("MannequinSinglet_Stand",), az=-20, el=8, fill=0.92,
                              res=768, lens=70, sun=2.0),
+    # Suits, the bench shirt and the knee wraps (2026-11-29): the v8 redesign (art/scripts/build_cartoon_gear_08.py,
+    # art/blender/CartoonGear_08_Fit.blend: the suits from the approved singlet, the bench shirt and wound knee wraps
+    # from the user's photos, References/Equipped Gear) on the game's own "Fit" lifter body ("Fit_<BodyPart>",
+    # "Fit_<WornModel>_<Part>__<BodyPart>"; the user turned down the block body: "give them the legs and body of a normal
+    # lifter like ingame"). "worn" names the gear model: its parts take the item's colours, the body keeps its skin (a
+    # warm tone). "frame_z" (world heights) is the part of the body the picture shows, cut at the picture's edge. The
+    # CENTRAL logo: the patches' own UVs on the logo image, in the item's Patch colour ("uv"). The suits are worn over
+    # the black tee, as in the game; the stand-in head is left out.
+    "PreviewSquatSuit": dict(keep=_fit_body("UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm",
+                             "RightLowerArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg",
+                             "RightLowerLeg", "Tee") + ("Fit_WornSquatSuit_",), drop=(), worn="WornSquatSuit", logo="uv",
+                             recolour={"Gear03_Tee_Tee": (0.018, 0.018, 0.02), "Gear03_Tee_TeeWhite": (0.018, 0.018, 0.02)},
+                             frame_z=(1.25, 5.4), az=-22, el=8, fill=0.94, res=768, lens=70, sun=2.0),
+    "PreviewDeadliftSuit": dict(keep=_fit_body("UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm",
+                                "RightLowerArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg",
+                                "RightLowerLeg", "Tee") + ("Fit_WornDeadliftSuit_",), drop=(), worn="WornDeadliftSuit",
+                                logo="uv", recolour={"Gear03_Tee_Tee": (0.018, 0.018, 0.02),
+                                                     "Gear03_Tee_TeeWhite": (0.018, 0.018, 0.02)},
+                                frame_z=(1.25, 5.4), az=-22, el=8, fill=0.94, res=768, lens=70, sun=2.0),
+    # (the shirt from its hem up, from the front where the chest logo is, the arms held out in front as the game holds
+    # them while it is worn: user 2026-11-29 "players need to know its a bench shirt and not a regular shirt")
+    "PreviewBenchShirt": dict(keep=_fit_body("UpperTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm",
+                              "RightLowerArm", "LeftHand", "RightHand") + ("Fit_WornBenchShirt_",),
+                              drop=(), worn="WornBenchShirt", logo="uv", frame_z=(2.45, 5.4),
+                              anim=("BenchShirt_ArmsForward", 0.0),
+                              az=int(os.environ.get("ITEM_AZ", "-15")), el=int(os.environ.get("ITEM_EL", "10")),
+                              fill=0.94, res=768, lens=70, sun=2.0),
+    # (just the knees)
+    "PreviewKneeWrap": dict(keep=_fit_body("LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot",
+                            "RightFoot") + ("Fit_WornKneeWrap_",), drop=(), worn="WornKneeWrap",
+                            frame_z=(0.5, 1.4), az=-22, el=10, fill=0.94, res=768, lens=70, sun=2.0),
 }
 item = None
 if ICON.startswith("item:"):
@@ -78,6 +113,58 @@ if ICON.startswith("item:"):
     spec = dict(ITEM_VIEWS[item["model"]])
 else:
     spec = SPECS[ICON]
+
+
+CANVAS_DIR = r"D:\Powerlifting Roblox Extras\Textures\SuitCanvas"   # art/scripts/make_suit_canvas.py (the game's
+CANVAS_STUDS = 1.2                                                     # Suit_RoughCanvas, StarterGymConfig: 1.2 studs a tile)
+
+
+def canvas_material(name, rgb, rough=0.85):
+    """The rare gear's rough canvas as the game draws it (WornGearConfig.RoughVariant): the canvas colour map tinted by
+    the part's colour, its normal and roughness maps, box-projected at the game's 1.2 studs a tile."""
+    import os as _os
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    if not _os.path.isdir(CANVAS_DIR):
+        bsdf.inputs["Base Color"].default_value = (*rgb, 1)
+        bsdf.inputs["Roughness"].default_value = rough
+        return m
+    ref = bpy.data.objects.get("CanvasWorldRef") or bpy.data.objects.new("CanvasWorldRef", None)
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    coord.object = ref
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (1 / CANVAS_STUDS,) * 3
+    nt.links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+
+    def tex(file, colour=True):
+        t = nt.nodes.new("ShaderNodeTexImage")
+        img = bpy.data.images.load(_os.path.join(CANVAS_DIR, file), check_existing=True)
+        if not colour:
+            img.colorspace_settings.name = "Non-Color"
+        t.image = img
+        t.projection = "BOX"
+        t.projection_blend = 0.25
+        nt.links.new(mapping.outputs["Vector"], t.inputs["Vector"])
+        return t
+    col, nor, rou = tex("color.png"), tex("normal.png", False), tex("roughness.png", False)
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type = "RGBA"
+    tint.blend_type = "MULTIPLY"
+    tint.inputs["Factor"].default_value = 1.0
+    tint.inputs["A"].default_value = (*rgb, 1)
+    nt.links.new(col.outputs["Color"], tint.inputs["B"])
+    nt.links.new(tint.outputs["Result"], bsdf.inputs["Base Color"])
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nmap.inputs["Strength"].default_value = 1.0
+    nt.links.new(nor.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    nt.links.new(rou.outputs["Color"], bsdf.inputs["Roughness"])
+    return m
+
+
+ROUGH_KEYS = ("Body", "Panel", "Shoulder", "Trim")   # WornGearConfig.RoughKeys
 
 
 def principled(name, colour, metal=0.0, rough=0.5):
@@ -240,6 +327,18 @@ for obj in list(bpy.data.objects):
 if not kept:
     raise SystemExit("NO OBJECTS for " + ICON)
 
+if spec.get("anim"):
+    # the game's own pose (art/animations/<name>.rbxmx, as gear_fit_03.py poses the rigs for the gear checks)
+    _G3 = {"__name__": "gear_fit_03"}
+    _root = os.path.dirname(os.path.dirname(os.path.dirname(bpy.data.filepath)))
+    exec(open(os.path.join(_root, "art", "scripts", "gear_fit_03.py")).read(), _G3)
+    _G3["ANIMS"] = os.path.join(_root, "art", "animations")
+    _rig = next((o.modifiers["Armature"].object for o in kept if "Armature" in o.modifiers), None)
+    if _rig is None:
+        raise SystemExit("NO RIG to pose for " + ICON)
+    _G3["pose_rig"](_rig, _G3["anim_at"](spec["anim"][0], spec["anim"][1]))
+    bpy.context.view_layer.update()
+
 if spec.get("flip"):
     # turn it upside down (the thumbs-up hand is modelled hanging from the arm, thumb down)
     from mathutils import Matrix as _M
@@ -325,6 +424,118 @@ if item is not None:
                 if base in belt_map and belt_map[base][0] in colours:
                     key, rough = belt_map[base]
                     slot.material = painted(key, rough)
+    elif spec.get("worn"):
+        tag = spec["worn"] + "_"
+
+        def logo_uv_material(colour):
+            # the patch's own UVs on the logo image (its white row), tinted, clear around the letters
+            mat = bpy.data.materials.new("Item_LogoUV")
+            mat.use_nodes = True
+            nt = mat.node_tree
+            for n in list(nt.nodes):
+                nt.nodes.remove(n)
+            out = nt.nodes.new("ShaderNodeOutputMaterial")
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = bpy.data.images.load(os.path.join(root, "art", "logos", "CentralGearLogo_03.png"))
+            bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+            bsdf.inputs["Base Color"].default_value = (*colour, 1)
+            bsdf.inputs["Roughness"].default_value = 0.55
+            clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(tex.outputs["Alpha"], mix.inputs[0])
+            nt.links.new(clear.outputs[0], mix.inputs[1])
+            nt.links.new(bsdf.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs["Surface"])
+            return mat
+
+        def logo_material(obj, colour):
+            # The CENTRAL logo (art/logos/CentralGearLogo_03_White.png, white letters on clear) laid flat on the patch in
+            # the item's colour, the rest of the patch see-through, as WornGearFit does it: the suits' chest band
+            # (0.46 x 0.12 studs at the top of the patch, facing front), the bench shirt's whole patch (facing back).
+            bpy.context.view_layer.update()
+            pts = [obj.matrix_world @ v.co for v in obj.data.vertices]
+            x0, x1 = min(p.x for p in pts), max(p.x for p in pts)
+            z0, z1 = min(p.z for p in pts), max(p.z for p in pts)
+            cx = (x0 + x1) / 2
+            if spec["logo"] == "chest":
+                width, height, left, bottom, flip = 0.46, 0.12, cx - 0.23, z1 - 0.12, False
+            else:
+                width, height, left, bottom, flip = x1 - x0, z1 - z0, x0, z0, True
+            ref = bpy.data.objects.get("IconWorldRef") or bpy.data.objects.new("IconWorldRef", None)
+            mat = bpy.data.materials.new("Item_Logo")
+            mat.use_nodes = True
+            nt = mat.node_tree
+            for n in list(nt.nodes):
+                nt.nodes.remove(n)
+            out = nt.nodes.new("ShaderNodeOutputMaterial")
+            coord = nt.nodes.new("ShaderNodeTexCoord")
+            coord.object = ref
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(coord.outputs["Object"], sep.inputs[0])
+            u = nt.nodes.new("ShaderNodeMath")
+            u.operation = "MULTIPLY_ADD"
+            u.inputs[1].default_value = (-1 if flip else 1) / width
+            u.inputs[2].default_value = ((left + width) / width) if flip else (-left / width)
+            nt.links.new(sep.outputs["X"], u.inputs[0])
+            v = nt.nodes.new("ShaderNodeMath")
+            v.operation = "MULTIPLY_ADD"
+            v.inputs[1].default_value = 1 / height
+            v.inputs[2].default_value = -bottom / height
+            nt.links.new(sep.outputs["Z"], v.inputs[0])
+            uv = nt.nodes.new("ShaderNodeCombineXYZ")
+            nt.links.new(u.outputs[0], uv.inputs["X"])
+            nt.links.new(v.outputs[0], uv.inputs["Y"])
+            tex = nt.nodes.new("ShaderNodeTexImage")
+            tex.image = bpy.data.images.load(os.path.join(root, "art", "logos", "CentralGearLogo_03_White.png"))
+            tex.extension = "CLIP"
+            nt.links.new(uv.outputs[0], tex.inputs["Vector"])
+            bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+            bsdf.inputs["Base Color"].default_value = (*colour, 1)
+            bsdf.inputs["Roughness"].default_value = 0.55
+            clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(tex.outputs["Alpha"], mix.inputs[0])
+            nt.links.new(clear.outputs[0], mix.inputs[1])
+            nt.links.new(bsdf.outputs[0], mix.inputs[2])
+            nt.links.new(mix.outputs[0], out.inputs["Surface"])
+            return mat
+
+        for obj in kept:
+            name = obj.name.split(".")[0]
+            low = next((z for key, z in (spec.get("trim_below") or {}).items() if name.startswith(key)), None)
+            if low is not None:
+                # (the shorts' hem has a loop at knee height inside the thigh, which showed as a thin floating ring)
+                import bmesh
+                bm = bmesh.new()
+                bm.from_mesh(obj.data)
+                bmesh.ops.delete(bm, geom=[v for v in bm.verts if (obj.matrix_world @ v.co).z < low], context="VERTS")
+                bm.to_mesh(obj.data)
+                bm.free()
+            part = name.split(tag, 1)[1].split("_")[0] if tag in name else None
+            if part is None:
+                # the body: a warm medium skin tone (the CartoonSkin material is white; the game tints it per player)
+                for slot in obj.material_slots:
+                    if slot.material and slot.material.name.split(".")[0] == "CartoonSkin":
+                        slot.material = made.get("_skin") or made.setdefault("_skin", principled(
+                            "Item_Skin", linear((198, 140, 104)), rough=0.6))
+                continue
+            if part not in colours:
+                print("ITEM PART WITHOUT COLOUR", name)
+                continue
+            if part == "Patch" and spec.get("logo") == "uv":
+                mat = made.get("_logo_uv") or made.setdefault("_logo_uv", logo_uv_material(linear(colours[part])))
+            elif part == "Patch" and spec.get("logo"):
+                mat = logo_material(obj, linear(colours[part]))
+            elif part in ROUGH_KEYS:
+                # (the game's rough canvas on these keys: WornGearConfig.RoughKeys, ShopConfig rough = true)
+                mat = made.get("_canvas_" + part) or made.setdefault(
+                    "_canvas_" + part, canvas_material("Item_Canvas_" + part, linear(colours[part])))
+            else:
+                mat = painted(part, 0.55)
+            if not obj.material_slots:
+                obj.data.materials.append(mat)
+            for slot in obj.material_slots:
+                slot.material = mat
     else:
         prefix = spec["keep"][0]
         alias = {"Loop": "Body"}
@@ -383,16 +594,30 @@ cam_data.clip_end = radius * 20
 bpy.context.view_layer.update()
 to_cam = cam.matrix_world.inverted()
 xs, ys = [], []
+frame_z = spec.get("frame_z")
 for obj in kept:
     mesh = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
     for v in mesh.vertices:
-        p = to_cam @ (obj.matrix_world @ v.co)
+        world_point = obj.matrix_world @ v.co
+        if frame_z and not (frame_z[0] <= world_point.z <= frame_z[1]):
+            continue
+        p = to_cam @ world_point
         xs.append(p.x)
         ys.append(p.y)
     obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh_clear()
 mid_x, mid_y = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
 cam.location = cam.matrix_world @ Vector((mid_x, mid_y, 0))
 cam_data.ortho_scale = max(max(xs) - min(xs), max(ys) - min(ys)) / spec["fill"]
+if frame_z:
+    # Only part of the body: the picture's shape follows that part, padded across and cut flush at the top and bottom.
+    span_x, span_y = (max(xs) - min(xs)) / spec["fill"], max(ys) - min(ys)
+    cam_data.sensor_fit = "HORIZONTAL"
+    cam_data.ortho_scale = span_x
+    long_side = spec.get("res", 768)
+    if span_x >= span_y:
+        spec["res_xy"] = (long_side, max(1, round(long_side * span_y / span_x)))
+    else:
+        spec["res_xy"] = (max(1, round(long_side * span_x / span_y)), long_side)
 if spec.get("lens"):
     # A photo lens instead of the flat orthographic view (the belt, 2026-11-29: ortho read like a technical drawing).
     # Same framing: back the camera off until the ortho width fits the lens's view.
@@ -444,7 +669,7 @@ if bg:
 engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
 scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else ("BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else engines[0])
 scene.render.film_transparent = True
-scene.render.resolution_x = scene.render.resolution_y = spec.get("res", 768)
+scene.render.resolution_x, scene.render.resolution_y = spec.get("res_xy") or (spec.get("res", 768), spec.get("res", 768))
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.color_mode = "RGBA"

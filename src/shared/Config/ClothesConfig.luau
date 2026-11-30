@@ -21,7 +21,8 @@
 	The gear toggle: gear ON wears the gear slots (WornGearConfig) and, when a singlet or suit is worn, takes the
 	bottom off so the legs show; the shirt stays on, WHOLE, under it (user 2026-11-16: gear is an accessory worn over the
 	clothes, it never removes or cuts anything under it; gear v6, art/scripts/build_cartoon_gear_06.py: the tee and the
-	singlet are both built on the body's own mesh, stacked, so they bend together. The suits are still v5's).
+	singlet are both built on the body's own mesh, stacked, so they bend together). One exception: under a bench shirt
+	the shirt comes off (user 2026-11-29; the skin-tight bench shirt covers it whole and the shirt's cuffs came through it).
 	Gear OFF wears the outfit alone.
 ]]
 

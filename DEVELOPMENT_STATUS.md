@@ -13,6 +13,24 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**GEAR v15: SQUAT SUIT, DEADLIFT SUIT, BENCH SHIRT AND KNEE WRAPS REDESIGNED + THEIR ITEM PICTURES (2026-11-29, user
+"Yes, upload") [UPLOADED, ids in WornGearConfig.CartoonAssetIds and ItemIconConfig; loads checked in Studio edit mode;
+NOT committed, NOT published, NOT play-tested in Studio].**
+- From the user's photos (References/Equipped Gear/, notes in Equipped Gear.md): suits = the approved v7 singlet's cut,
+  two-tone, double stitching, mid-thigh legs (deadlift shorter); bench shirt skin-tight, sleeves to the elbow, no armpit
+  gap, chest logo, dark back; knee wraps wound in overlapping turns. Raised stitching/hems, compression creases; pictures
+  rendered with the game's Suit_RoughCanvas maps. Builder art/scripts/build_cartoon_gear_08.py (art/blender/
+  CartoonGear_08_<Build>.blend), export art/scripts/export_cartoon_15.py (art/exports/CartoonGear15_<Build>.glb).
+- Game code: WornGearConfig (v15 ids; bench shirt logo faces Front), WornGearFit.dressCartoon (bench shirt chest logo
+  left off under a singlet/suit), LifterBodyService.dressOutfit (the shirt comes off under a bench shirt: user-approved
+  exception to "gear never removes the shirt"), ItemIconConfig (7 pictures). GAME_DESIGN §35.12 and the clothes section updated.
+- Checks: check_models CHECK PASSED x6; export centring check (limit 1.2, strap pieces on the arm sit 0.62 in); poses
+  checked in Blender (squat bottom, bench, deadlift, arms-forward hold). Deep-squat hip and knee-back folds match the
+  approved singlet/sleeves (body deformation).
+- Still to do: a Studio play test wearing each suit, the bench shirt (with and without a singlet) and the knee wraps on a
+  couple of builds; commit; publish. Performance: suits 13.6k-17.6k triangles, bench shirt ~9k, wraps ~5.5k per build
+  (worn only by players who own the rare drops).
+
 **EMOTE PANEL OVERHAUL: A FULL MENU, PERSONALITY "DJ HYPE DECK" (2026-11-29, user: "Can you overhaul the emote panel as
 well, make it in the style of the others, but with its own personality") [BUILT, CHECKED IN STUDIO on desktop and a
 simulated Samsung Galaxy S25 Ultra; commit cca3af4, pushed; PUBLISHED in version 1235 (user: "Commit publish push"; a

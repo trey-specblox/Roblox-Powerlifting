@@ -2347,6 +2347,60 @@
    "ids": {
     "model": "rbxassetid://96887330165432"
    }
+  },
+  "CartoonGear15_Skinny": {
+   "about": "Worn lifting gear v15 for the Skinny body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_Skinny.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_Skinny.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_Skinny",
+   "ids": {
+    "model": "rbxassetid://114702136939106"
+   }
+  },
+  "CartoonGear15_SkinnyFat": {
+   "about": "Worn lifting gear v15 for the SkinnyFat body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_SkinnyFat.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_SkinnyFat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_SkinnyFat",
+   "ids": {
+    "model": "rbxassetid://105333149138613"
+   }
+  },
+  "CartoonGear15_Fat": {
+   "about": "Worn lifting gear v15 for the Fat body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_Fat.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_Fat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_Fat",
+   "ids": {
+    "model": "rbxassetid://98924427514029"
+   }
+  },
+  "CartoonGear15_Fit": {
+   "about": "Worn lifting gear v15 for the Fit body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_Fit.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_Fit.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_Fit",
+   "ids": {
+    "model": "rbxassetid://109111634582566"
+   }
+  },
+  "CartoonGear15_Muscular": {
+   "about": "Worn lifting gear v15 for the Muscular body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_Muscular.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_Muscular.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_Muscular",
+   "ids": {
+    "model": "rbxassetid://76776606792083"
+   }
+  },
+  "CartoonGear15_BigBuff": {
+   "about": "Worn lifting gear v15 for the BigBuff body (2026-11-29, user \"Yes, fit all six\"): the live v12 gear (v7 singlet, belt, knee sleeves; v5 wrist wraps) with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py, art/blender/CartoonGear_08_BigBuff.blend: the suits from the approved singlet, two-tone with double stitching and mid-thigh legs; the bench shirt with a stiff chest panel, chest logo, dark back; the knee wraps a thick strap wound in overlapping turns; from References/Equipped Gear). Exported by art/scripts/export_cartoon_15.py (centring check 1.2). CHECK PASSED.",
+   "file": "art/exports/CartoonGear15_BigBuff.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear12_BigBuff",
+   "ids": {
+    "model": "rbxassetid://78391441548691"
+   }
   }
  },
  "images": {
