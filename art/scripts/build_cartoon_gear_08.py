@@ -52,6 +52,8 @@ def stitch_rows(f, start):
 
 # ---------------------------------------------------------------- the suits
 HEM_W = 0.05          # the leg hem band
+SUIT_LOGO_W, SUIT_LOGO_H = 0.62, 0.16   # the chest emblem (WornGearConfig.LogoBands: the suits' front band)
+SUIT_LOGO_DROP = 0.30                   # its middle this far under the neck's front
 SUIT_LEG = {"WornSquatSuit": 0.58, "WornDeadliftSuit": 0.40}   # share of the way from the crotch to the knee
 SUIT_LEG_GAP = {"WornSquatSuit": 0.03, "WornDeadliftSuit": 0.08}   # the hem at least this far above the knee
 # sleeves' top (the deadlift suit's bigger: on the short-thighed builds both hems hit this limit and came out the same)
@@ -83,14 +85,16 @@ _new_cut = '''    edge = lambda v, dl: min(f_neck(v, dl), f_arm(v, dl))
     f_trim = lambda v, dl: edge(v, dl) - PIPING
     f_hem = lambda v, dl: f_leg(v, dl) - HEM_W
     f_mid = along_surface(suit_centre(s, body, H))
-    f_out = lambda v, dl: -f_mid(v, dl)
-    rows = stitch_rows(edge, PIPING) + stitch_rows(f_leg, HEM_W) + stitch_rows(f_mid, 0.0) + stitch_rows(f_out, 0.0)
-    names8 = ["trim_at", "hem_at", "mid_at"]
-    fields8 = [f_trim, f_hem, f_mid]
-    for i, (fo, fi) in enumerate(rows):
-        names8 += ["so%d" % i, "si%d" % i]
-        fields8 += [fo, fi]
-    refine_near(o, [f_trim, f_hem, f_mid], band=REFINE_BAND, rounds=1)
+    f_hip = along_surface(suit_hip_seam(s, body, H))
+    crotch_z = H["m"]["crotch"]
+    # each seam one clean line (SEAM_LINE wide, Stitch: a shade off the dark panels) with its welt: the centre panel's
+    # seam and each hip seam
+    half = SEAM_LINE / 2
+    names8 = ["trim_at", "hem_at", "mid_at", "mid_a", "mid_b", "hip_a", "hip_b"]
+    fields8 = [f_trim, f_hem, f_mid, lambda v, dl: f_mid(v, dl) - half, lambda v, dl: f_mid(v, dl) + half,
+               lambda v, dl: f_hip(v, dl) - half, lambda v, dl: f_hip(v, dl) + half]
+    refine_near(o, [f_trim, f_hem], band=REFINE_BAND, rounds=1)
+    refine_near(o, [f_mid, f_hip], band=REFINE_BAND, rounds=2)
     cut_lines(o, fields8, store=names8)
     me = o.data
     at = {n: [me.attributes[n].data[i].value for i in range(len(me.vertices))] for n in names8}
@@ -101,9 +105,10 @@ _new_cut = '''    edge = lambda v, dl: min(f_neck(v, dl), f_arm(v, dl))
         m = {n: mean(n, verts) for n in names8}
         if m["trim_at"] < 0 or m["hem_at"] < 0:
             return "Trim"
-        for i in range(len(rows)):
-            if m["so%d" % i] > 0 and m["si%d" % i] < 0:
-                return "Stitch"
+        if m["mid_a"] < 0 < m["mid_b"] and crotch_z - 0.05 < c.z < s["pit"] + 0.05:
+            return "Stitch"
+        if m["hip_a"] < 0 < m["hip_b"]:
+            return "Stitch"
         return "Body" if m["mid_at"] > 0 else "Panel"
 '''
 assert _old_cut in _suit_src, "build_singlet7 changed: update build_cartoon_gear_08.py"
@@ -127,6 +132,58 @@ def suit_centre(s, body, H):
     return lambda c: w(c.z) - abs(c.x)
 
 
+def suit_hip_seam(s, body, H):
+    """0 on each leg's hip seam (the reference suits' curved seam): from the crotch's side up and out over the front of the
+    hip to the side, and the same behind round the glute; signed height off that line where it applies, 1 elsewhere."""
+    crotch, hj = H["m"]["crotch"], L["HJ"]
+    x0, z0 = GUSSET_HALF + 0.02, crotch + 0.02          # starts beside the gusset ...
+    x1, z1 = 0.95, hj + 0.30                            # ... and rises to the side of the hip
+
+    def f(c):
+        ax = abs(c.x)
+        if ax < x0 - 0.02 or c.z > z1 + 0.15 or c.z < z0 - 0.25:
+            return 1.0
+        t = min(1.0, max(0.0, (ax - x0) / (x1 - x0)))
+        z_line = z0 + (z1 - z0) * (1 - (1 - t) ** 1.6)   # steep off the crotch, flattening toward the side
+        return c.z - z_line
+    return f
+
+
+SEAM_LINE = 0.016     # a seam's line (Stitch colour) this wide
+SEAM_H = 0.013        # a seam's welt: this proud ...
+SEAM_W = 0.016        # ... and about this wide
+SEAM_GROOVE = 0.45    # with a groove beside it this share as deep
+
+
+def welt(d):
+    """A raised seam's profile across it (d = distance from the seam's line): a rounded welt with a shallow groove each side."""
+    return SEAM_H * (math.exp(-(d / SEAM_W) ** 2) - SEAM_GROOVE * math.exp(-((abs(d) - 2.2 * SEAM_W) / SEAM_W) ** 2))
+
+
+def suit_seams(s, body, H):
+    """The suit's construction in the cloth's own colour (the photos: seams and creases where it holds the lifter, not
+    contrasting thread): a welt along the centre panel's seam front and back, and along each hip seam; a few soft
+    creases fanning from the crotch over the front of the hips (where a squat suit pulls hardest)."""
+    centre, hip = suit_centre(s, body, H), suit_hip_seam(s, body, H)
+    crotch, pit = H["m"]["crotch"], s["pit"]
+
+    def f(c):
+        out = 0.0
+        if crotch - 0.05 < c.z < pit + 0.05:
+            out += welt(centre(c))
+        h = hip(c)
+        if abs(h) < 0.08:
+            out += welt(h)
+        # creases from the crotch over the front of each hip
+        if c.y < 0 and crotch - 0.02 < c.z < crotch + 0.42 and abs(c.x) > GUSSET_HALF + 0.03:
+            r = math.hypot(abs(c.x) - GUSSET_HALF, c.z - crotch)
+            fade = smooth01(0.08, 0.16, r) * (1 - smooth01(0.34, 0.44, r))
+            ang = math.atan2(c.z - crotch, abs(c.x) - GUSSET_HALF)
+            out += -fade * CREASE_A * 1.1 * max(0.0, math.cos(ang * 7.0)) ** 4
+        return out
+    return f
+
+
 def make_suit(worn, skin, P, N, fill, H, coll, b, body):
     SUIT_NOW[0] = worn
     old = (LEG_LENGTH, LEG_GAP)
@@ -135,15 +192,15 @@ def make_suit(worn, skin, P, N, fill, H, coll, b, body):
         suit, s = build_suit8(skin, P, N, fill, H, coll, b, body)
     finally:
         globals()["LEG_LENGTH"], globals()["LEG_GAP"] = old
-    log(b, worn, "points pushed for the rough canvas (creases, stitching, hems):", relief8(suit, suit_creases(H)))
+    log(b, worn, "points pushed for the seams, creases and hems:", relief8(suit, suit_seams(s, body, H)))
     thicken_stacked(suit, FABRIC * 1.5, edge_key=lambda c, k: "Trim")
     log(b, worn, "folds in the thick shell smoothed out (before, left): %d, %d" % unfold7(suit, thresh=-0.2))
     log(b, worn, tris(suit), "triangles")
     sp = V["split_keys"](suit, coll, b + "_" + worn)
     thin_pieces(sp, worn)
     target = sp.get("Body") or next(iter(sp.values()))
-    z_logo = L["SH"] - NECK_FRONT - 0.22
-    front = V["front_patch"](body, coll, target, b + "_" + worn + "08Patch", z_logo, 0.46, 0.12, "White")
+    z_logo = L["SH"] - NECK_FRONT - SUIT_LOGO_DROP
+    front = V["front_patch"](body, coll, target, b + "_" + worn + "08Patch", z_logo, SUIT_LOGO_W, SUIT_LOGO_H, "White")
     back = V["front_patch"](body, coll, target, b + "_" + worn + "08BackText", L["SH"] - 0.95, 0.62, 0.15, "White",
                             side="back")
     join_into(front, [back])

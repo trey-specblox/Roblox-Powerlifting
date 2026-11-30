@@ -28,13 +28,15 @@ WornGearConfig.AssetId = 130216457283907
 -- "<Worn>_<ColourKey>__<Part>", worn
 -- like the clothes (WornGearFit.dressCartoon). 0 = not uploaded yet: a cartoon body then wears nothing rather than the
 -- block-body pieces (they float off it).
--- v15 (2026-11-29, materials.json "CartoonGear15_<Build>", art/scripts/export_cartoon_15.py): the live v12 gear with the
--- squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py). Was v12:
--- Skinny 87069610385590, SkinnyFat 84693693860715, Fat 120232504119452, Fit 106726945139710, Muscular 73580207323727,
--- BigBuff 78011781067261.
+-- v16 (2026-11-29, materials.json "CartoonGear16_<Build>", art/scripts/export_cartoon_15.py GEAR_EXPORT_NUM 16): the live
+-- v12 gear with the squat suit, deadlift suit, bench shirt and knee wraps redesigned (art/scripts/build_cartoon_gear_08.py);
+-- v16 = v15 with the suits' clean tonal seams and bigger chest emblem. Was v15: Skinny 114702136939106, SkinnyFat
+-- 105333149138613, Fat 98924427514029, Fit 109111634582566, Muscular 76776606792083, BigBuff 78391441548691; v12: Skinny
+-- 87069610385590, SkinnyFat 84693693860715, Fat 120232504119452, Fit 106726945139710, Muscular 73580207323727, BigBuff
+-- 78011781067261.
 WornGearConfig.CartoonAssetIds = {
-	Skinny = 114702136939106, SkinnyFat = 105333149138613, Fat = 98924427514029, Fit = 109111634582566,
-	Muscular = 76776606792083, BigBuff = 78391441548691,
+	Skinny = 88238865937711, SkinnyFat = 79325557975663, Fat = 85816882811208, Fit = 134682238602063,
+	Muscular = 100494177938896, BigBuff = 82019520988241,
 } :: { [string]: number }
 
 -- The CENTRAL logo on the cartoon gear (art/logos/CentralGearLogo_03_White.png: white letters on clear, materials.json
@@ -64,8 +66,14 @@ local CHEST_AND_BACK: { LogoBand } = {
 	{ face = Enum.NormalId.Front, width = 0.46, height = 0.12, top = true },
 	{ face = Enum.NormalId.Back, width = 0.62, height = 0.15, top = false },
 }
+-- The suits' chest emblem is bigger (gear v15, art/scripts/build_cartoon_gear_08.py SUIT_LOGO_W/H: one clear emblem on
+-- the chest as the reference suits, user 2026-11-29).
+local SUIT_CHEST_AND_BACK: { LogoBand } = {
+	{ face = Enum.NormalId.Front, width = 0.62, height = 0.16, top = true },
+	{ face = Enum.NormalId.Back, width = 0.62, height = 0.15, top = false },
+}
 WornGearConfig.LogoBands = {
-	WornSinglet = CHEST_AND_BACK, WornSquatSuit = CHEST_AND_BACK, WornDeadliftSuit = CHEST_AND_BACK,
+	WornSinglet = CHEST_AND_BACK, WornSquatSuit = SUIT_CHEST_AND_BACK, WornDeadliftSuit = SUIT_CHEST_AND_BACK,
 } :: { [string]: { LogoBand } }
 
 function WornGearConfig.logoFace(worn: string, partName: string): Enum.NormalId

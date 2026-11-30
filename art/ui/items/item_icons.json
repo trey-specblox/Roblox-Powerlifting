@@ -144,6 +144,20 @@
    "ids": {
     "image": "rbxassetid://103559058331816"
    }
+  },
+  "Item_suit_squat_v16": {
+   "file": "art/ui/items/item_suit_squat.png",
+   "supersedes": "rbxassetid://97281180201427",
+   "ids": {
+    "image": "rbxassetid://85326437613006"
+   }
+  },
+  "Item_suit_deadlift_v16": {
+   "file": "art/ui/items/item_suit_deadlift.png",
+   "supersedes": "rbxassetid://81371322922217",
+   "ids": {
+    "image": "rbxassetid://82546455616282"
+   }
   }
  }
 }

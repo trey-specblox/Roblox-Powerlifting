@@ -35,8 +35,8 @@ ItemIconConfig.Icons = {
 	wraps_lime = "rbxassetid://104887447820481",
 	-- the rare suits, bench shirt and knee wraps (2026-11-29): the gear v15 models (art/scripts/build_cartoon_gear_08.py)
 	-- on the Fit body, the bench shirt with the arms held out as the game holds them
-	suit_squat = "rbxassetid://97281180201427",
-	suit_deadlift = "rbxassetid://81371322922217",
+	suit_squat = "rbxassetid://85326437613006",
+	suit_deadlift = "rbxassetid://82546455616282",
 	shirt_bench = "rbxassetid://138341092333553",
 	wraps_knee_navy = "rbxassetid://79639096418623",
 	wraps_knee_red = "rbxassetid://100532352889464",

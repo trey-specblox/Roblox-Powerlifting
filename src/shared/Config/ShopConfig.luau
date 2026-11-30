@@ -61,6 +61,7 @@ local rgb = Color3.fromRGB
 local BLACK, WHITE, STEEL = rgb(22, 22, 24), rgb(238, 238, 238), rgb(150, 152, 158)
 local GOLD, NAVY, YELLOW = rgb(214, 170, 52), rgb(20, 30, 74), rgb(250, 206, 36)
 local DARK, THREAD = rgb(46, 46, 52), rgb(226, 196, 110)
+local SEAM = rgb(88, 88, 98) -- the suits' seam lines: a shade off the dark panels (gear v15)
 
 ShopConfig.Items = {
 	-- Belts.
@@ -110,13 +111,14 @@ ShopConfig.Items = {
 		colours = { Black = BLACK, Red = GOLD, Trim = GOLD, Patch = GOLD, Shorts = BLACK, ShortsRed = GOLD } },
 
 	-- The rare suits: meet drops only (GearStatsConfig.Suits), never in a crate. No colour is near black: dark colours
-	-- hide the canvas's weave.
+	-- hide the canvas's weave. The suits' seams are tonal (gear v15, user 2026-11-29: no gold thread) and their chest
+	-- emblem white.
 	{ id = "suit_squat", name = "Squat Suit", category = "SUITS", model = "PreviewSquatSuit", price = 0, slot = "Singlet",
 		worn = "WornSquatSuit", rough = true,
-		colours = { Body = rgb(176, 30, 38), Panel = DARK, Trim = DARK, Stitch = THREAD, Label = DARK, Patch = THREAD } },
+		colours = { Body = rgb(176, 30, 38), Panel = DARK, Trim = DARK, Stitch = SEAM, Label = DARK, Patch = WHITE } },
 	{ id = "suit_deadlift", name = "Deadlift Suit", category = "SUITS", model = "PreviewDeadliftSuit", price = 0, slot = "Singlet",
 		worn = "WornDeadliftSuit", rough = true,
-		colours = { Body = rgb(104, 52, 170), Panel = DARK, Trim = DARK, Stitch = THREAD, Label = DARK, Patch = THREAD } },
+		colours = { Body = rgb(104, 52, 170), Panel = DARK, Trim = DARK, Stitch = SEAM, Label = DARK, Patch = WHITE } },
 	{ id = "shirt_bench", name = "Bench Shirt", category = "BENCH SHIRTS", model = "PreviewBenchShirt", price = 0, rough = true,
 		colours = { Body = rgb(240, 120, 24), Shoulder = rgb(240, 120, 24), Panel = DARK, Trim = DARK,
 			Stitch = rgb(40, 30, 20), Label = DARK, Patch = WHITE } },

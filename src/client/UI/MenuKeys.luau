@@ -21,6 +21,15 @@
 	the uis disappear"): the same screens go, plus the boost and luck chips and the quest tracker, during ANY lift
 	attempt (the gym's lifts and practice too, LiftAttemptController.isAttemptActive), and come back as they were.
 
+	PANELS AT THE BOTTOM (user 2026-11-29, the suit test: "It is very hard to click lift, because of the Panels below ...
+	look at every panel that pops up, and make sure you cannot get blocked off from clicking a button"): while any panel
+	in BAR_BLOCKERS is up (a meet's screen with its LIFT / CONFIRM buttons, the warm-up card, the practice panel, the cow's
+	luck picks, the Kitchen's picker, the cutscenes' captions and SKIP, the cardio game), the bottom menu bar and the
+	boost chips step aside, and come back as they were when it goes.
+
+	Each screen is held off for any number of reasons at once (the turn, a lift, a conversation, a panel at the bottom) and
+	gets its own way back only when none is left.
+
 	Display only.
 ]]
 
@@ -37,14 +46,23 @@ local MenuKeys = {}
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
 	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker" }
 
+-- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the whole screen
+-- being on) or the name of the frame in it that is the panel (a screen that stays on and shows or hides its panel).
+local BAR_BLOCKERS: { [string]: string } = {
+	MockMeet = "", LocalMeet = "", LocalMeetWarmUp = "", NationalsMeetUI = "", TrainingMenu = "Panel", Luck = "",
+	Kitchen = "", SuitCutscene = "", ChefLine = "", ChefSceneSkip = "", CardioRhythm = "",
+}
+-- What steps aside for them: the bottom menu bar and the boost / luck chips.
+local BAR_SCREENS = { "HudBar", "Boosts" }
+
 local onTurn = false
--- Whether a lift attempt was running at the last check, and whether the screens are hidden now (on the turn OR lifting).
+-- Whether a lift attempt was running at the last check (and a conversation is open, a bottom panel is up).
 local lifting = false
 local talking = false
-local hidden = false
--- While on the turn: each hidden screen, whether it should be on once the turn is over.
+local barBlocked = false
+-- Each screen held off now: whether it should be on once nothing holds it off any more, and the watcher that keeps it off.
 local wanted: { [ScreenGui]: boolean } = {}
-local watchers: { RBXScriptConnection } = {}
+local watchers: { [ScreenGui]: RBXScriptConnection } = {}
 
 function MenuKeys.allowed(gameProcessed: boolean): boolean
 	return not gameProcessed and UserInputService:GetFocusedTextBox() == nil
@@ -56,42 +74,78 @@ function MenuKeys.isOnTurn(): boolean
 	return onTurn
 end
 
--- Hides the screens (`on`) or brings them back as they were.
-local function setHidden(on: boolean)
-	if on == hidden then
+-- Holds off what should be off now (every HIDDEN_ON_TURN screen on the turn, while lifting or talking; the bar and the
+-- chips while a bottom panel is up) and gives back, as they were, the screens nothing holds off any more.
+local function apply()
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
 		return
 	end
-	hidden = on
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if on then
-		if playerGui == nil then
-			return
-		end
+	local off: { [string]: boolean } = {}
+	if onTurn or lifting or talking then
 		for _, name in ipairs(HIDDEN_ON_TURN) do
+			off[name] = true
+		end
+	end
+	if barBlocked then
+		for _, name in ipairs(BAR_SCREENS) do
+			off[name] = true
+		end
+	end
+	for _, list in ipairs({ HIDDEN_ON_TURN, BAR_SCREENS }) do
+		for _, name in ipairs(list) do
 			local gui = playerGui:FindFirstChild(name)
-			if gui and gui:IsA("ScreenGui") then
+			if gui == nil or not gui:IsA("ScreenGui") then
+				continue
+			end
+			local held = watchers[gui] ~= nil
+			if off[name] and not held then
 				wanted[gui] = gui.Enabled
 				gui.Enabled = false
-				table.insert(watchers, gui:GetPropertyChangedSignal("Enabled"):Connect(function()
-					if hidden and gui.Enabled then
+				watchers[gui] = gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+					if watchers[gui] and gui.Enabled then
 						wanted[gui] = true
 						gui.Enabled = false
 					end
-				end))
+				end)
+			elseif not off[name] and held then
+				local connection = watchers[gui]
+				watchers[gui] = nil
+				connection:Disconnect()
+				gui.Enabled = wanted[gui] == true
+				wanted[gui] = nil
 			end
 		end
-	else
-		for _, connection in ipairs(watchers) do
-			connection:Disconnect()
-		end
-		table.clear(watchers)
-		for gui, enabled in pairs(wanted) do
-			if gui.Parent then
-				gui.Enabled = enabled
-			end
-		end
-		table.clear(wanted)
 	end
+	-- (screens destroyed while held off)
+	for gui, connection in pairs(watchers) do
+		if gui.Parent == nil then
+			connection:Disconnect()
+			watchers[gui] = nil
+			wanted[gui] = nil
+		end
+	end
+end
+
+-- Whether any bottom panel is up now.
+local function bottomPanelUp(): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui == nil then
+		return false
+	end
+	for name, frameName in pairs(BAR_BLOCKERS) do
+		local gui = playerGui:FindFirstChild(name)
+		if gui and gui:IsA("ScreenGui") and gui.Enabled then
+			if frameName == "" then
+				return true
+			end
+			local frame = gui:FindFirstChild(frameName, true)
+			if frame and frame:IsA("GuiObject") and frame.Visible then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- The lifter's turn at a meet starts (`on`) or is over: the side menus go, or come back as they were.
@@ -100,7 +154,7 @@ function MenuKeys.setOnTurn(on: boolean)
 		return
 	end
 	onTurn = on
-	setHidden(onTurn or lifting or talking)
+	apply()
 end
 
 -- An NPC conversation opens (`on`) or closes (CoachDialogue: the coaches, the chef, the cow): the same screens step
@@ -112,7 +166,7 @@ function MenuKeys.setTalking(on: boolean)
 		return
 	end
 	talking = on
-	setHidden(onTurn or lifting or talking)
+	apply()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local news = playerGui and playerGui:FindFirstChild("RecordNews")
 	if news and news:IsA("ScreenGui") then
@@ -126,7 +180,7 @@ function MenuKeys.setTalking(on: boolean)
 	end
 end
 
--- Every lift attempt hides them too (checked a few times a second: cheap, one boolean).
+-- Every lift attempt hides them too, and every bottom panel the bar (checked ten times a second: a few lookups).
 if RunService:IsClient() then
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -136,9 +190,11 @@ if RunService:IsClient() then
 		end
 		since = 0
 		local now = LiftAttemptController.isAttemptActive()
-		if now ~= lifting then
+		local blocked = bottomPanelUp()
+		if now ~= lifting or blocked ~= barBlocked then
 			lifting = now
-			setHidden(onTurn or lifting or talking)
+			barBlocked = blocked
+			apply()
 		end
 	end)
 end

@@ -2401,6 +2401,60 @@
    "ids": {
     "model": "rbxassetid://78391441548691"
    }
+  },
+  "CartoonGear16_Skinny": {
+   "about": "Worn lifting gear v16 for the Skinny body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_Skinny.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_Skinny",
+   "ids": {
+    "model": "rbxassetid://88238865937711"
+   }
+  },
+  "CartoonGear16_SkinnyFat": {
+   "about": "Worn lifting gear v16 for the SkinnyFat body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_SkinnyFat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_SkinnyFat",
+   "ids": {
+    "model": "rbxassetid://79325557975663"
+   }
+  },
+  "CartoonGear16_Fat": {
+   "about": "Worn lifting gear v16 for the Fat body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_Fat.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_Fat",
+   "ids": {
+    "model": "rbxassetid://85816882811208"
+   }
+  },
+  "CartoonGear16_Fit": {
+   "about": "Worn lifting gear v16 for the Fit body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_Fit.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_Fit",
+   "ids": {
+    "model": "rbxassetid://134682238602063"
+   }
+  },
+  "CartoonGear16_Muscular": {
+   "about": "Worn lifting gear v16 for the Muscular body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_Muscular.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_Muscular",
+   "ids": {
+    "model": "rbxassetid://100494177938896"
+   }
+  },
+  "CartoonGear16_BigBuff": {
+   "about": "Worn lifting gear v16 for the BigBuff body (2026-11-29): v15 with the suits' stitch rows and waist creases replaced by clean tonal construction (user: \"a bunch of random lines drawn down going no where ... gold patches that just look ugly\"): one seam line along each side of the centre panel and one hip seam a side (a shade off the dark panels, with a raised welt), soft creases from the crotch over the hips, and one bigger white chest emblem. Suits about 6,800 triangles (were ~15,000). art/scripts/build_cartoon_gear_08.py, exported by art/scripts/export_cartoon_15.py (GEAR_EXPORT_NUM 16). CHECK PASSED.",
+   "file": "art/exports/CartoonGear16_BigBuff.glb",
+   "license": "own work",
+   "supersedes": "CartoonGear15_BigBuff",
+   "ids": {
+    "model": "rbxassetid://82019520988241"
+   }
   }
  },
  "images": {

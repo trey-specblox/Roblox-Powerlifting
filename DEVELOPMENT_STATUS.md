@@ -13,6 +13,18 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**GEAR v16 + THE BOTTOM BAR NEVER COVERS A PANEL (2026-11-29, user "Yes upload") [UPLOADED v16 (CartoonGear16_<Build>,
+approved, loads checked in Studio), ids in WornGearConfig / ItemIconConfig; NOT committed, NOT published; the bar fix NOT
+yet seen in a play test (the running one predates it)].**
+- The suit test's LIFT button was under the bottom menu bar. MenuKeys now hides the bar and boost chips while any panel
+  in BAR_BLOCKERS is up (MockMeet, LocalMeet, LocalMeetWarmUp, NationalsMeetUI, TrainingMenu's Panel, Luck, Kitchen,
+  SuitCutscene, ChefLine, ChefSceneSkip, CardioRhythm); each screen is held off for any number of reasons and restored
+  when none is left.
+- Suits v16: the stitch rows and waist creases (user: "random lines drawn down going no where ... gold patches that just
+  look ugly") replaced by clean tonal construction: a seam each side of the centre panel and a hip seam a side (Stitch =
+  SEAM grey, raised welt), soft crotch creases, one bigger white chest emblem (WornGearConfig.LogoBands suits 0.62 x 0.16;
+  ShopConfig suits Patch WHITE). Suits ~6,800 triangles (were ~15,000); gear files ~1.6 MB (were ~2.6 MB).
+
 **GEAR v15: SQUAT SUIT, DEADLIFT SUIT, BENCH SHIRT AND KNEE WRAPS REDESIGNED + THEIR ITEM PICTURES (2026-11-29, user
 "Yes, upload") [UPLOADED, ids in WornGearConfig.CartoonAssetIds and ItemIconConfig; loads checked in Studio edit mode;
 commit e051221 (user "Yes, commit"); NOT pushed, NOT published, NOT play-tested in Studio].**

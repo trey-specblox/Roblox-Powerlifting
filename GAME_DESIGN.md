@@ -5883,8 +5883,10 @@ smaller singlet, but that left bench with 2 pieces and no lift reaching +12, so 
   plane"):** rough stiff canvas with real depth: creases, doubled straps, raised stitching, rolled hems, sewn patches.
 - **Redesigned from the user's photos (2026-11-29, References/Equipped Gear, uploaded as gear v15):** the **suits are the
   approved singlet's cut** (high round neck, wide piped straps, high armholes, crotch covered), two-tone (a centre panel
-  narrowing to the crotch, straps, sides and legs in the side colour), contrasting double stitching, legs to mid-thigh (the
-  deadlift suit's shorter). The **bench shirt is skin-tight with no gap at the armpit**, sleeves to just above the elbow,
+  narrowing to the crotch, straps, sides and legs in the side colour), legs to mid-thigh (the deadlift suit's shorter);
+  construction, not decoration (user 2026-11-29: "not just random lines ... creases and patchwork ... highlight the core
+  areas"): one clean seam along each side of the centre panel and a hip seam curving from the crotch over each hip (a
+  shade off the dark panels, raised), soft creases from the crotch over the hips, no gold thread, one white chest emblem. The **bench shirt is skin-tight with no gap at the armpit**, sleeves to just above the elbow,
   thick dark collar and cuffs, a stitched chest panel with a big CENTRAL logo (left off when a singlet or suit is worn over
   it) and a dark back and sides; its item picture shows the arms held forward. The **knee wraps** are a thick strap wound
   in overlapping turns, each turn's edge standing out, a bold stripe along it. All of it in the rough canvas, with raised
