@@ -45,6 +45,7 @@ SHAPES = {
     "ThumbsUp": {"curled": ("Index", "Middle", "Ring", "Pinky"), "thumb": "up"},
     "Grip": {"curled": (), "thumb": "grip"},          # wrapped round the bar: grip_finger / grip_thumb below
     "SquatGrip": {"curled": (), "thumb": "beside"},   # the squat's thumbless grip, bar in the palm heel: heel_field below
+    "BenchGrip": {"curled": (), "thumb": "bench"},    # full grip, bar low in the palm: bench_field below
 }
 # GRIP (asked 2026-11-13 for the deadlift, later every lift: "make sure the fingers are actually wrapped around
 # grabbing it"): a bar hole along hand-space X at GRIP_C, the palm's front face (y -0.135) plus the hole's radius, at the
@@ -182,11 +183,69 @@ def heel_field(P):
     return np.maximum(d, -hole)
 
 
+# BENCH GRIP (2026-11-30, user: "hands are not fully wrapped around the bar, nor fingers" / the bar "sits too high" in
+# the Grip): a closed full grip with the bar LOW in the palm, over the forearm, the way real benchers hold it (the
+# wrist stays straight and the bar stacks over the forearm bones). The bar lies at BENCH_C (between the squat's palm
+# heel and the Grip's finger base); the four fingers wrap all the way round it and the thumb closes the other way, over
+# the top and down across the index and middle fingers. The game's grip point for the bench is BENCH_C in hand space.
+BENCH_C = (0.0, -0.197, -0.265)
+BENCH_WRAP = {"Index": -275, "Middle": -280, "Ring": -275, "Pinky": -260}
+
+
+def around(c, a, radius, x):
+    t = math.radians(a)
+    return v3(x, c[1] + radius * math.cos(t), c[2] + radius * math.sin(t))
+
+
+def bench_finger(P, name):
+    x, r, lift, _length = FINGERS[name]
+    root = v3(x, -0.005, KNUCKLE_Z + lift + 0.02)
+    ring = GRIP_R + r * 0.96 + 0.004
+    angles = list(range(-60, BENCH_WRAP[name] - 1, -40))
+    if angles[-1] != BENCH_WRAP[name]:
+        angles.append(BENCH_WRAP[name])
+    pts = [root] + [around(BENCH_C, a, ring, x) for a in angles]
+    radii = np.linspace(r, r * 0.86, len(pts))
+    d = None
+    for i in range(len(pts) - 1):
+        seg = round_cone(P, pts[i], pts[i + 1], radii[i] * 0.96, radii[i + 1] * 0.96)
+        d = seg if d is None else np.minimum(d, seg)
+    return d
+
+
+def bench_thumb(P):
+    root = v3(0.15, -0.05, -0.17)
+    pts = [root, around(BENCH_C, 95, 0.19, 0.14), around(BENCH_C, 150, 0.215, 0.085), around(BENCH_C, 200, 0.212, 0.04)]
+    base = round_cone(P, root + v3(-0.05, 0.02, 0.04), root, 0.085, 0.078)
+    seg = np.minimum(np.minimum(round_cone(P, pts[0], pts[1], 0.076, 0.071), round_cone(P, pts[1], pts[2], 0.071, 0.067)),
+                     round_cone(P, pts[2], pts[3], 0.067, 0.062))
+    return smin(base, seg, 0.03)
+
+
+def bench_field(P):
+    palm = round_box(P, v3(0, 0.0, -0.23), v3(0.205, 0.135, 0.175), 0.11)
+    wrist = ellipsoid(P, v3(*WRIST), v3(0.115, 0.088, 0.10))
+    d = smin(palm, wrist, 0.06)
+    fingers = None
+    for name in FINGERS:
+        x, r, lift, _l = FINGERS[name]
+        knuckle = ellipsoid(P, v3(x, 0.045, KNUCKLE_Z + lift + 0.02), v3(r * 0.92, r * 1.0, r * 0.92))
+        d = smin(d, knuckle, 0.035)
+        f = bench_finger(P, name)
+        fingers = f if fingers is None else np.minimum(fingers, f)       # hard creases between fingers
+    d = smin(d, fingers, 0.03)
+    d = smin(d, bench_thumb(P), 0.03)
+    hole = np.sqrt((P[:, 1] - BENCH_C[1]) ** 2 + (P[:, 2] - BENCH_C[2]) ** 2) - (GRIP_R + 0.002)
+    return np.maximum(d, -hole)
+
+
 def hand_field(P, shape):
     if shape == "Grip":
         return grip_field(P)
     if shape == "SquatGrip":
         return heel_field(P)
+    if shape == "BenchGrip":
+        return bench_field(P)
     palm = round_box(P, v3(0, 0.0, -0.23), v3(0.205, 0.135, 0.175), 0.11)            # a chunky rounded block
     wrist = ellipsoid(P, v3(*WRIST), v3(0.115, 0.088, 0.10))                         # turns in place in the forearm
     d = smin(palm, wrist, 0.06)
@@ -274,7 +333,7 @@ def unfold(obj, passes=6):
 
 def make_hand(shape, coll, name=None):
     name = name or ("Hand04_" + shape)
-    lo = (-0.36, -0.58, -0.70) if shape in ("Grip", "SquatGrip") else (-0.36, -0.40, -0.70)
+    lo = (-0.36, -0.58, -0.70) if shape in ("Grip", "SquatGrip", "BenchGrip") else (-0.36, -0.40, -0.70)
     me = mesh_field(name, lambda P: hand_field(P, shape), lo, (0.38, 0.24, 0.10))
     obj = bpy.data.objects.new(name, me)
     coll.objects.link(obj)

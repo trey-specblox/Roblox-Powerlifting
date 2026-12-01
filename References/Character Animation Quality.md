@@ -129,6 +129,14 @@ their wrist"; bench_straight_wrist). Grip 2.2 from the middle (2.4 read as "way 
 ~124 degrees. Known limit of this skeleton (shoulders +-1.0, upper arm 1.2, long forearm + the bar in the fingers): the
 fold can't open further without a too-wide grip; the elbows hang ~0.85 below the torso (anim_qa allows bench 0.95).
 Both arms of the set-up's grip are mirrored so they always move together. QA bench pictures draw the game's full bar.
+Later the same day ("hands are not fully wrapped around the bar, nor fingers"; the user picked "Bar sits too high"):
+the bench holds the bar in its OWN hand shape, "BenchGrip" (build_cartoon_hands_04.py BENCH_C): a closed full grip
+with the bar LOW in the palm over the forearm, fingers all the way round and the thumb over the index and middle
+fingers. The Grip (bar at the finger base) stays for the deadlift. Its hole is 0.135 hand units nearer the wrist
+(HandShapeConfig.HoleDown 0.205; station_animations BENCH_GRIP_POINT / bench_hole_point), so the lockout bar sits that
+much lower (BENCH_HOLE_SHIFT, same straight-armed hold; aiming the old height flipped an arm) and the touch folds the
+elbow ~118 degrees (was 124). The set-up's twist cap is 64 (the low-palm grip pushed the unrack to 78 at 72). QA a
+bench close-up with QA_BAR=bar QA_HELD=0,3.0 QA_FOCUS=Left (BENCH_OLD_GRIP=1 draws the old Grip for a "before").
 Future, not built: in a bench shirt the arms stay out in front from sitting down until the grip.
 
 ### 3.2 Contact

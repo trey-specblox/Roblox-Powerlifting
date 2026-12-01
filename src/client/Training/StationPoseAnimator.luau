@@ -64,11 +64,12 @@ local function barSpot(character: Model, lift: string, handsMid: Vector3): Vecto
 end
 
 --[[
-	Where a cartoon body's hand holds the BENCH bar: the hole of the Grip hand swap (the fingers wrapped round it), not
-	the hand's centre (user 2026-11-30: "the hands are not even fully gripping the bar, hands and fingers need to be fully
-	around the bar"). In the hand part's own space at the build's hand size (art/scripts/station_animations.py
-	GRIP_POINT, the hole of build_cartoon_hands_04.py): toward the palm (+X on the left hand, -X on the right) and down
-	the fingers. The bench animation turns the wrists so the hole lies along the bar. Other bodies: the hand's centre.
+	Where a cartoon body's hand holds the BENCH bar: the hole of the BenchGrip hand swap (the bar low in the palm, fingers
+	and thumb wrapped round it), not the hand's centre (user 2026-11-30: "hands and fingers need to be fully around the
+	bar"; the Grip held it "too high"). In the hand part's own space at the build's hand size
+	(art/scripts/station_animations.py BENCH_GRIP_POINT, the hole of build_cartoon_hands_04.py): toward the palm (+X on
+	the left hand, -X on the right) and down the hand (HandShapeConfig.HoleDown). A body whose hands model has no
+	BenchGrip yet holds it in the Grip's hole (HandShapeAnimator shows the Grip then). Other bodies: the hand's centre.
 ]]
 local GRIP_HAND_SIZE = 1.22 -- (the middle build's, Fit; HandShapeConfig.HandSize)
 local function benchGrip(character: Model, hand: BasePart, side: number): Vector3
@@ -77,7 +78,12 @@ local function benchGrip(character: Model, hand: BasePart, side: number): Vector
 		return hand.Position
 	end
 	local size = HandShapeConfig.HandSize[build] or GRIP_HAND_SIZE
-	return hand.CFrame:PointToWorldSpace(Vector3.new(side * (0.135 * size + 0.07), -(0.34 * size - 0.125), 0))
+	local shapes = character:FindFirstChild(HandShapeConfig.FolderName)
+	local shape = if shapes and shapes:FindFirstChild(HandShapeConfig.BenchGrip .. "_Left")
+		then HandShapeConfig.BenchGrip
+		else HandShapeConfig.Grip
+	local down = HandShapeConfig.HoleDown[shape]
+	return hand.CFrame:PointToWorldSpace(Vector3.new(side * (0.135 * size + 0.07), -(down * size - 0.125), 0))
 end
 
 local StationPoseAnimator = {}

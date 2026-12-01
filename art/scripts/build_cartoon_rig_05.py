@@ -275,7 +275,7 @@ def make_body(build, spec, W, bones, faces_part, coll, i):
     return rig
 
 
-SWAP_SHAPES = ("Fist", "Point", "ThumbsUp", "Grip", "SquatGrip")    # (SquatGrip 2026-11-14: add_squat_grip_05.py)
+SWAP_SHAPES = ("Fist", "Point", "ThumbsUp", "Grip", "SquatGrip", "BenchGrip")    # (SquatGrip 2026-11-14: add_squat_grip_05.py; BenchGrip 2026-11-30: add_bench_grip_05.py)
 
 
 def grip_point(side, spec):
@@ -307,6 +307,10 @@ def swap_hands(build, spec, rig, coll, H):
                 sx = 1 if side == "Left" else -1
                 m = Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ B["hand_space"](side, spec["hand"])
                 o["grip_point"] = list(m @ Vector(HL["HEEL_C"]))
+            elif shape == "BenchGrip":                                  # (the bar low in the palm: BENCH_C)
+                sx = 1 if side == "Left" else -1
+                m = Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ B["hand_space"](side, spec["hand"])
+                o["grip_point"] = list(m @ Vector(HL["BENCH_C"]))
             made.append(o)
     return made
 

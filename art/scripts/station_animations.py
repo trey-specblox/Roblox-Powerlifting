@@ -787,7 +787,12 @@ BENCH_SQUARE = float(os.environ.get("BENCH_SQUARE", "0.5"))      # (cost of the 
 BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))          # (pull of the elbow toward its tucked spot at the touch)
 BENCH_GRIP_CHEST = Vector((-BENCH_GRIP_X, up_body(float(os.environ.get("BENCH_TOUCH_UP", "0.40"))),
                            -float(os.environ.get("BENCH_TOUCH_DEPTH", "0.70"))))
-BENCH_GRIP_LOCKOUT = Vector((-BENCH_GRIP_X, up_body(0.75), -float(os.environ.get("BENCH_LOCK_DEPTH", "2.45"))))
+# (2026-11-30) the BenchGrip holds the bar 0.135 hand units nearer the wrist than the Grip did (BENCH_HOLE_DOWN below):
+# the same arm reaches that much less, so the lockout bar sits that much lower (the same straight-armed hold) and the
+# tucked elbow hangs that much deeper at the touch (the bar still ON the chest).
+BENCH_HOLE_SHIFT = (0.34 - (0.34 if os.environ.get("BENCH_OLD_GRIP") == "1" else 0.205)) * 1.22
+BENCH_GRIP_LOCKOUT = Vector((-BENCH_GRIP_X, up_body(0.75),
+                             -float(os.environ.get("BENCH_LOCK_DEPTH", "2.45")) + BENCH_HOLE_SHIFT))
 
 
 def bench_straight_wrist(lower3, inward):
@@ -801,11 +806,33 @@ def bench_inward(side):
     return Vector((1.0, 0.0, 0.0)) if side == "Left" else Vector((-1.0, 0.0, 0.0))
 
 
+# The bench holds the bar in the "BenchGrip" swap hand (2026-11-30, user: the Grip held the bench bar "too high", "hands
+# are not fully wrapped around the bar"): a closed full grip with the bar LOW in the palm, over the forearm
+# (build_cartoon_hands_04.BENCH_C (0, -0.197, -0.265), 0.135 hand units nearer the wrist than the Grip's GRIP_C), so
+# the hole is GRIP_POINT moved up the hand by 0.135 x the hand size (HandShapeConfig.HoleDown.BenchGrip = 0.205).
+# BENCH_OLD_GRIP=1 (a what-if): the Grip's hole, as before.
+BENCH_HOLE_DOWN = 0.34 if os.environ.get("BENCH_OLD_GRIP") == "1" else 0.205
+BENCH_GRIP_POINT = Vector((0.135 * 1.22 + 0.07, -(BENCH_HOLE_DOWN * 1.22 - 0.125), 0.0))
+
+
+def bench_grip_from_wrist(side):
+    """The BenchGrip hole's centre from the wrist joint, in the hand part's frame."""
+    return Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
+                   BENCH_GRIP_POINT.y - JOINTS[side + "Wrist"][3][1], 0.0))
+
+
+def bench_hole_point(w, side):
+    """Where this hand's BenchGrip hole is (the bar's centre), root part's frame, for a posed hand (torso rig)."""
+    return w[side + "Hand"] @ Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
+                                      BENCH_GRIP_POINT.y, 0.0))
+
+
 def bench_grip_of(w, side):
-    """Where `side`'s Grip hole is with the wrist straight (root part's frame), for an arm pose without wrist turns."""
+    """Where `side`'s BenchGrip hole is with the wrist straight (root part's frame), for an arm pose without wrist
+    turns."""
     lower3 = w[side + "LowerArm"].to_3x3()
     hand3 = lower3 @ bench_straight_wrist(lower3, bench_inward(side)).to_3x3()
-    return joint_point(w, side + "Wrist") + hand3 @ grip_from_wrist(side)
+    return joint_point(w, side + "Wrist") + hand3 @ bench_grip_from_wrist(side)
 
 
 def bench_wrists(pose, weight=1.0):
@@ -928,7 +955,7 @@ def _bench_grip_table(body, steps):
 
     # the tucked elbow at the touch: under the bar along the body, the forearm and hand hanging from the bar, and 0.4 in
     # from the hand (straight under the hand is out of the upper arm's reach, and aiming there flared the elbows up)
-    elbow_chest = BENCH_GRIP_CHEST + Vector((0.4, 0.0, 1.45))
+    elbow_chest = BENCH_GRIP_CHEST + Vector((0.4, 0.0, 1.45 + BENCH_HOLE_SHIFT))
 
     def too_deep(elbow):
         # (anim_qa elbow_back: 0.77-0.79 on Muscular and BigBuff, limit 0.75) the elbows no further than this behind the

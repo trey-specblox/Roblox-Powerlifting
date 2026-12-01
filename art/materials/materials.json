@@ -1148,6 +1148,16 @@
    "supersedes": "CartoonHands_03 (never uploaded)",
    "ids": {
     "model": "rbxassetid://94039364109733"
+   },
+   "superseded_by": "CartoonHands05b (2026-11-30: + BenchGrip)"
+  },
+  "CartoonHands05b": {
+   "about": "Hand-shape swaps for the CartoonBodies_05 lifters (HandShapeConfig): Fist, Point, ThumbsUp, Grip (bar through the fingers, deadlift), SquatGrip (bar in the palm heel), BenchGrip (bench: closed full grip, bar low in the palm; 2026-11-30) x Left/Right, rigid, at hand size 1 in the hand bone's space; per-build sizes and offsets in art/exports/CartoonExport05.json. Exported by art/scripts/export_hands_05.py (the ten older shapes vertex-identical to CartoonHands05). CHECK PASSED, 600 triangles each.",
+   "file": "art/exports/CartoonHands05.glb",
+   "license": "own work",
+   "supersedes": "CartoonHands05 (no BenchGrip)",
+   "ids": {
+    "model": "rbxassetid://89083889304020"
    }
   },
   "CartoonGear06_Skinny": {

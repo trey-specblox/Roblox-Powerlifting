@@ -275,7 +275,7 @@ def grip_at(b, world, side):
     if not USE_GRIP_POINT:
         return hand_centre(b, world, side)
     size = HAND_SIZE.get(b, 1.22)
-    d, h = 0.135 * size + 0.07, (0.13 if GRIP_SHAPE == "SquatGrip" else 0.34) * size - 0.125   # (squat: the palm heel)
+    d, h = 0.135 * size + 0.07, HOLE_DOWN.get(GRIP_SHAPE, 0.34) * size - 0.125   # (squat: palm heel; bench: low palm)
     local = Vector((d if side == "Left" else -d, -0.125 - h, 0))
     return at(b, world, side + "Hand", J[b][side + "Hand"] + local)
 
@@ -330,7 +330,7 @@ def build_ik(b, frames, t, force_held=False):
     world = frames_of(b, frames)
     held = force_held or (HELD and HELD[0] <= t < HELD[1])
     size = HAND_SIZE.get(b, 1.22)
-    d, h = 0.135 * size + 0.07, (0.13 if GRIP_SHAPE == "SquatGrip" else 0.34) * size - 0.125   # (squat: the palm heel)
+    d, h = 0.135 * size + 0.07, HOLE_DOWN.get(GRIP_SHAPE, 0.34) * size - 0.125   # (squat: palm heel; bench: low palm)
     out = dict(frames)
     for side, s in (("Left", -1), ("Right", 1)):
         gx = SQUAT_DELT[b] + (0.32 if b in ("Fat", "BigBuff") else 0.12)   # (grip: a little outside the delts; wide only 105kg+ builds, user 2026-11-14)
@@ -378,6 +378,9 @@ def build_ik(b, frames, t, force_held=False):
 GRIP_SHAPE = "Grip" if bpy.data.objects.get("%s_GripLeft" % BUILDS[0]) else "Fist"      # (the Grip swap once it exists)
 if "Squat" in ANIM and bpy.data.objects.get("%s_SquatGripLeft" % BUILDS[0]) and os.environ.get("QA_OLD_SQUAT_HAND") != "1":
     GRIP_SHAPE = "SquatGrip"            # (the squat's thumbless palm-heel grip, 2026-11-14; QA_OLD_SQUAT_HAND=1: the Grip)
+if "Bench" in ANIM and bpy.data.objects.get("%s_BenchGripLeft" % BUILDS[0]) and os.environ.get("BENCH_OLD_GRIP") != "1":
+    GRIP_SHAPE = "BenchGrip"            # (the bench's full grip, bar low in the palm, 2026-11-30)
+HOLE_DOWN = {"SquatGrip": 0.13, "BenchGrip": 0.205}     # (HandShapeConfig.HoleDown; the Grip and the fist: 0.34)
 
 
 # QA_SHAPES="Right:Point:2.4:2.85;Left:Fist:0.2:1.0": the game's other hand swaps (HandShapeConfig) in those spans
@@ -392,7 +395,7 @@ def set_hands(b, fist, t=None):
             if sd == side and t is not None and t0 <= t < t1:
                 shape = sh
         bpy.data.objects["%s_%sHand" % (b, side)].hide_render = shape is not None
-        for s in ("Fist", "Grip", "SquatGrip", "Point", "ThumbsUp"):
+        for s in ("Fist", "Grip", "SquatGrip", "BenchGrip", "Point", "ThumbsUp"):
             o = bpy.data.objects.get("%s_%s%s" % (b, s, side))
             if o:
                 o.hide_render = s != shape

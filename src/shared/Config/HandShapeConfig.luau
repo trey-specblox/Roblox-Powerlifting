@@ -29,25 +29,38 @@ local EntranceConfig = require(script.Parent:WaitForChild("EntranceConfig"))
 
 local HandShapeConfig = {}
 
--- The shapes model (materials.json "CartoonHands05"); 0 = not uploaded yet (no swaps then: open hands everywhere).
-HandShapeConfig.AssetId = 94039364109733
+-- The shapes model (materials.json "CartoonHands05b", 2026-11-30: + BenchGrip; was 94039364109733 "CartoonHands05");
+-- 0 = not uploaded yet (no swaps then: open hands everywhere).
+HandShapeConfig.AssetId = 89083889304020
 -- Folder in the character holding the hidden shapes.
 HandShapeConfig.FolderName = "HandShapes"
 
 -- The swaps. The body's own hands are OPEN, so a closed fist is a swap too: gripping the bar, the belt, a fist pump.
 HandShapeConfig.Default = "Open"
-HandShapeConfig.Shapes = { "Fist", "Point", "ThumbsUp", "Grip", "SquatGrip" }
+HandShapeConfig.Shapes = { "Fist", "Point", "ThumbsUp", "Grip", "SquatGrip", "BenchGrip" }
 -- What the hands show while they hold the bar in a lift (client StationPoseAnimator says when; HandShapeConfig.gripFor
--- picks by lift): Grip = the fingers wrapped round the bar (bench, deadlift); SquatGrip = the squat's thumbless grip,
--- the bar in the heel of the palm (user 2026-11-14, Character Animation Quality.md §4.1b).
+-- picks by lift): Grip = the fingers wrapped round the bar at their base (deadlift); SquatGrip = the squat's thumbless
+-- grip, the bar in the heel of the palm (user 2026-11-14, Character Animation Quality.md §4.1b); BenchGrip = the bench's
+-- closed full grip, the bar LOW in the palm over the forearm, fingers and thumb wrapped round it (user 2026-11-30: the
+-- Grip held the bench bar "too high", "hands are not fully wrapped around the bar").
 HandShapeConfig.Grip = "Grip"
 HandShapeConfig.SquatGrip = "SquatGrip"
+HandShapeConfig.BenchGrip = "BenchGrip"
+-- Where the bar's centre sits in each grip shape, down the hand from the hand part's centre at hand size `s`:
+-- -(coefficient * s - 0.125) studs (art/scripts/station_animations.py GRIP_POINT / SQUAT_GRIP_POINT /
+-- BENCH_GRIP_POINT; build_cartoon_hands_04.py GRIP_C / HEEL_C / BENCH_C). Toward the palm: 0.135 * s + 0.07.
+HandShapeConfig.HoleDown = { Grip = 0.34, SquatGrip = 0.13, BenchGrip = 0.205 } :: { [string]: number }
 -- A body's attributes naming the shape a hand keeps while it HOLDS something (the announcer's microphone: "Grip"), until
 -- the attribute is cleared. An animation's own hand timeline and a lift's grip still come first.
 HandShapeConfig.HeldAttributes = { Left = "HandHeldLeft", Right = "HandHeldRight" } :: { [string]: string }
 
 function HandShapeConfig.gripFor(lift: any): string
-	return if lift == "Squat" then HandShapeConfig.SquatGrip else HandShapeConfig.Grip
+	if lift == "Squat" then
+		return HandShapeConfig.SquatGrip
+	elseif lift == "Bench" then
+		return HandShapeConfig.BenchGrip
+	end
+	return HandShapeConfig.Grip
 end
 
 export type Mesh = { offset: Vector3, size: Vector3 }
@@ -65,6 +78,9 @@ HandShapeConfig.Meshes = {
 	Grip_Right = { offset = Vector3.new(-0.1501, 0.0311, 0.0652), size = Vector3.new(0.6095, 0.6435, 0.4335) },
 	SquatGrip_Left = { offset = Vector3.new(0.0802, 0.0797, 0.0651), size = Vector3.new(0.4728, 0.5473, 0.436) },
 	SquatGrip_Right = { offset = Vector3.new(-0.0802, 0.0797, 0.0651), size = Vector3.new(0.4728, 0.5473, 0.436) },
+	-- (2026-11-30, art/scripts/export_hands_05.py)
+	BenchGrip_Left = { offset = Vector3.new(0.1388, 0.1021, 0.0634), size = Vector3.new(0.5884, 0.5015, 0.4373) },
+	BenchGrip_Right = { offset = Vector3.new(-0.1388, 0.1021, 0.0634), size = Vector3.new(0.5884, 0.5015, 0.4373) },
 } :: { [string]: Mesh }
 
 -- Each build's hand size (build_cartoon_body_05.body_spec "hand"; CHARACTER_ART_DIRECTION.md: the hands grow with the

@@ -207,7 +207,7 @@ def hand_world(ut, side, a, grip=None):
         return centre, upper
     inward, mix = grip
     l3 = lower.to_3x3()
-    hole = lower @ Vector(c0) + l3 @ S.bench_straight_wrist(l3, inward).to_3x3() @ S.grip_from_wrist(side)
+    hole = lower @ Vector(c0) + l3 @ S.bench_straight_wrist(l3, inward).to_3x3() @ S.bench_grip_from_wrist(side)
     return centre.lerp(hole, mix), upper
 
 
@@ -527,13 +527,14 @@ BE = {"grip": 1.9}
 BENCH_UNRACK, BENCH_LENGTH = 5.4, 6.9
 _wb = S.forward_kinematics(FINAL["Bench"], S.bench_pose(0.6))
 BENCH_LOCK_BAR = S.hands_mid(_wb)
-# (torso rig, 2026-11-30: the hands hold the bar in the Grip hole, fingers round it, as the rep does) each hand's Grip
-# hole from the bar's centre, and the hand's turn, in the rep's lockout: the set-up grips the bar exactly so
+# (torso rig, 2026-11-30: the hands hold the bar in the BenchGrip hole, low in the palm, fingers and thumb round it, as
+# the rep does) each hand's hole from the bar's centre, and the hand's turn, in the rep's lockout: the set-up grips the
+# bar exactly so
 BENCH_GRIP_OFF = {}
 if S.RIG == "torso":
-    BENCH_LOCK_BAR = (S.grip_point(_wb, "Left") + S.grip_point(_wb, "Right")) / 2
+    BENCH_LOCK_BAR = (S.bench_hole_point(_wb, "Left") + S.bench_hole_point(_wb, "Right")) / 2
     for _s in ("Left", "Right"):
-        BENCH_GRIP_OFF[_s] = S.grip_point(_wb, _s) - BENCH_LOCK_BAR
+        BENCH_GRIP_OFF[_s] = S.bench_hole_point(_wb, _s) - BENCH_LOCK_BAR
 BENCH_ANKLES = {"Left": _wb["LeftFoot"] @ Vector(S.JOINTS["LeftAnkle"][3]),
                 "Right": _wb["RightFoot"] @ Vector(S.JOINTS["RightAnkle"][3])}
 BENCH_FOOT_ROT = {s: _wb[s + "Foot"].to_3x3().to_4x4() for s in ("Left", "Right")}
@@ -664,7 +665,9 @@ def _bench_body(t):
 #  stopped the straight arms turning about their own length, 130-160 deg against 39 before and 71-78 in the rep's hold,
 #  and that crumpled the skin at the front of the shoulders through the shirt and the singlet on every build. The twist
 #  is now capped at 72 deg; the arms below it are solved exactly as before.)
-BENCH_TWIST_CAP = 72.0
+# (2026-11-30, the BenchGrip: the bar low in the palm made the unrack turn the arms up to 78 degrees at 72; 64 keeps
+#  them at the old ~64 peak, the shirt still whole; what-if: BENCH_TWIST_CAP=...)
+BENCH_TWIST_CAP = float(os.environ.get("BENCH_TWIST_CAP", "64.0"))
 BENCH = Setup("Bench", BENCH_LENGTH, _bench_body, blend_s=0.35, arm_step_limit=6.0, twist_cap=BENCH_TWIST_CAP)
 
 

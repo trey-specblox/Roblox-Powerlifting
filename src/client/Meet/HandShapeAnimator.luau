@@ -128,7 +128,13 @@ function HandShapeAnimator.setGrip(character: Model, on: boolean, lift: string?)
 		return
 	end
 	local which = lift or character:GetAttribute(MEET_LIFT_ATTRIBUTE) or character:GetAttribute(POSE_ATTRIBUTE)
-	gripping[character] = { at = os.clock(), shape = HandShapeConfig.gripFor(which) }
+	local shape = HandShapeConfig.gripFor(which)
+	-- (a body whose hands model has no such shape yet keeps the Grip: never an invisible hand)
+	local folder = character:FindFirstChild(HandShapeConfig.FolderName)
+	if folder and folder:FindFirstChild(shape .. "_Left") == nil then
+		shape = HandShapeConfig.Grip
+	end
+	gripping[character] = { at = os.clock(), shape = shape }
 end
 
 function HandShapeAnimator.start()
