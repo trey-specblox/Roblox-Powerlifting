@@ -29,7 +29,18 @@ Studio (the open Play session predates the change)].**
   setup twist cap 64. anim_qa PASS (Station, Setup, Rerack, Fail_Bench_1; hands on the bar 0.00); unrack twist peak 64
   (as before); skin through the bench shirt <= 0.028 (unchanged), singlet <= 0.017 (was 0.011); elbow fold at the touch
   118 (was 124). Pictures: art/previews/BenchGrip_New_Touch_Fit.jpg, BenchGrip_New_Lockout_Muscular.jpg.
-- Next: restart Play and check the bench (training rack and meet) up close.
+- FIX after the user's play test ("Hands still does not go around the bar, bar still goes above the hands";
+  COMMITTED): the game placed the bench bar from the OPEN hand's centre with a guessed "0.125 below the wrist", but
+  on these bodies that centre sits elsewhere, so the bar was ~0.14 hand units out toward the fingertips (above the fists;
+  measured live: bar at (0.063, -0.190, -0.055) per hand size in the BenchGrip part, the hole is at (0.036, -0.052,
+  0.016)). The animations and QA were right (they measure from the wrist). StationPoseAnimator.benchGrip now takes the
+  hole from the grip shape's own part (HandShapeConfig.Holes, measured on the rigged bodies, same on every build);
+  HoleDown removed. At the touch the shirt push-out (barSpot) moves the bar 0.04 on Fat and 0.07 on BigBuff (still
+  inside the fist); the slim builds' bar stays 0.16-0.24 off the chest (one shared animation; anim_qa QA_BAR_GAP=1).
+- TESTED in Studio 2026-11-30 (training rack 07, Skinny): user "The bar is good right now, its in my hands"; live
+  measure at rest: bar 0.008 hand units from the hole. (Mid-rep samples taken at Heartbeat lag a frame: the bar is
+  placed on RenderStepped, so what is drawn matches.) Meet bench not checked separately (same code path).
+- Next: done (committed with the fix).
 
 **BENCH PRESS REMADE: BAR ON THE CHEST, TUCKED ELBOWS, HANDS ROUND THE BAR, STRAIGHT WRISTS + BENCH SHIRT DRAWN
 DOUBLE-SIDED (2026-11-30, user with meet photos: bar "on the 'belly' area ... elbows flare"; "pinching at the elbow";

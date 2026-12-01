@@ -46,10 +46,16 @@ HandShapeConfig.Shapes = { "Fist", "Point", "ThumbsUp", "Grip", "SquatGrip", "Be
 HandShapeConfig.Grip = "Grip"
 HandShapeConfig.SquatGrip = "SquatGrip"
 HandShapeConfig.BenchGrip = "BenchGrip"
--- Where the bar's centre sits in each grip shape, down the hand from the hand part's centre at hand size `s`:
--- -(coefficient * s - 0.125) studs (art/scripts/station_animations.py GRIP_POINT / SQUAT_GRIP_POINT /
--- BENCH_GRIP_POINT; build_cartoon_hands_04.py GRIP_C / HEEL_C / BENCH_C). Toward the palm: 0.135 * s + 0.07.
-HandShapeConfig.HoleDown = { Grip = 0.34, SquatGrip = 0.13, BenchGrip = 0.205 } :: { [string]: number }
+-- Where the bar's centre sits in a grip shape: from that shape's OWN part centre (its mesh's box centre, as Roblox
+-- centres a mesh), in its own space, at hand size 1 (x the build's hand size; the right hand mirrors X). Measured on
+-- the rigged bodies (each grip hand's stored "grip_point", build_cartoon_hands_04.py GRIP_C / BENCH_C; the same on every
+-- build). 2026-11-30: measured from the shape itself, never from the open hand's centre, which sits a different
+-- distance from the wrist on these bodies (an "0.125 below the wrist" guess put the bench bar ~0.14 hand units out
+-- toward the fingertips, above the fists: user "bar still goes above the hands").
+HandShapeConfig.Holes = {
+	Grip = Vector3.new(0.0249, -0.1159, 0.0141),
+	BenchGrip = Vector3.new(0.0362, -0.0519, 0.0158),
+} :: { [string]: Vector3 }
 -- A body's attributes naming the shape a hand keeps while it HOLDS something (the announcer's microphone: "Grip"), until
 -- the attribute is cleared. An animation's own hand timeline and a lift's grip still come first.
 HandShapeConfig.HeldAttributes = { Left = "HandHeldLeft", Right = "HandHeldRight" } :: { [string]: string }

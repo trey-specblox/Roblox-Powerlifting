@@ -559,6 +559,12 @@ def mesh_numbers(b, world, bar_r):
         c = to_blender(b, bar_r)
         shaft = [c + side * (x / 20.0) for x in range(-36, 37)]
         out["bar_in_body"] = deepest(shaft, whole, 0.4)
+        if os.environ.get("QA_BAR_GAP") == "1":
+            # (bench) the bar's surface to the nearest skin over the chest, so the game's push-out (barSpot: 0.07 of
+            # fabric over the chest's front) can be judged: printed, not limited
+            torso, _tt = surface([part(b, "UpperTorso"), part(b, "LowerTorso")])
+            gap = min(torso.find_nearest(p)[3] for p in shaft[24:49]) - 0.07
+            print("[GAP] %s bar surface to chest skin %.3f" % (b, gap))
     else:
         out["bar_in_body"] = 0.0
     _f, fv = surface([part(b, "LeftFoot"), part(b, "RightFoot")])

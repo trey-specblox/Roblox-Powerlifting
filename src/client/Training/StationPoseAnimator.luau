@@ -66,10 +66,9 @@ end
 --[[
 	Where a cartoon body's hand holds the BENCH bar: the hole of the BenchGrip hand swap (the bar low in the palm, fingers
 	and thumb wrapped round it), not the hand's centre (user 2026-11-30: "hands and fingers need to be fully around the
-	bar"; the Grip held it "too high"). In the hand part's own space at the build's hand size
-	(art/scripts/station_animations.py BENCH_GRIP_POINT, the hole of build_cartoon_hands_04.py): toward the palm (+X on
-	the left hand, -X on the right) and down the hand (HandShapeConfig.HoleDown). A body whose hands model has no
-	BenchGrip yet holds it in the Grip's hole (HandShapeAnimator shows the Grip then). Other bodies: the hand's centre.
+	bar"; the Grip held it "too high"). Taken from the grip shape's own part (HandShapeConfig.Holes, at the build's hand
+	size; the shape is welded to the hand, so it moves with it). A body whose hands model has no BenchGrip yet holds it
+	in the Grip's hole (HandShapeAnimator shows the Grip then). Other bodies: the hand's centre.
 ]]
 local GRIP_HAND_SIZE = 1.22 -- (the middle build's, Fit; HandShapeConfig.HandSize)
 local function benchGrip(character: Model, hand: BasePart, side: number): Vector3
@@ -79,11 +78,16 @@ local function benchGrip(character: Model, hand: BasePart, side: number): Vector
 	end
 	local size = HandShapeConfig.HandSize[build] or GRIP_HAND_SIZE
 	local shapes = character:FindFirstChild(HandShapeConfig.FolderName)
-	local shape = if shapes and shapes:FindFirstChild(HandShapeConfig.BenchGrip .. "_Left")
+	local sideName = if side > 0 then "Left" else "Right"
+	local shape = if shapes and shapes:FindFirstChild(HandShapeConfig.BenchGrip .. "_" .. sideName)
 		then HandShapeConfig.BenchGrip
 		else HandShapeConfig.Grip
-	local down = HandShapeConfig.HoleDown[shape]
-	return hand.CFrame:PointToWorldSpace(Vector3.new(side * (0.135 * size + 0.07), -(down * size - 0.125), 0))
+	local part = shapes and shapes:FindFirstChild(shape .. "_" .. sideName)
+	local hole = HandShapeConfig.Holes[shape]
+	if part == nil or not part:IsA("BasePart") or hole == nil then
+		return hand.Position
+	end
+	return part.CFrame:PointToWorldSpace(Vector3.new(side * hole.X, hole.Y, hole.Z) * size)
 end
 
 local StationPoseAnimator = {}
