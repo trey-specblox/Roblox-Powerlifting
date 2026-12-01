@@ -18,8 +18,8 @@ wrapped around the bar, nor fingers", then picked "Bar sits too high", then "Yes
 model CartoonHands05b 89083889304020 (HandShapeConfig.AssetId; all 12 shapes load in Studio with the config's sizes);
 Station_Bench 126821600085932, Setup_Bench 73983066055996, Rerack_Bench 86978827927727, Fail_Bench_1/2 113355201928662
 / 97241625341159, Bailout 70593171958010 / 93092191213960, Grinder 111173022815442 / 73984540733659, Dramatic
-71385575314013 / 121051068138432 (StationAnimationConfig); COMMITTED 8e2ac1a, NOT pushed, NOT published, NOT tested in
-Studio (the open Play session predates the change)].**
+71385575314013 / 121051068138432 (StationAnimationConfig); COMMITTED 8e2ac1a + bar fix 90523e6; PUSHED and PUBLISHED 2026-11-30 (with all the
+bench work of the day: twist fix, press remake, gear v17); TESTED in Studio by the user].**
 - New swap hand "BenchGrip" (build_cartoon_hands_04.py BENCH_C; add_bench_grip_05.py put it in
   CartoonBodies_05_Rigged.blend; export_hands_05.py exported the hands from CartoonGear_05_Knee100.blend: the ten older
   shapes vertex-identical, CHECK PASSED, 600 triangles each). HandShapeConfig: BenchGrip shape/offsets, gripFor("Bench")
@@ -40,7 +40,9 @@ Studio (the open Play session predates the change)].**
 - TESTED in Studio 2026-11-30 (training rack 07, Skinny): user "The bar is good right now, its in my hands"; live
   measure at rest: bar 0.008 hand units from the hole. (Mid-rep samples taken at Heartbeat lag a frame: the bar is
   placed on RenderStepped, so what is drawn matches.) Meet bench not checked separately (same code path).
-- Next: done (committed with the fix).
+- Singlet check (user's bench screenshots): the white shape over the singlet was the fist and forearm passing in front
+  of the camera (confirmed by tinting each layer live); the singlet and tee were whole. No change made.
+- Next: a new area (user's pick).
 
 **BENCH PRESS REMADE: BAR ON THE CHEST, TUCKED ELBOWS, HANDS ROUND THE BAR, STRAIGHT WRISTS + BENCH SHIRT DRAWN
 DOUBLE-SIDED (2026-11-30, user with meet photos: bar "on the 'belly' area ... elbows flare"; "pinching at the elbow";
