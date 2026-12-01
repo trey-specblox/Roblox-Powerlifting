@@ -18,7 +18,7 @@ wrapped around the bar, nor fingers", then picked "Bar sits too high", then "Yes
 model CartoonHands05b 89083889304020 (HandShapeConfig.AssetId; all 12 shapes load in Studio with the config's sizes);
 Station_Bench 126821600085932, Setup_Bench 73983066055996, Rerack_Bench 86978827927727, Fail_Bench_1/2 113355201928662
 / 97241625341159, Bailout 70593171958010 / 93092191213960, Grinder 111173022815442 / 73984540733659, Dramatic
-71385575314013 / 121051068138432 (StationAnimationConfig); NOT COMMITTED, NOT pushed, NOT published, NOT tested in
+71385575314013 / 121051068138432 (StationAnimationConfig); COMMITTED 8e2ac1a, NOT pushed, NOT published, NOT tested in
 Studio (the open Play session predates the change)].**
 - New swap hand "BenchGrip" (build_cartoon_hands_04.py BENCH_C; add_bench_grip_05.py put it in
   CartoonBodies_05_Rigged.blend; export_hands_05.py exported the hands from CartoonGear_05_Knee100.blend: the ten older
@@ -29,7 +29,7 @@ Studio (the open Play session predates the change)].**
   setup twist cap 64. anim_qa PASS (Station, Setup, Rerack, Fail_Bench_1; hands on the bar 0.00); unrack twist peak 64
   (as before); skin through the bench shirt <= 0.028 (unchanged), singlet <= 0.017 (was 0.011); elbow fold at the touch
   118 (was 124). Pictures: art/previews/BenchGrip_New_Touch_Fit.jpg, BenchGrip_New_Lockout_Muscular.jpg.
-- Next: restart Play and check the bench (training rack and meet) up close, then commit on the user's OK.
+- Next: restart Play and check the bench (training rack and meet) up close.
 
 **BENCH PRESS REMADE: BAR ON THE CHEST, TUCKED ELBOWS, HANDS ROUND THE BAR, STRAIGHT WRISTS + BENCH SHIRT DRAWN
 DOUBLE-SIDED (2026-11-30, user with meet photos: bar "on the 'belly' area ... elbows flare"; "pinching at the elbow";
