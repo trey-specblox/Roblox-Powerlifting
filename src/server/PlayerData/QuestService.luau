@@ -5,7 +5,7 @@
 
 	The coaches' daily quests (GAME_DESIGN §40.6, user 2026-11-19):
 
-		- puts the three coaches in the upstairs Coach room, at the points RoomProps tags QuestConfig.CoachSpotTag (each
+		- puts the three coaches (and the gym owner, by his desk, no quest) in the upstairs Coach room, at the points RoomProps tags QuestConfig.CoachSpotTag (each
 		  with a "Lift" attribute): a MeetFigures coach in that lift's colours, with a "Talk" prompt the client's
 		  CoachDialogue answers
 		- QuestRemotes.GET: today's quests, for the dialogue and the quest tracker (reads only)
@@ -15,7 +15,8 @@
 	The progress and the strength reward are saved by the meet itself (ProfileOperations.addQuestGoodLifts, in the
 	meet's one write). This service writes only the "taken" flag (ProfileOperations.takeQuest), which changes no stat.
 
-	PERFORMANCE: three standing figures (about 16 parts each, anchored, no collision), built once.
+	PERFORMANCE: four standing figures (the three coaches and, since 2026-12-02, the gym owner by his desk; anchored, no
+	collision), built once.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -25,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
+local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 
 local ServerFolder = script.Parent.Parent
@@ -51,14 +53,28 @@ local function placeCoach(spot: Instance)
 		return
 	end
 	local lift = spot:GetAttribute("Lift")
+	local facing = spot:GetAttribute("Facing")
+	local forward = if typeof(facing) == "Vector3" and facing.Magnitude > 0 then facing.Unit else spot.CFrame.LookVector
+	local at = Vector3.new(spot.Position.X, spot.Position.Y - spot.Size.Y / 2, spot.Position.Z)
+	if lift == CoachingConfig.OwnerId then
+		-- The gym owner by his desk (user 2026-12-02): his own figure and tag, no quest, so no prompt.
+		placed[spot] = true
+		local _, owner = MeetFigures.build(folder :: Folder, "Coach", at, at + forward * 10, nil,
+			{ tag = CoachingConfig.Owner.title, build = CoachingConfig.Owner.body })
+		if owner then
+			owner.Name = "GymOwner"
+			local tag = owner:FindFirstChild("CoachTag")
+			if tag and tag:IsA("BillboardGui") then
+				tag.MaxDistance = 40
+			end
+		end
+		return
+	end
 	local coach = if typeof(lift) == "string" then QuestConfig.Coaches[lift] else nil
 	if coach == nil then
 		return
 	end
 	placed[spot] = true
-	local facing = spot:GetAttribute("Facing")
-	local forward = if typeof(facing) == "Vector3" and facing.Magnitude > 0 then facing.Unit else spot.CFrame.LookVector
-	local at = Vector3.new(spot.Position.X, spot.Position.Y - spot.Size.Y / 2, spot.Position.Z)
 	local _, figure = MeetFigures.build(folder :: Folder, "Coach", at, at + forward * 10, nil,
 		{ top = coach.shirt, trousers = coach.trousers, tag = coach.title, build = coach.body })
 	if figure == nil then

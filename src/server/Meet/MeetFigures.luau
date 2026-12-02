@@ -24,6 +24,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local InsertService = game:GetService("InsertService")
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -407,6 +408,63 @@ end
 	moving face taken off), the user's face drawing on its front, and his hair / hat moved up where the user asked
 	(Benchamin's, so his eyes show).
 ]]
+-- Our own headwear models (CoachLookConfig headwear), loaded once each.
+local headwearModels: { [number]: Model | false } = {}
+
+local function headwearModel(assetId: number): Model?
+	local cached = headwearModels[assetId]
+	if cached ~= nil then
+		return cached or nil
+	end
+	local ok, result = pcall(function()
+		return InsertService:LoadAsset(assetId)
+	end)
+	local model = ok and (result :: Instance):FindFirstChildWhichIsA("Model") or nil
+	if model == nil then
+		warn("[MeetFigures] could not load headwear " .. assetId .. ": " .. tostring(result))
+	end
+	headwearModels[assetId] = model or false
+	return model
+end
+
+-- Welds every piece of the coach's headwear model to his head, where it sat round the model's head marker.
+local function wearHeadwear(figure: Model, head: BasePart, headwear: { assetId: number, colours: { [string]: Color3 } })
+	if headwear.assetId == 0 then
+		return
+	end
+	local model = headwearModel(headwear.assetId)
+	local ref = model and model:FindFirstChild("Headband_HeadRef", true)
+	if model == nil or ref == nil or not ref:IsA("BasePart") then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Headwear"
+	for _, piece in ipairs(model:GetDescendants()) do
+		if piece:IsA("MeshPart") and piece ~= ref then
+			local copy = piece:Clone()
+			for _, child in ipairs(copy:GetChildren()) do
+				child:Destroy()
+			end
+			copy.Color = headwear.colours[string.match(piece.Name, "_(.+)$") or ""] or CoachLookConfig.FallbackColour
+			copy.Anchored = false
+			copy.CanCollide = false
+			copy.CanQuery = false
+			copy.CanTouch = false
+			copy.Massless = true
+			copy.CastShadow = false
+			local offset = ref.CFrame:ToObjectSpace(piece.CFrame)
+			copy.CFrame = head.CFrame * offset
+			local weld = Instance.new("Weld")
+			weld.Part0 = head
+			weld.Part1 = copy
+			weld.C0 = offset
+			weld.Parent = copy
+			copy.Parent = folder
+		end
+	end
+	folder.Parent = figure
+end
+
 function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	local head = figure:FindFirstChild("Head")
 	if head == nil or not head:IsA("BasePart") then
@@ -448,6 +506,9 @@ function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	face.Texture = "rbxassetid://" .. coachLook.face
 	face.Parent = shape
 	shape.Parent = figure
+	if coachLook.headwear then
+		wearHeadwear(figure, head, coachLook.headwear)
+	end
 	if coachLook.raise == nil then
 		return
 	end

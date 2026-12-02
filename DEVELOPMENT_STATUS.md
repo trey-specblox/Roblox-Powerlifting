@@ -13,6 +13,51 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**COACH LEFTOVERS + ART DIRECTION (2026-12-02, user: "Make ur own headband, yes record them as approved in the design
+docs, and fix the small things left") [UPLOADED (user: "Yes upload the headband and the two fixed clothing sets"),
+WIRED IN, TESTED IN STUDIO 2026-12-02, NOT COMMITTED].**
+- UPDATE 2026-12-02 after upload: headband = 111824839445598 (CoachLookConfig headwear.assetId). In Studio the
+  Owner's band sat right from the front, side, back and close up (7 pieces, patch on the face side, above the brows).
+  But Sumo with his arms out STILL had sleeve bits hanging at his hips: the game keeps these clothes SKINNED (the
+  figure's joints bend each piece by its corners' weights; `HasSkinnedMesh` true), and the v07 rigid-weld check could
+  not show that. `export_coach_02.py clean_weights` (run on the whole garment before cutting, so seams keep one set of
+  weights): a corner on an arm piece only follows its pieces' parts + the arm part's skeleton neighbours, never a
+  forbidden part; torso corners untouched (cleaning them opened a gap between the Owner's tee and shorts with hips
+  bent). Checked skinned in Blender (scratch `D:\ClaudeScratch\coach08\skinned_check.py`, arms out + squat, v07 vs
+  v08; v07 reproduced the game's flaps). Uploaded CoachClothes08_Owner 103402003071294 / _Sumo 89605567320677 (CHECK
+  PASSED on CoachDressed_04.blend) -> ClothesConfig. VERIFIED in Studio: Sumo arms out has no hip bits (only normal
+  jacket folds under the armpits), Owner arms out clean, both normal standing, no new errors. v07 uploads
+  (71362591172741 / 139061554632808) are unused.
+- NEXT: ask the user to commit (files: CHARACTER_ART_DIRECTION.md, CLAUDE.md, DEVELOPMENT_STATUS.md, GAME_DESIGN.md,
+  art/materials/materials.json, art/scripts/export_coach_02.py, art/scripts/build_owner_headband_01.py and
+  render_owner_headband_01.py, art/blender/CoachHeadband_01.blend, art/exports/CoachHeadband01_Owner.glb,
+  CoachClothes07/08_*.glb, ClothesConfig, CoachLookConfig, MeetFigures, QuestService, RoomProps; NOT .claude/ or
+  References/W Chews/), then push / publish on the user's word. (The export re-wrote art/images/CoachPrint_*.png
+  byte-identical: git shows no change.)
+- Decisions recorded as approved: GAME_DESIGN §44 (clean realistic world with Poly Haven / ambientCG materials; a
+  little more realistic characters, one body per weight class + in-between steps, replacing §38.7 only after its own
+  approved redesign; hero pieces 10-20k triangles; low VFX setting; original anime-style "DLC packs" only, no real
+  anime characters), CHARACTER_ART_DIRECTION §1, CLAUDE.md triangle line, memory art-direction-realistic-world.
+- Owner's headband (our own, Blender): `art/scripts/build_owner_headband_01.py` -> `art/blender/CoachHeadband_01.blend`,
+  `art/exports/CoachHeadband01_Owner.glb` (CHECK PASSED, 4,546 triangles, 8 pieces), fitted to his in-game classic
+  head (measured in Studio: radius 0.724, straight to 0.475, rounded edge 0.255; brows at 0.41; band 0.43-0.61).
+  Previews `art/scripts/render_owner_headband_01.py`. Game: `CoachLookConfig.Looks.CoachOwner.headwear` (assetId 0
+  until uploaded) + `MeetFigures.coachHead` -> `wearHeadwear` (loads the model once, welds each piece to the head by
+  its offset from "Headband_HeadRef", colours by name).
+- Sumo's "strip under the arms" found in Studio (arms straight out): `Jacket__Left/RightUpperLeg`, the sleeve insides
+  that hang against his thighs at rest, were held on the THIGHS and stayed at the hips like lumps; the Owner had the
+  same with `Tee__*UpperLeg`. `export_coach_02.py` `allowed_part`: upper-body garments never on a leg/foot, lower-body
+  never on an arm/hand (a face voted onto a forbidden part goes to the nearest allowed body surface; all other faces
+  unchanged). New `art/exports/CoachClothes07_Owner.glb` / `_Sumo.glb`: same pieces minus those four; checked in a
+  rigid-weld Blender test. ClothesConfig still points at v06 until uploaded.
+- The Owner stands in the gym: `RoomProps` FURNISH.Coach tags `CoachSpot_Owner` (Lift "Owner") beside the desk;
+  `QuestService.placeCoach` builds his figure ("GymOwner", tag GYM OWNER, no prompt). VERIFIED in Studio: at
+  (-38.7, -23.0), clears the desk by ~0.9 sideways and 1.6 in depth, no errors.
+- NEXT: on the user's OK upload the 3 models (materials.json entries CoachHeadband01_Owner, CoachClothes07_Owner,
+  CoachClothes07_Sumo; `python art/scripts/upload_group_images.py art/materials/materials.json`), put the ids in
+  CoachLookConfig (headwear.assetId) and ClothesConfig (Owner/Sumo clothesAssetId), test in Studio (headband fit from
+  all sides, Sumo/Owner arms out), then commit.
+
 **COACH CLOTHES REBUILT AS REAL GARMENTS ON THE APPROVED BODIES (2026-12-01, user: "it looks like you just placed the
 cloths on the models and not made the cloths fit the model ... I ask for improvements only for just the clothing and
 hair", plus the performance cut) [LOOK APPROVED 2026-12-01 ("They look good"); PUT INTO THE GAME 2026-12-01 (user:

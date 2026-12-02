@@ -20,6 +20,12 @@ investigation", 2026-11-12. Pictures of the current bodies: `art/previews/Redesi
 
 ## 1. What is already approved
 
+- **[APPROVED 2026-12-02, GAME_DESIGN §44]** New direction: characters a little more realistic than the cartoon style,
+  one body per powerlifting weight class (about 8-10) plus small scale steps in between, so the body follows
+  bodyweight like a slider. Replaces the cartoon bodies only after its own design pass is approved from pictures; until
+  then the entries below stay in force. The world (map, props) goes clean and realistic with Poly Haven / ambientCG
+  materials. Hero pieces may use 10,000-20,000 triangles; bodies stay careful (40 players).
+
 - **[APPROVED 2026-11-12, §38.7]** Chunky cartoon style on the game's own R15 skeleton; the player's own full-size
   Roblox head, hair, face and skin colour stay; hand-shape swaps; one smooth body, no gaps.
 - **[CHANGED BY THE USER 2026-11-20, GAME_DESIGN §38.7]** The neck SHOWS (was "no visible neck"): "they have no neck,

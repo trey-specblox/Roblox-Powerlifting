@@ -93,18 +93,21 @@ ClothesConfig.Bodies = {
 	-- are "CoachClothes04_<Coach>": every garment CUT PER BODY PART like the players' clothes (dress() welds each piece
 	-- rigidly to one part; the whole jacket on the torso left its sleeves behind when the arms rose), stiff pieces kept
 	-- whole; the owner's, Benchamin's and Sumo's are CoachClothes06 (+ the CENTRAL print's UVs; Sumo's jacket sleeves
-	-- parted from its sides below the armpit, its sides hanging less). (Uncut
+	-- parted from its sides below the armpit, its sides hanging less). The owner's and Sumo's are now CoachClothes08
+	-- (2026-12-02): an upper-body garment is never welded to a leg, and sleeve corners only bend with the arm (the
+	-- game bends these pieces by their weights: Sumo's sleeve insides stayed at his hips with the arms out); v06 were
+	-- 82246177789184 / 117575382794613, v07 (welds fixed, weights not) 71362591172741 / 139061554632808. (Uncut
 	-- CoachClothes02 / 03 uploads are unused.) (Version 01:
 	-- bodies 94688113139502 / 82139846461954 / 139907082755699, clothes 70373891178480 / 137430095064056 /
 	-- 96887330165432.)
 	CoachOwner = { assetId = 133668268714982, neckMark = Vector3.new(0, 0.9277, 0.0363), squatBarRest = 1.003,
-		squatGrip = 2.35, benchBarClear = 1.003, clothesAssetId = 82246177789184, hipHeight = 1.832, headScale = 1.21 },
+		squatGrip = 2.35, benchBarClear = 1.003, clothesAssetId = 103402003071294, hipHeight = 1.832, headScale = 1.21 },
 	CoachSquatavious = { assetId = 77790646344302, neckMark = Vector3.new(0, 0.5271, -0.0179), squatBarRest = 0.781,
 		squatGrip = 2.17, benchBarClear = 0.781, clothesAssetId = 93986904608636, hipHeight = 1.192, headScale = 1.30 },
 	CoachBenchamin = { assetId = 137863227842147, neckMark = Vector3.new(0, 0.8659, 0.0376), squatBarRest = 0.801,
 		squatGrip = 2.35, benchBarClear = 0.801, clothesAssetId = 114919254023811, hipHeight = 2.0, headScale = 1.30 },
 	CoachSumo = { assetId = 127984965365845, neckMark = Vector3.new(0, 0.5252, -0.0068), squatBarRest = 0.635,
-		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 117575382794613, hipHeight = 2.902, headScale = 1.15 },
+		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 89605567320677, hipHeight = 2.902, headScale = 1.15 },
 } :: { [string]: Body }
 ClothesConfig.DefaultBuild = "Skinny"
 ClothesConfig.StudioBuildAttribute = "LifterBodyBuild"

@@ -2710,6 +2710,18 @@ FURNISH.Coach = function(kit)
 		point:SetAttribute("Facing", kit.toward("-d"))
 		point:AddTag(QuestConfig.CoachSpotTag)
 	end
+	-- The gym owner beside his desk (user 2026-12-02: give him a spot in the gym), facing the door like the coaches.
+	-- Measured 2026-12-02: the desk spans a 27.2-30.2, d 10-16 and the desk chair d 12-14; at a = 24, d = 18.5 the
+	-- Owner's widest body (4.31 studs across, about 2.4 deep) clears the desk by 1.1 sideways and 1.3 in depth, and
+	-- the deadlift coach (a = 12) by over 7 studs. No prompt: he gives no quest.
+	local owner = kit.item("CoachSpot_Owner", 23, 25, 17.5, 19.5, 0.06, 0.16, looks.Glass)
+	owner.Transparency = 1
+	owner.CanCollide = false
+	owner.CanQuery = false
+	owner.CanTouch = false
+	owner:SetAttribute("Lift", "Owner")
+	owner:SetAttribute("Facing", kit.toward("-d"))
+	owner:AddTag(QuestConfig.CoachSpotTag)
 end
 
 --[[

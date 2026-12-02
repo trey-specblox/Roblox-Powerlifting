@@ -22,6 +22,7 @@ import os
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 ROOT = r"D:\Powerlifting Roblox"
 SCRIPTS = os.path.join(ROOT, "art", "scripts")
@@ -100,7 +101,31 @@ def write_print_texture(c, fname, width, ink, cloth):
     log("wrote", img.filepath_raw)
 
 
-def split_by_part(o, item, rig):
+_TREES = {}
+
+# Which body parts a garment may be held on (Studio 2026-12-02: at rest Sumo's sleeves hang against his thighs, so the
+# inside of each sleeve was held on the THIGH, and stayed at his hips like a flap when his arms rose). Upper-body
+# garments never go on a leg or foot; lower-body garments never on an arm or hand.
+UPPER_ITEMS = {"Jacket", "JacketStripe", "JacketCuff", "Tee", "Tank", "LongSleeve", "Shirt", "Sleeve", "TeeHem"}
+LOWER_ITEMS = {"Shorts", "ShortsPiping", "Pants", "PantsStripe", "Joggers", "Sock", "SockStripe", "KneeSleeve"}
+
+
+def allowed_part(item, part):
+    if item in UPPER_ITEMS:
+        return "Leg" not in part and "Foot" not in part
+    if item in LOWER_ITEMS:
+        return "Arm" not in part and "Hand" not in part
+    return True
+
+
+def part_tree(obj):
+    """A nearest-point search tree of one body part, in that part's own space (the rig at rest)."""
+    if obj.name not in _TREES:
+        _TREES[obj.name] = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
+    return _TREES[obj.name]
+
+
+def split_by_part(o, item, rig, parts=None):
     """The game holds every clothes piece RIGIDLY on one body part (LifterBodyService.dress welds it; the skin weights
     are not used there), so a garment is cut into one piece per body part, each face going to the part its corners
     follow most (Studio 2026-12-01: the whole jacket welded to the torso left its sleeves behind when the arms rose,
@@ -112,12 +137,48 @@ def split_by_part(o, item, rig):
     for v in me.vertices:
         best = max((g for g in v.groups if index.get(g.group) in PARTS), key=lambda g: g.weight, default=None)
         dominant.append(index[best.group] if best else fallback)
+    # Every part a corner is (even a little) tied to: the face may go to any of them.
+    tied = []
+    for v in me.vertices:
+        tied.append({index[g.group] for g in v.groups if index.get(g.group) in PARTS and g.weight > 0.05})
     face_part = []
     for poly in me.polygons:
         votes = {}
         for vi in poly.vertices:
             votes[dominant[vi]] = votes.get(dominant[vi], 0) + 1
-        face_part.append(max(votes.items(), key=lambda kv: kv[1])[0])
+        choice = max(votes.items(), key=lambda kv: kv[1])[0]
+        options = set()
+        if parts and not allowed_part(item, choice):
+            # (Studio 2026-12-02, arms straight out: the inside of Sumo's sleeves, which hang against his thighs at
+            # rest, had gone on the THIGHS and stayed at his hips like flaps.) A face voted onto a part its garment
+            # may not be held on goes to the allowed part whose body surface it lies against (one it is tied to, if
+            # any; otherwise any allowed part). Every other face keeps the vote, as before.
+            options = {part for part in set().union(*(tied[vi] for vi in poly.vertices)) if allowed_part(item, part)}
+            if not options:
+                options = {part for part in PARTS if allowed_part(item, part)}
+        if len(options) == 1:
+            choice = next(iter(options))
+        elif len(options) > 1:
+            centre = o.matrix_world @ poly.center
+            best, best_d = choice, None
+            for part in options:
+                body = parts.get(part)
+                if body is None:
+                    continue
+                hit = part_tree(body).find_nearest(body.matrix_world.inverted() @ centre)
+                if hit[0] is not None and (best_d is None or hit[3] < best_d):
+                    best, best_d = part, hit[3]
+            choice = best
+        face_part.append(choice)
+    if parts:
+        # Each corner may only bend with the parts of the pieces it belongs to (and their neighbours): see clean_weights.
+        vert_parts = [set() for _ in me.vertices]
+        for poly, fp in zip(me.polygons, face_part):
+            for vi in poly.vertices:
+                vert_parts[vi].add(fp)
+        moved = clean_weights(o, item, vert_parts)
+        if moved:
+            log("weights", o.name, "->", moved, "corners no longer follow a far part")
     out = {}
     for part in sorted(set(face_part)):
         bm = bmesh.new()
@@ -142,6 +203,58 @@ def split_by_part(o, item, rig):
         new.modifiers.new("Armature", "ARMATURE").object = rig
         out[new] = "%s__%s" % (item, part)
     return out
+
+
+# The body parts each part touches in the R15 skeleton (its parent and its children).
+NEIGHBOURS = {
+    "LowerTorso": {"UpperTorso", "LeftUpperLeg", "RightUpperLeg"},
+    "UpperTorso": {"LowerTorso", "Head", "LeftUpperArm", "RightUpperArm"},
+    "Head": {"UpperTorso"},
+}
+for _s in ("Left", "Right"):
+    NEIGHBOURS[_s + "UpperArm"] = {"UpperTorso", _s + "LowerArm"}
+    NEIGHBOURS[_s + "LowerArm"] = {_s + "UpperArm", _s + "Hand"}
+    NEIGHBOURS[_s + "Hand"] = {_s + "LowerArm"}
+    NEIGHBOURS[_s + "UpperLeg"] = {"LowerTorso", _s + "LowerLeg"}
+    NEIGHBOURS[_s + "LowerLeg"] = {_s + "UpperLeg", _s + "Foot"}
+    NEIGHBOURS[_s + "Foot"] = {_s + "LowerLeg"}
+
+
+def clean_weights(obj, item, vert_parts):
+    """(Studio 2026-12-02, Sumo with his arms straight out: bits of jacket sleeve still hung at his hips although every
+    piece sat on the right arm part.) The game keeps the clothes SKINNED: the figure's joints bend each piece by its
+    corners' weights, so a sleeve corner that rests against the thigh, weighted partly to the thigh, stays at the hip.
+    A corner on an ARM piece (sleeves, cuffs, and the seam where a sleeve meets the body) may only follow the parts of
+    its pieces and the parts the arm part touches in the skeleton (smooth elbows and armpits stay), never a part its
+    garment may not be held on; the weights left are scaled back to 1 (seam corners under Sumo's armpits followed
+    the lower torso up to 54% and left a sliver hanging there). Torso corners keep their weights: a tee hem that
+    stops following the thighs opened a gap over the shorts with the hips bent (sitting, squatting). Done on the whole garment before it is cut, so a corner on a seam keeps ONE set
+    of weights in both pieces and the seam never opens. Returns how many corners changed."""
+    names = {g.index: g.name for g in obj.vertex_groups}
+    changed = 0
+    for v in obj.data.vertices:
+        own = vert_parts[v.index]
+        if not own or not any("Arm" in p or "Hand" in p for p in own):
+            continue
+        keep = set(own)
+        for p in own:
+            if "Arm" in p or "Hand" in p:
+                keep |= {q for q in NEIGHBOURS.get(p, set()) if allowed_part(item, q)}
+        drop = [g.group for g in v.groups if names.get(g.group) in PARTS and names[g.group] not in keep]
+        if not drop:
+            continue
+        changed += 1
+        for gi in drop:
+            obj.vertex_groups[names[gi]].remove([v.index])
+        left = [(names[g.group], g.weight) for g in v.groups if names.get(g.group) in PARTS and g.weight > 0]
+        total = sum(w for _, w in left)
+        if total <= 1e-6:
+            left, total = [(p, 1.0) for p in sorted(own)], float(len(own))
+        for name, w in left:
+            if obj.vertex_groups.get(name) is None:
+                obj.vertex_groups.new(name=name)
+            obj.vertex_groups[name].add([v.index], w / total, "REPLACE")
+    return changed
 
 
 bpy.context.view_layer.update()
@@ -208,7 +321,7 @@ for c in [c for c in COACHES if c in os.environ.get("COACH02_ONLY", ",".join(COA
             o.users_collection[0].objects.link(copy)
             pieces[copy] = name
         else:
-            pieces.update(split_by_part(o, item, rig))
+            pieces.update(split_by_part(o, item, rig, parts))
     if c in PRINTS:
         p_item, p_file, p_cx, p_cz, p_w, p_ink, p_cloth = print_frame(c, sk)
         for o, name in pieces.items():

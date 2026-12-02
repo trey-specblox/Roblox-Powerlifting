@@ -29,6 +29,10 @@ export type Look = {
 	-- The CENTRAL print: a texture on one piece, by the piece's whole name (the garment's colour with the print on the
 	-- chest; art/scripts/export_coach_02.py writes it, art/images/CoachPrint_<Coach>.png).
 	prints: { [string]: number }?,
+	-- Our own headwear model (made in Blender, not a catalog item): its pieces are welded to the head by their offset
+	-- from the model's tiny "Headband_HeadRef" cube (the head's centre), each in `colours` by the name after "_"
+	-- ("Band" in "Headband_Band"). assetId 0 = not uploaded yet (nothing is worn).
+	headwear: { assetId: number, colours: { [string]: Color3 } }?,
 }
 
 local CoachLookConfig = {}
@@ -44,6 +48,16 @@ CoachLookConfig.Looks = {
 		headScale = 1.21,
 		face = 90036854930002,
 		prints = { Tee__UpperTorso = 126275611327581 },
+		-- His red sweatband from the concept sheet (user 2026-12-02: "Make ur own headband"): navy top stripe, black
+		-- CENTRAL patch on the front, knot and tails at the back. art/scripts/build_owner_headband_01.py, fitted to
+		-- this head as the game draws it (CoachHeadband01_Owner.glb).
+		headwear = {
+			assetId = 111824839445598,
+			colours = {
+				Band = Color3.fromRGB(205, 30, 36), Stripe = Color3.fromRGB(22, 28, 64), Patch = BLACK,
+				PatchRim = WHITE, Text = WHITE, Knot = Color3.fromRGB(205, 30, 36), Tails = Color3.fromRGB(205, 30, 36),
+			},
+		},
 		colours = {
 			Tee = Color3.fromRGB(26, 26, 30), Shorts = Color3.fromRGB(26, 26, 30),
 			Waistband = Color3.fromRGB(40, 40, 44), Drawstring = Color3.fromRGB(70, 70, 76),

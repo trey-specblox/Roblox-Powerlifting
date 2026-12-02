@@ -7324,6 +7324,9 @@ singlets. The shirt shall be slightly showing through the empty space of the sin
 
 ### 38.7 The cartoon style replaces the realistic body (user, 2026-11-12, approved from pictures)
 
+**[2026-12-02: to be replaced by §44.2 (a little more realistic, one body per weight class) once that redesign is
+approved from pictures; until then this style stays in the game.]**
+
 **[CHANGED BY THE USER, 2026-11-12]** After seeing the realistic body and its clothes, the user said the models were
 "too sloppy" and sent screenshots, 3 Medal clips and a YouTube video of a chunky cartoon Roblox gym game as
 references (studied in References/Body Study.md; references only, our bodies are our own). Claude built examples;
@@ -8637,3 +8640,52 @@ a bar along the sign's foot fills; a stray tap does nothing. No button tile on t
 first try: "it covers up the screen. Just have the screen n when players hold it the bar fills up"). Holding it withdraws them from the meet, as LEAVE does; they stay in the venue. State and
 Nationals lifters can walk about the meet area, so they use the arena's EXIT. A computer still also has its LEAVE button.
 
+
+## 44. Art direction: clean realistic world, bodies by bodyweight, original DLC packs (user, 2026-12-01/02)
+
+**[APPROVED by the user, 2026-12-02: "yes record them as approved in the design docs"]**, after Claude's review of the
+user's ideas (2026-12-01).
+
+### 44.1 The world: clean, realistic, satisfying
+- The map and props aim for a **nice, clean, realistic look**, not cartoon (user: "i want the game to look a nice like
+  realistic kind of, just really clean satisfying graphics ... if players see the clean map they would want to play
+  more"). Only the characters keep a stylised look (§44.2).
+- **Real surface materials** from the free CC0 libraries **Poly Haven** and **ambientCG** (rubber gym floors, concrete,
+  brushed steel, wood platforms, painted walls), shrunk to Roblox's 1024-pixel size, a few shared materials reused.
+  Downloads go to D:\ClaudeScratch; the user approves each batch, and pictures before anything goes in the map.
+- The map is **remade one area at a time** (the gym floor and racks first), each with before/after pictures.
+- **No Unreal Engine** (user agreed 2026-12-01): its content can't run in Roblox. VFX are Roblox particles, beams,
+  trails, mesh effects and sprite sheets rendered in Blender.
+
+### 44.2 The characters: a little more realistic, a body for every bodyweight
+- Characters become **a little more realistic** than the 2026-11-12 cartoon style (§38.7) so each lifter reads as a
+  unique character (user: "all i wanted was to have the characters a little realistic").
+- **The body follows bodyweight like a slider** (user's example: a 72.3 kg lifter's bulk sits at the 72.3 point).
+  Roblox can't reshape a body smoothly at runtime, so it is built as **one body per powerlifting weight class** (about
+  8-10: 59, 66, 74, 83, 93, 105, 120, 120+) **plus small scale steps in between**, so 72.3 kg looks a little bigger
+  than 69 kg. Muscle and fat (§38.1-38.2) still apply on top.
+- This **replaces §38.7's cartoon style only when the redesign is approved from pictures**: it is the biggest job here
+  (animations, grips and gear are all fitted to today's bodies), so it gets its own design pass, step by step, with the
+  user's approval at each step. Until then the approved cartoon bodies stay in the game.
+
+### 44.3 Performance budgets
+- Triangles are a smaller cost than parts, materials, texture memory, shadows, transparency and particles. Budgets:
+  **hero pieces 10,000-20,000 triangles** (the meet platform, the bar, the crate reveal, arena centrepieces), written
+  per object; **repeated and small decor stays low and shares one mesh**; **character bodies stay careful** (a full
+  server means 40 of everything they wear).
+- A **low quality / low VFX setting** (fewer particles, no extra glows, simpler entrances) comes before the heavy
+  effects.
+- **Every model gets an optimization check** (hidden faces such as undersides on floors and insides, tiny unseen
+  details, duplicate materials) on top of `check_models.py` and `PerformanceAudit`.
+
+### 44.4 Monetization: original anime-style "DLC packs"
+- Bundles named **DLC packs**: an accessory, an entrance, a walk-out animation, a fail animation and a celebration in
+  one pack, bought with Robux, and free players can roll for them (user, 2026-12-01).
+- **Every pack is original** (Claude's condition, agreed): anime-genre power fantasies (transformations, auras,
+  lightning, speed lines, ground cracks, slow-motion impacts) with **our own names and designs**, never a real anime
+  character, their outfit, signature moves or name (another studio's characters get Roblox takedowns and can freeze the
+  game's earnings). Examples to design later: "Overdrive", "Titan Awakening", "Thunder God".
+- **Rolls:** a roll paid with Robux (or with coins bought with Robux) shows its odds before buying, and the game asks
+  Roblox (PolicyService) whether paid random items are allowed for that player. Rolling with play-earned coins only is
+  the safest. Stays clear of Roblox's simulated-gambling ban (§40.7 note on W Chews).
+- Ties in with the unlockable emotes and crate plans (legendary VFX). NOT BUILT; designed later.

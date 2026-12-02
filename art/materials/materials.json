@@ -2647,6 +2647,48 @@
    "ids": {
     "model": "rbxassetid://117575382794613"
    }
+  },
+  "CoachHeadband01_Owner": {
+   "about": "The Gym Owner's headband, 2026-12-02 (user: \"Make ur own headband\"): red band, navy stripe, CENTRAL patch, knot and tails; fitted to his in-game classic head. art/scripts/build_owner_headband_01.py; pieces welded by their offset from Headband_HeadRef (MeetFigures.coachHead).",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachHeadband01_Owner.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://111824839445598"
+   }
+  },
+  "CoachClothes07_Owner": {
+   "about": "Coach clothes (Owner) v07, 2026-12-02: v06 with no upper-body garment held on a leg (export_coach_02.py allowed_part): the sleeve insides that hung against the thighs had gone on the thighs and stayed at the hips when the arms rose.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes07_Owner.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://71362591172741"
+   }
+  },
+  "CoachClothes07_Sumo": {
+   "about": "Coach clothes (Sumo) v07, 2026-12-02: v06 with no upper-body garment held on a leg (export_coach_02.py allowed_part): the sleeve insides that hung against the thighs had gone on the thighs and stayed at the hips when the arms rose.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes07_Sumo.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://139061554632808"
+   }
+  },
+  "CoachClothes08_Owner": {
+   "about": "Coach clothes (Owner) v08, 2026-12-02: v07 with the sleeve corners' bending weights cleaned (export_coach_02.py clean_weights): the game bends the pieces by their weights, and sleeve corners tied to the thighs and lower torso still hung at the hips with the arms out. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes08_Owner.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes07_Owner",
+   "ids": {
+    "model": "rbxassetid://103402003071294"
+   }
+  },
+  "CoachClothes08_Sumo": {
+   "about": "Coach clothes (Sumo) v08, 2026-12-02: v07 with the sleeve corners' bending weights cleaned (export_coach_02.py clean_weights): the game bends the pieces by their weights, and sleeve corners tied to the thighs and lower torso still hung at the hips with the arms out. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes08_Sumo.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes07_Sumo",
+   "ids": {
+    "model": "rbxassetid://89605567320677"
+   }
   }
  },
  "images": {
