@@ -413,6 +413,34 @@ StarterGymConfig.CardioPromptDistanceStuds = 7
 	a later gameplay step.
 ]]
 StarterGymConfig.RecordsWall = { name = "RecordsWall", heightStuds = 22 }
+
+--[[
+	The main hall's clean realistic finish (HallFinish, 2026-12-02, GAME_DESIGN §44.1), laid after the rest of the
+	gym: a lifting platform under every gym rack (an oak centre between two rubber mats, a dark CENTRAL logo burned
+	into the oak's front), lighter rubber aisles across the hall between the rows, and painted brick lining the back
+	wall round the records board. Floor finishes are flat slabs like the floors themselves; they stand `raise` above
+	the hall floor (more than 0.05, so the two tops never flicker), the rack feet sink that far into them (1.35 cm).
+	Platform sizes are from the rack's position (its floor centre): ComboRack_01 is 9.9 wide and reaches 3.4 in front
+	and 2.0 behind; the deadlift stance is 4.8 and the exit spot 6.2 in front of it (StationLayout).
+]]
+StarterGymConfig.HallFinish = {
+	raise = 0.06,
+	platformHalfWidth = 6, -- 12 wide: the rack (9.9) plus a margin; racks are 16 apart, so 4-stud gaps between
+	platformFront = 8, -- in front of the rack's position (the exit spot is 6.2)
+	platformBack = 2.6, -- behind it (the rack reaches 2.0)
+	oakHalfWidth = 2.8, -- the oak centre; the rest each side is rubber mat
+	aisleWidth = 6, -- the rubber aisles across the hall, midway between two rows' platforms
+	logo = {
+		image = "rbxassetid://114644943724696", -- CentralGearLogo_03 (white, 4:1), tinted dark by the decal
+		color = Color3.fromRGB(46, 30, 18),
+		transparency = 0.15,
+		width = 3.6,
+		fromFront = 1.4, -- the logo's centre, in from the platform's front edge
+		lift = 0.05, -- its holder above the oak (a fully transparent part); 0.05 proud, the no-flicker rule
+	},
+	lining = 0.06, -- the brick lining's thickness on the back wall (the board stands 0.06 off the wall)
+	dadoHeight = 3, -- the charcoal brick band along the bottom (the outer walls' band is 3 too)
+}
 export type ClosedRoom = {
 	label: string,
 	colour: Color3?,
@@ -2000,6 +2028,40 @@ StarterGymConfig.MaterialVariants = {
 		normal = "rbxassetid://125195452589850",
 		roughness = "rbxassetid://130902670264775",
 	},
+	-- The main hall's clean realistic finish (2026-12-02, GAME_DESIGN §44.1; prep script in materials.json). Sizes at
+	-- the game's 0.225 m per stud: 1 m rubber tiles (4 x 4 per map = 18 studs), ~7.5 cm brick courses, deck ribs.
+	-- Uploaded 2026-12-02 on the user's OK ("Yes, upload them").
+	Hall_RubberTiles = { -- polyhaven rubber_tiles (re-tinted charcoal, tile tones, cavity shade)
+		base = Enum.Material.Rubber,
+		studsPerTile = 18,
+		color = "rbxassetid://117307674349453",
+		normal = "rbxassetid://103985681822974",
+		roughness = "rbxassetid://114916132461300",
+	},
+	Hall_OakPlatform = { -- polyhaven wood_floor: the lifting platforms' oak centres
+		base = Enum.Material.WoodPlanks,
+		studsPerTile = 5,
+		color = "rbxassetid://107054380985298",
+		normal = "rbxassetid://118915966469635",
+		roughness = "rbxassetid://104307488114518",
+	},
+	Hall_PaintedBrick = { -- ambientCG PaintedBricks004 (re-tinted neutral: the part's Color paints it)
+		base = Enum.Material.Brick,
+		studsPerTile = 4,
+		color = "rbxassetid://140410400658833",
+		normal = "rbxassetid://110074460609627",
+		roughness = "rbxassetid://103658647912635",
+	},
+	-- ambientCG CorrugatedSteel007A: the roof deck seen from below. Its own colour map (128621397159487, unused)
+	-- looked stained in Studio (cloudy blotches, 2026-12-02); this one is flat light grey with soft rib shading
+	-- (prep_deck_clean.py; uploaded on the user's OK). A variant needs a colour map or Roblox will not load it.
+	Hall_CorrugatedDeck = {
+		base = Enum.Material.Metal,
+		studsPerTile = 4,
+		color = "rbxassetid://96934032974366",
+		normal = "rbxassetid://80561351615450",
+		roughness = "rbxassetid://105326952054803",
+	},
 } :: { [string]: MaterialVariantSpec }
 
 -- The Classroom front's chalk drawings (transparent PNGs drawn by art/scripts/draw_chalk_lessons.py, uploaded
@@ -2023,8 +2085,18 @@ StarterGymConfig.Looks = {
 	-- (user, 2026-10-21). Clear plastic with a little shine instead.
 	Glass = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(196, 218, 230), transparency = 0.7,
 		reflectance = 0.15 },
-	-- The pitched roof is seen from below in the hall, so it stays light (bright and clean).
-	HallRoof = { material = Enum.Material.Metal, color = Color3.fromRGB(212, 214, 218) },
+	-- The pitched roof is seen from below in the hall, so it stays light (bright and clean). Since 2026-12-02 a
+	-- corrugated steel deck (the whole roof: the same panels are the outside).
+	HallRoof = { material = Enum.Material.Metal, color = Color3.fromRGB(236, 238, 242), variant = "Hall_CorrugatedDeck" },
+	-- The main hall's finish (2026-12-02, HallFinish): rubber tile floor, painted brick on the plain walls facing
+	-- the hall (light above a charcoal dado), oak-and-rubber lifting platforms under the racks.
+	-- (Studio check 2026-12-02: at 205 the tiles read as light stone pavers; 120 reads as dark rubber.)
+	HallFloor = { material = Enum.Material.Rubber, color = Color3.fromRGB(120, 120, 120), variant = "Hall_RubberTiles" },
+	HallAisle = { material = Enum.Material.Rubber, color = Color3.fromRGB(165, 165, 165), variant = "Hall_RubberTiles" },
+	HallWallBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(244, 242, 238), variant = "Hall_PaintedBrick" },
+	HallWallDado = { material = Enum.Material.Brick, color = Color3.fromRGB(70, 72, 78), variant = "Hall_PaintedBrick" },
+	PlatformOak = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(255, 255, 255), variant = "Hall_OakPlatform" },
+	PlatformRubber = { material = Enum.Material.Rubber, color = Color3.fromRGB(150, 150, 150), variant = "Recovery_Rubber" },
 	Skylight = { material = Enum.Material.Glass, color = Color3.fromRGB(205, 228, 240), transparency = 0.55 },
 	SteelBeam = { material = Enum.Material.Metal, color = Color3.fromRGB(38, 38, 42) },
 	-- Glass steps: less see-through than the walls, so players can see where to step.

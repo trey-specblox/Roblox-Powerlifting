@@ -58,6 +58,7 @@ local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local BuildParts = require(script.Parent:WaitForChild("BuildParts"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
 local StyledScreen = require(script.Parent:WaitForChild("StyledScreen"))
+local HallFinish = require(script.Parent:WaitForChild("HallFinish"))
 
 local StarterGymBuilder = {}
 
@@ -285,7 +286,8 @@ local function buildRoof(roofs: Folder, plan: StarterGymConfig.Footprint): numbe
 		A WedgePart is full height at its back (+Z) and zero at its front; a
 		piece whose high end is toward -Z is turned round.
 	]]
-	local function underRoof(name: string, line: number, z0: number, z1: number)
+	local function underRoof(name: string, line: number, z0: number, z1: number, look: StarterGymConfig.Look?)
+		local wallLook = look or looks.WallPaint
 		local pieces = if z0 < ridgeZ and z1 > ridgeZ then { { z0, ridgeZ }, { ridgeZ, z1 } } else { { z0, z1 } }
 		for index, piece in ipairs(pieces) do
 			local za, zb = piece[1], piece[2]
@@ -294,11 +296,11 @@ local function buildRoof(roofs: Folder, plan: StarterGymConfig.Footprint): numbe
 			local middleZ = (za + zb) / 2
 			if low > 0.01 then
 				box(roofs, string.format("%s_%d_Base", name, index), Vector3.new(line - t / 2, eaveY, za),
-					Vector3.new(line + t / 2, eaveY + low, zb), looks.WallPaint)
+					Vector3.new(line + t / 2, eaveY + low, zb), wallLook)
 			end
 			local turn = if hb >= ha then CFrame.identity else CFrame.Angles(0, math.pi, 0)
 			placed(roofs, string.format("%s_%d", name, index), Vector3.new(t, high - low, zb - za),
-				CFrame.new(line, eaveY + low + (high - low) / 2, middleZ) * turn, looks.WallPaint, "WedgePart")
+				CFrame.new(line, eaveY + low + (high - low) / 2, middleZ) * turn, wallLook, "WedgePart")
 		end
 	end
 
@@ -306,11 +308,12 @@ local function buildRoof(roofs: Folder, plan: StarterGymConfig.Footprint): numbe
 	underRoof("Gable_Left", cx + outerHalf + t / 2, frontEaveZ, backEaveZ)
 	underRoof("Gable_Right", cx - outerHalf - t / 2, frontEaveZ, backEaveZ)
 	-- Inside: close the hall off from the space under the roof over the rooms,
-	-- above the side glass fronts and above the front block's glass front.
-	underRoof("HallWall_Left", cx + hallHalf + t / 2, plan.hallFrontZ - t, plan.hallBackZ)
-	underRoof("HallWall_Right", cx - hallHalf - t / 2, plan.hallFrontZ - t, plan.hallBackZ)
+	-- above the side glass fronts and above the front block's glass front. Painted brick (the hall's finish,
+	-- 2026-12-02): only their hall side shows, the other side is in the dark under the roof over the rooms.
+	underRoof("HallWall_Left", cx + hallHalf + t / 2, plan.hallFrontZ - t, plan.hallBackZ, looks.HallWallBrick)
+	underRoof("HallWall_Right", cx - hallHalf - t / 2, plan.hallFrontZ - t, plan.hallBackZ, looks.HallWallBrick)
 	box(roofs, "HallWall_Front", Vector3.new(hallMinX - t, eaveY, plan.hallFrontZ - t),
-		Vector3.new(hallMaxX + t, eaveY + heightAt(plan.hallFrontZ), plan.hallFrontZ), looks.WallPaint)
+		Vector3.new(hallMaxX + t, eaveY + heightAt(plan.hallFrontZ), plan.hallFrontZ), looks.HallWallBrick)
 
 	-- Exposed steel over the hall: per bay, a rafter under each slope (only
 	-- above the hall) and a tie beam across; one ridge beam along the hall.
@@ -1524,8 +1527,9 @@ local function buildGym(model: Model): string
 	end
 
 	-- ---------------------------------------------------------------- floors and roofs
+	-- (HallFloor since 2026-12-02: rubber tiles; HallFinish lays the platforms and aisles on it.)
 	box(floors, "Floor_Hall", Vector3.new(cx - hallHalf, floorLow, hallFrontZ), Vector3.new(cx + hallHalf, floorY, hallBackZ),
-		looks.GymFloor)
+		looks.HallFloor)
 	box(floors, "Floor_Lobby", Vector3.new(cx - lobbyHalf, floorLow, frontZ), Vector3.new(cx + lobbyHalf, floorY, blockBackZ),
 		looks.LobbyFloor)
 	box(floors, "Floor_FrontLeft", Vector3.new(cx + lobbyHalf, floorLow, frontZ), Vector3.new(cx + outerHalf, floorY, blockBackZ),
@@ -1548,7 +1552,7 @@ local function buildGym(model: Model): string
 			local outer = cx + block.sign * outerHalf
 			box(floors, string.format("Floor_%s_%d", block.name, first),
 				Vector3.new(math.min(inner, outer), floorLow, hallFrontZ + (first - 1) * slotDepth),
-				Vector3.new(math.max(inner, outer), floorY, hallFrontZ + last * slotDepth), if open then looks.GymFloor else looks.RoomFloor)
+				Vector3.new(math.max(inner, outer), floorY, hallFrontZ + last * slotDepth), if open then looks.HallFloor else looks.RoomFloor)
 			first = last + 1
 		end
 	end
@@ -1999,6 +2003,8 @@ local function buildGym(model: Model): string
 	local lights = buildLights(model, plan, corridors)
 	local furnished = RoomProps.build(model)
 	local themed = RoomProps.buildFronts(model)
+	-- The main hall's finish (platforms, aisles, back-wall brick): after the fronts, as it goes round the records board.
+	print("[StarterGymBuilder] hall finish: " .. HallFinish.build(model, plan))
 
 	for name, value in pairs({
 		HallMin = Vector3.new(cx - hallHalf, floorY, hallFrontZ),

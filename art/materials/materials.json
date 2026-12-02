@@ -593,6 +593,78 @@
     "roughness": "rbxassetid://72577262654714"
    },
    "supersedes": "first uploads, 24 threads, too chunky (2026-11-06; unused): rbxassetid://118532157043903, rbxassetid://136367156901250, rbxassetid://99850782363642"
+  },
+  "Hall_RubberTiles": {
+   "source": "polyhaven:rubber_tiles",
+   "url": "https://polyhaven.com/a/rubber_tiles",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\hall_remake\\textures\\Hall_RubberTiles",
+   "prepScript": "D:\\ClaudeScratch\\hall_remake\\prep_hall_textures.py (Starter Gym main hall, 2026-12-02)",
+   "note": "cavity shade from the normal map baked into the colour map",
+   "ids": {
+    "color": "rbxassetid://117307674349453",
+    "normal": "rbxassetid://103985681822974",
+    "roughness": "rbxassetid://114916132461300"
+   }
+  },
+  "Hall_OakPlatform": {
+   "source": "polyhaven:wood_floor",
+   "url": "https://polyhaven.com/a/wood_floor",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\hall_remake\\textures\\Hall_OakPlatform",
+   "prepScript": "D:\\ClaudeScratch\\hall_remake\\prep_hall_textures.py (Starter Gym main hall, 2026-12-02)",
+   "ids": {
+    "color": "rbxassetid://107054380985298",
+    "normal": "rbxassetid://118915966469635",
+    "roughness": "rbxassetid://104307488114518"
+   }
+  },
+  "Hall_PaintedBrick": {
+   "source": "ambientcg:PaintedBricks004",
+   "url": "https://ambientcg.com/view?id=PaintedBricks004",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\hall_remake\\textures\\Hall_PaintedBrick",
+   "prepScript": "D:\\ClaudeScratch\\hall_remake\\prep_hall_textures.py (Starter Gym main hall, 2026-12-02)",
+   "note": "colour map re-tinted neutral off-white (the part's Color paints it) + cavity shade",
+   "ids": {
+    "color": "rbxassetid://140410400658833",
+    "normal": "rbxassetid://110074460609627",
+    "roughness": "rbxassetid://103658647912635"
+   }
+  },
+  "Hall_CorrugatedDeck": {
+   "source": "ambientcg:CorrugatedSteel007A",
+   "url": "https://ambientcg.com/view?id=CorrugatedSteel007A",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\hall_remake\\textures\\Hall_CorrugatedDeckClean",
+   "prepScript": "D:\\ClaudeScratch\\hall_remake\\prep_hall_textures.py (Starter Gym main hall, 2026-12-02)",
+   "note": "colour map remade clean (flat light grey + soft rib shading from the normal map, prep_deck_clean.py): the first one (colorUnused) looked stained in Studio",
+   "ids": {
+    "color": "rbxassetid://96934032974366",
+    "normal": "rbxassetid://80561351615450",
+    "roughness": "rbxassetid://105326952054803"
+   },
+   "colorUnused": "rbxassetid://128621397159487"
   }
  },
  "models": {

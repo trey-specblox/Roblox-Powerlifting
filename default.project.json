@@ -471,6 +471,46 @@
           "NormalMap": "rbxassetid://125195452589850",
           "RoughnessMap": "rbxassetid://130902670264775"
         }
+      },
+      "Hall_RubberTiles": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Rubber",
+          "StudsPerTile": 18,
+          "ColorMap": "rbxassetid://117307674349453",
+          "NormalMap": "rbxassetid://103985681822974",
+          "RoughnessMap": "rbxassetid://114916132461300"
+        }
+      },
+      "Hall_OakPlatform": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 5,
+          "ColorMap": "rbxassetid://107054380985298",
+          "NormalMap": "rbxassetid://118915966469635",
+          "RoughnessMap": "rbxassetid://104307488114518"
+        }
+      },
+      "Hall_PaintedBrick": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 4,
+          "ColorMap": "rbxassetid://140410400658833",
+          "NormalMap": "rbxassetid://110074460609627",
+          "RoughnessMap": "rbxassetid://103658647912635"
+        }
+      },
+      "Hall_CorrugatedDeck": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 4,
+          "ColorMap": "rbxassetid://96934032974366",
+          "NormalMap": "rbxassetid://80561351615450",
+          "RoughnessMap": "rbxassetid://105326952054803"
+        }
       }
     }
   }

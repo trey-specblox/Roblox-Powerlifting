@@ -13,6 +13,43 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**REALISTIC WORLD, AREA 1: THE STARTER GYM MAIN HALL (2026-12-02, GAME_DESIGN §44.1: "remade one area at a time (the
+gym floor and racks first), each with before/after pictures") [CODE DONE + STUDIO-TESTED; 13 IMAGES UPLOADED (user:
+"Yes, upload them", then "Yes, upload it" for the clean roof colour map); BEFORE/AFTER PICTURES SENT; LOOK APPROVED
+2026-12-02 (user: "Approve, commit it"); COMMITTED (hall files only), NOT PUSHED, NOT PUBLISHED].** Only the main hall; no other area touched. Pictures: D:\ClaudeScratch\hall_remake
+(Hall_BeforeAfter_*.jpg, after\, before\, Hall_Materials_Board.png).
+- Floor: `Floor_Hall` and the open Training Zone floor = rubber tiles (look HallFloor, colour 120: at 205 they read as
+  light stone pavers); two lighter aisles across the hall between the rows (HallAisle 165).
+- A lifting platform under each of the 30 gym racks (new `src/server/World/HallFinish.luau`, sizes in
+  `StarterGymConfig.HallFinish`): oak centre (5.6 wide) between two rubber mats (Recovery_Rubber, already in the game),
+  12 x 10.6, 0.06 above the floor; a dark CENTRAL logo (CentralGearLogo_03 decal, 0.05 above the oak) at the front.
+  Flat floor slabs like the floors themselves (a textured Blender platform was tested against: materials on meshes
+  follow the mesh UVs, not studs). Rack feet sink 0.06 (1.35 cm); a player stands ON the oak (feet 0.110 = top,
+  FloorMaterial WoodPlanks); the rack's prompt is unchanged. Platforms CanQuery off (rays still hit Floor_Hall).
+- Walls: the tall hall walls under the roof (HallWall_Left/Right/Front) = painted brick (HallWallBrick); the back
+  wall's hall side lined with brick round the records board (charcoal brick band 3 high), 0.06 thick.
+- Roof: the whole roof's panels (HallRoof, inside and out) = a light corrugated steel deck (the outside roof is now
+  light ribbed steel too). Its first colour map looked stained (cloudy blotches) and was replaced by a clean one
+  (flat grey + soft rib shading, prep_deck_clean.py); a MaterialVariant with an EMPTY ColorMap fails to load
+  ("Failed to load MaterialService...").
+- Materials (MaterialService via default.project.json + StarterGymConfig.MaterialVariants, ids in
+  art/materials/materials.json): Hall_RubberTiles (Poly Haven rubber_tiles, re-tinted charcoal, per-tile tones,
+  cavity shade; 18 studs per tile = 1 m tiles at 0.225 m/stud), Hall_OakPlatform (Poly Haven wood_floor, 5),
+  Hall_PaintedBrick (ambientCG PaintedBricks004, re-tinted neutral so the part colour paints it, 4),
+  Hall_CorrugatedDeck (ambientCG CorrugatedSteel007A, 4). All from the Maps kit's already-downloaded cache (no new
+  downloads); prep scripts in D:\ClaudeScratch\hall_remake (prep_hall_textures.py, prep_deck_clean.py).
+- Performance (Studio, client standing in the hall): the finish adds 127 flat parts + 30 decals, 0 meshes, 0 lights,
+  0 shadow casters, and 11 textures (1024 px). Client totals: parts 6,064 (budget 10,000), shadow casters 1,759
+  (3,000), lights 141 (200), world screens 88 (120), unique meshes 902 (budget 600: OVER, but it was before this job
+  too; nothing here adds meshes). Server whole world: 19,217 parts.
+- Checks: fwjelaa Luau checker 0 errors; focused flicker check on all new parts: no visible same-plane faces (lining
+  faces pressed into the wall and the balcony's end are hidden); a fresh run has no load errors.
+- Lighting is `LightingStyle.Soft` game-wide (flat); Realistic was tried in a play test only and showed no difference
+  in Studio, so it was put back. Not changed.
+- NEXT: push / publish on the user's word (the place must be saved/published for the 4 new MaterialVariants Rojo put
+  in MaterialService to reach the live game). Then the next area, one at a time, same method. Hero props were not added (the brief allowed "a few";
+  the surfaces gave most of the change; plate trees / chalk bowls etc. would be Blender models, own approval).
+
 **COACH FIXES ROUND (2026-12-02, user: "Run test with the other coaches make sure they are not phasing through their
 close like the gym owners, Also Make gym owner much bigger, bigger than benchamin ... when coach's spectate, they cannot
 be seen ... meet rewards cutscene, its too long ... shorten that walk ... ANOTHER wait for the referee awards cutscene";
