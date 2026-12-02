@@ -4109,7 +4109,7 @@ local function finishMeet(current: Meet)
 		for _, lifter in ipairs(current.lifters) do
 			local placing = current.places[lifter.key]
 			local slot = placing and placing.place and lineSlots[onPodium - placing.place + 1]
-			if lifter.player == nil and lifter.body and not lifter.withdrawn and placing and placing.place <= 3 and slot then
+			if lifter.player == nil and lifter.body and not lifter.withdrawn and placing and placing.place and placing.place <= 3 and slot then
 				table.insert(walkers, { body = lifter.body, slot = slot, slotIndex = onPodium - placing.place + 1 })
 			end
 		end

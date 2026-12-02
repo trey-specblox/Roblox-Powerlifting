@@ -13,7 +13,8 @@
 	    (his own body and clothes: CoachingConfig.FiguresFolder, built by CoachingService) stands in his place and copies
 	    every move he makes, joint by joint, each frame, at his own hip height (Squatavious is short, Sumo long-legged).
 	    The name tag and speech bubble sit over the copy, the clipboard shows and hides with the real one's.
-	  - the gym owner (everyone's free basic coach): the tag says GYM OWNER and the coach stays as he is.
+	  - the gym owner (everyone's free basic coach): the tag says GYM OWNER and, since 2026-12-01, his own figure (the
+	    user's coach: CoachingConfig.Owner.body) stands in the same way.
 	  - (no figure yet in storage: the old look, the coach in the chosen coach's colours)
 
 	Everyone else keeps seeing the gym's own coach. MeetChalkShot puts the chalk puffs on the copy's hands (shownAs).
@@ -562,7 +563,13 @@ function MeetCoachLook.start()
 		local head = billboard.Adornee
 		local figure = head and head.Parent
 		if coach == nil and figure and figure:IsA("Model") then
-			-- (the gym owner stays as he is, his chalking hands kept under the shoulder line)
+			-- The gym owner: his own figure since 2026-12-01 (CoachingService builds it, named by his id); while it
+			-- isn't there, the platform's coach as he is, his chalking hands kept under the shoulder line.
+			local folder = ReplicatedStorage:WaitForChild(CoachingConfig.FiguresFolder, FIGURES_WAIT_SECONDS)
+			local template = folder and folder:FindFirstChild(CoachingConfig.OwnerId)
+			if template and template:IsA("Model") and standIn(figure, template, billboard, false) then
+				return
+			end
 			capOwnHands(figure, billboard)
 			return
 		end

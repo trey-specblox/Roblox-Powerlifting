@@ -26,7 +26,8 @@ CoachingConfig.Price = 28000
 
 -- The basic coach every player starts with (user 2026-11-23: "set all new players with a basic coach like the gym owner").
 CoachingConfig.OwnerId = "Owner"
-CoachingConfig.Owner = { name = "The Gym Owner", title = "GYM OWNER" }
+-- body: his own figure (ClothesConfig.Bodies.CoachOwner, CoachLookConfig; the user's own coach, 2026-12-01).
+CoachingConfig.Owner = { name = "The Gym Owner", title = "GYM OWNER", body = "CoachOwner" }
 
 -- The lift coaches, in the order the dialogue and admin panel list them (QuestConfig.Coaches has their names).
 CoachingConfig.Lifts = { "Squat", "Bench", "Deadlift" }

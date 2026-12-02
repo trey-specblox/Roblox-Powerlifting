@@ -13,6 +13,110 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**COACH CLOTHES REBUILT AS REAL GARMENTS ON THE APPROVED BODIES (2026-12-01, user: "it looks like you just placed the
+cloths on the models and not made the cloths fit the model ... I ask for improvements only for just the clothing and
+hair", plus the performance cut) [LOOK APPROVED 2026-12-01 ("They look good"); PUT INTO THE GAME 2026-12-01 (user:
+"Yes, put them in"): synced into the Studio place by Rojo and play-tested; NOT PUBLISHED, NOT COMMITTED].** Details:
+CHARACTER_ART_DIRECTION.md §13.2.
+- IN THE GAME NOW (code): `src/shared/Config/CoachLookConfig.luau` (new: each coach's head size, the user's face image,
+  catalog hair / beard ids, Benchamin's hat raise 0.31, every garment colour); `ClothesConfig.Bodies` Coach* -> the
+  CoachBody02 / CoachClothes04 (Sumo CoachClothes05) uploads + `headScale`, NEW `CoachOwner`; `HandShapeConfig`
+  CoachOwner 1.55; `CoachingConfig.Owner.body = "CoachOwner"`. `LifterBodyService`: per-body head scale, `dressAll`
+  (a coach wears every piece of his clothes model in CoachLookConfig colours; `attach` factored out of `dress`).
+  `MeetFigures.build`: coach description gets HeadScale + hair; `MeetFigures.coachHead` = the standard head made
+  invisible + a CLASSIC head shape (SpecialMesh Head, "HeadShape") with the face decal (the dynamic head's sculpted eyes
+  bent the face in the game), accessories raised by moving their own attachment. `CoachingService` also builds the
+  Owner's figure (CoachFigures/Owner); `MeetCoachLook` stands it in at your meets when he is your coach;
+  `MockMeetArena` builds him with his body and seats the tag over hair/hats.
+- Uploads (group 529442797, materials.json): CoachBody02_<Coach> (Owner 133668268714982, Squatavious 77790646344302,
+  Benchamin 137863227842147, Sumo 127984965365845); CoachClothes04 (Owner 86447082076125, Squatavious 93986904608636,
+  Benchamin 101352768194523), CoachClothes05_Sumo 105510101291364; faces CoachFaceUser_*. Unused: CoachClothes02/03.
+- KEY FINDING: the game WELDS each clothes piece rigidly to one body part (dress()); skin weights are not used. So
+  `export_coach_02.py` now CUTS every garment per body part (faces by their corners' strongest bone), stiff pieces
+  (belt, waistband, collar, zip, lanyard, stopwatch, watch, laces, towel) kept whole.
+- VERIFIED in a Studio play test (2026-12-01): all four bodies + clothes + faces + hair load; the three gym coaches look
+  like the approved preview; with arms raised and legs bent (joints posed on the client) the sleeves, elbow sleeves,
+  shorts and pants follow; Sumo's bat wings fixed by parting the jacket's sleeves from its sides
+  (`sleeves.separate`), two small flaps remain under his arms at extreme arm angles. NOT verified: the coaches in real
+  meet animations, the Owner standing in at a meet (MeetCoachLook) and at the Mock Meet, the client stand-in copies.
+- FOLLOW-UP (same day, user "Start"): Sumo's jacket sides hang less (sides 0.10); CENTRAL PRINTS in the game: the printed
+  piece gets front UVs and a texture (export_coach_02.PRINTS -> art/images/CoachPrint_<Coach>.png; uploads Owner
+  126275611327581, Benchamin 80428247164543, Sumo 139433190513669; CoachLookConfig.prints; LifterBodyService sets the
+  piece's TextureID). Clothes now CoachClothes06 (Owner 82246177789184, Benchamin 114919254023811, Sumo
+  117575382794613; Squatavious stays CoachClothes04 93986904608636). Final CoachDressed_04 = the t34 build, CHECK PASSED.
+- VERIFIED in a Studio play test: the prints show on all three; each coach's own back-pat animation (LocalMeetConfig
+  PatVersions) played on the client on the gym coaches and an Owner copy: clothes, sleeves, towel, belt, prints follow,
+  faces and hair stay. A thin strip of Sumo's jacket side still shows under his arms when they are out wide (it is the
+  jacket's side panel).
+- VERIFIED 2026-12-01 in Studio meets (Studio sources checksummed equal to disk first): Local meets with each active
+  coach in turn (Owner, then Squat/Bench/Deadlift set hired with the admin CoachStep, test save not stored): the
+  MeetCoachLook stand-in ("YourCoach") appears with the right tag, face, hair/beard, clothes and prints; it copies the
+  platform coach at the chalk bowl (back slaps, chalk puff; Squatavious's jump slap with hair/tank/belt going up with
+  him; Benchamin's racerback and towel fine from behind). The platform coach does not walk onto the platform (same as
+  before). Mock Meet with the Owner active: his figure stands in the room with the GYM OWNER tag. No coach errors.
+- FOUND (pre-existing, not coach code): `LocalMeetService.finishMeet` line ~4112 errors "attempt to compare nil <=
+  number" when a computer lifter has no place (no total: bombed out, or the meet ended early): `placing.place <= 3`
+  runs before the nil check. Seen 4 times when the test player left meets early. FIXED 2026-12-01 (user: "Yes, fix
+  it"): `placing.place and` added before the comparison (the other place checks in finishMeet already had it).
+  VERIFIED in Studio (source checksum equal to disk): a meet left early ends "0 placed" with no error. NOT tested: a
+  full meet where a computer lifter bombs out (same line, same fix). Uncommitted.
+- Test notes: a scripted test camera (Scriptable) stops ProximityPrompts from showing; set Custom before using one.
+- Still missing: a headband for the Owner (waiting for the user's catalog pick), the Owner in the gym (no spot).
+- Bodies: back to the approved `art/blender/CoachBodies_02_Rigged.blend` (untouched; head scales 1.21/1.30/1.30/1.15);
+  `build_coach_bodies_02.py` restored to that version (the v03 script, CoachBodies_03_Rigged, CoachDressed_03 and the
+  v03 heads file are kept in D:\ClaudeScratch\coach_backup_2026-12-01).
+- Clothes: `art/scripts/build_coach_garments_04.py` -> `art/blender/CoachDressed_04.blend` (bodies + every garment).
+  Heads: `build_coach_heads_02.py` -> `CoachHeads_02.blend` (triangle budgets cut). Renders:
+  `art/scripts/render_coaches_v03.py` (now the BEFORE cameras; V03_BARE=1 = bodies only).
+- Comparisons (sheet / BEFORE / NOW, 4 views): `D:\ClaudeScratch\portraits\Compare_<Coach>.jpg`.
+- ROUND 2 (same day, after the user's second review): garment shapes smoothed before meshing (no shoulder lumps, no
+  jacket crinkles), Squatavious's tank given normal armholes; CHECK PASSED (183 meshes). New pictures:
+  `D:\ClaudeScratch\portraits\Clothes_v2_*.jpg`. Previous version kept at D:\ClaudeScratch\coach04\CoachDressed_04_v1_shown.blend.
+- HAIR: the user wants Roblox catalog hair/hats/beards on a STANDARD Roblox head instead of my Blender hair. Test place
+  (not the game): `D:\ClaudeScratch\hair\HairTest.rbxlx`, R15 figures from HumanoidDescription at each coach's
+  HeadScale. Shortlist + Studio captures: `D:\ClaudeScratch\hair\shortlist.jpg`, `StudioHairTest.jpg`. Caps and beards
+  fit. USER'S PICKS (tested in HairTest, standard heads at coach HeadScale, all load): Squatavious 12843720696; Sumo
+  128977425250405 + beard 134050595089533; Benchamin 18847669290 (hair + basic hat) + beard 110662151667834 (its fringe
+  hides the eyes unless raised ~0.16 studs; USER APPROVED RAISING IT 2026-12-01: in game, lower the handle's
+  attachment by 0.16 world studs at HeadScale 1.30 so the hair + hat sit 0.16 higher; the beard stays put).
+- PREVIEW UPLOADS (user said "Yes upload", 2026-12-01; group 529442797, via art/scripts/upload_group_images.py,
+  manifest D:\ClaudeScratch\coachpreview\upload_manifest.json): static preview models (body + v2 clothes, no head)
+  CoachPreview_Owner 132001938044637, _Squatavious 133499221024987, _Benchamin 77816007273227, _Sumo 71843712903002;
+  faces CoachFace_Owner 133058662861522, _Squatavious 99157792952369, _Benchamin 137077349021447, _Sumo 121018782648662,
+  OwnerStubble 102583471040776. Assembled ONLY in HairTest.rbxlx (standard R15 head from HumanoidDescription at each
+  HeadScale, its TextureID cleared and FaceControls removed so the skin colour + face decal show; accessory handles
+  snapped from their welds, since edit mode does not place them). Picture: D:\ClaudeScratch\coachpreview\Coaches_NewHair_Studio.jpg.
+  These are NOT the game's rigged coach assets (the game still uses the old CoachBody/Clothes ids in ClothesConfig).
+- ROUND 3 (user's Studio review, 2026-12-01): Owner tee sleeve sewn to the body round the armpit (`join=0.24`) and
+  longer underneath (`under=0.32`, like a real tee); Benchamin + Squatavious tanks: normal fronts (wide straps, the
+  armhole ellipse `(arm_x+0.24, SH+0.05, 0.45, 0.75)` crosses the shoulder steeply, so no frayed strap tips),
+  Benchamin's racer joined to the armhole with a rounded corner (0.16). New faces in the user's reference style:
+  `art/scripts/make_coach_faces_03.py` -> `art/images/CoachFace03_<Coach>.png`. Uploaded previews: models
+  CoachPreview2_Owner 130525908285273, CoachPreview2_Squatavious 104511873294568, CoachPreview3_Benchamin
+  123111282796516 (Sumo unchanged, 71843712903002); faces CoachFace03b Owner 105765454855359, Squatavious
+  105202458668264, Benchamin 105595717405005, Sumo 83607657441242 (the first CoachFace03 uploads were too small on the
+  head and are unused). Picture: D:\ClaudeScratch\coachpreview\Coaches_v3_Studio.jpg. HairTest's baseplate top is
+  y = 0 (not -3): the coaches stand on it now.
+- FACES: the user did NOT like the CoachFace03 faces ("i didnt like the face you created, so im going to input my
+  own"). Do not use them; wait for the user's own faces. Final clothes build (CHECK PASSED, 183 meshes, 104,046
+  triangles) copied to art/blender/CoachDressed_04.blend.
+- Benchamin's racer back rebuilt as a Y (user: the back "going straight through his neck"): the shoulder straps run
+  round the back of the neck and join into one strap (`racer=(0.24, SH - 0.95)`, the Y in `openings()`); preview
+  CoachPreview4_Benchamin 77313122177568 is in HairTest. A full rebuild with it (Dressed_t29) was started; copy it to
+  CoachDressed_04.blend only after check_models passes.
+- The user sent their OWN four faces (a sheet: Owner with stubble, Squatavious, Benchamin, Sumo with grey brows) as a
+  chat picture only; it is not on disk. Asked them to save it into `References/Coach Faces/` (folder made).
+  DONE: saved as `References/Coach Faces/Four Coaches, Four Expressions.png`; `art/scripts/make_coach_faces_user.py`
+  cuts the panels, turns the orange into transparency (colour to alpha; light colours kept solid; edges faded) ->
+  `art/images/CoachFaceUser_<Coach>.png`. Uploaded: Owner 90036854930002, Squatavious 74104675948168, Benchamin
+  113587537151543, Sumo 98211412848553; on the HairTest heads (the Owner's separate stubble decal removed: the user's
+  face has its own). Picture: D:\ClaudeScratch\coachpreview\Coaches_UserFaces_Studio.jpg.
+- Full clothes rebuild with the racer Y (Dressed_t29): CHECK PASSED (183 meshes, 104,048 triangles), copied to
+  art/blender/CoachDressed_04.blend. Nothing committed; the game's coach assets are unchanged. Pictures: `D:\ClaudeScratch\hair\HairPicks_Studio.jpg`. Not in the game yet.
+- Triangles per coach: Owner ~18,700, Squatavious ~24,100, Benchamin ~24,400, Sumo ~24,000 (was 36,500-51,800).
+- Next: the user's visual approval (or fixes) -> export -> ask to upload -> game outfits (coach head mesh with face
+  texture, CENTRAL prints) -> Studio check including the clothes in the coaches' animations.
+
 **BENCH GRIP HAND: BAR LOW IN THE PALM, FINGERS AND THUMB WRAPPED (2026-11-30, user: "Once again, hands are not fully
 wrapped around the bar, nor fingers", then picked "Bar sits too high", then "Yes, upload all 12") [UPLOADED 12: hands
 model CartoonHands05b 89083889304020 (HandShapeConfig.AssetId; all 12 shapes load in Studio with the config's sizes);

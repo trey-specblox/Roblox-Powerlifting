@@ -7773,7 +7773,8 @@ doesn't cover it. To settle while designing:
   (walk out, chalking, slaps, talk) joint by joint at his own hip height (MeetCoachLook; the dressed figures:
   CoachingConfig.FiguresFolder, built by CoachingService). Everyone else still sees the gym's coach. During the back
   chalking and slaps the copy keeps his hands where the gym coach's land (as far forward and as wide), so long or short
-  arms never go into the lifter's back (Sumo) or hit the air. The gym owner stays the plain coach.
+  arms never go into the lifter's back (Sumo) or hit the air. The gym owner stood in as the plain coach until
+  2026-12-01; now he stands in the same way with his own figure (the coaches' approved look, below).
   - **Coach Squatavious's JUMP SLAP (user, same day: "With squatavious Maby just have it where he jumps up in a funny
     way and slaps your back hard"):** too short to reach the shoulders, he crouches, springs up and hangs in the air
     through both slaps, knees tucked like a cannonball, open hands landing on the lifter's shoulders, then lands with a
@@ -7978,7 +7979,13 @@ doesn't cover it. To settle while designing:
       - *Coach-unlock scene*: when you pass a coach's trial, no podium; you step off the platform, the coach you just
         unlocked walks up ("You did what I told you, kid ... I'll be there when you need coaching") and you shake
         hands, the hand-clasp kind (user's photo).
-    - NOT YET: the gym owner as a figure in the gym; the coach redesign (hair, clothes, accessories); the coach in the
+    - **THE COACHES' APPROVED LOOK (user 2026-12-01: "They look good", then "Yes, put them in"):** the four coaches
+      (the Gym Owner modelled on the user's own coach, with permission) on their approved bodies, wearing their own
+      rebuilt garments in fixed colours, a standard Roblox head at each coach's size with the user's own face
+      drawings, and the catalog hair / hats / beards the user picked (CoachLookConfig; CHARACTER_ART_DIRECTION.md
+      §13.2). The gym owner now has his own figure: at the Mock Meet and, on your screen, at your meets when he is
+      your coach.
+    - NOT YET: the gym owner as a figure IN THE GYM (no gym spot yet); the coach in the
       meet cutscenes and the rare-suit drop scene (deferred to near release or the first update); better quests;
       bond unlocks.
 

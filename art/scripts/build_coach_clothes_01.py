@@ -15,6 +15,7 @@
 # are placed once, so no seam opens.
 # Sources (the uploaded clothes 14): the tee from CartoonGear_07.blend (v7, the lowered crew neck), the rest from
 # CartoonGear_05_Knee100.blend. Each coach takes each item group from the lifter body most like his (SOURCES).
+import math
 import os
 
 import bpy
@@ -32,23 +33,42 @@ REST_BLEND = os.path.join(BLEND, "CartoonGear_05_Knee100.blend")
 BODIES05 = os.path.join(BLEND, "CartoonBodies_05.blend")
 COACH_BODIES = os.path.join(BLEND, "CoachBodies_01.blend")
 COACHES = ("Squatavious", "Benchamin", "Sumo")
-GROUPS = {"Shirt": ("Tee", "TeeWhite", "LongSleeve", "LongSleeveWhite"),
+# THE GYM OWNER + THE TANK (coach personality redesign, 2026-11-30): COACHCLOTHES_OWNER=1 adds the Gym Owner (his own
+# frame, art/blender/CoachOwner_01.blend; run on art/blender/CoachBodies_02_Rigged.blend) and writes
+# art/blender/CoachClothes_02.blend; the approved _01 stays. The tank top joins the shirts (Squatavious and Benchamin).
+WITH_OWNER = os.environ.get("COACHCLOTHES_OWNER") == "1"
+OWNER_BODIES = os.path.join(BLEND, "CoachOwner_01.blend")
+if WITH_OWNER:
+    COACHES = COACHES + ("Owner",)
+    if not os.environ.get("COACHCLOTHES01_OUT"):
+        OUT = os.path.join(BLEND, "CoachClothes_02.blend")
+GROUPS = {"Shirt": ("Tee", "TeeWhite", "LongSleeve", "LongSleeveWhite") + (("Tank",) if WITH_OWNER else ()),
           "Bottom": ("Shorts", "ShortsWhite", "Joggers", "JoggersWhite"),
           "Shoes": ("Sneakers", "SneakersSole")}
+# (_02) the coaches' lifting gear from the turnaround sheets, moved from the lifters' fitted gear like the clothes:
+# the lever belt (Squatavious), knee sleeves (Squatavious), wrist wraps (Squatavious, Benchamin)
+if WITH_OWNER:
+    GROUPS["Gear"] = ("WornLeverBelt_Outer", "WornLeverBelt_Lining", "WornLeverBelt_Stitch", "WornLeverBelt_Lever",
+                      "WornLeverBelt_Text", "WornKneeSleeve_Body", "WornKneeSleeve_Stripes", "WornKneeSleeve_Patch",
+                      "WornWristWrap_Body", "WornWristWrap_Stripes", "WornWristWrap_Text")
 # the lifter body each coach's item group is taken from (the closest shape there; the gaps carry over either way)
 SOURCES = {"Squatavious": {"Shirt": "Muscular", "Bottom": "Muscular", "Shoes": "Muscular"},
            "Benchamin": {"Shirt": "BigBuff", "Bottom": "Fit", "Shoes": "Fit"},
-           "Sumo": {"Shirt": "Fit", "Bottom": "Skinny", "Shoes": "Fit"}}   # (shirt from Skinny tried: a notch in
+           "Sumo": {"Shirt": "Fit", "Bottom": "Skinny", "Shoes": "Fit"},    # (shirt from Skinny tried: a notch in
+           "Owner": {"Shirt": "BigBuff", "Bottom": "BigBuff", "Shoes": "BigBuff"}}
+if WITH_OWNER:
+    for _c in SOURCES:
+        SOURCES[_c]["Gear"] = SOURCES[_c]["Bottom"]
                                                                             # the collar, the sleeve bands no better)
 PARTS = ["LowerTorso", "UpperTorso"] + [s + p for s in ("Left", "Right") for p in
                                          ("UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot")]
 # the game's colours (QuestConfig.Coaches shirt / trousers; MeetFigures: dark sneakers; ClothesConfig fixed whites)
 COLOURS = {"Squatavious": ((250, 206, 36), (20, 22, 30)), "Benchamin": ((226, 46, 56), (20, 22, 30)),
-           "Sumo": ((70, 146, 255), (20, 22, 30))}
+           "Sumo": ((70, 146, 255), (20, 22, 30)), "Owner": ((26, 26, 30), (26, 26, 30))}
 WHITE, SNEAKER, SOLE = (245, 245, 245), (34, 34, 38), (236, 234, 228)
 CUFF_KEEP = 0.20                                    # studs above the ankle (0.252) the jogger cuff keeps its height
 # the coaches' knee heights (build_coach_bodies_01.SKELETONS; the lifters' knee is 1.00)
-SKELETON_K = {"Squatavious": 0.672, "Benchamin": 1.00, "Sumo": 1.352}
+SKELETON_K = {"Squatavious": 0.672, "Benchamin": 1.00, "Sumo": 1.352, "Owner": 0.932}
 
 
 def log(*a):
@@ -212,7 +232,9 @@ class Pinner:
 # ---------------------------------------------------------------- main
 need = sorted({b for s in SOURCES.values() for b in s.values()})
 src_bodies = load_objects(BODIES05, ["Body05_" + b for b in need])
-coach_bodies = load_objects(COACH_BODIES, ["CoachBody01_" + c for c in COACHES])
+coach_bodies = load_objects(COACH_BODIES, ["CoachBody01_" + c for c in COACHES if c != "Owner"])
+if WITH_OWNER:
+    coach_bodies.update(load_objects(OWNER_BODIES, ["CoachBody01_Owner"]))
 tee_names, rest_names = [], []
 for b in need:
     for g, items in GROUPS.items():
@@ -404,6 +426,72 @@ for coach in COACHES:
     me = coach_bodies["CoachBody01_" + coach].data
     V, _N, T, _TF = skin_arrays(me)
     pin_rest[coach] = (V, T)
+
+
+# ---------------------------------------------------------------- no skin between the shirt and the bottoms (_02)
+# The lifters' tank ends only ~0.07 below the shorts' waistband: on the coaches' own shapes that opened into a band of
+# skin (the Owner's tee too; seen 2026-11-30). With the Owner set, every shirt's hem comes down to HEM_OVERLAP below
+# the bottoms' waistband: the lowest HEM_BAND of the shirt is stretched down, each point kept at its own height above
+# the skin (re-placed on the skin under its new height), and the shirts are later relieved OVER the bottoms.
+HEM_OVERLAP, HEM_BAND = 0.12, 0.30
+SHIRTS = ("Tee", "TeeWhite", "Tank", "LongSleeve", "LongSleeveWhite")
+BOTTOMS = ("Shorts", "ShortsWhite", "Joggers", "JoggersWhite")
+# OFF by default (COACHCLOTHES_HEM=1 to try it): the "gap" turned out to be the shorts' own white waistband piece left
+# out of the pictures; the shirts already overlap the waistband, and lowering their hems made them ragged.
+if WITH_OWNER and os.environ.get("COACHCLOTHES_HEM") == "1":
+    for coach in COACHES:
+        V, T = pin_rest[coach]
+        tree = BVHTree.FromPolygons([Vector(v) for v in V], [tuple(t) for t in T])
+        def slice_of(co):
+            return int(((math.atan2(co.y, co.x) + math.pi) / (2 * math.pi)) * 24) % 24
+        # the waistband's top, slice by slice (it sits lower at the front than at the back)
+        waist_at = {}
+        for o in made[coach]:
+            if item_of(o.name) in ("Shorts", "Joggers") and o.name.endswith("Torso"):
+                for v in o.data.vertices:
+                    k = slice_of(v.co)
+                    waist_at[k] = max(waist_at.get(k, -9.0), v.co.z)
+        waist = max(waist_at.values())
+        target = waist - HEM_OVERLAP
+        by_item = {}
+        for o in made[coach]:
+            if item_of(o.name) in SHIRTS and o.name.endswith("Torso"):        # (the sleeves keep their own ends)
+                by_item.setdefault(item_of(o.name).replace("White", ""), []).append(o)
+        for item, objs in by_item.items():
+            # the hem's height all the way round (24 slices by angle about the body's centre line): the back of a tank
+            # can hang low while its front stops high, so each slice is lowered on its own
+            hem = {}
+            for o in objs:
+                for v in o.data.vertices:
+                    k = slice_of(v.co)
+                    hem[k] = min(hem.get(k, 9.0), v.co.z)
+            drop_max = 0.0
+            moved = {}
+            for o in objs:
+                for v in o.data.vertices:
+                    key = tuple(round(c, 5) for c in v.co)
+                    if key in moved:
+                        v.co = moved[key]
+                        continue
+                    k = slice_of(v.co)
+                    zmin = hem[k]
+                    drop = zmin - (waist_at.get(k, waist) - HEM_OVERLAP)
+                    t = (v.co.z - zmin) / HEM_BAND
+                    if drop <= 0 or t >= 1.0:
+                        continue
+                    loc, nrm, _i, _d = tree.find_nearest(v.co)
+                    h = (v.co - loc).dot(nrm.normalized())
+                    p = v.co.copy()
+                    p.z -= drop * (1.0 - max(0.0, t))
+                    loc2, nrm2, _i2, _d2 = tree.find_nearest(p)
+                    new = loc2 + nrm2.normalized() * max(h, 0.03) if loc2 is not None else p
+                    new.z = p.z
+                    moved[key] = new
+                    v.co = new
+                    drop_max = max(drop_max, drop)
+                o.data.update()
+            drop = drop_max
+            log(coach, item, "hem down %.3f to %.3f (waistband %.3f)" % (drop, target, waist))
 for coach in COACHES:
     groups = {}
     for o in made[coach]:
@@ -411,9 +499,13 @@ for coach in COACHES:
             item_of(o.name).replace("White", "").replace("Sole", ""), []).append(o)
     # (not the sneakers: relieving them for the walk's bent foot swelled one shoe up; the lifters' approved sneakers
     # show the same few foot points in the walk, check_coach_clothes_01 baseline)
-    for group in ("Shirt", "Bottom"):
+    order = ("Bottom", "Shirt") if WITH_OWNER else ("Shirt", "Bottom")
+    for group in order:
         for item, objs in groups[group].items():
-            under = groups["Shirt"]["Tee"] if item == "Joggers" else []
+            if WITH_OWNER:          # (_02) the shirts hang OVER the bottoms' waistband
+                under = [o for its in groups["Bottom"].values() for o in its] if group == "Shirt" else []
+            else:
+                under = groups["Shirt"]["Tee"] if item == "Joggers" else []
             big = relieve(coach, objs, under)
             log(coach, item, "relief: largest move %.3f" % big)
 
@@ -453,6 +545,16 @@ for coach in COACHES:
 
 
 # ---------------------------------------------------------------- materials (the coaches' colours, for the pictures)
+# the redesigned outfits (2026-11-30) for the pictures (the game picks each coach's items itself)
+BELT = ("WornLeverBelt_Outer", "WornLeverBelt_Lining", "WornLeverBelt_Stitch", "WornLeverBelt_Lever", "WornLeverBelt_Text")
+KNEES = ("WornKneeSleeve_Body", "WornKneeSleeve_Stripes", "WornKneeSleeve_Patch")
+WRAPS = ("WornWristWrap_Body", "WornWristWrap_Stripes", "WornWristWrap_Text")
+OUTFIT = {"Owner": ("Tee", "TeeWhite", "Shorts", "ShortsWhite", "Sneakers", "SneakersSole"),
+          "Squatavious": ("Tank", "Shorts", "ShortsWhite", "Sneakers", "SneakersSole") + BELT + KNEES + WRAPS,
+          "Benchamin": ("Tank", "Shorts", "ShortsWhite", "Sneakers", "SneakersSole") + WRAPS,
+          "Sumo": ("LongSleeve", "LongSleeveWhite", "Joggers", "JoggersWhite", "Sneakers", "SneakersSole")} if WITH_OWNER else {}
+
+
 def mat(name, rgb):
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     lin = tuple(((c / 255.0) ** 2.2) for c in rgb)
@@ -464,13 +566,22 @@ for coach in COACHES:
     shirt, trousers = COLOURS[coach]
     for o in made[coach]:
         it = item_of(o.name)
-        colour = {"Tee": shirt, "LongSleeve": shirt, "Joggers": trousers, "Shorts": trousers, "Sneakers": SNEAKER,
+        colour = {"Tee": shirt, "LongSleeve": shirt, "Tank": shirt, "Joggers": trousers, "Shorts": trousers, "Sneakers": SNEAKER,
                   "SneakersSole": SOLE}.get(it, WHITE)
+        colour = {"WornLeverBelt_Outer": (22, 22, 24), "WornLeverBelt_Lining": (190, 30, 36),
+                  "WornLeverBelt_Stitch": (235, 235, 235), "WornLeverBelt_Lever": (170, 172, 178),
+                  "WornLeverBelt_Text": (235, 235, 235), "WornKneeSleeve_Body": (22, 22, 24),
+                  "WornKneeSleeve_Stripes": (22, 22, 24), "WornKneeSleeve_Patch": (60, 60, 64),
+                  "WornWristWrap_Body": (22, 22, 24), "WornWristWrap_Stripes": (200, 32, 38),
+                  "WornWristWrap_Text": (235, 235, 235)}.get(it, colour)
+        if coach == "Owner" and it in ("TeeWhite", "ShortsWhite"):
+            colour = (40, 40, 44)              # (his tee and shorts are plain black: the trims dark too)
         o.data.materials.clear()
         o.data.materials.append(mat("Coach_%s_%s" % (coach, it), colour))
         for p in o.data.polygons:
             p.use_smooth = True
-        o.hide_render = it not in ("Tee", "TeeWhite", "Joggers", "JoggersWhite", "Sneakers", "SneakersSole")
+        wear = OUTFIT.get(coach, ("Tee", "TeeWhite", "Joggers", "JoggersWhite", "Sneakers", "SneakersSole"))
+        o.hide_render = it not in wear
 
 # only the coaches stay in the file
 for o in list(bpy.data.objects):

@@ -31,6 +31,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
+local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
 local ClothesRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 
@@ -82,6 +83,8 @@ local lastAsked: { [Player]: number } = {}
 -- (defined further down)
 local swapBody: (Model, string, string) -> boolean
 local dress: (Model, string, (string) -> (ClothesConfig.Item?, Color3?)) -> Folder?
+local dressAll: (Model, string, (string) -> Color3) -> Folder?
+local attach: (Folder, Model, Templates, MeshPart, string, Color3) -> ()
 
 local function log(message: string, ...: any)
 	print("[LifterBodyService] " .. string.format(message, ...))
@@ -335,14 +338,24 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 	if not LifterBodyService.hasBody(figure) and not swapBody(figure, build, figure.Name) then
 		return false
 	end
-	local folder = dress(figure, build, function(kind)
-		local choice = outfit[kind]
-		return if choice then ClothesConfig.item(choice.item) else nil, if choice then choice.colour else nil
-	end)
+	local coachLook = CoachLookConfig.Looks[build]
+	local folder = if coachLook
+		then dressAll(figure, build, function(item)
+			return coachLook.colours[item] or CoachLookConfig.FallbackColour
+		end)
+		else dress(figure, build, function(kind)
+			local choice = outfit[kind]
+			return if choice then ClothesConfig.item(choice.item) else nil, if choice then choice.colour else nil
+		end)
 	if folder then
 		for _, part in ipairs(folder:GetDescendants()) do
 			if part:IsA("BasePart") then
 				part.CastShadow = false
+				-- (a coach's CENTRAL print: its texture on that one piece, CoachLookConfig.prints)
+				local print = coachLook and coachLook.prints and coachLook.prints[part.Name]
+				if print and part:IsA("MeshPart") then
+					part.TextureID = "rbxassetid://" .. print
+				end
 			end
 		end
 	end
@@ -432,7 +445,7 @@ function swapBody(character: Model, build: string, label: string): boolean
 	humanoid:BuildRigFromAttachments()
 	local headScale = humanoid:FindFirstChild("HeadScale")
 	if headScale and headScale:IsA("NumberValue") then
-		headScale.Value = ClothesConfig.HeadScale
+		headScale.Value = ClothesConfig.Bodies[build].headScale or ClothesConfig.HeadScale
 	end
 	-- (a coach's body stands on his own skeleton: ClothesConfig.Bodies[build].hipHeight)
 	humanoid.HipHeight = ClothesConfig.Bodies[build].hipHeight or ClothesConfig.HipHeight
@@ -504,33 +517,65 @@ function dress(character: Model, build: string, pick: (string) -> (ClothesConfig
 			if prefix ~= item.id and fixed == nil then
 				continue
 			end
-			local bodyPart = character:FindFirstChild(partName :: string)
-			local rest = t.rest[partName :: string]
-			if bodyPart == nil or not bodyPart:IsA("BasePart") or rest == nil then
-				continue
-			end
-			local copy = piece:Clone() :: MeshPart
-			for _, d in ipairs(copy:GetChildren()) do
-				d:Destroy()
-			end
-			copy.Color = fixed or colour
-			copy.Anchored = false
-			copy.CanCollide = false
-			copy.CanQuery = false
-			copy.CanTouch = false
-			copy.Massless = true
-			-- A Weld with the offset written out, never a WeldConstraint: a WeldConstraint keeps wherever the parts
-			-- happen to be, and a computer lifter's / staff figure is dressed before it is parented, while its new
-			-- body parts still sit where the swap left them (Studio 2026-11-16: their clothes floated up to 3+ studs
-			-- off the body once the rig came together; the player, dressed in the workspace, was exact).
-			local offset = rest:ToObjectSpace(piece.CFrame)
-			copy.CFrame = bodyPart.CFrame * offset
-			local weld = Instance.new("Weld")
-			weld.Part0 = bodyPart
-			weld.Part1 = copy
-			weld.C0 = offset
-			weld.Parent = copy
-			copy.Parent = folder
+			attach(folder, character, t, piece :: MeshPart, partName :: string, (fixed or colour) :: Color3)
+		end
+	end
+	folder.Parent = character
+	return folder
+end
+
+-- One clothes piece onto the body part it is worn over, in `colour`.
+function attach(folder: Folder, character: Model, t: Templates, piece: MeshPart, partName: string, colour: Color3)
+	local bodyPart = character:FindFirstChild(partName)
+	local rest = t.rest[partName]
+	if bodyPart == nil or not bodyPart:IsA("BasePart") or rest == nil then
+		return
+	end
+	local copy = piece:Clone() :: MeshPart
+	for _, d in ipairs(copy:GetChildren()) do
+		d:Destroy()
+	end
+	copy.Color = colour
+	copy.Anchored = false
+	copy.CanCollide = false
+	copy.CanQuery = false
+	copy.CanTouch = false
+	copy.Massless = true
+	-- A Weld with the offset written out, never a WeldConstraint: a WeldConstraint keeps wherever the parts
+	-- happen to be, and a computer lifter's / staff figure is dressed before it is parented, while its new
+	-- body parts still sit where the swap left them (Studio 2026-11-16: their clothes floated up to 3+ studs
+	-- off the body once the rig came together; the player, dressed in the workspace, was exact).
+	local offset = rest:ToObjectSpace(piece.CFrame)
+	copy.CFrame = bodyPart.CFrame * offset
+	local weld = Instance.new("Weld")
+	weld.Part0 = bodyPart
+	weld.Part1 = copy
+	weld.C0 = offset
+	weld.Parent = copy
+	copy.Parent = folder
+end
+
+--[[
+	A COACH'S OWN OUTFIT (CoachLookConfig, user 2026-12-01): every piece of his clothes model, each in the colour
+	`colourFor(item)` gives (the coaches' garments are their own: a tank and lever belt, a towel, a track jacket ...,
+	not the players' shirt / bottom / shoes). Returns the new folder, or nil.
+]]
+function dressAll(character: Model, build: string, colourFor: (string) -> Color3): Folder?
+	local old = character:FindFirstChild(ClothesConfig.FolderName)
+	if old then
+		old:Destroy()
+	end
+	local t = getTemplates(build)
+	local clothes = getClothes(build)
+	if t == nil or clothes == nil then
+		return nil
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = ClothesConfig.FolderName
+	for _, piece in ipairs(clothes:GetChildren()) do
+		local item, partName = string.match(piece.Name, "^(.-)__(.+)$")
+		if item and partName and piece:IsA("MeshPart") then
+			attach(folder, character, t, piece :: MeshPart, partName, colourFor(item))
 		end
 	end
 	folder.Parent = character

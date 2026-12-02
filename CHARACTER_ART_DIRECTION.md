@@ -970,3 +970,193 @@ the Fit lifter for scale, backface culling on). Nothing rigged, exported, upload
   clothes in each coach's colours fitted per body, uploads (ask first), then the game: a per-build HipHeight and joint
   marks (LifterBodyService already takes joints from the template), the gym coaches, the meet coach (MeetCoachLook),
   the Mock Meet coach and the dialogue portraits.
+
+## 13. Coach personality redesign: the four turnaround sheets [APPROVED 2026-11-30]
+
+User, 2026-11-30, after "Coach personalities": four turnaround sheets made from Claude's descriptions (ChatGPT), then
+"Now create the ingame models based off these characters, You can go against the player build rule of the current
+body builds". Sheets: `References/Coach Concepts/{GymOwner,Squatavious,Benchamin,Sumo}_Turnaround.webp` (front, side,
+back, three-quarter). The coaches may have their own bodies, not only shapes of the six player builds. The Gym Owner
+is based on the user's own coach, with his permission (a cartoon likeness; real logos become CENTRAL).
+
+Checklist per coach (what each sheet shows; every in-game piece is checked against it):
+- **Gym Owner:** heavy, extremely buff (huge round shoulders and arms, deep chest, a firm belly low and forward, long
+  thick torso on shorter thick legs, big calves); bald; red headband with a navy top stripe and a front patch saying
+  CENTRAL, knotted with two tails; light jaw stubble; big smile; fitted black tee with a dark-grey CENTRAL across the
+  chest; black shorts above the knee; black smartwatch on the left wrist; short black socks; black trainers, red laces.
+- **Coach Squatavious:** very short, extremely muscular (deep six-pack, big chest, huge traps, huge quads and calves);
+  tall golden spiky hair standing straight up (a full crown of spikes), short blond sides below the band; wide yellow
+  headband; yellow racerback tank; black lever belt (red edge, white stitching, steel lever); black wrist wraps with
+  red stripes; black shorts with white piping and a white drawstring; black knee sleeves; white high socks; black
+  squat shoes with a strap.
+- **Coach Benchamin:** huge muscular upper body with a six-pack on thin, lean legs; backwards trucker cap (white mesh
+  front with a strap, red back panel and brim, red button); brown hair down the back and sides below the cap; thick
+  brown full beard and moustache, smile showing; red racerback tank with CENTRAL in white varsity letters; black elbow
+  sleeves; black wrist wraps with red stripes; white towel over the left shoulder; black shorts with a white waistband
+  and drawstring; black trainers with white soles.
+- **Coach Sumo:** lean and lanky (long legs, long arms, short torso); full tousled brown-grey hair swept up and back;
+  grey beard and moustache, smile; blue track jacket, cropped at the waist, half zipped, stand-up collar, white
+  stripe down each sleeve, white cuffs, white CENTRAL on the chest; stopwatch on a black lanyard; black track pants
+  with a white stripe down each side and a white drawstring; white knee-high socks with two black stripes; black flat
+  slippers.
+- **All:** the game's standard head and face (the sheets' smile); chunky mitt hands.
+
+### 13.1 Full quality pass against the sheets (2026-11-30 to 12-01) [REJECTED 2026-12-01: bodies and clothes; heads, hair, faces and prints kept - see §13.2]
+
+User 2026-11-30 (a full redesign brief, written with ChatGPT): reference fidelity first, all four views; heads,
+shoulders, custom clothes, soft materials, natural hair, faces; before/after comparisons in the same cameras; nothing
+uploaded, imported, committed or marked final before approval. The 01 coaches and every earlier Blender file are kept
+(backups of the scripts in `D:\ClaudeScratch\coach_backup_2026-11-30`).
+
+**Measured, not eyeballed.** Each sheet's figures and each render are cropped to the figure and put side by side on a
+5% height grid (`D:\ClaudeScratch\coach02\grid_compare.py`); landmarks are read in HEAD WIDTHS (head width = 1).
+Finding (2026-12-01): the v02 pass had made the heads bigger (head scale 1.15-1.30) but the bodies were the problem:
+their legs were a third to a half of the sheets' length (crotch 0.34-0.67 head widths high against the sheets'
+1.4-2.4), so the heads looked too big and the figures squat. The "heads too small" look of the 01 coaches came from
+bodies that were far too WIDE (the Owner's shoulders ~3.75 head widths against the sheet's ~3.0), not from the heads.
+
+| Sheet landmarks (% of the height from the top) | chin | shoulder joint | elbow | wrist | crotch | knee | height in head widths |
+|---|---|---|---|---|---|---|---|
+| Gym Owner | 19 | 27 | 40 | 53 | 66 | 80 | 5.45 |
+| Coach Squatavious (spikes included) | 28 | 35 | 44 | 57 | 64 | 76 | 5.6 |
+| Coach Benchamin (cap included) | 18 | 29 | 43 | 55 | 64 | 79 | 6.0 |
+| Coach Sumo (hair included) | 16.5 | 27 | 40 | 55 | 49 | 72 | 7.7 |
+
+**What changed (v03 proportions):** every coach is built with the lifters' head size (1.2 studs, head scale 1.0) and
+the sheet's own body lengths around it (`build_coach_bodies_02.SK3`); the game scales the WHOLE coach to his size in
+the world (`MODEL_SCALE`: Owner 1.0, Squatavious 0.78 so he stays tiny, Benchamin 0.90, Sumo 0.76). Widths are matched
+in head widths too (the Owner 10% narrower than v02 with thighs 1.27x thicker; Squatavious narrower; Benchamin's top
+15% wider and his "thin" legs 1.5x the 01 ones; Sumo's legs and pants much slimmer).
+
+**Coach head (proposed):** every sheet head rounds off into a dome on top; the default Roblox head is a flat-topped
+block. The pass makes one coach head mesh: the default head's width, height and jaw, a bigger top rounding (0.40
+against 0.28), so faces and head pieces sit as before (`build_coach_heads_02.py`, `Shared_Head`). This changes the
+"All: the game's standard head" line above and needs the user's OK (one extra mesh upload; the face then goes on the
+head as its texture instead of a decal).
+
+**Rebuilt in the pass (all [EXPERIMENTAL] until the user approves; the 01 coaches and files are kept):**
+- Bodies on the v03 skeletons (`build_coach_bodies_02.py` -> `CoachBodies_02.blend` -> rig v2 ->
+  `CoachBodies_03_Rigged.blend`, then `refine_coach_detail_02.py`: one subdivision pulled onto each coach's shape so the
+  raised muscles show, the upper torso trimmed to 4,900 triangles; ~16,700 triangles per body). Owner: round delts on
+  the torso's corners, thick arms, thighs 1.27x; Squatavious: Muscular masses, raised pecs and six-pack, legs 1.45x,
+  arms 1.30x; Benchamin: his own big top 15% wider (the BigBuff arm swap squashed his forearm on the new skeleton and
+  was dropped), legs 1.5x; Sumo: slim, long.
+- Clothes and gear made for each coach on his own body (`build_coach_garments_02.py` -> `CoachDressed_03.blend`, 74
+  pieces), placed at the sheets' heights: the Owner's tee over the shorts' top, mid-bicep sleeves, short-inseam
+  shorts, crew socks, chunky trainers with red laces, the watch; Squatavious's racerback tank, deep lever belt (red
+  edges, white stitching, steel lever), piped shorts, knee sleeves, high white socks, strap shoes, wraps; Benchamin's
+  red racerback tank, elbow sleeves, wraps, towel, white-soled trainers; Sumo's cropped half-zip jacket (collar, zip,
+  white cuffs and sleeve stripes), slim striped pants, ribbed knee socks over them, slippers, lanyard and stopwatch.
+  Tops are measured from the torso, arms and upper legs together (the rig's parts have open edges at the shoulders,
+  and the hips' flanks belong to the leg parts: measured alone they tore the shoulders and notched the hem).
+- Head pieces (`build_coach_heads_02.py` -> `CoachHeads_02.blend`): the domed coach head; the Owner's soft fabric
+  band (lower, the dome showing), chunky knot, long fabric tails; Squatavious's dense crown of fat flame spikes
+  growing above the band, short neat hair below it; Benchamin's tall structured trucker cap worn backwards (mesh
+  front with holes, snapback arch and strap, red back panel, big brim angled down), wavy hair under it, a round full
+  beard; Sumo's hair from big swept locks (quiff, top, back, sides) and his short trimmed beard with a pointed tuft.
+- Faces (`make_coach_faces_02.py` -> `art/images/CoachFace_*.png`) and the CENTRAL prints (`make_coach_prints.py` ->
+  `art/images/Print_CENTRAL_Sans.png`, `Print_CENTRAL_Varsity.png`; the Owner's tee and patch, Benchamin's tank,
+  Sumo's jacket).
+- Checks: `check_models.py` CHECK PASSED on CoachBodies_03_Rigged, CoachDressed_03 and CoachHeads_02; the same 16
+  bones and 14 body parts on every coach, every garment weighted (`D:\ClaudeScratch\coach02\rig_check.py`).
+
+**Still different from the sheets (honest list, 2026-12-01):**
+- Skin colour: the game paints coaches (198, 140, 104); the sheets are lighter and pinker (the user's call).
+- The sheets stand the arms out a little (an A-pose) with the hands clear of the hips; the rig's rest pose hangs the
+  arms straight, so in the stills the big hands touch the hips (an idle animation can open them out).
+- Tank necklines and straps are wider than the sheets' thin straps and deep scoops; the Owner's sleeve hems still
+  show a small notch where sleeve meets body.
+- Fine surface detail the sheets show is simpler here: the mesh holes on Benchamin's cap, the beard and hair strands,
+  Squatavious's ab and quad separations under the tank, the shoes' panels.
+- Sumo's hair is fuller and rounder than before but still less tousled than the sheet.
+
+**Performance (warn before uploading; counted 2026-12-01, `D:\ClaudeScratch\coach02\tri_count.py`):** Owner 36,500
+triangles (body with hands 20,600, clothes 11,600, head and pieces 4,300), Squatavious 50,600 (23,300 / 20,300 /
+7,000), Benchamin 51,800 (26,800 / 14,500 / 10,500), Sumo 46,900 (22,900 / 17,400 / 6,600); all four on screen ~186,000.
+That is heavy for phones. Before upload: drop the detail pass on the bodies (about -11,000 each) or keep it only for
+cutscene close-ups, and decimate the busiest clothes (Squatavious's belt pieces and socks, Sumo's pants); a target of
+~20,000-25,000 per coach is realistic without visible loss at gameplay distance.
+
+### 13.2 Clothes rebuilt as real garments on the APPROVED coach bodies (2026-12-01) [EXPERIMENTAL, waiting for the user's visual approval]
+
+User 2026-12-01 on §13.1: "it looks like you just placed the cloths on the models and not made the cloths fit the
+model ... I don't know why you changed the actual build of the coaches ... Look at the old models how the body and legs
+actually blend together smoothly ... I ask for improvements only for just the clothing and hair." The v03 bodies gave
+the Owner and Squatavious tiny waists (shorts and legs looked stuck on), Squatavious huge legs and a belt that did not
+fit, every coach "traps" (a muscle ridge at the neck that the clothes were stretched over), a dent in Sumo's chest and a
+wide neck; the clothes were skin-tight, torn at the shoulders, and the body showed through (Benchamin, Sumo).
+
+**Rules from this (APPROVED by the user's correction):**
+- When the user asks for clothes and hair, the approved BODIES are not touched. The coach bodies are the 2026-11-30
+  rigged bodies `art/blender/CoachBodies_02_Rigged.blend` (the "BEFORE" in the comparisons), heads at the v02 head
+  scales (`build_coach_bodies_02.HEAD_SCALE`: Owner 1.21, Squatavious 1.30, Benchamin 1.30, Sumo 1.15). The v03
+  skeletons, `widen` and `refine_coach_detail_02.py` are not used (kept in `D:\ClaudeScratch\coach_backup_2026-12-01`).
+- Clothes are never a thin copy of the skin. A garment is its own shape: it spans muscle grooves, hangs from the
+  widest point above it, stands off the skin by its looseness, and ends in clean hems; no muscle ridges show through
+  a shirt or jacket, and no skin shows through anything.
+
+**Method (`art/scripts/build_coach_garments_04.py` -> `art/blender/CoachDressed_04.blend`):** each garment is a "tube"
+round a line (the torso's vertical, a bone): the body is measured round it by rays from outside (the outermost skin at
+every height and angle), every skin point of the measured parts forced inside it, muscle grooves bridged (a closing:
+grown then shrunk, so it never gets bigger than the body), smoothed, HUNG from the chest (front and back) or the thigh,
+and kept clear of the arms. The cloth is a 0.06-stud shell of that shape, its ease applied along the surface's normal,
+cut by clean planes and curves; it is solid inside except near an opening, where it is hollow with a real hem (half the
+triangles). Sleeved tops go smoothly over each shoulder (the deltoid's own round surface + ease, from a smoothed copy);
+sleeves start under that and are capped at both ends. The neck opening is measured at the neck itself (the top ring of
+the torso part, not the trapezius) and widens a little going up; tees and jackets also lose anything climbing the neck.
+Skin weights come from the parts under each region (the shirt's body from the torso, sleeves from the arms, blended).
+Every piece reports how far inside it the skin lies (`clearance ... skin at least X inside`).
+- Gym Owner: a normal crew-neck tee (hangs from the chest over the belly, covers the trapezius to the neck, short
+  sleeves to mid upper arm), shorts with a waistband and drawstring, crew socks, trainers with red laces, the watch.
+- Squatavious: a scoop tank hanging from the chest to under the belt (racer back), a rigid lever belt of one even
+  height sized round his own waist and clear of the tank and waistband (red edges, white stitching, steel lever, four
+  holes), piped shorts with a dark waistband, knee sleeves round the knee only, white socks, strap shoes, wraps.
+- Benchamin: a red racerback tank with deep armholes to the top of his shorts, even neoprene elbow sleeves, wraps, a
+  thick towel over his left shoulder measured round the shoulder (drapes over the top, hangs down the front and back),
+  shorts with a white waistband, white-soled trainers.
+- Sumo: a loose cropped half-zip jacket (hangs from the chest, smoothed so no muscles show, full slim sleeves, white
+  stripes and cuffs lying on the jacket's own surface, snug stand-up collar, zip), slim (not skin-tight) track pants
+  with side stripes tucked into ribbed knee socks, slippers, lanyard and stopwatch.
+- Heads: the §13.1 head pieces, faces and prints are kept unchanged at the v02 head scales; their triangle budgets were
+  cut (`build_coach_heads_02.py` PIECES).
+
+**Checks (2026-12-01):** `check_models.py` CHECK PASSED on CoachDressed_04 and CoachHeads_02; the same 16 bones and
+14 body parts on every coach, every garment weighted (only the spare hand shapes are unweighted, as before).
+
+**Performance (visible triangles per coach, counted 2026-12-01):** body with hands 5,532 (unchanged); Owner ~18,700,
+Squatavious ~24,100, Benchamin ~24,400, Sumo ~24,000 (v03 was 36,500-51,800). Small pieces were cut to 55% of their
+budgets and the big garments to 85% (`piece()`); hair, cap and beard budgets were cut too.
+
+**Still not perfect (honest list):** small rough spots at a few cut edges (the lower front end of Benchamin's towel, the tank straps' armhole edge, the jacket's
+shoulder line near the collar); Sumo's jacket still shows a soft hint of his chest; the sheets' A-pose arms, lighter skin
+and fine surface detail (cap mesh holes, hair strands, ab lines) as in §13.1. Not checked in motion yet: the clothes in
+the coaches' animations (needs the game's animations on the rig, or a Studio test after upload).
+
+**APPROVED LOOK (2026-12-01, user: "They look good", seen in Studio):** the approved bodies, the CoachDressed_04
+clothes (rounds 2-3 below + Benchamin's racer Y back), a STANDARD Roblox head per coach at its HeadScale
+(1.21/1.30/1.30/1.15) with the skin colour and no built-in texture, the user's catalog picks (Squatavious 12843720696;
+Benchamin 18847669290 raised 0.16 + 110662151667834; Sumo 128977425250405 + 134050595089533; the Owner bald, headband
+still to choose) and the user's OWN faces (`art/images/CoachFaceUser_<Coach>.png` from References/Coach Faces). The
+Blender heads, hair, caps, beards and my drawn faces are no longer used for the coaches.
+
+**In the game (2026-12-01):** the face sits on a CLASSIC head shape (SpecialMesh Head) over the invisible standard
+head: today's standard head is a dynamic head whose sculpted eyes and nose show in the game (not in Studio's edit mode)
+and bent the face drawing. Clothes go into the game CUT PER BODY PART (the game welds each piece to one part), stiff
+pieces whole; a loose garment's sleeves must be PARTED from its sides below the armpit (`sleeves.separate`), or they
+pull the side up like bat wings when the arms rise. Check every coach garment change with the arms raised and the legs
+bent in a Studio play test, not only standing.
+
+**Round 2 (2026-12-01, user: "gym owner has this weird texture to his shirt shoulder", Squatavious's tank "two giant
+random curves", Sumo's jacket "crease texture kinda like it's extremely tight"):**
+- Every top's body (+ the shoulder covers) is now SMOOTHED AS A SHAPE before it becomes a mesh (`blurred_field()`: the
+  uncut outer surface sampled on a 0.02 grid and blurred with a 3D Gaussian, sigma 0.06; Sumo's jacket 0.08), then the
+  openings are cut crisply and the hollow follows the smoothed surface. This removed the deltoid lumps, the shoulder
+  ridge and the crinkles. Sleeves are left as plain tubes (blurring them separately from the body tore the shoulder).
+  Smoothing the finished mesh instead was tried and rejected: it shrank the cloth and tore it open.
+- A new check measures skin outside the FINAL cloth: 0 points on the tee, Benchamin's tank and the jacket; 2 tiny
+  points (0.007) on Squatavious's tank.
+- Squatavious's tank is a normal tank (as on his sheet): the armhole runs from the strap on top of the shoulder down to
+  the armpit (`armholes=(arm_x + 0.24, SH - 0.15, 0.45, 0.50)`), no curves cut into the chest.
+- Still left: a small sliver of arm skin at the Owner's armpit seen close up from the front; Benchamin's towel end.
+- Hair, caps, headbands and beards will be REPLACED by Roblox catalog accessories on a standard Roblox head (user's
+  request); the Blender hair pieces are not to be shipped.

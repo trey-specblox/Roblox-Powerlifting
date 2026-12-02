@@ -37,6 +37,27 @@ R, B, PARTS = RG["R"], RG["B"], RG["PARTS"]
 C1 = {"__name__": "coach01_lib", "COACH01_AS_LIBRARY": True}
 exec(open(os.path.join(SCRIPTS, "build_coach_bodies_01.py"), encoding="utf-8").read(), C1)
 COACHES = C1["ORDER"]
+# THE GYM OWNER (2026-11-30, build_coach_owner_01.py, his own frame): COACHRIG01_OWNER=1 adds him (his body from
+# art/blender/CoachOwner_01.blend) and writes art/blender/CoachBodies_02_Rigged.blend; the approved _01 stays as it is.
+WITH_OWNER = os.environ.get("COACHRIG01_OWNER") == "1"
+# VERSION 2 (2026-11-30, the full pass against the turnaround sheets): COACHRIG01_V2=1 rigs the four bodies of
+# art/blender/CoachBodies_02.blend (build_coach_bodies_02.py, their own specs) into art/blender/CoachBodies_03_Rigged.blend
+V2 = os.environ.get("COACHRIG01_V2") == "1"
+if V2:
+    BD2 = {"__name__": "bodies02_lib", "BODIES02_AS_LIBRARY": True}
+    exec(open(os.path.join(SCRIPTS, "build_coach_bodies_02.py"), encoding="utf-8").read(), BD2)
+    COACH_BLEND = os.path.join(ROOT, "art", "blender", "CoachBodies_02.blend")
+    C1["COACHES"] = dict(BD2["SPECS"])
+    COACHES = tuple(BD2["ORDER"])
+    if not os.environ.get("COACHRIG01_OUT"):
+        OUT = os.path.join(ROOT, "art", "blender", "CoachBodies_03_Rigged.blend")
+if WITH_OWNER:
+    OW = {"__name__": "owner01_lib", "OWNER01_AS_LIBRARY": True}
+    exec(open(os.path.join(SCRIPTS, "build_coach_owner_01.py"), encoding="utf-8").read(), OW)
+    C1["COACHES"]["Owner"] = OW["owner"]
+    COACHES = tuple(COACHES) + ("Owner",)
+    if not os.environ.get("COACHRIG01_OUT"):
+        OUT = os.path.join(ROOT, "art", "blender", "CoachBodies_02_Rigged.blend")
 
 
 def log(*a):
@@ -165,7 +186,10 @@ log("lifter weights made:", W.shape, "parts table:", len(faces_part))
 
 with bpy.data.libraries.load(COACH_BLEND, link=False) as (src, dst):
     dst.objects = [n for n in src.objects if n.startswith("CoachBody01_") and not n.endswith("_Head")]
-for o in dst.objects:
+if WITH_OWNER:
+    with bpy.data.libraries.load(os.path.join(ROOT, "art", "blender", "CoachOwner_01.blend"), link=False) as (src, dst2):
+        dst2.objects = [n for n in src.objects if n.startswith("CoachBody01_Owner")]
+for o in list(dst.objects) + (list(dst2.objects) if WITH_OWNER else []):
     if o is not None:
         assert len(o.data.vertices) == W.shape[0] or o.name.endswith("Hand"), o.name
 

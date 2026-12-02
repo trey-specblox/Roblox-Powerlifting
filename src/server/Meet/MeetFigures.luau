@@ -40,6 +40,7 @@ local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
 local LifterBodyService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
+local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 
 local MeetFigures = {}
@@ -401,6 +402,84 @@ function MeetFigures.seatTag(figure: Model)
 	end
 end
 
+--[[
+	A coach's head (CoachLookConfig, user 2026-12-01): the standard head in his skin colour (its own skin texture and
+	moving face taken off), the user's face drawing on its front, and his hair / hat moved up where the user asked
+	(Benchamin's, so his eyes show).
+]]
+function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
+	local head = figure:FindFirstChild("Head")
+	if head == nil or not head:IsA("BasePart") then
+		return
+	end
+	if head:IsA("MeshPart") then
+		head.TextureID = ""
+	end
+	for _, child in ipairs(head:GetChildren()) do
+		if child:IsA("Decal") or child:IsA("FaceControls") then
+			child:Destroy()
+		end
+	end
+	-- The face goes on a plain CLASSIC head shape (Studio 2026-12-01: today's standard head is a dynamic head whose
+	-- sculpted eyes and nose show in the game and bent the face drawing out of shape; Studio's edit mode showed it
+	-- smooth). The real head stays, unseen, for the neck joint and the hair's marks.
+	head.Transparency = 1
+	local shape = Instance.new("Part")
+	shape.Name = "HeadShape"
+	shape.Size = head.Size
+	shape.Color = head.Color
+	shape.Material = head.Material
+	shape.CanCollide = false
+	shape.CanQuery = false
+	shape.CanTouch = false
+	shape.Massless = true
+	shape.CastShadow = head.CastShadow
+	shape.CFrame = head.CFrame
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Head
+	mesh.Parent = shape
+	local weld = Instance.new("Weld")
+	weld.Part0 = head
+	weld.Part1 = shape
+	weld.Parent = shape
+	local face = Instance.new("Decal")
+	face.Name = "face"
+	face.Face = Enum.NormalId.Front
+	face.Texture = "rbxassetid://" .. coachLook.face
+	face.Parent = shape
+	shape.Parent = figure
+	if coachLook.raise == nil then
+		return
+	end
+	for _, accessory in ipairs(figure:GetChildren()) do
+		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
+		if handle and handle:IsA("MeshPart") then
+			local meshId = string.match(handle.MeshId, "%d+$")
+			local up = meshId and coachLook.raise[meshId]
+			-- The accessory's own mark (it is held on the head's mark of the same name, by a joint made from the
+			-- marks, now or later): moved down the handle by `up` in the head's up direction, the accessory sits that
+			-- much higher on the head. A joint already made from the old mark is given the new one.
+			local mine: Attachment? = nil
+			for _, child in ipairs(handle:GetChildren()) do
+				if child:IsA("Attachment") and head:FindFirstChild(child.Name) then
+					mine = child
+				end
+			end
+			local theirs = mine and head:FindFirstChild(mine.Name)
+			if up and mine and theirs and theirs:IsA("Attachment") then
+				local d = theirs.CFrame:VectorToObjectSpace(Vector3.new(0, up, 0))
+				mine.CFrame = mine.CFrame * CFrame.new(-d)
+				local weld = handle:FindFirstChildWhichIsA("Weld")
+				if weld and weld.Part0 == handle then
+					weld.C0 = mine.CFrame
+				elseif weld and weld.Part1 == handle then
+					weld.C1 = mine.CFrame
+				end
+			end
+		end
+	end
+end
+
 function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: Vector3, seatTop: number?,
 	look: Look?): (TextLabel?, Model?)
 	local outfit = OUTFITS[kind]
@@ -417,6 +496,13 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 	description.TorsoColor = outfit.top
 	description.LeftLegColor = outfit.trousers
 	description.RightLegColor = outfit.trousers
+	-- A coach's own look (CoachLookConfig): his head size and the catalog hair / beard the user picked.
+	local coachLook = if look and look.build then CoachLookConfig.Looks[look.build] else nil
+	if coachLook then
+		description.HeadScale = coachLook.headScale
+		description.HairAccessory = coachLook.hair or ""
+		description.FaceAccessory = coachLook.faceAccessory or ""
+	end
 	local ok, result = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
@@ -440,6 +526,9 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 		Bottom = { item = "Joggers", colour = outfit.trousers },
 		Shoes = { item = "Sneakers", colour = Color3.fromRGB(34, 34, 38) },
 	})
+	if coachLook then
+		MeetFigures.coachHead(figure, coachLook)
+	end
 	for _, part in ipairs(figure:GetDescendants()) do
 		if part:IsA("BasePart") then
 			part.CanCollide = false

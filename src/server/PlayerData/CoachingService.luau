@@ -341,6 +341,13 @@ function CoachingService.start()
 				end
 			end
 		end
+		-- The gym owner's own figure too (user 2026-12-01: the four coaches' approved look), named by his id.
+		local owner = CoachingConfig.Owner
+		local _, ownerFigure = MeetFigures.build(folder, "Coach", Vector3.zero, Vector3.new(0, 0, -5), nil,
+			{ tag = owner.title, build = owner.body })
+		if ownerFigure then
+			ownerFigure.Name = CoachingConfig.OwnerId
+		end
 		folder.Parent = ReplicatedStorage
 	end)
 end

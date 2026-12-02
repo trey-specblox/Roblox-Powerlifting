@@ -53,6 +53,9 @@ export type Body = {
 	-- The Root joint's height above the floor for this body (the Humanoid's HipHeight); nil = ClothesConfig.HipHeight.
 	-- Only the coaches' bodies differ (their own skeletons).
 	hipHeight: number?,
+	-- The head's size (the Humanoid's HeadScale) on this body; nil = ClothesConfig.HeadScale (a player keeps their own).
+	-- Only the coaches' big cartoon heads differ (CoachLookConfig).
+	headScale: number?,
 }
 
 -- The production cartoon bodies (2026-11-15, materials.json "CartoonBody08_<Build>": CartoonBodies_05, the torso-tall
@@ -83,12 +86,25 @@ ClothesConfig.Bodies = {
 	-- every number from art/exports/CoachExport01.json (art/scripts/export_coach_01.py). Never a player's build
 	-- (LifterBuild only picks the six above); figures ask for them by name (QuestConfig.Coaches[lift].body). They don't
 	-- lift yet: squatGrip is the nearest lifter build's, the bar numbers are measured but unused.
-	CoachSquatavious = { assetId = 94688113139502, neckMark = Vector3.new(0, 0.5271, -0.0179), squatBarRest = 0.781,
-		squatGrip = 2.17, benchBarClear = 0.781, clothesAssetId = 70373891178480, hipHeight = 1.192 },
-	CoachBenchamin = { assetId = 82139846461954, neckMark = Vector3.new(0, 0.8659, 0.0376), squatBarRest = 0.801,
-		squatGrip = 2.35, benchBarClear = 0.801, clothesAssetId = 137430095064056, hipHeight = 2.0 },
-	CoachSumo = { assetId = 139907082755699, neckMark = Vector3.new(0, 0.5252, -0.0068), squatBarRest = 0.635,
-		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 96887330165432, hipHeight = 2.902 },
+	-- VERSION 02 (2026-12-01, user "They look good" then "Yes, put them in"; CHARACTER_ART_DIRECTION.md §13.2): the
+	-- same approved bodies with the rebuilt garments (materials.json "CoachBody02_<Coach>" / "CoachClothes02_<Coach>",
+	-- art/scripts/export_coach_02.py, every number from art/exports/CoachExport02.json), worn whole in fixed colours
+	-- with a standard head, the user's faces and catalog hair (CoachLookConfig). The gym owner joins them. The clothes
+	-- are "CoachClothes04_<Coach>": every garment CUT PER BODY PART like the players' clothes (dress() welds each piece
+	-- rigidly to one part; the whole jacket on the torso left its sleeves behind when the arms rose), stiff pieces kept
+	-- whole; the owner's, Benchamin's and Sumo's are CoachClothes06 (+ the CENTRAL print's UVs; Sumo's jacket sleeves
+	-- parted from its sides below the armpit, its sides hanging less). (Uncut
+	-- CoachClothes02 / 03 uploads are unused.) (Version 01:
+	-- bodies 94688113139502 / 82139846461954 / 139907082755699, clothes 70373891178480 / 137430095064056 /
+	-- 96887330165432.)
+	CoachOwner = { assetId = 133668268714982, neckMark = Vector3.new(0, 0.9277, 0.0363), squatBarRest = 1.003,
+		squatGrip = 2.35, benchBarClear = 1.003, clothesAssetId = 82246177789184, hipHeight = 1.832, headScale = 1.21 },
+	CoachSquatavious = { assetId = 77790646344302, neckMark = Vector3.new(0, 0.5271, -0.0179), squatBarRest = 0.781,
+		squatGrip = 2.17, benchBarClear = 0.781, clothesAssetId = 93986904608636, hipHeight = 1.192, headScale = 1.30 },
+	CoachBenchamin = { assetId = 137863227842147, neckMark = Vector3.new(0, 0.8659, 0.0376), squatBarRest = 0.801,
+		squatGrip = 2.35, benchBarClear = 0.801, clothesAssetId = 114919254023811, hipHeight = 2.0, headScale = 1.30 },
+	CoachSumo = { assetId = 127984965365845, neckMark = Vector3.new(0, 0.5252, -0.0068), squatBarRest = 0.635,
+		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 117575382794613, hipHeight = 2.902, headScale = 1.15 },
 } :: { [string]: Body }
 ClothesConfig.DefaultBuild = "Skinny"
 ClothesConfig.StudioBuildAttribute = "LifterBodyBuild"

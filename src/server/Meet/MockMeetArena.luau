@@ -102,7 +102,7 @@ end
 	The lifter's coach, watching (MeetFigures, shared with the Local meet). Returns the speech bubble's text.
 	THE COACH IN HIS OWN BODY (user 2026-11-25: "The mock meet coach own body"): `coachId` is who stands here, a lift
 	coach (Squatavious, Benchamin, Sumo: his own body and clothes, built exactly as CoachingService builds his figure
-	for the meets) or the gym owner (the gym coach's look, tagged GYM OWNER: he has no figure of his own yet). The
+	for the meets) or the gym owner (his own figure since 2026-12-01: ClothesConfig.Bodies.CoachOwner). The
 	room is the lifter's own, so the server builds him as he is; no copy on the client. The room's "CoachVoice"
 	attribute says whose voice his lines are in (CoachVoice, on the owner's screen).
 ]]
@@ -113,7 +113,7 @@ local function buildCoach(model: Model, at: Vector3, watching: Vector3, coachId:
 	local look = if coach
 		then { top = coach.shirt, trousers = coach.trousers, build = coach.body,
 			tag = string.upper((string.gsub(coach.name, "^Coach%s+", ""))) }
-		else { tag = CoachingConfig.Owner.title }
+		else { tag = CoachingConfig.Owner.title, build = CoachingConfig.Owner.body }
 	local line, figure = MeetFigures.build(model, "Coach", at, watching, nil, look)
 	local billboard = figure and figure:FindFirstChild("CoachTag")
 	local label = billboard and billboard:FindFirstChild("Name")
@@ -123,9 +123,22 @@ local function buildCoach(model: Model, at: Vector3, watching: Vector3, coachId:
 	-- His tag just over his head: the cartoon bodies' UpperTorso reports a box far above the head (Benchamin's 3.7
 	-- studs over it, the gym owner's staff body 3.4, Studio 2026-11-25), so the tag seated by the figure's bounding box
 	-- floated 3.5 studs up. (Give him hair or a hat later: seat it over that instead.)
+	-- (Over his hair or hat now, 2026-12-01: the top of the head or of the tallest thing on it.)
 	local head = figure and figure:FindFirstChild("Head")
 	if billboard and billboard:IsA("BillboardGui") and head and head:IsA("BasePart") then
-		billboard.StudsOffset = Vector3.new(0, head.Size.Y / 2 + COACH_TAG_GAP, 0)
+		local top = head.Size.Y / 2
+		for _, accessory in ipairs((figure :: Model):GetChildren()) do
+			local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
+			local rigid = handle and handle:FindFirstChildWhichIsA("RigidConstraint")
+			if handle and handle:IsA("BasePart") and rigid and rigid.Attachment0 and rigid.Attachment1 then
+				-- (where its mark puts it on the head: the parts may not have moved there yet)
+				local mine = if rigid.Attachment0.Parent == handle then rigid.Attachment0 else rigid.Attachment1
+				local theirs = if mine == rigid.Attachment0 then rigid.Attachment1 else rigid.Attachment0
+				local at = theirs.WorldCFrame * mine.CFrame:Inverse()
+				top = math.max(top, head.CFrame:PointToObjectSpace(at.Position).Y + handle.Size.Y / 2)
+			end
+		end
+		billboard.StudsOffset = Vector3.new(0, top + COACH_TAG_GAP, 0)
 	end
 	model:SetAttribute("CoachVoice", if coach then coachId else CoachingConfig.OwnerId)
 	return line

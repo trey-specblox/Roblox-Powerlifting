@@ -2519,6 +2519,134 @@
    "ids": {
     "model": "rbxassetid://72136260536359"
    }
+  },
+  "CoachBody02_Owner": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachBody02_Owner.glb",
+   "ids": {
+    "model": "rbxassetid://133668268714982"
+   }
+  },
+  "CoachClothes02_Owner": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes02_Owner.glb",
+   "ids": {
+    "model": "rbxassetid://80291524357867"
+   }
+  },
+  "CoachBody02_Squatavious": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachBody02_Squatavious.glb",
+   "ids": {
+    "model": "rbxassetid://77790646344302"
+   }
+  },
+  "CoachClothes02_Squatavious": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes02_Squatavious.glb",
+   "ids": {
+    "model": "rbxassetid://72565079620818"
+   }
+  },
+  "CoachBody02_Benchamin": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachBody02_Benchamin.glb",
+   "ids": {
+    "model": "rbxassetid://137863227842147"
+   }
+  },
+  "CoachClothes02_Benchamin": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes02_Benchamin.glb",
+   "ids": {
+    "model": "rbxassetid://118630355135118"
+   }
+  },
+  "CoachBody02_Sumo": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachBody02_Sumo.glb",
+   "ids": {
+    "model": "rbxassetid://127984965365845"
+   }
+  },
+  "CoachClothes02_Sumo": {
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes02_Sumo.glb",
+   "ids": {
+    "model": "rbxassetid://91754352337225"
+   }
+  },
+  "CoachClothes03_Owner": {
+   "about": "Coach clothes (Owner) v03: CoachClothes02 with the sleeves weighted to the arms only (no bat wings with the arms up). art/scripts/export_coach_02.py on the t30 build.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes03_Owner.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://76366934445931"
+   }
+  },
+  "CoachClothes03_Sumo": {
+   "about": "Coach clothes (Sumo) v03: CoachClothes02 with the sleeves weighted to the arms only (no bat wings with the arms up). art/scripts/export_coach_02.py on the t30 build.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes03_Sumo.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://131586554311696"
+   }
+  },
+  "CoachClothes04_Owner": {
+   "about": "Coach clothes (Owner) v04, 2026-12-01: CoachDressed_04 garments CUT PER BODY PART (the game welds each piece rigidly to one part), stiff pieces (belt, waistband, collar, zip, lanyard, stopwatch, watch, laces, towel) kept whole; sleeves weighted to the arms only. art/scripts/export_coach_02.py. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes04_Owner.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://86447082076125"
+   }
+  },
+  "CoachClothes04_Squatavious": {
+   "about": "Coach clothes (Squatavious) v04, 2026-12-01: CoachDressed_04 garments CUT PER BODY PART (the game welds each piece rigidly to one part), stiff pieces (belt, waistband, collar, zip, lanyard, stopwatch, watch, laces, towel) kept whole; sleeves weighted to the arms only. art/scripts/export_coach_02.py. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes04_Squatavious.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://93986904608636"
+   }
+  },
+  "CoachClothes04_Benchamin": {
+   "about": "Coach clothes (Benchamin) v04, 2026-12-01: CoachDressed_04 garments CUT PER BODY PART (the game welds each piece rigidly to one part), stiff pieces (belt, waistband, collar, zip, lanyard, stopwatch, watch, laces, towel) kept whole; sleeves weighted to the arms only. art/scripts/export_coach_02.py. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes04_Benchamin.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://101352768194523"
+   }
+  },
+  "CoachClothes04_Sumo": {
+   "about": "Coach clothes (Sumo) v04, 2026-12-01: CoachDressed_04 garments CUT PER BODY PART (the game welds each piece rigidly to one part), stiff pieces (belt, waistband, collar, zip, lanyard, stopwatch, watch, laces, towel) kept whole; sleeves weighted to the arms only. art/scripts/export_coach_02.py. CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes04_Sumo.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://91264934829416"
+   }
+  },
+  "CoachClothes05_Sumo": {
+   "about": "Coach clothes (Sumo) v05, 2026-12-01: CoachClothes04 with the jacket's sleeves parted from its sides below the armpit (sleeves separate=True), so the sleeves lift with the arms. Cut per body part. art/scripts/export_coach_02.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes05_Sumo.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://105510101291364"
+   }
+  },
+  "CoachClothes06_Owner": {
+   "about": "Coach clothes (Owner) v06, 2026-12-01: v04/05 + the CENTRAL print's front UVs on the printed piece (texture CoachPrint_Owner). art/scripts/export_coach_02.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes06_Owner.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://82246177789184"
+   }
+  },
+  "CoachClothes06_Benchamin": {
+   "about": "Coach clothes (Benchamin) v06, 2026-12-01: v04/05 + the CENTRAL print's front UVs on the printed piece (texture CoachPrint_Benchamin). art/scripts/export_coach_02.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes06_Benchamin.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://114919254023811"
+   }
+  },
+  "CoachClothes06_Sumo": {
+   "about": "Coach clothes (Sumo) v06, 2026-12-01: v04/05 + the CENTRAL print's front UVs on the printed piece (texture CoachPrint_Sumo) and the jacket's sides hanging less (no flaps under the raised arms). art/scripts/export_coach_02.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes06_Sumo.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://117575382794613"
+   }
   }
  },
  "images": {
@@ -2576,6 +2704,51 @@
    "license": "own work",
    "ids": {
     "image": "rbxassetid://114644943724696"
+   }
+  },
+  "CoachFaceUser_Owner": {
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachFaceUser_Owner.png",
+   "ids": {
+    "image": "90036854930002"
+   }
+  },
+  "CoachFaceUser_Squatavious": {
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachFaceUser_Squatavious.png",
+   "ids": {
+    "image": "74104675948168"
+   }
+  },
+  "CoachFaceUser_Benchamin": {
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachFaceUser_Benchamin.png",
+   "ids": {
+    "image": "113587537151543"
+   }
+  },
+  "CoachFaceUser_Sumo": {
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachFaceUser_Sumo.png",
+   "ids": {
+    "image": "98211412848553"
+   }
+  },
+  "CoachPrint_Owner": {
+   "about": "The Owner's CENTRAL print texture (garment colour + print), written by export_coach_02.py",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachPrint_Owner.png",
+   "ids": {
+    "image": "rbxassetid://126275611327581"
+   }
+  },
+  "CoachPrint_Benchamin": {
+   "about": "The Benchamin's CENTRAL print texture (garment colour + print), written by export_coach_02.py",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachPrint_Benchamin.png",
+   "ids": {
+    "image": "rbxassetid://80428247164543"
+   }
+  },
+  "CoachPrint_Sumo": {
+   "about": "The Sumo's CENTRAL print texture (garment colour + print), written by export_coach_02.py",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\CoachPrint_Sumo.png",
+   "ids": {
+    "image": "rbxassetid://139433190513669"
    }
   }
  },
