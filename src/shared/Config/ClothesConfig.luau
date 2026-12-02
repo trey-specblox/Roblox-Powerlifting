@@ -56,6 +56,10 @@ export type Body = {
 	-- The head's size (the Humanoid's HeadScale) on this body; nil = ClothesConfig.HeadScale (a player keeps their own).
 	-- Only the coaches' big cartoon heads differ (CoachLookConfig).
 	headScale: number?,
+	-- The whole body (and everything shaped for it: its clothes, hand shapes, joints, hip height) stretched this much
+	-- across (X), up (Y) and front to back (Z); nil = as modelled. Only the gym owner (user 2026-12-02: "make him way
+	-- bigger and wider ... bigger than benchamin", without rebuilding him).
+	bodyScale: Vector3?,
 }
 
 -- The production cartoon bodies (2026-11-15, materials.json "CartoonBody08_<Build>": CartoonBodies_05, the torso-tall
@@ -96,18 +100,26 @@ ClothesConfig.Bodies = {
 	-- parted from its sides below the armpit, its sides hanging less). The owner's and Sumo's are now CoachClothes08
 	-- (2026-12-02): an upper-body garment is never welded to a leg, and sleeve corners only bend with the arm (the
 	-- game bends these pieces by their weights: Sumo's sleeve insides stayed at his hips with the arms out); v06 were
-	-- 82246177789184 / 117575382794613, v07 (welds fixed, weights not) 71362591172741 / 139061554632808. (Uncut
+	-- 82246177789184 / 117575382794613, v07 (welds fixed, weights not) 71362591172741 / 139061554632808. ALL FOUR are
+	-- now CoachClothes09 (2026-12-02, user: "make sure they are not phasing through their close"): cloth close to the
+	-- skin bends as the skin does, elbow sleeves / knee sleeves / socks are two overlapping halves (export_coach_02.py
+	-- follow_skin, JOINT_SPLIT; art/scripts/check_coach_clipping_02.py). Before: owner 08 103402003071294,
+	-- Squatavious 04 93986904608636, Benchamin 06 114919254023811, Sumo 08 89605567320677. (Uncut
 	-- CoachClothes02 / 03 uploads are unused.) (Version 01:
 	-- bodies 94688113139502 / 82139846461954 / 139907082755699, clothes 70373891178480 / 137430095064056 /
 	-- 96887330165432.)
 	CoachOwner = { assetId = 133668268714982, neckMark = Vector3.new(0, 0.9277, 0.0363), squatBarRest = 1.003,
-		squatGrip = 2.35, benchBarClear = 1.003, clothesAssetId = 103402003071294, hipHeight = 1.832, headScale = 1.21 },
+		squatGrip = 2.35, benchBarClear = 1.003, clothesAssetId = 95726114631985, hipHeight = 1.832, headScale = 1.36,
+		-- (user 2026-12-02: "way bigger and wider", bigger than Benchamin: 6.1 -> ~7.9 studs tall, the chest 3.4 -> 4.7
+		-- across; Benchamin is 7.2 tall, 2.7 across. hipHeight is scaled with it. The head grows a little less:
+		-- CoachLookConfig headScale.)
+		bodyScale = Vector3.new(1.4, 1.3, 1.3) },
 	CoachSquatavious = { assetId = 77790646344302, neckMark = Vector3.new(0, 0.5271, -0.0179), squatBarRest = 0.781,
-		squatGrip = 2.17, benchBarClear = 0.781, clothesAssetId = 93986904608636, hipHeight = 1.192, headScale = 1.30 },
+		squatGrip = 2.17, benchBarClear = 0.781, clothesAssetId = 123783652998373, hipHeight = 1.192, headScale = 1.30 },
 	CoachBenchamin = { assetId = 137863227842147, neckMark = Vector3.new(0, 0.8659, 0.0376), squatBarRest = 0.801,
-		squatGrip = 2.35, benchBarClear = 0.801, clothesAssetId = 114919254023811, hipHeight = 2.0, headScale = 1.30 },
+		squatGrip = 2.35, benchBarClear = 0.801, clothesAssetId = 79905510516095, hipHeight = 2.0, headScale = 1.30 },
 	CoachSumo = { assetId = 127984965365845, neckMark = Vector3.new(0, 0.5252, -0.0068), squatBarRest = 0.635,
-		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 89605567320677, hipHeight = 2.902, headScale = 1.15 },
+		squatGrip = 1.87, benchBarClear = 0.635, clothesAssetId = 123501552447325, hipHeight = 2.902, headScale = 1.15 },
 } :: { [string]: Body }
 ClothesConfig.DefaultBuild = "Skinny"
 ClothesConfig.StudioBuildAttribute = "LifterBodyBuild"

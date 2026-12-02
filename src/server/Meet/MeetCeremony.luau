@@ -38,6 +38,15 @@ local PodiumFloat = require(script.Parent:WaitForChild("PodiumFloat"))
 local T = CeremonyConfig.Times
 local FALLBACK_BUILD = "Fit"
 local TURN_SECONDS = 0.35
+-- How long after a lifter sets off from the referee toward their block the next in line is called up.
+local NEXT_UP_AFTER_SECONDS = 1.2
+-- The medal and the handshake end this long after their last touch (the clips' tails were the ceremony's dead time.)
+local AFTER_MOVE_SECONDS = 0.3
+
+-- The referee built ahead (MeetCeremony.prepare, at the bottom).
+local spareReferee: Model? = nil
+local preparing = false
+local SPARE_FOLDER = "MeetCeremonySpare"
 
 local MeetCeremony = {}
 
@@ -52,11 +61,17 @@ export type Args = { lifters: { Entry }, podiumSpots: { CFrame }, level: string,
 local templates: { [string]: BasePart } = {}
 local loaded = false
 
+local piecesLoading = false
 local function loadPieces()
+	-- (prepare() may still be loading them in the background when run() needs them: wait for it)
+	while piecesLoading do
+		task.wait(0.05)
+	end
 	if loaded then
 		return
 	end
 	loaded = true
+	piecesLoading = true
 	for name, id in pairs(CeremonyConfig.MedalAssets) do
 		local ok, problem = pcall(function()
 			local model = InsertService:LoadAsset(id)
@@ -70,6 +85,7 @@ local function loadPieces()
 			warn("[MeetCeremony] the medal piece " .. name .. " did not load: " .. tostring(problem))
 		end
 	end
+	piecesLoading = false
 end
 
 local function paint(part: BasePart, paintName: string)
@@ -253,7 +269,8 @@ local function placeMedal(referee: Model, lifter: Model, place: number, folder: 
 			end
 		end
 	end
-	waitUntil(started + T.MedalLength, going)
+	-- (user 2026-12-02: the awards dragged) on to the handshake a beat after he lets go, not at the clip's end
+	waitUntil(started + math.min(T.MedalLength, T.MedalLetGo + AFTER_MOVE_SECONDS), going)
 	MeetChalk.stop(refTrack)
 	return worn
 end
@@ -327,6 +344,7 @@ end
 	referee away (called after the awards' moment).
 ]]
 function MeetCeremony.run(args: Args): () -> ()
+	local runStarted = os.clock()
 	loadPieces()
 	local folder = Instance.new("Folder")
 	folder.Name = "MeetCeremony"
@@ -344,7 +362,22 @@ function MeetCeremony.run(args: Args): () -> ()
 	local crowd = gold.LookVector -- the blocks face the crowd
 	local L = LocalMeetConfig.MeetEnd.Line
 	local refHome = line.refAt
-	local _, referee = MeetFigures.build(folder, "Referee", refHome.Position, refHome.Position + refHome.LookVector)
+	local referee: Model? = nil
+	-- (his build may still be finishing: a moment's wait beats building a second one)
+	local waitFrom = os.clock()
+	while spareReferee == nil and preparing and os.clock() - waitFrom < 3 do
+		task.wait(0.05)
+	end
+	if spareReferee and spareReferee.Parent then
+		referee = spareReferee
+		spareReferee = nil
+		referee.Parent = folder
+		ComputerLifters.moveBody(referee, refHome)
+		setFloor(referee, refHome)
+	else
+		local _, built = MeetFigures.build(folder, "Referee", refHome.Position, refHome.Position + refHome.LookVector)
+		referee = built
+	end
 	local trophyWins = args.level == "State" or args.level == "Nationals"
 	local notify = args.notify or function(_: any) end
 
@@ -361,8 +394,13 @@ function MeetCeremony.run(args: Args): () -> ()
 			setFloor(entry.model, slot)
 		end
 	end
+	print(string.format("[MeetCeremony] started at clock %.1f, on in %.1f s (referee ready ahead: %s)", runStarted,
+		os.clock() - runStarted,
+		tostring(referee ~= nil and referee:GetAttribute("PreparedAhead") == true)))
 	notify({ kind = "Ceremony", gold = gold, line = line.slots[1], seconds = 13 * #args.lifters + 6 })
 	task.wait(0.8)
+	-- Lifters still on their way to their block while the next is called up.
+	local toBlocks = 0
 
 	for index, entry in ipairs(order) do
 		local top = args.podiumSpots[entry.place]
@@ -405,7 +443,8 @@ function MeetCeremony.run(args: Args): () -> ()
 			setFloor(referee, shakeAt)
 			local refShake = play(referee, CeremonyConfig.Animations.RefHandshake)
 			play(lifter, CeremonyConfig.Animations.LifterHandshake)
-			waitUntil(os.clock() + T.HandshakeLength, going)
+			-- (a beat after the hands part, not the clip's end)
+			waitUntil(os.clock() + math.min(T.HandshakeLength, T.HandshakeTo + AFTER_MOVE_SECONDS), going)
 			MeetChalk.stop(refShake)
 			-- The referee steps aside (toward the platforms, still facing the line) to let them by.
 			local aside = refHome.Position - line.crowd * L.RefStepBack
@@ -430,23 +469,43 @@ function MeetCeremony.run(args: Args): () -> ()
 				end
 			end
 		end)
-		ComputerLifters.walkBody(lifter, { out, strip }, hopFrom, going)
-		setFloor(lifter, hopFrom)
-		hopUp(lifter, hopFrom, CFrame.lookAt(top.Position, top.Position + (top.Position - hopFrom.Position) * Vector3.new(1, 0, 1)), going)
-		turnTo(lifter, top.Position + crowd * 10, going)
-		setFloor(lifter, top)
-		-- Up on the block: the big shining trophy (1st at State and Nationals) or their place floats over their head.
-		if going() then
-			local float = PodiumFloat.show(lifter, entry.place, trophy, crowd, folder)
-			if float then
-				table.insert(made, float)
+		local function toBlock()
+			ComputerLifters.walkBody(lifter, { out, strip }, hopFrom, going)
+			setFloor(lifter, hopFrom)
+			hopUp(lifter, hopFrom, CFrame.lookAt(top.Position, top.Position + (top.Position - hopFrom.Position) * Vector3.new(1, 0, 1)), going)
+			turnTo(lifter, top.Position + crowd * 10, going)
+			setFloor(lifter, top)
+			-- Up on the block: the big shining trophy (1st at State and Nationals) or their place floats over their head.
+			if going() then
+				local float = PodiumFloat.show(lifter, entry.place, trophy, crowd, folder)
+				if float then
+					table.insert(made, float)
+				end
 			end
+		end
+		-- (user 2026-12-02: "there is ANOTHER wait for the referee awards cutscene, make that shorter too"; each lifter
+		-- took 10-11 s, the next waiting for the walk to the block and the hop) the next in line is called up while
+		-- this one is still on the way to their block, once they have set off; the last walks up on camera.
+		if index < #order then
+			toBlocks += 1
+			task.spawn(function()
+				toBlock()
+				toBlocks -= 1
+			end)
+			waitUntil(os.clock() + NEXT_UP_AFTER_SECONDS, going)
+		else
+			toBlock()
 		end
 		-- (the referee back in his place for the next)
 		if referee and index < #order then
 			ComputerLifters.walkBody(referee, {}, refHome, going)
 			setFloor(referee, refHome)
 		end
+	end
+	-- (everyone up on their block before the awards' moment)
+	local waitedFrom = os.clock()
+	while toBlocks > 0 and going() and os.clock() - waitedFrom < 10 do
+		task.wait(0.1)
 	end
 	-- (Studio 2026-11-26: standing aside he was right in front of the winner's close-up in the awards that follow) his
 	-- part done, the referee walks off past the far end of the line and goes.
@@ -465,6 +524,36 @@ function MeetCeremony.run(args: Args): () -> ()
 			thing:Destroy()
 		end
 	end
+end
+
+--[[
+	GOT READY AHEAD (user 2026-12-02: "there is ANOTHER wait for the referee awards cutscene"; a test meet still had 3.7 s
+	between the coach scene and the awards): the medal's pieces loaded and the referee built (figure, avatar and all)
+	out of sight while the coach scene plays (MeetEndScene calls this as it opens); run() stands him in place.
+]]
+function MeetCeremony.prepare()
+	if preparing or (spareReferee and spareReferee.Parent) then
+		loadPieces()
+		return
+	end
+	preparing = true
+	loadPieces()
+	local folder = Workspace:FindFirstChild(SPARE_FOLDER)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = SPARE_FOLDER
+		folder.Parent = Workspace
+	end
+	local hidden = Vector3.new(0, -400, 0)
+	local ok, figure = pcall(function()
+		local _, built = MeetFigures.build(folder :: Instance, "Referee", hidden, hidden + Vector3.zAxis)
+		return built
+	end)
+	spareReferee = if ok then figure else nil
+	if spareReferee then
+		spareReferee:SetAttribute("PreparedAhead", true)
+	end
+	preparing = false
 end
 
 return MeetCeremony

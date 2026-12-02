@@ -428,10 +428,13 @@ local function headwearModel(assetId: number): Model?
 end
 
 -- Welds every piece of the coach's headwear model to his head, where it sat round the model's head marker.
-local function wearHeadwear(figure: Model, head: BasePart, headwear: { assetId: number, colours: { [string]: Color3 } })
+local function wearHeadwear(figure: Model, head: BasePart,
+	headwear: { assetId: number, colours: { [string]: Color3 }, fittedHeadScale: number? }, headScale: number?)
 	if headwear.assetId == 0 then
 		return
 	end
+	-- (modelled round a head of fittedHeadScale: on his head now, scaled with it, its place on the head too)
+	local grow = if headScale and headwear.fittedHeadScale then headScale / headwear.fittedHeadScale else 1
 	local model = headwearModel(headwear.assetId)
 	local ref = model and model:FindFirstChild("Headband_HeadRef", true)
 	if model == nil or ref == nil or not ref:IsA("BasePart") then
@@ -453,6 +456,10 @@ local function wearHeadwear(figure: Model, head: BasePart, headwear: { assetId: 
 			copy.Massless = true
 			copy.CastShadow = false
 			local offset = ref.CFrame:ToObjectSpace(piece.CFrame)
+			if grow ~= 1 then
+				copy.Size = piece.Size * grow
+				offset = CFrame.new(offset.Position * grow) * offset.Rotation
+			end
 			copy.CFrame = head.CFrame * offset
 			local weld = Instance.new("Weld")
 			weld.Part0 = head
@@ -507,7 +514,7 @@ function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	face.Parent = shape
 	shape.Parent = figure
 	if coachLook.headwear then
-		wearHeadwear(figure, head, coachLook.headwear)
+		wearHeadwear(figure, head, coachLook.headwear, coachLook.headScale)
 	end
 	if coachLook.raise == nil then
 		return

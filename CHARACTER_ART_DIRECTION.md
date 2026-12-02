@@ -1145,6 +1145,19 @@ Benchamin 18847669290 raised 0.16 + 110662151667834; Sumo 128977425250405 + 1340
 still to choose) and the user's OWN faces (`art/images/CoachFaceUser_<Coach>.png` from References/Coach Faces). The
 Blender heads, hair, caps, beards and my drawn faces are no longer used for the coaches.
 
+**The gym owner made much bigger (user 2026-12-02: "Make gym owner much bigger, bigger than benchamin, Im not saying
+rebuild his whole character just make him way bigger and wider"):** the same body and clothes stretched in the game,
+`ClothesConfig.Bodies.CoachOwner.bodyScale` (1.4 across, 1.3 up, 1.3 deep; hip height with it), head 1.21 -> 1.36, the
+headband scaled with the head. 7.7 studs tall and 4.7 across the chest (Benchamin 7.2 / 2.7). Seen in Studio, not yet
+approved from pictures.
+
+**Clothes in motion (2026-12-02, user: "make sure they are not phasing through their close"):**
+`art/scripts/check_coach_clipping_02.py` counts skin through the clothes in the coaches' own clips on the game's files.
+Fixes in `export_coach_02.py`: cloth close to the skin takes the skin's weights (`follow_skin`), and sleeves over a joint
+(elbow sleeves, knee sleeves, socks) are two overlapping halves, each moving with its own body part (`JOINT_SPLIT`),
+because the bodies are separate parts that overlap at the joints. Rule: never one continuous tight sleeve across a
+joint on these bodies.
+
 **In the game (2026-12-01):** the face sits on a CLASSIC head shape (SpecialMesh Head) over the invisible standard
 head: today's standard head is a dynamic head whose sculpted eyes and nose show in the game (not in Studio's edit mode)
 and bent the face drawing. Clothes go into the game CUT PER BODY PART (the game welds each piece to one part), stiff

@@ -154,7 +154,10 @@ local WAIT_BEHIND_WALL = 5
 local COACH_FROM_DOORWAY = 4.5
 -- The coach's line through a doorway, this far to the side of the lifter's, and how far round the lifter they go at the chalk stand.
 local COACH_LINE_ASIDE = 1
-local COACH_WATCH_ASIDE = 4
+-- Where the coach watches the lift: this far to the side of the platform's middle (away from the doorway), this far
+-- in front of the back wall (the biggest coach, the gym owner, is 2.4 deep; the lifter's walk-in line is 3 off it).
+local COACH_WATCH_ASIDE = 4.5 -- (3.5: from the squat camera the lifter's own body hid him, Studio 2026-12-02)
+local COACH_WATCH_OFF_WALL = 1.3
 local COACH_ROUND_LIFTER = 4
 local CHAIR_SEAT_TOP = 1.84
 -- The stands (LocalMeet_01's Bleachers: 24 wide, 12 deep, four steps of 1.5).
@@ -756,8 +759,13 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 			-- All of the coach's places are on the far side of the doorway from the lifter's route (user 2026-11-07: never inside them).
 			-- Between turns, in the warm-up room.
 			coachSpot = centre + Vector3.new(doorX + side * COACH_FROM_DOORWAY, 0, Z_BACK + WAIT_BEHIND_WALL + 1.5),
-			-- Watching the lift, against the back wall, a body's width from the lifter's line through the doorway.
-			coachDoorSpot = CFrame.lookAt(centre + Vector3.new(doorX + side * COACH_WATCH_ASIDE, 0, Z_BACK - 0.8),
+			-- Watching the lift (user 2026-12-02: "when coach's spectate, they cannot be seen"; by the doorway, 16 studs to
+			-- the side, he stood in the dark behind the spotters, only his name tag showing; then "coaches CANNOT be right
+			-- there on the platform the coach should be watching behind the lifter on the wall"): against the back wall
+			-- BEHIND the lifter, just off the platform's middle on the side away from the doorway (the lifter walks in
+			-- from the doorway's side to the middle and back, never past him), where the lift camera sees him over
+			-- their shoulder.
+			coachDoorSpot = CFrame.lookAt(centre + Vector3.new(x - side * COACH_WATCH_ASIDE, 0, Z_BACK - COACH_WATCH_OFF_WALL),
 				Vector3.new(liftAt.X, centre.Y, liftAt.Z)),
 			coachWay = {
 				centre + Vector3.new(doorX + side * COACH_LINE_ASIDE, 0, Z_BACK + 1),

@@ -548,8 +548,11 @@ LocalMeetConfig.MeetEnd = {
 	LineTail = 0.6,
 	-- When they get there he lets go and walks away (user: "he should just walk away after the lifter gets by the
 	-- podium"): this long, this far, then he is put back behind the warm-up wall when the ceremony's camera cuts in.
-	LeaveSeconds = 1.8,
+	LeaveSeconds = 1.2, -- (was 1.8: user 2026-12-02, the end of the scene felt long)
 	LeaveStuds = 7.0,
+	-- (user 2026-12-02: "shorten that walk"; a 5 s line had 17 s of walking) on the podium only the way's last stretch is
+	-- walked: as long as his line plus LineTail plus this, from WalkLineAt (server MeetEndScene.lastStretch).
+	WalkSpareSeconds = 1.0,
 	-- The scene's spot (server MeetEndScene.sceneSpot): this far out from where the lifter waited, facing a way with
 	-- at least this much clear room at their right (the coach stands up to ~4.2 studs out) and in front (the camera).
 	SceneStep = 6.0, -- (3 left the pair beside the doorway: the coach stood half in its edge, user's phone 2026-11-25)

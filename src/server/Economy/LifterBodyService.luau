@@ -65,6 +65,9 @@ type Templates = {
 	-- Each body part's resting place (the body and the clothes share one frame: the import's RootPart at the origin).
 	rest: { [string]: CFrame },
 	neckMark: Vector3,
+	-- ClothesConfig.Bodies[build].bodyScale (1, 1, 1 = as modelled): every part, mark, clothes piece and hand shape
+	-- stretched by it in the part's own axes (the parts and the clothes all rest unturned, so that is the body's axes).
+	scale: Vector3,
 }
 
 local templates: { [string]: Templates } = {}
@@ -189,7 +192,8 @@ local function getTemplates(build: string): Templates?
 			rest[partName] = part.CFrame
 		end
 	end
-	templates[build] = { body = body, joints = joints, rest = rest, neckMark = spec.neckMark }
+	templates[build] = { body = body, joints = joints, rest = rest, neckMark = spec.neckMark,
+		scale = spec.bodyScale or Vector3.one }
 	loading[build] = false
 	log("%s body loaded", build)
 	return templates[build]
@@ -245,7 +249,7 @@ end
 	Puts the hidden hand shapes on the body (HandShapeConfig): each one welded where the fist is, sized to the build,
 	the skin's colour. Every client's HandShapeAnimator shows one in place of the fist while a celebration needs it.
 ]]
-local function addHandShapes(character: Model, build: string, skin: Color3)
+local function addHandShapes(character: Model, build: string, skin: Color3, bodyScale: Vector3)
 	local hands = getHands()
 	local old = character:FindFirstChild(HandShapeConfig.FolderName)
 	if old then
@@ -271,7 +275,7 @@ local function addHandShapes(character: Model, build: string, skin: Color3)
 			for _, d in ipairs(part:GetChildren()) do
 				d:Destroy()
 			end
-			part.Size = template.Size * scale
+			part.Size = template.Size * scale * bodyScale
 			part.Color = skin
 			part.Transparency = 1
 			part.Anchored = false
@@ -280,7 +284,7 @@ local function addHandShapes(character: Model, build: string, skin: Color3)
 			part.CanTouch = false
 			part.CastShadow = false
 			part.Massless = true
-			local offset = CFrame.new(HandShapeConfig.offset(build, shape, side))
+			local offset = CFrame.new(HandShapeConfig.offset(build, shape, side) * bodyScale)
 			part.CFrame = hand.CFrame * offset
 			local weld = Instance.new("Weld")
 			weld.Part0 = hand
@@ -407,6 +411,7 @@ function swapBody(character: Model, build: string, label: string): boolean
 		for _, d in ipairs(new:GetChildren()) do
 			d:Destroy()
 		end
+		new.Size = template.Size * t.scale
 		-- Every mark comes along: rig marks to the new joints, the rest (accessory marks) scaled to the new size.
 		for _, mark in ipairs(old:GetChildren()) do
 			if mark:IsA("Attachment") then
@@ -417,7 +422,7 @@ function swapBody(character: Model, build: string, label: string): boolean
 		end
 		local own = new:FindFirstChild(jointName .. "RigAttachment")
 		if own and own:IsA("Attachment") then
-			place(own, joint.inChild)
+			place(own, joint.inChild * t.scale)
 		end
 		new.Color = skin
 		new.Anchored = false
@@ -432,14 +437,14 @@ function swapBody(character: Model, build: string, label: string): boolean
 		local parent = character:FindFirstChild(joint.parent)
 		local mark = parent and parent:FindFirstChild(jointName .. "RigAttachment")
 		if mark and mark:IsA("Attachment") then
-			place(mark, joint.inParent)
+			place(mark, joint.inParent * t.scale)
 		end
 	end
 	local upper = character:FindFirstChild("UpperTorso")
 	for _, name in ipairs({ "NeckRigAttachment", "NeckAttachment" }) do
 		local mark = upper and upper:FindFirstChild(name)
 		if mark and mark:IsA("Attachment") then
-			place(mark, t.neckMark)
+			place(mark, t.neckMark * t.scale)
 		end
 	end
 	humanoid:BuildRigFromAttachments()
@@ -448,8 +453,8 @@ function swapBody(character: Model, build: string, label: string): boolean
 		headScale.Value = ClothesConfig.Bodies[build].headScale or ClothesConfig.HeadScale
 	end
 	-- (a coach's body stands on his own skeleton: ClothesConfig.Bodies[build].hipHeight)
-	humanoid.HipHeight = ClothesConfig.Bodies[build].hipHeight or ClothesConfig.HipHeight
-	addHandShapes(character, build, skin)
+	humanoid.HipHeight = (ClothesConfig.Bodies[build].hipHeight or ClothesConfig.HipHeight) * t.scale.Y
+	addHandShapes(character, build, skin, t.scale)
 	character:SetAttribute(ClothesConfig.BodyAttribute, true)
 	character:SetAttribute(ClothesConfig.BodyAttribute .. "Build", build)
 	return true
@@ -546,6 +551,11 @@ function attach(folder: Folder, character: Model, t: Templates, piece: MeshPart,
 	-- body parts still sit where the swap left them (Studio 2026-11-16: their clothes floated up to 3+ studs
 	-- off the body once the rig came together; the player, dressed in the workspace, was exact).
 	local offset = rest:ToObjectSpace(piece.CFrame)
+	if t.scale ~= Vector3.one then
+		-- (a stretched body, ClothesConfig bodyScale: the piece stretched with it, and its place on the part)
+		copy.Size = piece.Size * t.scale
+		offset = CFrame.new(offset.Position * t.scale) * offset.Rotation
+	end
 	copy.CFrame = bodyPart.CFrame * offset
 	local weld = Instance.new("Weld")
 	weld.Part0 = bodyPart

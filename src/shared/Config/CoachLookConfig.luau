@@ -31,8 +31,9 @@ export type Look = {
 	prints: { [string]: number }?,
 	-- Our own headwear model (made in Blender, not a catalog item): its pieces are welded to the head by their offset
 	-- from the model's tiny "Headband_HeadRef" cube (the head's centre), each in `colours` by the name after "_"
-	-- ("Band" in "Headband_Band"). assetId 0 = not uploaded yet (nothing is worn).
-	headwear: { assetId: number, colours: { [string]: Color3 } }?,
+	-- ("Band" in "Headband_Band"). assetId 0 = not uploaded yet (nothing is worn). fittedHeadScale: the head size it was
+	-- modelled for; on a bigger or smaller head it is scaled with the head.
+	headwear: { assetId: number, colours: { [string]: Color3 }, fittedHeadScale: number? }?,
 }
 
 local CoachLookConfig = {}
@@ -45,7 +46,9 @@ local SOLE = Color3.fromRGB(30, 30, 34)
 CoachLookConfig.Looks = {
 	-- The gym owner (the user's own coach, with permission): bald, his grin and stubble, a fitted black tee.
 	CoachOwner = {
-		headScale = 1.21,
+		-- (1.21 until 2026-12-02; his body is now stretched 1.4 x 1.3 x 1.3, ClothesConfig bodyScale: the head grows less,
+		-- so he reads as a big man, not a bigger copy)
+		headScale = 1.36,
 		face = 90036854930002,
 		prints = { Tee__UpperTorso = 126275611327581 },
 		-- His red sweatband from the concept sheet (user 2026-12-02: "Make ur own headband"): navy top stripe, black
@@ -53,6 +56,7 @@ CoachLookConfig.Looks = {
 		-- this head as the game draws it (CoachHeadband01_Owner.glb).
 		headwear = {
 			assetId = 111824839445598,
+			fittedHeadScale = 1.21,
 			colours = {
 				Band = Color3.fromRGB(205, 30, 36), Stripe = Color3.fromRGB(22, 28, 64), Patch = BLACK,
 				PatchRim = WHITE, Text = WHITE, Knot = Color3.fromRGB(205, 30, 36), Tails = Color3.fromRGB(205, 30, 36),

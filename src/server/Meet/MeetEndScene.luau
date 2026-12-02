@@ -12,8 +12,9 @@
 	  Off the podium (or at a State meet) the scene stays where they are, in the warm-up room; once he has said it he
 	lets go and walks away.
 	  On the podium (user 2026-11-28, after a two-player State test: no cut, no teleport) the scene opens with them
-	already walking together, his arm round their back, and he walks them all the way to their place in the line for
-	the podium (MeetCeremony.lineSpots), round anything solid on the way (pathfinding), saying his line as they go; there
+	already walking together, his arm round their back, and he walks them to their place in the line for the podium
+	(MeetCeremony.lineSpots), round anything solid on the way (pathfinding), saying his line as they go (2026-12-02:
+	only the way's last stretch, as long as his line, lastStretch: the whole way was 17 s for a 5 s line); there
 	he lets go and walks away (user: "he should just walk away after the lifter gets by the podium"). The computer
 	lifters in the top 3 walk into the line from where they are at the same time.
 	On the player's screen the client MeetEndScene runs the camera, the subtitle, his voice and SKIP
@@ -36,6 +37,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local CoachVoiceConfig = require(ConfigFolder:WaitForChild("CoachVoiceConfig"))
+local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
+local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
@@ -371,6 +374,35 @@ local function pairRoute(fromAt: CFrame, toAt: CFrame, side: number): ({ Vector3
 	return lifter, coach
 end
 
+--[[
+	THE WALK ONLY AS LONG AS HIS LINE (user 2026-12-02: "After the coach is done speaking there is just a akward silence,
+	and a long walk, shorten that walk"; a test meet: 17 s of walking for a 5 s line). Of the way from `from` through
+	`points` to `final`, only the last `keep` studs are walked: returns where the walk now starts and the index in
+	`points` of the first corner still ahead (#points + 1: none), or nil when the way is that short already.
+]]
+local function lastStretch(from: Vector3, points: { Vector3 }, final: Vector3, keep: number): (Vector3?, number)
+	local way = { from }
+	table.move(points, 1, #points, 2, way)
+	table.insert(way, final)
+	local total = 0
+	for index = 2, #way do
+		total += (way[index] - way[index - 1]).Magnitude
+	end
+	if total <= keep + 1 then
+		return nil, 1
+	end
+	local skip = total - keep
+	for index = 2, #way do
+		local leg = (way[index] - way[index - 1]).Magnitude
+		if skip <= leg and leg > 0 then
+			-- (way[index] is points[index - 1]; the last one is `final`)
+			return way[index - 1]:Lerp(way[index], skip / leg), index - 1
+		end
+		skip -= leg
+	end
+	return nil, 1
+end
+
 local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: number, onDone: (Model?) -> ())
 	local state = active[beat.player]
 	-- The chosen coach's own versions of the pat and the walk, and where they have him stand for this lifter's build.
@@ -383,8 +415,70 @@ local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: 
 	local walkVersion = SETTINGS.WalkPatVersions[coachId] or SETTINGS.WalkPatVersions.Owner
 	local walkSpot = walkVersion.place[buildKey] or walkVersion.place[SETTINGS.PatFallbackBuild]
 		or { side = spot.side, back = 0 }
+	-- (user 2026-12-02: the gym owner's body is stretched, ClothesConfig bodyScale) his arms reach that much further, so
+	-- he stands that much further off for his hand to land on their back as the clip was made for.
+	local stretch = if coachId == CoachingConfig.OwnerId then ClothesConfig.Bodies[CoachingConfig.Owner.body].bodyScale
+		else nil
+	if stretch then
+		local reach = (stretch.X + stretch.Z) / 2
+		spot = { side = spot.side * reach, back = spot.back * reach, yaw = spot.yaw }
+		walkSpot = { side = walkSpot.side * reach, back = walkSpot.back * reach }
+	end
 	local stage = beat.stage
-	local coachAt = if stage then offsetFrom(beat.lifterAt, walkSpot) else offsetFrom(beat.lifterAt, spot)
+	local line = MeetEndScene.lineText(beat.lineKey)
+	local seconds = lineSeconds(coachId, beat.lineKey)
+	local lifterAt = beat.lifterAt
+	-- (On the podium) the way to the line, worked out before the scene opens: off the platform's front, then round
+	-- anything in the way to their place. Only its last stretch is walked, as long as his line (lastStretch): the
+	-- scene opens with them there, already walking.
+	local lifterPoints: { Vector3 }, coachPoints: { Vector3 } = {}, {}
+	local coachStartAt: CFrame? = nil
+	if stage then
+		local startAt = lifterAt
+		local lead: { Vector3 } = {}
+		local coachLead: { Vector3 } = {}
+		local top, front = beat.platform.platformTop, beat.platform.frontFloor
+		if top and front then
+			-- (on their own platform at a Local meet hall, Studio 2026-11-28: the way to the line ran straight across the
+			-- row of empty platforms) first off its front onto the floor, then the way to the line.
+			local out = flat(front - top.Position)
+			local fromMiddle = lifterAt.Position - top.Position
+			local sideways = fromMiddle - out * fromMiddle:Dot(out)
+			local edge = (front - top.Position):Dot(out)
+			if out.Magnitude > 0 and Vector3.new(sideways.X, 0, sideways.Z).Magnitude < SETTINGS.PlatformLeft + 2
+				and math.abs(fromMiddle:Dot(out)) < edge then
+				local off = Vector3.new(top.Position.X, front.Y, top.Position.Z) + Vector3.new(sideways.X, 0, sideways.Z)
+					+ out * (edge + SETTINGS.PlatformStepOff)
+				startAt = CFrame.lookAt(off, off + out)
+				lead = { off }
+				coachLead = { off + startAt.RightVector * walkSpot.side }
+			end
+		end
+		local routeLifter, routeCoach = pairRoute(startAt, stage.slot, walkSpot.side)
+		table.move(routeLifter, 1, #routeLifter, #lead + 1, lead)
+		table.move(routeCoach, 1, #routeCoach, #coachLead + 1, coachLead)
+		lifterPoints, coachPoints = lead, coachLead
+		local keep = SETTINGS.WalkSpeed * (SETTINGS.WalkLineAt + seconds + SETTINGS.LineTail + SETTINGS.WalkSpareSeconds)
+		local lifterStart, firstAhead = lastStretch(lifterAt.Position, lead, stage.slot.Position, keep)
+		if lifterStart then
+			local ahead = flat((lead[firstAhead] or stage.slot.Position) - lifterStart)
+			if ahead.Magnitude > 0 then
+				-- (the two ways run side by side corner for corner: the coach starts beside them, and walks on from the same
+				-- corner of his own way)
+				lifterAt = CFrame.lookAt(lifterStart, lifterStart + ahead)
+				lifterPoints = table.move(lead, firstAhead, #lead, 1, {})
+				coachPoints = table.move(coachLead, firstAhead, #coachLead, 1, {})
+				local coachStart = lifterStart + ahead:Cross(Vector3.yAxis) * walkSpot.side
+				coachStartAt = CFrame.lookAt(coachStart, coachStart + ahead)
+				-- (LocalMeetService stands them there, as it stood them on the platform a moment ago)
+				if beat.onArrived and beat.player.Parent then
+					beat.onArrived(lifterAt)
+				end
+			end
+		end
+		beat.lifterAt = lifterAt
+	end
+	local coachAt = if stage then (coachStartAt or offsetFrom(lifterAt, walkSpot)) else offsetFrom(lifterAt, spot)
 	local coach, bubble = if state then privateCoach(beat.player, coachAt) else nil, nil
 	local function going(): boolean
 		return stillOn() and coach ~= nil and coach.Parent ~= nil and beat.player.Parent ~= nil
@@ -393,8 +487,6 @@ local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: 
 		onDone(nil)
 		return
 	end
-	local line = MeetEndScene.lineText(beat.lineKey)
-	local seconds = lineSeconds(coachId, beat.lineKey)
 	MeetFigures.showClipboard(coach, false)
 	remotes.scene:FireClient(beat.player, { kind = "MeetEndCoach", lifterAt = beat.lifterAt, coachAt = coachAt,
 		startedAt = Workspace:GetServerTimeNow(), seconds = SETTINGS.MaxSeconds })
@@ -433,30 +525,8 @@ local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: 
 		coach:SetAttribute("WalkSide", walkSpot.side)
 		coach:SetAttribute("WalkBack", walkSpot.back)
 		remotes.scene:FireClient(beat.player, { kind = "MeetEndWalk", coach = coach, seconds = SETTINGS.MaxSeconds })
-		-- (on their own platform at a Local meet hall, Studio 2026-11-28: the way to the line ran straight across the
-		-- row of empty platforms) first off its front onto the floor, then the way to the line.
-		local startAt = beat.lifterAt
-		local lead: { Vector3 } = {}
-		local coachLead: { Vector3 } = {}
-		local top, front = beat.platform.platformTop, beat.platform.frontFloor
-		if top and front then
-			local out = flat(front - top.Position)
-			local fromMiddle = beat.lifterAt.Position - top.Position
-			local sideways = fromMiddle - out * fromMiddle:Dot(out)
-			local edge = (front - top.Position):Dot(out)
-			if out.Magnitude > 0 and Vector3.new(sideways.X, 0, sideways.Z).Magnitude < SETTINGS.PlatformLeft + 2
-				and math.abs(fromMiddle:Dot(out)) < edge then
-				local off = Vector3.new(top.Position.X, front.Y, top.Position.Z) + Vector3.new(sideways.X, 0, sideways.Z)
-					+ out * (edge + SETTINGS.PlatformStepOff)
-				startAt = CFrame.lookAt(off, off + out)
-				lead = { off }
-				coachLead = { off + startAt.RightVector * walkSpot.side }
-			end
-		end
-		local lifterPoints, coachPoints = pairRoute(startAt, stage.slot, walkSpot.side)
-		table.move(lifterPoints, 1, #lifterPoints, #lead + 1, lead)
-		table.move(coachPoints, 1, #coachPoints, #coachLead + 1, coachLead)
-		lifterPoints, coachPoints = lead, coachLead
+		-- (the way: worked out above, its last stretch only)
+		local walkBegan = os.clock()
 		local done = 0
 		local character = beat.player.Character
 		task.spawn(function()
@@ -469,7 +539,8 @@ local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: 
 			ComputerLifters.walkBody(coach, coachPoints, offsetFrom(stage.slot, walkSpot), going, options)
 			done += 1
 		end)
-		local lineAt = began + SETTINGS.WalkLineAt
+		-- (from when they set off: finding the way can take a moment)
+		local lineAt = math.max(began, walkBegan) + SETTINGS.WalkLineAt
 		waitUntil(lineAt, going)
 		if going() then
 			say(line)
@@ -504,6 +575,10 @@ end
 function MeetEndScene.run(beats: { Beat }, remotes: any, stillOn: () -> boolean, onSkipFree: (Player) -> (),
 	walkers: { Walker }?): { [Player]: boolean }
 	listen(remotes)
+	-- (the ceremony's referee built out of sight while this scene plays: no wait before the awards)
+	if #beats > 0 or #(walkers or {}) > 0 then
+		task.spawn(require(script.Parent:WaitForChild("MeetCeremony")).prepare)
+	end
 	local began = os.clock()
 	local left = #beats
 	local platforms: { LocalMeetVenue.Platform } = {}
@@ -546,6 +621,7 @@ function MeetEndScene.run(beats: { Beat }, remotes: any, stillOn: () -> boolean,
 	for _, coach in ipairs(coaches) do
 		removeCoach(coach)
 	end
+	print(string.format("[MeetEndScene] over in %.1f s (clock %.1f)", os.clock() - began, os.clock()))
 	local skipped: { [Player]: boolean } = {}
 	for _, beat in ipairs(beats) do
 		local state = active[beat.player]

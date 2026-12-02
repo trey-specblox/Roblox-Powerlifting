@@ -176,15 +176,22 @@ def split_by_part(o, item, rig, parts=None):
         for poly, fp in zip(me.polygons, face_part):
             for vi in poly.vertices:
                 vert_parts[vi].add(fp)
+        followed = follow_skin(o, item, vert_parts, parts)
+        if followed:
+            log("weights", o.name, "->", followed, "corners close to the skin now bend as the skin does")
         moved = clean_weights(o, item, vert_parts)
         if moved:
             log("weights", o.name, "->", moved, "corners no longer follow a far part")
+    member = [{fp} for fp in face_part]
+    joint_of = {}
+    if parts and item in JOINT_SPLIT:
+        joint_of = joint_halves(o, rig, face_part, member)
     out = {}
-    for part in sorted(set(face_part)):
+    for part in sorted(set().union(*member) if member else set()):
         bm = bmesh.new()
         bm.from_mesh(me)
         bm.faces.ensure_lookup_table()
-        bmesh.ops.delete(bm, geom=[f for f, fp in zip(bm.faces, face_part) if fp != part], context="FACES")
+        bmesh.ops.delete(bm, geom=[f for f, m in zip(bm.faces, member) if part not in m], context="FACES")
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         new_me = bpy.data.meshes.new(o.name + "_" + part)
         bm.to_mesh(new_me)
@@ -201,8 +208,89 @@ def split_by_part(o, item, rig, parts=None):
         new.parent = o.parent
         new.matrix_world = o.matrix_world.copy()
         new.modifiers.new("Armature", "ARMATURE").object = rig
+        if part in joint_of:
+            rigid_half(new, part, joint_of[part])
         out[new] = "%s__%s" % (item, part)
     return out
+
+
+# ------------------------------------------------------------------ sleeves over a joint, in two overlapping halves
+# (user 2026-12-02: "make sure they are not phasing through their close"; art/scripts/check_coach_clipping_02.py and
+# renders of the game's clips: a big skin patch came out of the back of Benchamin's elbow sleeves whenever his elbows
+# bent, also Squatavious's knee sleeves walking.) The coach bodies are separate parts that overlap at a joint: the upper
+# arm's rounded end hides inside the forearm and swings out behind the elbow as it bends. One sleeve over the joint can
+# only follow one of them, so the other came through. Built like the body instead: two halves, each moving rigidly with
+# its own part and reaching JOINT_OVERLAP past the joint over the other's end, so whichever end swings out is covered.
+# Where both halves cover the same place at rest, the upper half lies JOINT_LIFT further out (no flicker).
+JOINT_SPLIT = {"ElbowSleeve", "KneeSleeve", "Sock", "SockStripe"}
+JOINT_OVERLAP = 0.32
+JOINT_LIFT = 0.012
+_PARENT_END = {"LowerArm": "UpperArm", "Hand": "LowerArm", "LowerLeg": "UpperLeg", "Foot": "LowerLeg"}
+
+
+def joint_halves(o, rig, face_part, member):
+    """For each pair of parts the garment spans across a joint (upper A, lower B): faces up to JOINT_OVERLAP past the
+    joint on either side go to both halves. Returns {part: (joint point, direction down the limb, is upper half)}."""
+    present = set(face_part)
+    out = {}
+    mw = o.matrix_world
+    centres = [mw @ p.center for p in o.data.polygons]
+    for b in present:
+        side = "Left" if b.startswith("Left") else "Right" if b.startswith("Right") else ""
+        a = side + _PARENT_END.get(b[len(side):], "")
+        if a not in present or rig.data.bones.get(b) is None or rig.data.bones.get(a) is None:
+            continue
+        joint = rig.matrix_world @ rig.data.bones[b].head_local
+        down = (joint - rig.matrix_world @ rig.data.bones[a].head_local).normalized()
+        for k, fp in enumerate(face_part):
+            if fp not in (a, b):
+                continue
+            # (a little wider than the overlap: rigid_half then cuts each half straight across at it)
+            s = (centres[k] - joint).dot(down)
+            reach = JOINT_OVERLAP + 0.12
+            if s < reach:
+                member[k].add(a)
+            if s > -reach:
+                member[k].add(b)
+            if s >= reach:
+                member[k].discard(a)
+            if s <= -reach:
+                member[k].discard(b)
+        out[a] = (joint, down, True)
+        out[b] = (joint, down, False)
+    return out
+
+
+def rigid_half(new, part, spec):
+    """One half: every corner follows its own part only; the upper half lifted JOINT_LIFT off the lower one where they
+    both are (from the joint's upper edge of the overlap down)."""
+    joint, down, upper = spec
+    me = new.data
+    mw = new.matrix_world
+    inv = mw.inverted().to_3x3()
+    # A clean straight edge, square across the limb, JOINT_OVERLAP past the joint (picking whole faces left it ragged).
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    edge_at = joint + down * (JOINT_OVERLAP if upper else -JOINT_OVERLAP)
+    away = down if upper else -down
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5,
+                           plane_co=mw.inverted() @ edge_at, plane_no=(inv @ away).normalized(), clear_outer=True)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    names = {g.index: g.name for g in new.vertex_groups}
+    if new.vertex_groups.get(part) is None:
+        new.vertex_groups.new(name=part)
+    for v in me.vertices:
+        for g in list(v.groups):
+            if names.get(g.group) in PARTS:
+                new.vertex_groups[names[g.group]].remove([v.index])
+        new.vertex_groups[part].add([v.index], 1.0, "REPLACE")
+        if upper:
+            s = ((mw @ v.co) - joint).dot(down)
+            lift = JOINT_LIFT * max(0.0, min(1.0, (s + JOINT_OVERLAP) / 0.08))
+            if lift > 0:
+                v.co = v.co + (inv @ (mw.to_3x3() @ v.normal)).normalized() * lift
 
 
 # The body parts each part touches in the R15 skeleton (its parent and its children).
@@ -218,6 +306,83 @@ for _s in ("Left", "Right"):
     NEIGHBOURS[_s + "UpperLeg"] = {"LowerTorso", _s + "LowerLeg"}
     NEIGHBOURS[_s + "LowerLeg"] = {_s + "UpperLeg", _s + "Foot"}
     NEIGHBOURS[_s + "Foot"] = {_s + "LowerLeg"}
+
+
+# (follow_skin) cloth this close to the skin bends exactly as the skin under it; from here to FOLLOW_FAR it blends back
+# to the garment's own weights (loose cloth hangs as it was made to).
+FOLLOW_NEAR, FOLLOW_FAR = 0.08, 0.20
+
+
+def skin_weights_at(body, face_index, at):
+    """The body part's own skin weights at `at` (its local space) on face `face_index`: its corners', the nearest
+    counting most."""
+    me = body.data
+    if face_index is None or face_index >= len(me.polygons):
+        return {}
+    names = {g.index: g.name for g in body.vertex_groups}
+    found, total = {}, 0.0
+    for vi in me.polygons[face_index].vertices:
+        k = 1.0 / ((me.vertices[vi].co - at).length + 1e-4)
+        total += k
+        for g in me.vertices[vi].groups:
+            name = names.get(g.group)
+            if name in PARTS and g.weight > 0:
+                found[name] = found.get(name, 0.0) + k * g.weight
+    return {n: w / total for n, w in found.items()} if total > 0 else {}
+
+
+def follow_skin(obj, item, vert_parts, parts):
+    """(User 2026-12-02: "make sure they are not phasing through their close"; art/scripts/check_coach_clipping_02.py
+    found skin coming through in the coaches' own clips: Benchamin's arms up to 87 points in the back slaps, the
+    owner's shoulders 48 in a clap.) Where cloth lies close to the skin it was given weights of its own, a little
+    different from the skin's, so at a bent joint the skin passed it. A corner within FOLLOW_NEAR of the skin of its own
+    pieces' parts (or a part next to them, never one its garment may not be held on) now takes that skin's weights;
+    out to FOLLOW_FAR they blend back to its own. Returns how many corners changed."""
+    names = {g.index: g.name for g in obj.vertex_groups}
+    mw = obj.matrix_world
+    changed = 0
+    for v in obj.data.vertices:
+        own = vert_parts[v.index]
+        if not own:
+            continue
+        near = set(own)
+        for p in own:
+            near |= NEIGHBOURS.get(p, set())
+        near = {p for p in near if allowed_part(item, p) and p in parts}
+        world = mw @ v.co
+        best = None
+        for p in near:
+            body = parts[p]
+            local = body.matrix_world.inverted() @ world
+            hit = part_tree(body).find_nearest(local)
+            if hit[0] is not None and (best is None or hit[3] < best[0]):
+                best = (hit[3], body, hit[2], hit[0])
+        if best is None or best[0] >= FOLLOW_FAR:
+            continue
+        share = 1.0 if best[0] <= FOLLOW_NEAR else (FOLLOW_FAR - best[0]) / (FOLLOW_FAR - FOLLOW_NEAR)
+        skin = skin_weights_at(best[1], best[2], best[3])
+        if not skin:
+            continue
+        mine = {names[g.group]: g.weight for g in v.groups if names.get(g.group) in PARTS and g.weight > 0}
+        total = sum(mine.values())
+        mine = {n: w / total for n, w in mine.items()} if total > 0 else {}
+        mixed = {n: (1 - share) * mine.get(n, 0.0) + share * skin.get(n, 0.0) for n in set(mine) | set(skin)}
+        top = sorted(mixed.items(), key=lambda kv: -kv[1])[:4]
+        total = sum(w for _, w in top)
+        if total <= 1e-6:
+            continue
+        for g in list(v.groups):
+            if names.get(g.group) in PARTS:
+                obj.vertex_groups[names[g.group]].remove([v.index])
+        for name, w in top:
+            if w <= 1e-4:
+                continue
+            if obj.vertex_groups.get(name) is None:
+                obj.vertex_groups.new(name=name)
+                names = {g.index: g.name for g in obj.vertex_groups}
+            obj.vertex_groups[name].add([v.index], w / total, "REPLACE")
+        changed += 1
+    return changed
 
 
 def clean_weights(obj, item, vert_parts):

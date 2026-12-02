@@ -2689,6 +2689,42 @@
    "ids": {
     "model": "rbxassetid://89605567320677"
    }
+  },
+  "CoachClothes09_Owner": {
+   "about": "Coach clothes (Owner) v09, 2026-12-02: cloth close to the skin bends as the skin does (export_coach_02.py follow_skin) and elbow sleeves / knee sleeves / socks are two overlapping rigid halves (JOINT_SPLIT): skin came through in the coaches' own clips (check_coach_clipping_02.py). CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes09_Owner.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes08_Owner",
+   "ids": {
+    "model": "rbxassetid://95726114631985"
+   }
+  },
+  "CoachClothes09_Squatavious": {
+   "about": "Coach clothes (Squatavious) v09, 2026-12-02: cloth close to the skin bends as the skin does (export_coach_02.py follow_skin) and elbow sleeves / knee sleeves / socks are two overlapping rigid halves (JOINT_SPLIT): skin came through in the coaches' own clips (check_coach_clipping_02.py). CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes09_Squatavious.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes04_Squatavious",
+   "ids": {
+    "model": "rbxassetid://123783652998373"
+   }
+  },
+  "CoachClothes09_Benchamin": {
+   "about": "Coach clothes (Benchamin) v09, 2026-12-02: cloth close to the skin bends as the skin does (export_coach_02.py follow_skin) and elbow sleeves / knee sleeves / socks are two overlapping rigid halves (JOINT_SPLIT): skin came through in the coaches' own clips (check_coach_clipping_02.py). CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes09_Benchamin.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes06_Benchamin",
+   "ids": {
+    "model": "rbxassetid://79905510516095"
+   }
+  },
+  "CoachClothes09_Sumo": {
+   "about": "Coach clothes (Sumo) v09, 2026-12-02: cloth close to the skin bends as the skin does (export_coach_02.py follow_skin) and elbow sleeves / knee sleeves / socks are two overlapping rigid halves (JOINT_SPLIT): skin came through in the coaches' own clips (check_coach_clipping_02.py). CHECK PASSED.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CoachClothes09_Sumo.glb",
+   "license": "own work",
+   "supersedes": "CoachClothes08_Sumo",
+   "ids": {
+    "model": "rbxassetid://123501552447325"
+   }
   }
  },
  "images": {

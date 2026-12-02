@@ -13,6 +13,42 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**COACH FIXES ROUND (2026-12-02, user: "Run test with the other coaches make sure they are not phasing through their
+close like the gym owners, Also Make gym owner much bigger, bigger than benchamin ... when coach's spectate, they cannot
+be seen ... meet rewards cutscene, its too long ... shorten that walk ... ANOTHER wait for the referee awards cutscene";
+then "coaches CANNOT be right there on the platform the coach should be watching behind the lifter on the wall")
+[CODE DONE + STUDIO-TESTED; CLOTHES v09 UPLOADED (user: "Yes, upload") and wired in: Owner 95726114631985,
+Squatavious 123783652998373, Benchamin 79905510516095, Sumo 123501552447325; NOT COMMITTED].** Studio check of v09:
+all four load (Benchamin 4 elbow-sleeve halves, Squatavious 4 knee-sleeve halves), arms raised + elbows bent: no skin
+through Benchamin's elbow sleeves or the Owner's tee shoulders.
+- Owner bigger (code only, no new model): `ClothesConfig.Bodies.CoachOwner.bodyScale = (1.4, 1.3, 1.3)`, headScale
+  1.21 -> 1.36 (CoachLookConfig + ClothesConfig). `LifterBodyService` stretches every part, joint mark, neck mark,
+  hip height, hand shape and clothes piece by bodyScale (parts/clothes rest unturned). `MeetFigures.wearHeadwear`
+  scales the headband with the head (`headwear.fittedHeadScale = 1.21`). `MeetEndScene` stands him further off for the
+  pat/walk by the reach (1.35). VERIFIED in Studio: 7.71 tall (Benchamin 7.24), chest 4.70 (Benchamin 2.72), feet on
+  the floor, headband on, clothes fit, nothing overlapping at his desk; meet stand-in copy and chalk/back slap work.
+- Coach watching the lift (Local meets): `LocalMeetVenue.coachDoorSpot` = back wall behind the lifter, 4.5 off the
+  platform middle away from the doorway (was 16 aside by the doorway, in the dark behind the spotters). A side-of-
+  platform spot was tried first and REJECTED by the user. State/Nationals spots unchanged. Memory
+  coach-watches-from-back-wall.
+- Podium walk: `MeetEndScene.lastStretch` walks only the way's last stretch, as long as his line (+LineTail +
+  `WalkSpareSeconds` 1.0); `LeaveSeconds` 1.8 -> 1.2. Measured: walk + talk 17.5 s -> 8.6 s.
+- Ceremony: next lifter called 1.2 s after the previous sets off to their block (`MeetCeremony`
+  NEXT_UP_AFTER_SECONDS); medal / handshake end 0.3 s after their last touch; the medal pieces and the referee are got
+  ready during the coach scene (`MeetCeremony.prepare`, called from `MeetEndScene.run`). Measured in a full Studio
+  meet (1st place): coach scene start -> ceremony end 49.7 s -> 31.7 s (walk 8.6, gap before the awards 3.7 -> 0.2,
+  awards 32.1 -> 22.9), no errors. (A first try defined prepare() before the module table and crashed the meet end;
+  fixed and re-tested.) Logs: "[MeetEndScene] over in ...", "[MeetCeremony] started ... referee ready ahead".
+- Clipping: new `art/scripts/check_coach_clipping_02.py` (game GLBs, skinned, the coaches' own clips). Export fixes in
+  `export_coach_02.py`: `follow_skin` (cloth within 0.08-0.20 of the skin takes the skin's weights) and
+  `JOINT_SPLIT` (elbow sleeves, knee sleeves, socks: two overlapping rigid halves cut straight, upper half 0.012
+  out). Blender renders: Owner shoulders through the tee in a clap FIXED; Benchamin's elbow skin patch FIXED.
+  Exports in D:\ClaudeScratch\coach11 (CoachClothes02_<Coach>.glb) -> to become CoachClothes09_<Coach> on upload.
+- NOT TESTED: the v09 clothes inside a meet's animations in the game (posed check only), the bigger Owner in the
+  Mock Meet and at State/Nationals, State/Nationals coach watching spots (unchanged), a two-player meet.
+- NEXT: ask the user to commit. User asked (2026-12-02) for an admin "skip to the end of the meet in 1st place" test
+  tool; the fast meets in testing used the Studio-only workspace attribute StudioForcePhaseResult = "Pass".
+
 **COACH LEFTOVERS + ART DIRECTION (2026-12-02, user: "Make ur own headband, yes record them as approved in the design
 docs, and fix the small things left") [UPLOADED (user: "Yes upload the headband and the two fixed clothing sets"),
 WIRED IN, TESTED IN STUDIO 2026-12-02, COMMITTED f37da19 + PUSHED + PUBLISHED as version 1268 (user: "Push and
