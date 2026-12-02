@@ -13,10 +13,36 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**REALISTIC WORLD, AREA 2: THE STARTER GYM LOBBY (2026-12-02, user: "You can begin the next area"; the lobby picked as
+where every player spawns) [CODE DONE + STUDIO-TESTED; 3 IMAGES UPLOADED (user: "Upload terrazzo"); BEFORE/AFTER
+PICTURES SENT; LOOK APPROVED 2026-12-02 (user: "Approve, commit it"); COMMITTED (lobby files only), NOT PUSHED, NOT
+PUBLISHED].** Pictures: D:\ClaudeScratch\lobby_remake (Lobby_BeforeAfter_*.jpg).
+- Floor: `Floor_Lobby` = light terrazzo (look LobbyFloor, new variant Lobby_Terrazzo = ambientCG Terrazzo013, Marble
+  base, 5 studs per tile). Was plain grey concrete.
+- New `src/server/World/LobbyFinish.luau` (called after the hall finish; sizes in `StarterGymConfig.LobbyFinish`):
+  walnut panelling on the reception desk's wall (LobbyWood = the Office front's Office_Walnut; the Lockers' oak was
+  tried and read as beige paint), painted brick + charcoal band on the merch wall's side (the hall's looks), both
+  0.06 thick behind the name wall / merch wall; a dark grey rubber entrance mat (EntranceMat, Recovery_Rubber, 18 x
+  4.5, 0.05 in from the glass: at the glass it shared the floor's front face); two SBarPlant plants by the glass
+  front; the place's default SpawnLocation in the lobby made invisible at runtime (Transparency 1, no collision, its
+  decal hidden; nothing deleted). Players still spawn in the lobby (checked: (5.0, 4, -15.0)).
+- Performance: 10 parts (3 linings, the mat, two plant copies of an existing mesh), 3 new textures (1024 px), no
+  lights, no new meshes. Flicker check on all new parts: clean after the mat fix. No load errors in a fresh run (the
+  new terrazzo showed "Failed to load" once in the run right after upload, as the roof did: Roblox still processing).
+- FOUND, OLD, NOT FIXED: from far away the Baseplate's grid shows through the gym floors (their tops are only 0.05
+  above the Baseplate's top: z-fighting at a distance). Same in the before picture. Fixing it touches everything that
+  stands on the Baseplate; needs its own look.
+- Heads-up for the user: the reception desk's banner art says "SBD CENTRAL"; SBD is a real powerlifting gear brand
+  (memory gear-brand-central: no real brands). Not changed.
+- NEXT: push / publish on the user's word (the new Lobby_Terrazzo MaterialVariant reaches the live game only with a
+  publish). Then the next area, same method.
+
 **REALISTIC WORLD, AREA 1: THE STARTER GYM MAIN HALL (2026-12-02, GAME_DESIGN §44.1: "remade one area at a time (the
 gym floor and racks first), each with before/after pictures") [CODE DONE + STUDIO-TESTED; 13 IMAGES UPLOADED (user:
 "Yes, upload them", then "Yes, upload it" for the clean roof colour map); BEFORE/AFTER PICTURES SENT; LOOK APPROVED
-2026-12-02 (user: "Approve, commit it"); COMMITTED (hall files only), NOT PUSHED, NOT PUBLISHED].** Only the main hall; no other area touched. Pictures: D:\ClaudeScratch\hall_remake
+2026-12-02 (user: "Approve, commit it"); COMMITTED f085736 (hall files only) + PUSHED + PUBLISHED as version 1286 (user: "Push and publish"; Studio Output
+"Published new changes", "Add publish notes to v1286"). That publish also put the admin session's uncommitted
+meet-skip tools live (user chose "Publish with them")].** Only the main hall; no other area touched. Pictures: D:\ClaudeScratch\hall_remake
 (Hall_BeforeAfter_*.jpg, after\, before\, Hall_Materials_Board.png).
 - Floor: `Floor_Hall` and the open Training Zone floor = rubber tiles (look HallFloor, colour 120: at 205 they read as
   light stone pavers); two lighter aisles across the hall between the rows (HallAisle 165).
@@ -46,8 +72,8 @@ gym floor and racks first), each with before/after pictures") [CODE DONE + STUDI
   faces pressed into the wall and the balcony's end are hidden); a fresh run has no load errors.
 - Lighting is `LightingStyle.Soft` game-wide (flat); Realistic was tried in a play test only and showed no difference
   in Studio, so it was put back. Not changed.
-- NEXT: push / publish on the user's word (the place must be saved/published for the 4 new MaterialVariants Rojo put
-  in MaterialService to reach the live game). Then the next area, one at a time, same method. Hero props were not added (the brief allowed "a few";
+- NEXT: the next area of the realistic remake, one at a time, same method (before pictures, material board, ask
+  before uploads, after pictures, approval). Not yet seen: the hall on a phone (Soft lighting) in the live game. Hero props were not added (the brief allowed "a few";
   the surfaces gave most of the change; plate trees / chalk bowls etc. would be Blender models, own approval).
 
 **COACH FIXES ROUND (2026-12-02, user: "Run test with the other coaches make sure they are not phasing through their

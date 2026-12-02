@@ -502,6 +502,16 @@
           "RoughnessMap": "rbxassetid://103658647912635"
         }
       },
+      "Lobby_Terrazzo": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Marble",
+          "StudsPerTile": 5,
+          "ColorMap": "rbxassetid://76386114696702",
+          "NormalMap": "rbxassetid://119362193390243",
+          "RoughnessMap": "rbxassetid://72858686429214"
+        }
+      },
       "Hall_CorrugatedDeck": {
         "$className": "MaterialVariant",
         "$properties": {

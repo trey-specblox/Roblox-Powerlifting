@@ -441,6 +441,20 @@ StarterGymConfig.HallFinish = {
 	lining = 0.06, -- the brick lining's thickness on the back wall (the board stands 0.06 off the wall)
 	dadoHeight = 3, -- the charcoal brick band along the bottom (the outer walls' band is 3 too)
 }
+
+--[[
+	The lobby's realistic finish (LobbyFinish, 2026-12-02, realistic world area 2): the floor is LobbyFloor (light
+	terrazzo); LobbyFinish lines the side walls (walnut behind the reception desk on +X, painted brick with the hall's
+	charcoal band on -X, 0.06 thick: the name wall and merch wall stand further out), lays a rubber mat inside the
+	entrance, stands two of the rooms' leafy plants (SBarPlant) by the glass front, and hides the place's default
+	spawn pad in the lobby (players still spawn there; it was Roblox's grey block with its sun decal).
+]]
+StarterGymConfig.LobbyFinish = {
+	lining = 0.06,
+	-- inside the entrance (16 wide), from the glass front in; at 20 x 6 in black it read as a stark black slab
+	entranceMat = { halfWidth = 9, depth = 4.5, raise = 0.06 },
+	plants = { { x = 20, fromFront = 2.2 }, { x = -20, fromFront = 2.2 } }, -- either side, clear of the door panels
+}
 export type ClosedRoom = {
 	label: string,
 	colour: Color3?,
@@ -2055,6 +2069,14 @@ StarterGymConfig.MaterialVariants = {
 	-- ambientCG CorrugatedSteel007A: the roof deck seen from below. Its own colour map (128621397159487, unused)
 	-- looked stained in Studio (cloudy blotches, 2026-12-02); this one is flat light grey with soft rib shading
 	-- (prep_deck_clean.py; uploaded on the user's OK). A variant needs a colour map or Roblox will not load it.
+	-- The lobby (realistic world area 2, 2026-12-02): uploaded on the user's OK ("Upload terrazzo").
+	Lobby_Terrazzo = { -- ambientCG Terrazzo013: light terrazzo with fine flecks
+		base = Enum.Material.Marble,
+		studsPerTile = 5,
+		color = "rbxassetid://76386114696702",
+		normal = "rbxassetid://119362193390243",
+		roughness = "rbxassetid://72858686429214",
+	},
 	Hall_CorrugatedDeck = {
 		base = Enum.Material.Metal,
 		studsPerTile = 4,
@@ -2076,7 +2098,13 @@ StarterGymConfig.ChalkLessons = {
 -- Bright and clean, black rubber under the racks (References/Visual Style).
 StarterGymConfig.Looks = {
 	GymFloor = { material = Enum.Material.Rubber, color = Color3.fromRGB(30, 30, 32) },
-	LobbyFloor = { material = Enum.Material.Concrete, color = Color3.fromRGB(168, 168, 164) },
+	-- Light terrazzo since 2026-12-02 (was plain grey concrete; LobbyFinish dresses the rest of the lobby).
+	LobbyFloor = { material = Enum.Material.Marble, color = Color3.fromRGB(255, 255, 255), variant = "Lobby_Terrazzo" },
+	-- The wood panelling behind the reception desk: the Office front's walnut (already uploaded). The Lockers' oak
+	-- was tried first and read as plain beige paint in Studio (2026-12-02).
+	LobbyWood = { material = Enum.Material.Wood, color = Color3.fromRGB(255, 255, 255), variant = "Office_Walnut" },
+	-- The entrance mat: dark grey rubber (the platforms' black read as a hole in the light terrazzo).
+	EntranceMat = { material = Enum.Material.Rubber, color = Color3.fromRGB(235, 235, 235), variant = "Recovery_Rubber" },
 	RoomFloor = { material = Enum.Material.CeramicTiles, color = Color3.fromRGB(205, 205, 200) },
 	WallPaint = { material = Enum.Material.Plaster, color = Color3.fromRGB(228, 228, 224) },
 	WallBand = { material = Enum.Material.Concrete, color = Color3.fromRGB(62, 62, 66) },

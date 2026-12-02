@@ -665,6 +665,23 @@
     "roughness": "rbxassetid://105326952054803"
    },
    "colorUnused": "rbxassetid://128621397159487"
+  },
+  "Lobby_Terrazzo": {
+   "source": "ambientcg:Terrazzo013",
+   "url": "https://ambientcg.com/view?id=Terrazzo013",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\lobby_remake\\textures\\Lobby_Terrazzo",
+   "note": "the Starter Gym lobby floor (2026-12-02); maps as the Maps kit prepared them (1024 px)",
+   "ids": {
+    "color": "rbxassetid://76386114696702",
+    "normal": "rbxassetid://119362193390243",
+    "roughness": "rbxassetid://72858686429214"
+   }
   }
  },
  "models": {

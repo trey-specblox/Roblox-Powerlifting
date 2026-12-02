@@ -59,6 +59,7 @@ local BuildParts = require(script.Parent:WaitForChild("BuildParts"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
 local StyledScreen = require(script.Parent:WaitForChild("StyledScreen"))
 local HallFinish = require(script.Parent:WaitForChild("HallFinish"))
+local LobbyFinish = require(script.Parent:WaitForChild("LobbyFinish"))
 
 local StarterGymBuilder = {}
 
@@ -2005,6 +2006,7 @@ local function buildGym(model: Model): string
 	local themed = RoomProps.buildFronts(model)
 	-- The main hall's finish (platforms, aisles, back-wall brick): after the fronts, as it goes round the records board.
 	print("[StarterGymBuilder] hall finish: " .. HallFinish.build(model, plan))
+	print("[StarterGymBuilder] lobby finish: " .. LobbyFinish.build(model, plan))
 
 	for name, value in pairs({
 		HallMin = Vector3.new(cx - hallHalf, floorY, hallFrontZ),
