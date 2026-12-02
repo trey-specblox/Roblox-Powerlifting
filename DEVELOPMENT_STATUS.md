@@ -16,7 +16,8 @@ CURRENT MILESTONE block).
 **COACH CLOTHES REBUILT AS REAL GARMENTS ON THE APPROVED BODIES (2026-12-01, user: "it looks like you just placed the
 cloths on the models and not made the cloths fit the model ... I ask for improvements only for just the clothing and
 hair", plus the performance cut) [LOOK APPROVED 2026-12-01 ("They look good"); PUT INTO THE GAME 2026-12-01 (user:
-"Yes, put them in"): synced into the Studio place by Rojo and play-tested; NOT PUBLISHED, NOT COMMITTED].** Details:
+"Yes, put them in"): synced into the Studio place by Rojo and play-tested; COMMITTED b7fe867 + PUSHED + PUBLISHED
+2026-12-01 (user: "You can commit and push and publish"; Studio Output: "Published new changes", version number not read)].** Details:
 CHARACTER_ART_DIRECTION.md §13.2.
 - IN THE GAME NOW (code): `src/shared/Config/CoachLookConfig.luau` (new: each coach's head size, the user's face image,
   catalog hair / beard ids, Benchamin's hat raise 0.31, every garment colour); `ClothesConfig.Bodies` Coach* -> the
@@ -59,7 +60,7 @@ CHARACTER_ART_DIRECTION.md §13.2.
   runs before the nil check. Seen 4 times when the test player left meets early. FIXED 2026-12-01 (user: "Yes, fix
   it"): `placing.place and` added before the comparison (the other place checks in finishMeet already had it).
   VERIFIED in Studio (source checksum equal to disk): a meet left early ends "0 placed" with no error. NOT tested: a
-  full meet where a computer lifter bombs out (same line, same fix). Uncommitted.
+  full meet where a computer lifter bombs out (same line, same fix). Committed in b7fe867, pushed, published.
 - Test notes: a scripted test camera (Scriptable) stops ProximityPrompts from showing; set Custom before using one.
 - Still missing: a headband for the Owner (waiting for the user's catalog pick), the Owner in the gym (no spot).
 - Bodies: back to the approved `art/blender/CoachBodies_02_Rigged.blend` (untouched; head scales 1.21/1.30/1.30/1.15);
