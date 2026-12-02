@@ -15,7 +15,9 @@ CURRENT MILESTONE block).
 
 **COACH LEFTOVERS + ART DIRECTION (2026-12-02, user: "Make ur own headband, yes record them as approved in the design
 docs, and fix the small things left") [UPLOADED (user: "Yes upload the headband and the two fixed clothing sets"),
-WIRED IN, TESTED IN STUDIO 2026-12-02, NOT COMMITTED].**
+WIRED IN, TESTED IN STUDIO 2026-12-02, COMMITTED f37da19 + PUSHED + PUBLISHED as version 1268 (user: "Push and
+publish"; Studio Output: "Published new changes", "Add publish notes to v1268")].** Still untested: a full meet with
+the new coach clothes, a two-player test.
 - UPDATE 2026-12-02 after upload: headband = 111824839445598 (CoachLookConfig headwear.assetId). In Studio the
   Owner's band sat right from the front, side, back and close up (7 pieces, patch on the face side, above the brows).
   But Sumo with his arms out STILL had sleeve bits hanging at his hips: the game keeps these clothes SKINNED (the
@@ -28,7 +30,7 @@ WIRED IN, TESTED IN STUDIO 2026-12-02, NOT COMMITTED].**
   PASSED on CoachDressed_04.blend) -> ClothesConfig. VERIFIED in Studio: Sumo arms out has no hip bits (only normal
   jacket folds under the armpits), Owner arms out clean, both normal standing, no new errors. v07 uploads
   (71362591172741 / 139061554632808) are unused.
-- NEXT: ask the user to commit (files: CHARACTER_ART_DIRECTION.md, CLAUDE.md, DEVELOPMENT_STATUS.md, GAME_DESIGN.md,
+- DONE (was the next step): commit (files: CHARACTER_ART_DIRECTION.md, CLAUDE.md, DEVELOPMENT_STATUS.md, GAME_DESIGN.md,
   art/materials/materials.json, art/scripts/export_coach_02.py, art/scripts/build_owner_headband_01.py and
   render_owner_headband_01.py, art/blender/CoachHeadband_01.blend, art/exports/CoachHeadband01_Owner.glb,
   CoachClothes07/08_*.glb, ClothesConfig, CoachLookConfig, MeetFigures, QuestService, RoomProps; NOT .claude/ or
