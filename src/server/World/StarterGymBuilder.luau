@@ -65,6 +65,7 @@ local CampusGround = require(script.Parent:WaitForChild("CampusGround"))
 local GymExterior = require(script.Parent:WaitForChild("GymExterior"))
 local CampusDressing = require(script.Parent:WaitForChild("CampusDressing"))
 local CommunityCentre = require(script.Parent:WaitForChild("CommunityCentre"))
+local ChampionsWalk = require(script.Parent:WaitForChild("ChampionsWalk"))
 
 local StarterGymBuilder = {}
 
@@ -2024,6 +2025,8 @@ local function buildGym(model: Model): string
 	print("[StarterGymBuilder] campus dressing: " .. CampusDressing.build())
 	-- The Community Center on the Trading market slab (CommunityCentreConfig; after the dressing: its trees use it).
 	print("[StarterGymBuilder] community centre: " .. CommunityCentre.build())
+	-- The Champions Walk on the plaza (a podium and a board per weight class; CampusConfig.ChampionsWalk).
+	print("[StarterGymBuilder] champions walk: " .. ChampionsWalk.build())
 
 	for name, value in pairs({
 		HallMin = Vector3.new(cx - hallHalf, floorY, hallFrontZ),

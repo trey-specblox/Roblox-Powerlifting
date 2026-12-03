@@ -2929,6 +2929,22 @@
    "ids": {
     "model": "rbxassetid://105019824242875"
    }
+  },
+  "CampusWalk_01": {
+   "about": "The Champions Walk's pieces, 2026-12-03 (campus stage 4a, GAME_DESIGN 44.6): ChampPodium (stepped top-3 podium, brass numbers), ClassBoard (freestanding leaderboard on two stone posts, a screen), FloatBarbell (the loaded barbell floating over each board), SinglePodium (one tall stone step, brass star: the MOST ROBUX SPENT spot). art/scripts/build_champions_walk_01.py, CHECK PASSED, 2,374 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CampusWalk_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://104111438086460"
+   }
+  },
+  "CampusWalk_01r2": {
+   "about": "CampusWalk_01 again (2026-12-03, user \"Make the leaderboard longer\" -> Taller, all 9; \"Yes, re-upload it\"): ClassBoard 14.0 tall (top 13.6, was 8.6), the rest unchanged; golden FloatBarbell. Same file as CampusWalk_01 (104111438086460). CHECK PASSED, 2,374 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CampusWalk_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://83158831975516"
+   }
   }
  },
  "images": {

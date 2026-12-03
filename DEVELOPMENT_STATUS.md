@@ -13,9 +13,51 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**CAMPUS STAGE 4a: THE CHAMPIONS WALK + THE ALL-TRADING GROUND FLOOR (2026-12-03; GAME_DESIGN 44.6) [MODEL BUILT,
+CHECK PASSED; CampusWalk_01 UPLOADED on the user's "Yes, upload it" (104111438086460, set in PropAssets); PLACED +
+STUDIO-TESTED 2026-12-03 (27 pieces, 9 boards, 9 golden barbells turning/bobbing on the client, nothing in their sweep);
+NOT COMMITTED]. THEN TALLER BOARDS (user: "Make the leaderboard longer" -> "Taller", "All 9"): ClassBoard top 8.6 ->
+13.6 (14.0 tall), barbell lift 10 -> 15, hidden posts/panel taller; model rebuilt, CHECK PASSED, preview
+Champions_Walk_Preview6.jpg; RE-UPLOADED on the user's "Yes, re-upload it" as CampusWalk_01r2 83158831975516 (set in
+PropAssets; r1 104111438086460) and STUDIO-TESTED (9 boards 14.0 tall, barbells at 16.1, nothing in their sweep).**
+In-game pictures: D:\ClaudeScratch\campus\stage4\Champions_Walk_InGame2.jpg (taller boards), Champions_Walk_InGame.jpg (before). Studio fixes: the ring's
+two inner street lamps at x +-63.5, z -127.6 stood 4.2 from the first stations' barbells (they swung through the pole
+and banner): CampusDressing now skips lamps within 7 of a walk board (nearWalkBarbell); the sparkles were hardly
+visible (size 0.7 -> 1.1, rate 10 -> 14, embers 0.5 / 5). Performance at the plaza (client view): parts 8,119 / 10,000,
+shadow casters 2,339 / 3,000, lights 180 / 200, shadow lights 0, world screens 127 / 120 (WARN, known: the 9 boards;
+fix later by baking the fingerpost arrows). Not yet checked: the all-trading interior and upstairs sofas in game; the
+centre trophy hides part of "coming soon" from the walk (placeholder until the saved-leaderboards job). Plan: D:\ClaudeScratch\campus\stage4\Champions_Walk_Plan.png (approved); preview Champions_Walk_Preview2.jpg
+(the user's revision: plaza as wide as the building, stations on its edge lines, MOST ROBUX SPENT in the middle);
+Champions_Walk_Preview3.jpg (sculptures gone, barbells on the boards); Champions_Walk_Preview4.jpg (the barbells
+floating; the VFX only show in game); Champions_Walk_Preview5.jpg (golden).
+Paints CwGold / CwGoldDeep (StarterGymConfig).
+- Decisions: a station per weight class (8: WeightClassConfig) on the plaza walk, 4 a side, light to heavy from the
+  ring to the door, on the building's side edge lines: a top-3 podium for the class's lifters' OWN characters + the
+  class's board behind it; in the middle of the entrance the MOST ROBUX SPENT station (one podium, one player, its
+  board behind it; replaces the SBD CENTRAL monument); no bronze sculptures; a loaded barbell FLOATING over every
+  board, ALL GOLD, turning and bobbing, with sparkles, embers and a glow (user: "remove the bronze statues, just put a barbell on
+  top of the leaderboards", then "Make the barbell float, and give it vfx", then "make it a golden barbell"). Inside: the ground floor ALL
+  TRADING (user: "All trading": 36 booths, the lounge, juice bar, photo wall, ring benches and planter gone, a trade
+  board on each back wall); upstairs the Hall of Fame = photos + usernames (testers, fun facts): the 12 statue plinths
+  gone, 3 sofa sets facing the photo walls. Until the saved-leaderboards job: champion trophies on the podiums and
+  "coming soon" boards.
+- Model CampusWalk_01 (art/scripts/build_champions_walk_01.py: ChampPodium 10.6 x 3.8, tops 1st 2.25 / 2nd 1.75 / 3rd
+  1.35 at Blender x 0 / -3.4 / +3.4; ClassBoard 10.8 wide with posts, ClassBoard_Screen; FloatBarbell its own item (Bar,
+  PlatesBig/Mid/Small, Collars; 10.0 x 1.8 x 1.8, 972 tris); SinglePodium 4.8 base, top 2.9; 2,374 tris); preview art/scripts/preview_champions_walk.py. materials.json entry CampusWalk_01 (ids empty);
+  colourways ChampPodium / ClassBoard / SinglePodium / FloatBarbell in StarterGymConfig (PropAssets id still to add).
+- Code: CampusConfig.plaza (x +-60 to the glass front z -167, the porch cut out in CampusGround) and
+  CampusConfig.ChampionsWalk (centre podium (0, -109.5) + board (0, -114.5) "MOST ROBUX SPENT",
+  stationZ -127.2/-138.6/-150/-161.4, podiumX 52.5, boardX 59.3, tops, trophyFit, comingSoon, barbell {lift 10, turn 0.6, bob 0.3, range
+  170}; the barbells float with the PodiumFloat tag: client PodiumFloatSpin got optional FloatTurn / FloatBob /
+  FloatPhase / FloatRange attributes, the meet floats unchanged); NEW src/server/World/ChampionsWalk.luau (places it all, trophies on
+  the tops, CentreStyle boards with the class as header, hidden blocks); StarterGymBuilder calls it after the
+  Community Center; community_centre_layout.json (75 items) + CommunityCentreConfig screens/sign ("TRADING", "HALL OF
+  FAME"). After the upload: add the id to PropAssets, play-test (walk, trophies facing the walk, boards, collisions,
+  world screens: +9 boards -> about 126 of 120: warn), pictures, performance.
+
 **CAMPUS STAGE 3: THE COMMUNITY CENTER AS ONE BIG GLASS HALL + THE HALL OF FAME (2026-12-03; GAME_DESIGN 44.6)
 [UPLOADED, then the two Studio fixes RE-UPLOADED on the user's "Yes, re-upload them" (CommCentre_02r2 93800210321333,
-CommProps_02r2 105019824242875, set in PropAssets) + PLACED + STUDIO-TESTED; NOT COMMITTED, NOT PUBLISHED].**
+CommProps_02r2 105019824242875, set in PropAssets) + PLACED + STUDIO-TESTED; COMMITTED in e359051 (user: "Yes, commit it"), PUSHED (user: "Push it"), NOT PUBLISHED].**
 Pictures: D:\ClaudeScratch\campus\stage3\CC_Stage3_InGame.jpg (in game + the two fixes), CC_GlassHall_Preview.jpg.
 - Decisions (44.6): ONE building in ONE design (the old atrium's glass hall made big: "give it one design, the midle
   building"); the Hall of Fame = an actual upstairs hall (statues, photos); leaderboards + "strongest players" statues +
@@ -48,7 +90,7 @@ Pictures: D:\ClaudeScratch\campus\stage3\CC_Stage3_InGame.jpg (in game + the two
   screens.
 - Performance (client, after the fixes): parts 7,787 (10,000), shadow casters 2,257 (3,000), lights 171 (200), world
   screens 117 (120), unique meshes 1,041 (600: over before this stage too); Workspace.CommunityCentre ~705 parts.
-- Not done: commit (ask), the plaza's leaderboards/statues (stage 4), the saved-leaderboards job.
+- Not done: publish (the user publishes), the plaza's leaderboards/statues (stage 4), the saved-leaderboards job.
 
 **CAMPUS MASTER PLAN v4, STAGE 2: THE GYM'S NEW HIGH-TECH OUTSIDE (2026-12-03; user: "It is supposed to be a high
 tech, futureized luxury fancy gym ... not full brick", "the roof just looks very plain"; design approved, "Yes, upload

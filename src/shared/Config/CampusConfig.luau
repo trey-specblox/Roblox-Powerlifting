@@ -73,7 +73,11 @@ CampusConfig.Ground = {
 	-- The gym forecourt: from the gym's front down to the ring promenade (its bottom follows the ring).
 	forecourt = { x0 = -80, x1 = 80, z1 = -37.06 },
 	-- The plaza from the ring to the Community Center's porch (it ends on the ring's inner edge).
-	plaza = { x0 = -30, x1 = 30, z1 = -158.5 }, -- (stage 3: the bigger building's porch)
+	-- The plaza: as wide as the Community Center (x +-60, user 2026-12-03: "Aline the flooring with the entrance, So All
+	-- of the podiums, and leaderboards are aligned with the edge of the building"), from the ring's inner edge to the
+	-- building's glass front (z -167), the building's own porch (its floor, x +-16) cut out of it (no two floors on top
+	-- of each other).
+	plaza = { x0 = -60, x1 = 60, z1 = -167, porch = { x0 = -16.2, x1 = 16.2, z0 = -167.2, z1 = -158.5 } },
 	-- The two spokes from the ring past the gym gardens to the coastal promenade (west = to Strongman Beach).
 	spokeAngle = 50,
 	spokeWidth = 14,
@@ -182,6 +186,42 @@ CampusConfig.Destinations = {
 }
 CampusConfig.Fingerposts = { -- by the ring's outer edge: angle, radius
 	{ angle = 20, radius = 134 }, { angle = -70, radius = 134 }, { angle = 70, radius = 134 }, { angle = 160, radius = 134 },
+}
+
+--[[
+	THE CHAMPIONS WALK (campus stage 4a, 2026-12-03, GAME_DESIGN 44.6; plan D:\ClaudeScratch\campus\stage4\
+	Champions_Walk_Plan.png): the plaza walk from the ring to the Community Center's door. Game coordinates (x across,
+	z north-south; the walk runs along z, x +-6 stays open). Built by src/server/World/ChampionsWalk.luau from the
+	CampusWalk_01 model (ChampPodium, ClassBoard, FloatBarbell, SinglePodium).
+	  - in the middle of the entrance (the ring end), the MOST ROBUX SPENT station (user 2026-12-03: "replace the big sbd
+	    central thing with another Leaderboard ... the 'most robux spent' ... It will just be one person"): a single
+	    podium facing the people arriving, its board behind it (the bronze plate sculptures beside it removed, user
+	    2026-12-03: "remove the bronze statues, just put a barbell on top of the leaderboards")
+	  - 8 stations, one per weight class (WeightClassConfig order), 4 a side, light to heavy from the ring to the door,
+	    lined up with the building's side edges (x +-60, the plaza as wide as the building): a top-3 podium facing the
+	    walk (its steps run along the walk) and the class's board behind it, its back on the building's edge line.
+	    The podium tops (1st, 2nd, 3rd) are where the class's top lifters' characters will stand (the saved-leaderboards
+	    job); champion trophies meanwhile.
+]]
+CampusConfig.ChampionsWalk = {
+	centre = { podium = Vector3.new(0, 0.16, -109.5), board = Vector3.new(0, 0.16, -114.5), top = 2.9,
+		header = "MOST ROBUX SPENT", lines = { "Our top supporter:", "coming soon" } },
+	-- each side, from the ring to the door: 4 boards of 10.8 between the ring's edge (z -121.6 at the building's edge
+	-- line) and the glass front (z -167)
+	stationZ = { -127.2, -138.6, -150, -161.4 },
+	podiumX = 52.5, -- the podium's middle, either side of the walk
+	boardX = 59.3, -- the board's middle (its back on the building's edge line, x +-60)
+	ground = 0.16, -- the plaza's top
+	-- The podium tops in the podium's own space (x along its width, from its middle; height above its bottom).
+	tops = { { x = 0, h = 2.25 }, { x = -3.4, h = 1.75 }, { x = 3.4, h = 1.35 } }, -- 1st, 2nd, 3rd
+	trophyFit = 2.4,
+	-- What the boards say until the saved-leaderboards job (the class's label is their header).
+	comingSoon = { "Top lifters in this class:", "coming soon" },
+	-- The loaded barbell floating over every board (user 2026-12-03: "Make the barbell float, and give it vfx"): its
+	-- bottom `lift` studs over the board's foot (the board is 14.0 tall since the user's "Make the leaderboard
+	-- longer"), turning `turn` radians a second and bobbing
+	-- `bob` studs on each screen (client PodiumFloatSpin) when the camera is within `range` studs.
+	barbell = { lift = 15.0, turn = 0.6, bob = 0.3, range = 170 },
 }
 
 return CampusConfig

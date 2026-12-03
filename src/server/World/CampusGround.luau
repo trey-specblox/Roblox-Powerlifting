@@ -225,6 +225,14 @@ local function centre(parent: Instance)
 	local inside = disc(R.ringInner + 0.5, H.plaza)
 	inside.Size = Vector3.new(THICK + 0.4, (R.ringInner + 0.5) * 2, (R.ringInner + 0.5) * 2)
 	local plaza = cut("Plaza", "intersect", box, { inside })
+	if plaza and p.porch then
+		local q = p.porch
+		local porch = Instance.new("Part")
+		porch.Size = Vector3.new(q.x1 - q.x0, THICK + 0.4, q.z1 - q.z0)
+		porch.CFrame = CFrame.new((q.x0 + q.x1) / 2, H.plaza - THICK / 2, (q.z0 + q.z1) / 2)
+		porch.Anchored = true
+		plaza = cut("Plaza", "subtract", plaza, { porch })
+	end
 	if plaza then
 		finish(parent, "Plaza", plaza, Looks.PlazaBrick)
 	end

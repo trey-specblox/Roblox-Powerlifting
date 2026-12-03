@@ -17,6 +17,11 @@
 
 	PERFORMANCE: at most 3 at a podium, one PivotTo each a frame, only while a ceremony is on; the flight is one small
 	ViewportFrame for about a second.
+
+	THE CHAMPIONS WALK'S BARBELLS (server ChampionsWalk, user 2026-12-03: "Make the barbell float, and give it vfx")
+	float the same way, always there, with their own optional attributes: FloatTurn (radians a second), FloatBob
+	(studs), FloatPhase (seconds, so they are out of step) and FloatRange (studs: farther from the camera they stay
+	still, so 9 PivotTo a frame at most, and none from elsewhere on the map).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -234,13 +239,23 @@ end
 local function step()
 	local now = os.clock()
 	local serverNow = Workspace:GetServerTimeNow()
+	local camera = Workspace.CurrentCamera
+	local eye = if camera then camera.CFrame.Position else nil
 	for thing, since in pairs(floating) do
 		local base = thing:GetAttribute("BaseCFrame")
 		if thing.Parent == nil or typeof(base) ~= "CFrame" then
 			continue
 		end
-		local t = now - since
-		local bob = CFrame.new(0, math.sin(t * BOB_SPEED) * BOB_HEIGHT, 0)
+		local range = thing:GetAttribute("FloatRange")
+		if typeof(range) == "number" and eye and (base.Position - eye).Magnitude > range then
+			continue
+		end
+		local phase = thing:GetAttribute("FloatPhase")
+		local t = now - since + (if typeof(phase) == "number" then phase else 0)
+		local bobHeight = thing:GetAttribute("FloatBob")
+		local turnSpeed = thing:GetAttribute("FloatTurn")
+		local bob = CFrame.new(0, math.sin(t * BOB_SPEED) * (if typeof(bobHeight) == "number" then bobHeight
+			else BOB_HEIGHT), 0)
 		local flyAt = thing:GetAttribute("FlyAt")
 		if thing:IsA("Model") and typeof(flyAt) == "number" and serverNow >= flyAt and flying[thing] == nil then
 			flying[thing] = now
@@ -256,7 +271,8 @@ local function step()
 			bob *= CFrame.new(0, RISE_STUDS * u * u, 0)
 		end
 		if thing:IsA("Model") then
-			thing:PivotTo(base * bob * CFrame.Angles(0, t * TURN_SPEED, 0))
+			thing:PivotTo(base * bob * CFrame.Angles(0, t * (if typeof(turnSpeed) == "number" then turnSpeed
+				else TURN_SPEED), 0))
 		elseif thing:IsA("BasePart") then
 			thing.CFrame = base * bob
 		end

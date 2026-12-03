@@ -8744,6 +8744,30 @@ extremely out of place." Choices the user picked:
 - **Its own "warm civic" style** for the Community Center only (an exception to the one UI style): the floating name in
   cream letters with a terracotta ribbon and teal accents, its screens and boards in cream, terracotta, teal and dark
   brown with rounded corners and a soft warm glow (no navy, no slanted black tag).
+- **Stage 4a, THE CHAMPIONS WALK** (user 2026-12-03: "We need a leaderboard for every weight class, and a top 3
+  podium of the users characters, for each weightclass ... the outside be where all the leaderboard and statues are? We
+  can make the walk to the center a pathway, and the path has the leaderboards and statues"; plan approved:
+  D:\ClaudeScratch\campus\stage4\Champions_Walk_Plan.png): the plaza walk from the ring to the Community Center's door
+  gets 8 stations, one per weight class (59 ... 120+ kg), 4 a side, light to heavy from the ring to the door; each a
+  stepped top-3 podium for that class's lifters' OWN characters as statues, facing the walk, with the class's
+  leaderboard behind it (the names on the board: one screen per station). Revised the same day (user: "Aline the
+  flooring with the entrance, So All of the podiums, and leaderboards are aligned with the edge of the building, and in
+  the middle replace the big sbd central thing with another Leaderboard, in the middle of it will be the 'most robux
+  spent' ... It will just be one person"): the plaza is as wide as the building (x +-60, ring to glass front), the two
+  rows of stations stand on the building's side edge lines, and in the middle of the entrance a MOST ROBUX SPENT
+  station replaces the SBD CENTRAL monument: ONE podium for ONE player (the game's top supporter) with its board
+  behind it. Then (user: "remove the bronze statues, just put a barbell on top of the leaderboards"): no bronze plate
+  sculptures on the walk; every leaderboard (all 9) has a loaded barbell over it (red, blue and yellow plates), and
+  then (user: "Make the barbell float, and give it vfx") the barbell floats about a stud over the board, slowly turning
+  and bobbing, with gold sparkles along the bar, warm embers drifting up and a soft glow; and it is a GOLDEN barbell
+  (user: "make it a golden barbell": bar, plates and collars all gold, the plates alternating bright and deep gold).
+  Then (user: "Make the leaderboard longer", picked "Taller" and "All 9"): every board is taller (14 studs instead of 9,
+  a screen about 7.5 wide x 9.8 tall: room for a top-10 list), the barbell floating over its new top.
+  Until the saved-leaderboards job: champion trophies on the podiums and "coming soon" boards.
+- **Inside after 4a:** the ground floor is ALL TRADING (user picked "All trading": booths everywhere downstairs, no
+  juice bar or lounge there; seating only upstairs); the upstairs Hall of Fame is photos and usernames (testers, fun
+  facts; user: "The upstairs hall of fame will just be photos and usernames of players"): its statue plinths go (the
+  statues live on the Champions Walk).
 - **The Hall of Fame space now, its data later:** the Hall of Fame wall, portrait frames, plaques and leaderboard boards
   are built now (one board shows the live treadmill leaderboard); saved global leaderboards (State Champions, best
   totals) are their own job with their own plan for the user to approve.

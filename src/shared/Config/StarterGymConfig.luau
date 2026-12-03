@@ -809,6 +809,10 @@ StarterGymConfig.PropAssets = {
 	-- 119140554240325): PlateSculpture (bronze plate tower, instead of the indoor
 	-- trees), HallOfFame (photo wall: Portrait1..12, Plaque1..12), StatuePlinth, BoardWide, BoardTall, SignHallOfFame.
 	-- art/scripts/build_community_centre_props_02.py, CHECK PASSED, 11,112 triangles.
+	{ id = 83158831975516 }, -- CampusWalk_01 r2 (user 2026-12-03 "Make the leaderboard longer" -> Taller, all 9, "Yes,
+	-- re-upload it": ClassBoard 14.0 tall; r1 104111438086460) (campus stage 4a, user "Yes, upload it"): the Champions Walk's
+	-- ChampPodium (top-3 podium), ClassBoard (leaderboard), FloatBarbell (the golden barbell floating over each board),
+	-- SinglePodium (MOST ROBUX SPENT). art/scripts/build_champions_walk_01.py, CHECK PASSED, 2,374 triangles.
 	{ id = 124845641144589 }, -- GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
 	-- outside plus real windows (panels open + clear GymSkin_Window over the café and the coach's office). _01 was:
 	-- Elite Prep Gym's new outside (campus plan v4 stage 2, user 2026-12-03:
@@ -1023,6 +1027,10 @@ StarterGymConfig.PropPaints = {
 	CcGranite = { color = Color3.fromRGB(58, 56, 62), material = Enum.Material.Slate },
 	CcBronze = { color = Color3.fromRGB(150, 100, 54), material = Enum.Material.Metal, reflectance = 0.1 },
 	CcBrass = { color = Color3.fromRGB(214, 172, 86), material = Enum.Material.Metal, reflectance = 0.15 },
+	-- The Champions Walk's floating barbells, all gold (user 2026-12-03: "make it a golden barbell"): a bright gold bar
+	-- and collars, the plates a deeper gold so each one still reads.
+	CwGold = { color = Color3.fromRGB(255, 204, 72), material = Enum.Material.Metal, reflectance = 0.25 },
+	CwGoldDeep = { color = Color3.fromRGB(226, 160, 34), material = Enum.Material.Metal, reflectance = 0.2 },
 	CcPortrait = { color = Color3.fromRGB(44, 32, 26) },
 	CcSilhouette = { color = Color3.fromRGB(110, 82, 58) },
 	CcEngrave = { color = Color3.fromRGB(74, 42, 18) },
@@ -1986,6 +1994,16 @@ StarterGymConfig.PropColourways = {
 	BoardWide = { { Frame = "CcTimber", Screen = "CcPortrait", Cap = "Terracotta", Trim = "CcBrass", Glow = "WarmGlow" } },
 	BoardTall = { { Frame = "CcTimber", Screen = "CcPortrait", Cap = "Terracotta", Trim = "CcBrass", Glow = "WarmGlow" } },
 	SignHallOfFame = { { Board = "Terracotta", Text = "Cream", Glow = "WarmGlow" } },
+	-- The Champions Walk (CampusWalk_01, campus stage 4a; ChampionsWalk.luau).
+	ChampPodium = { { Base = "CcGranite", Steps = "CcStone", Bands = "Terracotta", Numbers = "CcBrass" } },
+	ClassBoard = { {
+		Posts = "CcStone", Frame = "CcTimber", Screen = "CcPortrait", Back = "CcStone", Cap = "Terracotta", Trim = "CcBrass",
+		Glow = "WarmGlow",
+	} },
+	FloatBarbell = { {
+		Bar = "CwGold", PlatesBig = "CwGoldDeep", PlatesMid = "CwGold", PlatesSmall = "CwGoldDeep", Collars = "CwGold",
+	} },
+	SinglePodium = { { Base = "CcGranite", Step = "CcStone", Band = "Terracotta", Brass = "CcBrass" } },
 	-- The gym's new outside (GymExterior). The skylights and the ridge lantern stay see-through (Glass).
 	GymSkin = { {
 		Plinth = "GePlinth", Panels = "GePanel", Glass = "GeGlass", Window = "GeWindowGlass", Led = "GeLed", Fins = "GeFin",

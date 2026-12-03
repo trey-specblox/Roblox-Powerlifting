@@ -244,8 +244,34 @@ end
 local lampSpots: { Vector2 } = {}
 local litLamps = 0
 
+-- True when (x, z) is within the turning sweep of a Champions Walk barbell (it floats over each board, 10 long, and
+-- turns: radius 5.1, plus a lamp's head). (Studio 2026-12-03: the ring's inner lamps at x +-63.5 stood 4.2 from the
+-- first stations' barbells, which swung through the pole and banner.)
+local WALK_CLEAR = 7
+local function nearWalkBarbell(x: number, z: number): boolean
+	local W = CampusConfig.ChampionsWalk
+	if W == nil then
+		return false
+	end
+	local spot = Vector2.new(x, z)
+	if (spot - Vector2.new(W.centre.board.X, W.centre.board.Z)).Magnitude < WALK_CLEAR then
+		return true
+	end
+	for _, bz in ipairs(W.stationZ) do
+		for _, side in ipairs({ -1, 1 }) do
+			if (spot - Vector2.new(side * W.boardX, bz)).Magnitude < WALK_CLEAR then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- A street lamp at (x, y, z), its banner along `along`; only `lit` lamps get a real light.
 local function lamp(parent: Instance, x: number, y: number, z: number, along: Vector3, lit: boolean)
+	if nearWalkBarbell(x, z) then
+		return
+	end
 	for _, p in ipairs(lampSpots) do
 		if (p - Vector2.new(x, z)).Magnitude < 10 then
 			return

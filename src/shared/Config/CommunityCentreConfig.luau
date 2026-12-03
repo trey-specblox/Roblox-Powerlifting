@@ -197,8 +197,8 @@ CommunityCentreConfig.DisplaySpace = { floor = 3.5, top = 6.0, fit = 1.9 } -- th
 CommunityCentreConfig.PageSeconds = 8
 CommunityCentreConfig.Screens = {
 	MediaWall = {
-		{ tag = "COMMUNITY CENTER", lines = { "Welcome to Central", "Trading floor: on your left", "Lounge and juice bar: on your right" } },
-		{ tag = "HALL OF FAME", lines = { "Up the stairs", "Statues and photos of champions" } },
+		{ tag = "COMMUNITY CENTER", lines = { "Welcome to Central", "Trading center: all around you", "Grab a booth with a friend" } },
+		{ tag = "HALL OF FAME", lines = { "Up the stairs", "Photos of Central's lifters" } },
 		{ tag = "ONLINE NOW", lines = { "{online} in this server" } },
 	},
 	HangCube = {
@@ -210,10 +210,10 @@ CommunityCentreConfig.Screens = {
 	},
 	-- The map totem near the door: the side facing the way in, and the side facing the way out.
 	InfoTotemIn = {
-		{ tag = "MAP", lines = { "Trading floor: left", "Lounge: right", "Hall of Fame: upstairs", "Plaza: behind you" } },
+		{ tag = "MAP", lines = { "Trading: both sides", "Hall of Fame: upstairs", "Champions Walk: outside" } },
 	},
 	InfoTotemOut = {
-		{ tag = "MAP", lines = { "Trading floor: right", "Lounge: left", "Hall of Fame: upstairs", "Plaza: ahead" } },
+		{ tag = "MAP", lines = { "Trading: both sides", "Hall of Fame: upstairs", "Champions Walk: ahead" } },
 	},
 } :: { [string]: { { tag: string, lines: { string } } } }
 
@@ -221,7 +221,7 @@ CommunityCentreConfig.Screens = {
 -- terracotta ribbon, its areas under it; user 2026-12-03: "give it its own personality"). Over the building's middle.
 CommunityCentreConfig.Sign = {
 	name = "COMMUNITY CENTER",
-	parts = { "TRADING", "LOUNGE", "HALL OF FAME" },
+	parts = { "TRADING", "HALL OF FAME" },
 	width = 70,
 	height = 22,
 	gap = 14, -- (at 6 the front gable's peak hid its bottom line from the plaza: it floats over the middle, Studio 2026-12-03)
