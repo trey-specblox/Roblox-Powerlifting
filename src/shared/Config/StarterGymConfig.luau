@@ -455,6 +455,35 @@ StarterGymConfig.LobbyFinish = {
 	entranceMat = { halfWidth = 9, depth = 4.5, raise = 0.06 },
 	plants = { { x = 20, fromFront = 2.2 }, { x = -20, fromFront = 2.2 } }, -- either side, clear of the door panels
 }
+
+--[[
+	Outside (OutdoorFinish, 2026-12-02, realistic world areas 3-4): the campus layout (References/Campus Layout; plan
+	D:\ClaudeScratch\campus\layout_v1.py). The place's Baseplate is resized to the whole campus and becomes the lawn
+	(Roblox's own Grass; its grid Texture hidden: it showed through the gym floors from far away); the paved areas lie
+	on it as flat slabs (light concrete, a brick Central Plaza), `raise` above it (0.01 above the gym's floors, which
+	they only meet edge to edge: nothing paved overlaps a floor). The gym's outer walls get a 0.06 red brick layer on
+	their OUTSIDE faces (charcoal brick over the dark band), so the rooms inside keep their own walls.
+	Buildings (their own config): gym x -126..126 z -37..107; Strongman shed x -252..-168 z -38..24 (door south);
+	W Chews x -182..-138 z -176..-96 (door east); Local meet x 148..212 z -168..-110 (door south); State arena
+	x 124..236 z -337..-225 (door north); Nationals x -260..-81 z -325..-240 (door north, x -179).
+]]
+StarterGymConfig.OutdoorFinish = {
+	lining = 0.06,
+	world = { x0 = -330, x1 = 330, z0 = -355, z1 = 125, depth = 20 }, -- the Baseplate (top at y 0)
+	raise = 0.06, -- paved slabs' top above the lawn
+	paved = { -- name, look (StarterGymConfig.Looks), x0, x1, z0, z1; none overlap each other or a building's floor
+		{ name = "GymForecourt", look = "GroundPaving", x0 = -140, x1 = 140, z0 = -95, z1 = -37.06 },
+		{ name = "CentralPlaza", look = "PlazaBrick", x0 = -95, x1 = 95, z0 = -165, z1 = -95 },
+		{ name = "TradingMarket", look = "GroundPaving", x0 = -75, x1 = 75, z0 = -235, z1 = -165 },
+		{ name = "PathToWChews", look = "GroundPaving", x0 = -138, x1 = -95, z0 = -144, z1 = -128 },
+		{ name = "PathEast", look = "GroundPaving", x0 = 75, x1 = 188, z0 = -196, z1 = -180 },
+		{ name = "PathToLocalMeet", look = "GroundPaving", x0 = 172, x1 = 188, z0 = -180, z1 = -168 },
+		{ name = "PathToStateArena", look = "GroundPaving", x0 = 172, x1 = 188, z0 = -225, z1 = -196 },
+		{ name = "PathWest", look = "GroundPaving", x0 = -187, x1 = -75, z0 = -196, z1 = -180 },
+		{ name = "PathToNationals", look = "GroundPaving", x0 = -187, x1 = -171, z0 = -240, z1 = -196 },
+		{ name = "PathToShed", look = "GroundPaving", x0 = -226, x1 = -140, z0 = -53, z1 = -37.06 },
+	},
+}
 export type ClosedRoom = {
 	label: string,
 	colour: Color3?,
@@ -573,7 +602,7 @@ StarterGymConfig.Rooms = {
 StarterGymConfig.StrongmanShed = {
 	name = "StrongmanShed",
 	side = -1,
-	gapStuds = 12,
+	gapStuds = 44, -- campus layout (2026-12-02): a real gap from the gym (was 12)
 	widthStuds = 80, -- outside, across (X)
 	depthStuds = 60, -- outside, from its front (level with the gym's front) back (Z)
 	wallHeightStuds = 16,
@@ -2070,6 +2099,25 @@ StarterGymConfig.MaterialVariants = {
 	-- looked stained in Studio (cloudy blotches, 2026-12-02); this one is flat light grey with soft rib shading
 	-- (prep_deck_clean.py; uploaded on the user's OK). A variant needs a colour map or Roblox will not load it.
 	-- The lobby (realistic world area 2, 2026-12-02): uploaded on the user's OK ("Upload terrazzo").
+	-- Outside (realistic world area 3, 2026-12-02): uploaded on the user's OK ("Yes, upload it").
+	-- The ground for release (user: "Light concrete"): ambientCG Concrete034 lightened, with our own slab joints
+	-- (prep_light_concrete.py): 2 x 2 slabs per map, 1.2 m slabs.
+	Ground_LightConcrete = {
+		base = Enum.Material.Concrete,
+		studsPerTile = 10.6,
+		color = "rbxassetid://75080947429726",
+		normal = "rbxassetid://138972833494029",
+		roughness = "rbxassetid://102063191097442",
+	},
+	-- UNUSED since 2026-12-02 (user: "I dont like ths stone pavement"); kept so Studio's MaterialService has no
+	-- leftover variant. Was the first outdoor ground.
+	Ground_StonePaving = { -- polyhaven large_grey_tiles: stone paving slabs
+		base = Enum.Material.Slate,
+		studsPerTile = 8,
+		color = "rbxassetid://103539754925714",
+		normal = "rbxassetid://80227127469191",
+		roughness = "rbxassetid://138959333983976",
+	},
 	Lobby_Terrazzo = { -- ambientCG Terrazzo013: light terrazzo with fine flecks
 		base = Enum.Material.Marble,
 		studsPerTile = 5,
@@ -2105,6 +2153,14 @@ StarterGymConfig.Looks = {
 	LobbyWood = { material = Enum.Material.Wood, color = Color3.fromRGB(255, 255, 255), variant = "Office_Walnut" },
 	-- The entrance mat: dark grey rubber (the platforms' black read as a hole in the light terrazzo).
 	EntranceMat = { material = Enum.Material.Rubber, color = Color3.fromRGB(235, 235, 235), variant = "Recovery_Rubber" },
+	-- Outside (OutdoorFinish, 2026-12-02): the ground's light concrete paving, the gym's red brick outer walls (the Cafe's
+	-- brick map) above the hall's charcoal band, and lawns in Roblox's own Grass inside light concrete kerbs.
+	-- (228, 226, 220: at white it was glary and bluish in full sun, Studio 2026-12-02.)
+	GroundPaving = { material = Enum.Material.Concrete, color = Color3.fromRGB(228, 226, 220), variant = "Ground_LightConcrete" },
+	ExteriorBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(255, 255, 255), variant = "Cafe_RedBrick" },
+	Lawn = { material = Enum.Material.Grass, color = Color3.fromRGB(86, 128, 58) },
+	-- The Central Plaza's brick paving (the Cafe's brick map, laid flat), a little muted so it isn't a red sheet.
+	PlazaBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(228, 210, 200), variant = "Cafe_RedBrick" },
 	RoomFloor = { material = Enum.Material.CeramicTiles, color = Color3.fromRGB(205, 205, 200) },
 	WallPaint = { material = Enum.Material.Plaster, color = Color3.fromRGB(228, 228, 224) },
 	WallBand = { material = Enum.Material.Concrete, color = Color3.fromRGB(62, 62, 66) },

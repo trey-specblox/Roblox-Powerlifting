@@ -405,7 +405,7 @@ local function admit(player: Player)
 	end
 	if not arrived then
 		warn(string.format("[NationalsService] %s could not be brought to the Nationals building", player.Name))
-		notify(player, "Couldn't take you to the Nationals building: find it on the plaza, left of the gym's doors.")
+		notify(player, "Couldn't take you to the Nationals building: find it past the plaza, on the far left.")
 	else
 		notify(player, string.format("Welcome to NATIONALS (%s class)! %d %s made it here. Walk in through the doors: the "
 			.. "meet starts once everyone is inside.", classKey, h.count, if h.count == 1 then "lifter" else "lifters"))

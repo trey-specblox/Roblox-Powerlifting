@@ -179,11 +179,12 @@ local BANNER_WEDGES = { 2, 4, 8, 10, 14, 16, 20, 22 }
 local BANNER_R, BANNER_Y = 143, 47
 local NAME_SIGN_R, NAME_SIGN_Y = 145.2, 47.5
 local FLAG_AT = Vector3.new(0, 72, 42)
--- The entrance building: across the plaza in front of the gym (whose front is at z = -37), on the right, facing
--- the gym's doors. The ground (the 512-stud baseplate) ends at x and z +-256; it spans x 94..206, z -202..-90.
+-- The entrance building, facing the gym (+Z). Campus layout (2026-12-02, References/Campus Layout): the far right
+-- corner past the plaza, x 124..236, z -337..-225 (was x 94..206, z -197..-85, gap 53, x 150). The ground (OutdoorFinish)
+-- spans x -330..330, z -355..125.
 local GYM_FRONT_Z = -37
-local ENTRANCE_GAP = 53 -- from the gym's front to the entrance building's brick front
-local ENTRANCE_X = 150
+local ENTRANCE_GAP = 193 -- from the gym's front to the entrance building's brick front
+local ENTRANCE_X = 180
 -- The entrance building's floating sign (STATE ARENA and the next State meet's timer, written by LocalMeetService).
 local entranceSign: StyledScreen.FloatingHandle? = nil
 local ENTRANCE_R = 55

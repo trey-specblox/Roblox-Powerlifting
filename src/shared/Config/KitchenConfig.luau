@@ -193,9 +193,9 @@ KitchenConfig.HoldSeconds = 2.4 -- the meat held up high while he says his line
 KitchenConfig.CarrySpeed = 5.5 -- studs a second, carrying the meat back to his spot (a little slower than his walk)
 KitchenConfig.FlightSeconds = 1.8 -- the meat flying to the pan
 KitchenConfig.LandingSeconds = 2.5 -- the landing, steam and the steak in the pan
--- The entrance house in the front square between the Nationals building and the State arena, its front toward the gym
--- (+Z). The map design comes last (user), so this one point moves it.
-KitchenConfig.EntranceOrigin = CFrame.new(17, 0, -105) * CFrame.Angles(0, math.pi, 0)
+-- The entrance house. Campus layout (2026-12-02, References/Campus Layout): west of the Central Plaza, turned so its
+-- front faces the plaza (+X); it spans x -182..-138, z -176..-96. Was (17, 0, -105) facing the gym (+Z).
+KitchenConfig.EntranceOrigin = CFrame.new(-160, 0, -136) * CFrame.Angles(0, -math.pi / 2, 0)
 -- The hall shell's placement (its bounds' bottom middle, in the hall's space) and its exit door (hall space).
 -- (WChewsHall_02's bounds, the same as 01's: plan x -287..287, y -112..339, z -1..37.)
 KitchenConfig.HallShellAt = KitchenConfig.planSpot(0, 113.5, -1)

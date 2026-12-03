@@ -13,10 +13,75 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**CAMPUS LAYOUT, STEP 1 OF 3: BUILDINGS MOVED, LAWN, PATHS, PLAZA (2026-12-02, user: "Yes, start it now", then "Yes,
+build it" for the plan D:\ClaudeScratch\campus\Campus_Layout_Game_v2.png) [CODE DONE + STUDIO-TESTED; NO UPLOADS;
+COMMITTED with the outside remake (user: "Commit, then step 2"), NOT PUSHED, NOT PUBLISHED].** From the user's ChatGPT site plan (References/Campus Layout), flipped front-to-back so the gym's
+door faces the plaza. Pictures: D:\ClaudeScratch\campus\step1.
+- Moved (one constant each; doors, signs, return spots follow): Local meet `LocalMeetVenue` ENTRANCE_X 180,
+  ENTRANCE_FRONT_Z -155.8 (x 148..212, z -168..-110, door south: it can't turn); State arena `StateArenaVenue`
+  ENTRANCE_X 180, ENTRANCE_GAP 193 (x 124..236, z -337..-225, door north); Nationals `NationalsConfig.BuildingOrigin`
+  (-179, 0, -255) (x -260..-81, z -325..-240, door north at x -179); W Chews `KitchenConfig.EntranceOrigin`
+  (-160, 0, -136) turned to face +X (x -182..-138, z -176..-96, door east); Strongman shed `StarterGymConfig.StrongmanShed`
+  gapStuds 12 -> 44 (x -252..-168, z -38..24, door south). Nationals' "couldn't take you" message names the new spot.
+- `OutdoorFinish` now resizes the Baseplate at runtime to x -330..330, z -355..125 (660 x 480, top y 0) as the lawn
+  (Roblox Grass), grid Texture hidden, and lays 10 paved slabs from `StarterGymConfig.OutdoorFinish.paved` (light
+  concrete forecourt, Trading Center market area and paths; brick Central Plaza = PlazaBrick, the Cafe brick map,
+  muted); the old 5 lawns are gone (the whole ground is lawn now). Gym brick walls and the grid fix unchanged.
+- TESTED in a play test: each building measured exactly where planned; walked (pathfinding) from the forecourt to the
+  Local meet door, the State arena door, the Nationals door, the W Chews porch and into the Strongman shed; pressed
+  E at each venue door: entered the Local meet venue, the State arena, the Nationals hall and the W Chews hall, and
+  came back out through each one's exit to the right outdoor spot (Local meet (179, 3, -172), State (180, 3, -221),
+  Nationals (-178.6, 3, -232) standing on the path, W Chews porch facing the plaza); shed equipment moved with it.
+  Flicker check on the paved slabs: 0 pairs. Floating signs follow their buildings (seen from the plaza).
+- Notes: pathfinding can't leave the lobby through the gates (it couldn't before either; players walk out fine). The
+  plaza brick reads dark from above; the campus is bare until steps 2-3.
+- NEXT: step 2 (Trading Center pavilion, market stalls, plaza stage: Blender models, ask before upload), step 3
+  (trees from the Maps kit's tree tool, street lamps, benches: Blender, ask before upload). Later: more plaza
+  leaderboards, player statues, the trading system (own design approval). Commit on the user's word.
+
+**REALISTIC WORLD, AREA 3: OUTSIDE (THE GROUND AND THE GYM'S OUTER WALLS) + THE LEFTOVERS (2026-12-02, user: "So the
+two left overs as well") [CODE DONE + STUDIO-TESTED; 3 + 3 IMAGES UPLOADED (stone paving, then light concrete: user
+"Yes, upload it" both times); COMMITTED together with campus step 1 (user: "Commit, then step 2"); its lawns were
+replaced by campus step 1's whole-ground lawn].** Pictures: D:\ClaudeScratch\outdoor_remake (Outdoor_BeforeAfter_*.jpg,
+after\).
+- New `src/server/World/OutdoorFinish.luau` (called last in the gym build; settings in `StarterGymConfig.OutdoorFinish`):
+  the place's Baseplate becomes stone paving at runtime (look GroundPaving, new variant Ground_StonePaving = Poly Haven
+  large_grey_tiles, Slate base, 8 studs per tile) and its grid Texture is made fully see-through (not deleted); the
+  gym's outer walls get a 0.06 red brick layer on their OUTSIDE faces (ExteriorBrick = the Cafe's Cafe_RedBrick map),
+  charcoal brick (HallWallDado) over the dark bands, gables too; the side walls' layers reach over the front/back
+  walls' end faces (corners closed); 5 lawns in Roblox's own Grass inside light concrete kerbs (Behind, North,
+  WestStrip, EastStrip, East). The front stays paved (the walkway).
+- LEFTOVER 1 FIXED: the grid squares seen through the gym floors from far away were the Baseplate's grid Texture
+  (textures draw with a depth bias, and the floors' tops are only 0.05 above the Baseplate's top). With it hidden the
+  lobby's far floor is clean terrazzo (after_4_lobby_far_floor_fixed.jpg).
+- LEFTOVER 2: the "SBD CENTRAL" desk banner stays (user: "Keep it as is"; memory sbd-central-logo-stays).
+- Checks: lawns checked against EVERY building in a play test (all built): nothing on any of them. Flicker check on all
+  40 new parts: 0 pairs. Brick layers cast no shadow (the walls do). No load errors in the final run (the new paving
+  showed "Failed to load" once right after upload, as before).
+- Performance: 40 parts (15 brick layers, 5 lawns x 5), 3 new textures (1024 px), no lights, no meshes, no shadow
+  casters. Client outside the gym: parts 6,114 (10,000), shadow casters 1,758 (3,000), lights 141 (200), unique meshes
+  902 (600: over before this job too).
+- Not done: the other buildings' outsides (Local meet hall, State arena, W Chews, Nationals, Strongman shed) are
+  unchanged; no trees. The Baseplate is changed at runtime only (Studio's edit view still shows the grid).
+- USER FEEDBACK 2026-12-02: "I dont like ths stone pavement" -> user chose "Light concrete" for release. New variant
+  Ground_LightConcrete (ambientCG Concrete034, lightened, our own slab joints + per-slab tones, prep script
+  D:\ClaudeScratch\outdoor_remake\prep_light_concrete.py; 10.6 studs per tile = 1.2 m slabs; 3 images uploaded on the
+  user's OK), GroundPaving look = Concrete + that variant, colour 228/226/220 (white was glary). Ground_StonePaving
+  stays defined but UNUSED. New pictures sent (Outdoor_BeforeAfter_*.jpg). No load errors once processed.
+- The map itself (gaps between buildings, a big Central Plaza with more leaderboards and player statues, a Trading
+  Center) is planned for after release (probably the first update, with Worlds/Sheffield): References/Campus Layout.
+- NEXT: the user approves the outside look, then commit on their word (OutdoorFinish.luau, StarterGymBuilder.luau,
+  StarterGymConfig.luau, default.project.json, art/materials/materials.json, these status blocks, References/Campus
+  Layout).
+
 **REALISTIC WORLD, AREA 2: THE STARTER GYM LOBBY (2026-12-02, user: "You can begin the next area"; the lobby picked as
 where every player spawns) [CODE DONE + STUDIO-TESTED; 3 IMAGES UPLOADED (user: "Upload terrazzo"); BEFORE/AFTER
-PICTURES SENT; LOOK APPROVED 2026-12-02 (user: "Approve, commit it"); COMMITTED (lobby files only), NOT PUSHED, NOT
-PUBLISHED].** Pictures: D:\ClaudeScratch\lobby_remake (Lobby_BeforeAfter_*.jpg).
+PICTURES SENT; LOOK APPROVED 2026-12-02 (user: "Approve, commit it"); COMMITTED 78ada02 (lobby files only) + PUSHED +
+PUBLISHED as version 1289 (user: "Push and publish"; Studio Output "Published new changes", "Add publish notes to
+v1289"; the spawn pad's place change went up with it)].** Then (user: "Make the spawn plate invisible") Workspace.SpawnLocation was also made invisible IN THE
+PLACE (Studio edit, ChangeHistory waypoint "Hide lobby spawn pad"): Transparency 1, CanCollide/CanQuery/CastShadow off,
+its 2 Decals Transparency 1, still Enabled; nothing deleted. That place change reaches the live game with the next
+save/publish (LobbyFinish already hides it at runtime either way). Pictures: D:\ClaudeScratch\lobby_remake (Lobby_BeforeAfter_*.jpg).
 - Floor: `Floor_Lobby` = light terrazzo (look LobbyFloor, new variant Lobby_Terrazzo = ambientCG Terrazzo013, Marble
   base, 5 studs per tile). Was plain grey concrete.
 - New `src/server/World/LobbyFinish.luau` (called after the hall finish; sizes in `StarterGymConfig.LobbyFinish`):
@@ -32,10 +97,10 @@ PUBLISHED].** Pictures: D:\ClaudeScratch\lobby_remake (Lobby_BeforeAfter_*.jpg).
 - FOUND, OLD, NOT FIXED: from far away the Baseplate's grid shows through the gym floors (their tops are only 0.05
   above the Baseplate's top: z-fighting at a distance). Same in the before picture. Fixing it touches everything that
   stands on the Baseplate; needs its own look.
-- Heads-up for the user: the reception desk's banner art says "SBD CENTRAL"; SBD is a real powerlifting gear brand
-  (memory gear-brand-central: no real brands). Not changed.
-- NEXT: push / publish on the user's word (the new Lobby_Terrazzo MaterialVariant reaches the live game only with a
-  publish). Then the next area, same method.
+- The reception desk's "SBD CENTRAL" banner (the user's own logo) stays as it is: asked 2026-12-02, the user chose
+  "Keep it as is" (SBD = squat-bench-deadlift). Don't raise it again.
+- NEXT: the next area of the realistic remake, same method. Not yet seen: the lobby and hall on a phone in the live
+  game.
 
 **REALISTIC WORLD, AREA 1: THE STARTER GYM MAIN HALL (2026-12-02, GAME_DESIGN §44.1: "remade one area at a time (the
 gym floor and racks first), each with before/after pictures") [CODE DONE + STUDIO-TESTED; 13 IMAGES UPLOADED (user:

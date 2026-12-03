@@ -682,6 +682,41 @@
     "normal": "rbxassetid://119362193390243",
     "roughness": "rbxassetid://72858686429214"
    }
+  },
+  "Ground_StonePaving": {
+   "source": "polyhaven:large_grey_tiles",
+   "url": "https://polyhaven.com/a/large_grey_tiles",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\outdoor_remake\\textures\\Ground_StonePaving",
+   "note": "the outdoor ground (the Baseplate), 2026-12-02; maps as the Maps kit prepared them (1024 px)",
+   "ids": {
+    "color": "rbxassetid://103539754925714",
+    "normal": "rbxassetid://80227127469191",
+    "roughness": "rbxassetid://138959333983976"
+   }
+  },
+  "Ground_LightConcrete": {
+   "source": "ambientcg:Concrete034",
+   "url": "https://ambientcg.com/view?id=Concrete034",
+   "license": "CC0 1.0",
+   "maps": [
+    "color",
+    "normal",
+    "roughness"
+   ],
+   "preparedFolder": "D:\\ClaudeScratch\\outdoor_remake\\textures\\Ground_LightConcrete",
+   "prepScript": "D:\\ClaudeScratch\\outdoor_remake\\prep_light_concrete.py",
+   "note": "the outdoor ground for release (2026-12-02, user: Light concrete): lightened, our own slab joints (2 x 2 slabs per map) and per-slab tones",
+   "ids": {
+    "color": "rbxassetid://75080947429726",
+    "normal": "rbxassetid://138972833494029",
+    "roughness": "rbxassetid://102063191097442"
+   }
   }
  },
  "models": {

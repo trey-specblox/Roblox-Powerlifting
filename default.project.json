@@ -502,6 +502,26 @@
           "RoughnessMap": "rbxassetid://103658647912635"
         }
       },
+      "Ground_LightConcrete": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 10.6,
+          "ColorMap": "rbxassetid://75080947429726",
+          "NormalMap": "rbxassetid://138972833494029",
+          "RoughnessMap": "rbxassetid://102063191097442"
+        }
+      },
+      "Ground_StonePaving": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 8,
+          "ColorMap": "rbxassetid://103539754925714",
+          "NormalMap": "rbxassetid://80227127469191",
+          "RoughnessMap": "rbxassetid://138959333983976"
+        }
+      },
       "Lobby_Terrazzo": {
         "$className": "MaterialVariant",
         "$properties": {

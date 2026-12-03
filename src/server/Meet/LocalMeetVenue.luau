@@ -168,10 +168,11 @@ local CROWD_OFFSET = CFrame.new(0, 0.08, -0.362)
 local CROWD_COLOURWAYS = 4
 -- The warm-up room's racks, in a row along its far wall, facing the hall.
 local WARMUP_RACK_Z = 66
--- The entrance building outside the gym: its front wall level with the gym's front (z = -37), beside the gym's
--- right side (the gym spans x -126..126), facing the same way as the gym's entrance.
-local ENTRANCE_FRONT_Z = -37
-local ENTRANCE_X = 162
+-- The entrance building outside the gym, facing -Z like the gym's entrance (it can't turn: its blocks are world
+-- boxes). Campus layout (2026-12-02, References/Campus Layout): east of the Central Plaza, its door onto the path to
+-- the State arena; it spans x 148..212, z -168..-110 (landing included). Was z -37 / x 162, beside the gym.
+local ENTRANCE_FRONT_Z = -155.8
+local ENTRANCE_X = 180
 
 local looks = StarterGymConfig.Looks
 local STAGE_LIGHT_BRIGHTNESS = 2.6
