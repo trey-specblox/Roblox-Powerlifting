@@ -2849,6 +2849,54 @@
    "ids": {
     "model": "rbxassetid://123501552447325"
    }
+  },
+  "Campus_02": {
+   "about": "Campus street furniture kit, 2026-12-02 (campus redo step 2, Realistic Map Study step 19): StreetLamp (CENTRAL banner), ParkBench, LitterBin, Bollard, Planter, FlowerBed (edging + soil), CafeSet, Fingerpost, FingerArrow, BikeRack. art/scripts/build_campus_02.py, CHECK PASSED, 7,060 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\Campus_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://108125800434914"
+   }
+  },
+  "Campus_Trees": {
+   "about": "Campus trees and planting of leaf cards, 2026-12-02 (Realistic Map Study step 18): ShadeTree, RoundTree, PineTree, Hedge, Shrub, BedPlants (pieces _Bark, _Leaves, _Needles, _Core). Branches by the Roblox Maps kit tree grower; leaves own drawings. art/scripts/build_campus_trees.py, CHECK PASSED, 13,008 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\Campus_Trees.glb",
+   "license": "own work (branch grower: Roblox Maps kit by fwjelaa)",
+   "ids": {
+    "model": "rbxassetid://79603977025682"
+   }
+  },
+  "CommCentre_01": {
+   "about": "Community Center building shell, 2026-12-02 (campus redo step 3): glazed atrium gable with entrance canopy, two timber wings (trading floor, lounge), pitched roofs, trusses, floor inlays. art/scripts/build_community_centre_01.py, CHECK PASSED, 11,046 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommCentre_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://114765262150284"
+   }
+  },
+  "CommProps_01": {
+   "about": "Community Center furniture, 2026-12-02 (campus redo step 3): MediaWall, HangCube, TradeBooth, TradeBoard, Showcase, LoungeSofa, CoffeeTable, BarStool, JuiceBar, MenuBoard, HelpDesk, InfoTotem, PhotoWall, Banner, RingBench, SignTrading, SignLounge. art/scripts/build_community_centre_props_01.py, CHECK PASSED, 21,494 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommProps_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://75858604257090"
+   }
+  },
+  "GymExterior_01": {
+   "about": "Elite Prep Gym's new outside, 2026-12-03 (campus master plan v4 stage 2; user: high-tech luxury, no brick, a better roof): GymSkin (walls: granite plinth, white panels, tinted glass bands, aluminium fins, LED line, glazed gables), GymEntry (portal, glass curtain, canopy with timber soffit, two stone fins with lit ELITE / PREP letters), GymRoof (dark standing seam over both slopes with the skylights open, glass ridge lantern, white fascia with LED lines). Built in game coordinates (no turning). art/scripts/build_gym_exterior_01.py, CHECK PASSED, 7,922 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\GymExterior_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://136984289824553"
+   }
+  },
+  "GymExterior_02": {
+   "about": "Elite Prep Gym's outside v02, 2026-12-03 (user: \"Make it see through like glass\" -> \"Windows where it fits\"): as GymExterior_01 plus real windows: the panels left open and clear glass (GymSkin_Window) over the cafe's booths and the coach's office above it (front west wing, fins 6-9, y 4.5-11.5 and 16-25); the rest of the ribbons tinted privacy glass. The game cuts the old walls to match (StarterGymConfig.GymExterior.windows). Built in game coordinates. art/scripts/build_gym_exterior_01.py, CHECK PASSED, 8,042 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\GymExterior_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://124845641144589"
+   }
   }
  },
  "images": {
@@ -2951,6 +2999,153 @@
    "file": "D:\\Powerlifting Roblox\\art\\images\\CoachPrint_Sumo.png",
    "ids": {
     "image": "rbxassetid://139433190513669"
+   }
+  },
+  "Sky_EveningRoad_Bk": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyBk.png",
+   "about": "Sky face Bk from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://91825391691344"
+   }
+  },
+  "Sky_EveningRoad_Dn": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyDn.png",
+   "about": "Sky face Dn from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://78018009254537"
+   }
+  },
+  "Sky_EveningRoad_Ft": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyFt.png",
+   "about": "Sky face Ft from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://113218155146984"
+   }
+  },
+  "Sky_EveningRoad_Lf": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyLf.png",
+   "about": "Sky face Lf from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://106688283842187"
+   }
+  },
+  "Sky_EveningRoad_Rt": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyRt.png",
+   "about": "Sky face Rt from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://127520511400505"
+   }
+  },
+  "Sky_EveningRoad_Up": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp.png",
+   "about": "Sky face Up from Poly Haven evening_road_01_puresky (CC0, https://polyhaven.com/a/evening_road_01_puresky), cut by art/scripts/make_skybox.py turned -88.4 deg so its sun (9.9 deg up) is where the game sun is (ClockTime 17.18, latitude -12), 2026-12-02 (user: 4. Evening road)",
+   "ids": {
+    "image": "rbxassetid://116971668162613"
+   }
+  },
+  "Sky_EveningRoad_Up_rot90": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_rot90.png",
+   "about": "Test: the sky top face turned 90 deg counterclockwise, to find the orientation Roblox shows seamlessly (2026-12-02, user: Yes, upload them)",
+   "ids": {
+    "image": "rbxassetid://120082629504617"
+   }
+  },
+  "Sky_EveningRoad_Up_rot180": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_rot180.png",
+   "about": "Test: the sky top face turned 180 deg counterclockwise, to find the orientation Roblox shows seamlessly (2026-12-02, user: Yes, upload them)",
+   "ids": {
+    "image": "rbxassetid://97741236840479"
+   }
+  },
+  "Sky_EveningRoad_Up_rot270": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_rot270.png",
+   "about": "Test: the sky top face turned 270 deg counterclockwise, to find the orientation Roblox shows seamlessly (2026-12-02, user: Yes, upload them)",
+   "ids": {
+    "image": "rbxassetid://118871196601036"
+   }
+  },
+  "Sky_EveningRoad_Ft_M": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyFt_mirror.png",
+   "about": "Sky side Ft mirrored left-right (Roblox shows sky faces mirrored; tested 2026-12-02)",
+   "ids": {
+    "image": "rbxassetid://113138911751356"
+   }
+  },
+  "Sky_EveningRoad_Bk_M": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyBk_mirror.png",
+   "about": "Sky side Bk mirrored left-right (Roblox shows sky faces mirrored; tested 2026-12-02)",
+   "ids": {
+    "image": "rbxassetid://129777693776272"
+   }
+  },
+  "Sky_EveningRoad_Lf_M": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyLf_mirror.png",
+   "about": "Sky side Lf mirrored left-right (Roblox shows sky faces mirrored; tested 2026-12-02)",
+   "ids": {
+    "image": "rbxassetid://89369142194128"
+   }
+  },
+  "Sky_EveningRoad_Rt_M": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyRt_mirror.png",
+   "about": "Sky side Rt mirrored left-right (Roblox shows sky faces mirrored; tested 2026-12-02)",
+   "ids": {
+    "image": "rbxassetid://88950351766642"
+   }
+  },
+  "Sky_EveningRoad_Up_M_rot0": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_mirror_rot0.png",
+   "about": "Test: sky top face mirrored, turned 0 deg counterclockwise (finding the seamless one)",
+   "ids": {
+    "image": "rbxassetid://77732686113733"
+   }
+  },
+  "Sky_EveningRoad_Up_M_rot90": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_mirror_rot90.png",
+   "about": "Test: sky top face mirrored, turned 90 deg counterclockwise (finding the seamless one)",
+   "ids": {
+    "image": "rbxassetid://100683129754930"
+   }
+  },
+  "Sky_EveningRoad_Up_M_rot180": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_mirror_rot180.png",
+   "about": "Test: sky top face mirrored, turned 180 deg counterclockwise (finding the seamless one)",
+   "ids": {
+    "image": "rbxassetid://123454181307942"
+   }
+  },
+  "Sky_EveningRoad_Up_M_rot270": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyUp_mirror_rot270.png",
+   "about": "Test: sky top face mirrored, turned 270 deg counterclockwise (finding the seamless one)",
+   "ids": {
+    "image": "rbxassetid://101385384934012"
+   }
+  },
+  "Sky_EveningRoad_Dn_plain": {
+   "file": "D:\\ClaudeScratch\\sky\\faces_evening_road\\SkyDn_plain.png",
+   "about": "Sky bottom face: one plain colour (117, 137, 153) (the side faces bottom edge average), so it needs no orientation",
+   "ids": {
+    "image": "rbxassetid://87869336461194"
+   }
+  },
+  "Campus_LeafCards": {
+   "file": "D:\\Powerlifting Roblox\\art\\materials\\campus_foliage\\LeafCards.png",
+   "about": "Leaf-card atlas (RGBA): two broad-leaf twigs, dense small leaves (hedges, shrubs), flowering tuft. make_foliage_textures.py, own drawing.",
+   "ids": {
+    "image": "rbxassetid://111595613698339"
+   }
+  },
+  "Campus_NeedleCards": {
+   "file": "D:\\Powerlifting Roblox\\art\\materials\\campus_foliage\\NeedleCards.png",
+   "about": "Conifer needle sprays (RGBA), two side by side. make_foliage_textures.py, own drawing.",
+   "ids": {
+    "image": "rbxassetid://87663505472395"
+   }
+  },
+  "Campus_Bark": {
+   "file": "D:\\Powerlifting Roblox\\art\\materials\\campus_foliage\\Bark.png",
+   "about": "Tileable bark colour map for the Campus_Bark MaterialVariant. make_foliage_textures.py, own drawing.",
+   "ids": {
+    "image": "rbxassetid://126558802310522"
    }
   }
  },

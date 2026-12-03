@@ -105,10 +105,12 @@ NationalsConfig.AtNationalsAttribute = "AtNationals"
 NationalsConfig.EventTitle = "NATIONALS"
 NationalsConfig.EventSub = "NATIONAL CHAMPIONSHIP"
 
--- The building (every server, user 2026-11-17), facing the gym's doors (+Z). Campus layout (2026-12-02, References/
--- Campus Layout): the far left corner past the plaza, x -260..-81, z -325..-240, its door at x -179 (was (-158, 0, -130),
--- x -239..-60, z -200..-115).
-NationalsConfig.BuildingOrigin = Vector3.new(-179, 0, -255)
+-- The building (every server, user 2026-11-17). Campus master plan v4 (2026-12-03, user: "Approve plan v4";
+-- CampusConfig.Ring): on the ring round the Community Center's park, north-west, its door (15 in front of the origin)
+-- at (-166.17, -381.17) facing the park's middle. BuildingTurn: the building's turn in degrees (180 = door toward +Z,
+-- as it was; the door faces (-sin, -cos) of the turn). (Plan v2: (-211, 0, -160), turn 180; plan v1: (-179, 0, -255).)
+NationalsConfig.BuildingTurn = -135
+NationalsConfig.BuildingOrigin = Vector3.new(-166.17, 0, -381.17) - Vector3.new(0.7071, 0, 0.7071) * 15
 -- The hall, far from the gym like the State arena (0, 1000, 4000), the Local meet (-4000, 1000, 0) and the Mock Meet (+4000).
 NationalsConfig.HallOrigin = Vector3.new(0, 1000, -4000)
 -- The 4 platforms across the hall (the hall's own x, as the build script).

@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
+local CampusConfig = require(ConfigFolder:WaitForChild("CampusConfig"))
 local BuildParts = require(script.Parent:WaitForChild("BuildParts"))
 
 local box, decor = BuildParts.box, BuildParts.decor
@@ -59,6 +60,20 @@ local function lawnGround(): boolean
 			child.Transparency = 1
 		end
 	end
+	-- Campus master plan v4 (2026-12-03): the island is round; CampusGround's lawn disc is the ground now. The square
+	-- Baseplate stays (not deleted) but is hidden. It stays SOLID as a safety floor just under the lawn: a player who
+	-- spawns while the server is still building (before the lawn and the gym floor exist) would otherwise fall to the
+	-- sea floor and stand under the map (found in the stage 2 test). Shrunk to the largest square inside the island so
+	-- no invisible corner sticks out over the sea.
+	local ring = CampusConfig.Ring
+	local side = math.floor(ring.lawnRadius * math.sqrt(2)) - 10
+	baseplate.Size = Vector3.new(side, world.depth, side)
+	baseplate.CFrame = CFrame.new(ring.centre.X, -0.2 - world.depth / 2, ring.centre.Z) -- top 0.2 under the lawn
+	baseplate.Transparency = 1
+	baseplate.CanCollide = true
+	baseplate.CanQuery = false
+	baseplate.CanTouch = false
+	baseplate.CastShadow = false
 	return true
 end
 
@@ -110,11 +125,30 @@ local function pave(parent: Instance): number
 	local cfg = StarterGymConfig.OutdoorFinish
 	local folder = Instance.new("Folder")
 	folder.Name = "Paved"
+	local edging = cfg.edging
 	for _, spec in ipairs(cfg.paved) do
 		local look = StarterGymConfig.Looks[spec.look]
 		local part = box(folder, spec.name, Vector3.new(spec.x0, -0.1, spec.z0), Vector3.new(spec.x1, cfg.raise, spec.z1), look)
 		part.CastShadow = false
 		part.CanQuery = false
+		-- A path's kerbs: darker strips along both long sides, on the slab and `proud` above it (no flicker).
+		if (spec :: any).edge then
+			local alongX = (spec.x1 - spec.x0) >= (spec.z1 - spec.z0)
+			local top = cfg.raise + edging.proud
+			for _, side in ipairs({ 0, 1 }) do
+				local lo, hi
+				if alongX then
+					local z = if side == 0 then spec.z0 else spec.z1 - edging.width
+					lo, hi = Vector3.new(spec.x0, cfg.raise, z), Vector3.new(spec.x1, top, z + edging.width)
+				else
+					local x = if side == 0 then spec.x0 else spec.x1 - edging.width
+					lo, hi = Vector3.new(x, cfg.raise, spec.z0), Vector3.new(x + edging.width, top, spec.z1)
+				end
+				local kerb = box(folder, spec.name .. "_Edge", lo, hi, StarterGymConfig.Looks.PathEdging)
+				kerb.CastShadow = false
+				kerb.CanQuery = false
+			end
+		end
 	end
 	folder.Parent = parent
 	return #cfg.paved
@@ -131,7 +165,8 @@ function OutdoorFinish.build(model: Model, plan: StarterGymConfig.Footprint): st
 	bricks.Name = "OuterBrick"
 	bricks.Parent = folder
 	local layers = 0
-	for _, holderName in ipairs({ "Walls", "Roofs" }) do
+	-- (no brick since the gym's new outside: StarterGymConfig.OutdoorFinish.brick = false; GymExterior skins the walls)
+	for _, holderName in ipairs(if cfg.brick == false then {} else { "Walls", "Roofs" }) do
 		local holder = model:FindFirstChild(holderName)
 		if holder then
 			for _, wall in ipairs(holder:GetChildren()) do

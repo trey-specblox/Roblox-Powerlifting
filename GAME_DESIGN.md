@@ -8689,3 +8689,32 @@ user's ideas (2026-12-01).
   Roblox (PolicyService) whether paid random items are allowed for that player. Rolling with play-earned coins only is
   the safest. Stays clear of Roblox's simulated-gambling ban (§40.7 note on W Chews).
 - Ties in with the unlockable emotes and crate plans (legendary VFX). NOT BUILT; designed later.
+
+### 44.5 The campus: master plan v4 "the circle" (APPROVED by the user, 2026-12-03: "Approve plan v4")
+The user rejected the first campus ("very unorganized, buildings facing random directions, no clear direction where to
+walk ... all you added was random trees blocking the view"), then plan v2's straight streets ("The way all the
+buildings are also just on one side is throwing me off. The map should be like a circle, and every Building should
+have a area corresponding with that building"). References: the ChatGPT brief, the video x_gcuRLfIVw and screenshots,
+a Medal clip (References/Realistic Map Study.md). Approved plan: D:\ClaudeScratch\campus\v3\Campus_Master_Plan_v4.png.
+- **A round island.** The Community Center stands in the middle of a round park (outside: the plaza with the SBD
+  CENTRAL monument and stage, a statue garden of Hall of Fame statues, fountains; inside: the trading floor, upstairs
+  the Hall of Fame). A ring promenade round the park joins every district.
+- **Every building on its own themed wedge round the ring, facing the middle:** W Chews (outdoor dining terrace),
+  Nationals (Champions Court: flags, fountain), the travel terminal (built with the first Worlds map), the State arena
+  (Arena Plaza: ticket booths, screen), the Local meet (meet-day court). The gym (the spawn) at the bottom with a
+  garden either side and a luxury forecourt down to the ring.
+- **Strongman Beach** replaces the shed (user: "a giant outside area, on the beach ... removing the shed"): the sand
+  grows into a bay beside the gym; the walk from the gym arrives on its land side; the crowd stands go on the sea side
+  ("I want players to be able to just walk to it").
+- **Worlds and Sheffield are whole new maps** (separate places, later), reached by a seaplane from the travel terminal.
+- **No road** (user: "Road just doesnt make sense here"): a coastal promenade round the island (stone between timber
+  edges, lamps, benches facing the sea), the beach and the sea all round.
+- **Walkways:** every path starts and ends on another path, a door, the promenade or the beach; no dead ends, odd
+  curves or gaps (user: "Make sure walkways are connected").
+- **Trees** frame, never block: planned rings and the gardens, none in front of doors or on paths. No random scatter.
+- Built in stages: (1) ground, paths, beach, building moves; (2) the gym's new front and roof (high-tech luxury: the
+  brick goes; design approved and uploaded 2026-12-03: white panels, dark tinted-glass bands and aluminium fins, a
+  dark portal and timber-soffit canopy between two stone fins lit ELITE / PREP, a dark standing-seam roof with a glass
+  ridge lantern and LED fascia; model GymExterior_01); (3) the Community Center's lounge upper floor (Hall of Fame), its own screen style, no indoor trees;
+  (4) Blender props: the district themes, the strongman stands and platforms, monument, stage, statues, palms,
+  pergolas, the travel terminal. Uploads asked for each time.

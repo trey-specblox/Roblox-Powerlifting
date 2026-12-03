@@ -829,7 +829,7 @@ local function run()
 		variantCount += 1
 		local variant = materialService:FindFirstChild(name)
 		if not (variant and variant:IsA("MaterialVariant") and variant.BaseMaterial == spec.base
-			and variant.ColorMap == spec.color and variant.NormalMap == spec.normal) then
+			and variant.ColorMap == spec.color and variant.NormalMap == (spec.normal or "")) then -- (Campus_Bark: colour only)
 			table.insert(badVariants, name)
 		end
 	end

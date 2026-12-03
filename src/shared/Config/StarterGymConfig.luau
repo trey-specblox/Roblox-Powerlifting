@@ -457,32 +457,30 @@ StarterGymConfig.LobbyFinish = {
 }
 
 --[[
-	Outside (OutdoorFinish, 2026-12-02, realistic world areas 3-4): the campus layout (References/Campus Layout; plan
-	D:\ClaudeScratch\campus\layout_v1.py). The place's Baseplate is resized to the whole campus and becomes the lawn
-	(Roblox's own Grass; its grid Texture hidden: it showed through the gym floors from far away); the paved areas lie
-	on it as flat slabs (light concrete, a brick Central Plaza), `raise` above it (0.01 above the gym's floors, which
-	they only meet edge to edge: nothing paved overlaps a floor). The gym's outer walls get a 0.06 red brick layer on
-	their OUTSIDE faces (charcoal brick over the dark band), so the rooms inside keep their own walls.
-	Buildings (their own config): gym x -126..126 z -37..107; Strongman shed x -252..-168 z -38..24 (door south);
-	W Chews x -182..-138 z -176..-96 (door east); Local meet x 148..212 z -168..-110 (door south); State arena
-	x 124..236 z -337..-225 (door north); Nationals x -260..-81 z -325..-240 (door north, x -179).
+	Outside (OutdoorFinish; campus master plan v2, user 2026-12-02: "Approve the plan"; the picture is
+	D:\ClaudeScratch\campus\v2\Campus_Master_Plan_v2.png, made by site_plan.py there). The place's Baseplate is resized to
+	the campus's lawn (Roblox's own Grass; its grid Texture hidden: it showed through the gym floors from far away); the
+	paved areas lie on it as flat slabs, `raise` above it (0.01 above the gym's floors, which they only meet edge to
+	edge: nothing paved overlaps a floor). ONE ground system: concrete paths (edged, `edge`), warm pavers in the plaza,
+	big slabs at the entrances, wood decks, a rubber strongman yard. The ring road, sidewalks, parking, beach and sea are
+	CampusGround's (CampusConfig.Ground). The gym's outer walls still get the 0.06 red brick layer (to be replaced by
+	the new gym front, plan stage 2).
+	Buildings (their own configs; CampusConfig.Buildings): gym x -126..126 z -37..107 (door z -37); Community Center
+	x -70.5..70.5 z -229..-164; Local meet x 170..234 z -95..-37 (door z -95 onto Meet Street); State arena x 146..258
+	z -257..-145 (door z -145); Nationals x -292..-113 z -230..-145 (door x -211, z -145 onto Champions Way); W Chews
+	x -173..-92 z -95..-51 (door z -95); Strongman shed x -298..-214 z -38.5..24.5 (door x -256, z -38.5 onto its yard).
 ]]
 StarterGymConfig.OutdoorFinish = {
 	lining = 0.06,
-	world = { x0 = -330, x1 = 330, z0 = -355, z1 = 125, depth = 20 }, -- the Baseplate (top at y 0)
+	-- The red brick layer on the gym's outer walls: OFF since the gym's new outside (GymExterior, 2026-12-03, user: "It
+	-- does not look good or make sense for it to be full brick").
+	brick = false,
+	world = { x0 = -362, x1 = 362, z0 = -322, z1 = 177, depth = 20 }, -- the Baseplate = the lawn (top at y 0)
 	raise = 0.06, -- paved slabs' top above the lawn
-	paved = { -- name, look (StarterGymConfig.Looks), x0, x1, z0, z1; none overlap each other or a building's floor
-		{ name = "GymForecourt", look = "GroundPaving", x0 = -140, x1 = 140, z0 = -95, z1 = -37.06 },
-		{ name = "CentralPlaza", look = "PlazaBrick", x0 = -95, x1 = 95, z0 = -165, z1 = -95 },
-		{ name = "TradingMarket", look = "GroundPaving", x0 = -75, x1 = 75, z0 = -235, z1 = -165 },
-		{ name = "PathToWChews", look = "GroundPaving", x0 = -138, x1 = -95, z0 = -144, z1 = -128 },
-		{ name = "PathEast", look = "GroundPaving", x0 = 75, x1 = 188, z0 = -196, z1 = -180 },
-		{ name = "PathToLocalMeet", look = "GroundPaving", x0 = 172, x1 = 188, z0 = -180, z1 = -168 },
-		{ name = "PathToStateArena", look = "GroundPaving", x0 = 172, x1 = 188, z0 = -225, z1 = -196 },
-		{ name = "PathWest", look = "GroundPaving", x0 = -187, x1 = -75, z0 = -196, z1 = -180 },
-		{ name = "PathToNationals", look = "GroundPaving", x0 = -187, x1 = -171, z0 = -240, z1 = -196 },
-		{ name = "PathToShed", look = "GroundPaving", x0 = -226, x1 = -140, z0 = -53, z1 = -37.06 },
-	},
+	edging = { width = 1, proud = 0.05 }, -- the darker kerb strips along both long sides of an `edge` path
+	-- (Campus master plan v4, 2026-12-03: the ground is round and built by CampusGround from CampusConfig; no paved
+	-- slabs here any more.)
+	paved = {} :: { { name: string, look: string, x0: number, x1: number, z0: number, z1: number, edge: boolean? } },
 }
 export type ClosedRoom = {
 	label: string,
@@ -599,10 +597,57 @@ StarterGymConfig.Rooms = {
 	door in its front, always rolled up (no sign over it: user, 2026-10-27).
 	RoomProps lays out its equipment (FURNISH.StrongmanShed) like a room's, from the door.
 ]]
+--[[
+	The gym's new outside (campus plan v4 stage 2, 2026-12-03; GymExterior.luau; model GymExterior_01, built in game
+	coordinates): each part's pivot (its bounds' bottom middle, from the Blender build's printout) and the hidden blocks
+	for what sticks out (the two stone fins, the portal's jambs).
+]]
+StarterGymConfig.GymExterior = {
+	pivots = {
+		GymSkin = Vector3.new(0, 0, 35.05),
+		GymEntry = Vector3.new(0, 0, -44),
+		GymRoof = Vector3.new(0, 27.45, 35.05),
+	},
+	blocks = { -- min and max corners
+		{ Vector3.new(52, 0, -46), Vector3.new(64, 33, -37.2) },
+		{ Vector3.new(-64, 0, -46), Vector3.new(-52, 33, -37.2) },
+		{ Vector3.new(45, 0, -38.5), Vector3.new(47.2, 14.6, -37.05) },
+		{ Vector3.new(-47.2, 0, -38.5), Vector3.new(-45, 14.6, -37.05) },
+	},
+	-- Which pieces cast a shadow (the rest are a skin over walls and a roof that already do).
+	shadows = { GymEntry_Fin = true, GymEntry_Canopy = true, GymSkin_Fins = true },
+	--[[
+		The real windows (user 2026-12-03: "Make it see through like glass" -> "Windows where it fits"). Only the free
+		stretches of the furnished, non-private rooms' outer walls (measured in Studio): the café over its booths, the
+		coach's office above it, the mock meet room either side of its board. The supplement bar and the training zone
+		have no free wall (fridge, screens, shelves; mirror, steel panels); the cardio room's TV leaves only one bay each
+		side (tried: two peepholes, dropped); the unfurnished upstairs rooms wait for furniture. Edges sit on the model's
+		fins (front wing: 13 bays of 6.0769 from x -126) or the curtain's mullions (every 5). `lo`/`hi` = what is cut
+		(the old wall and the room's lining, which stands 0.55 inside the wall); `wallLo`/`wallHi` = the invisible
+		blocker in the wall's thickness. GymExterior frames each opening in dark aluminium from the wall to the lining.
+		The model's clear glass and panel openings (build_gym_exterior_01.py WINDOWS) must match the first two.
+	]]
+	windows = {
+		{ name = "Cafe", along = "X", lo = Vector3.new(-89.538, 4.5, -37.05), hi = Vector3.new(-71.308, 11.5, -35.3),
+			wallLo = Vector3.new(-89.538, 4.5, -37), wallHi = Vector3.new(-71.308, 11.5, -36) },
+		{ name = "Coach", along = "X", lo = Vector3.new(-89.538, 16, -37.05), hi = Vector3.new(-71.308, 25, -35.3),
+			wallLo = Vector3.new(-89.538, 16, -37), wallHi = Vector3.new(-71.308, 25, -36) },
+		-- Behind the curtain above the lobby (no model change: the curtain is glass all over).
+		{ name = "MockMeet_1", along = "X", lo = Vector3.new(-30, 17.6, -37.05), hi = Vector3.new(-10, 26.8, -35.3),
+			wallLo = Vector3.new(-30, 17.6, -37), wallHi = Vector3.new(-10, 26.8, -36) },
+		{ name = "MockMeet_2", along = "X", lo = Vector3.new(10, 17.6, -37.05), hi = Vector3.new(30, 26.8, -35.3),
+			wallLo = Vector3.new(10, 17.6, -37), wallHi = Vector3.new(30, 26.8, -36) },
+	},
+}
+
 StarterGymConfig.StrongmanShed = {
+	-- Campus master plan v4 (2026-12-03, user: "a giant outside area, on the beach ... removing the shed"): the shed
+	-- is not built; strongman is the Strongman Beach (CampusConfig.StrongmanBeach). Its settings stay for reference.
+	-- (It was look-only: "no gameplay yet".)
+	enabled = false,
 	name = "StrongmanShed",
 	side = -1,
-	gapStuds = 44, -- campus layout (2026-12-02): a real gap from the gym (was 12)
+	gapStuds = 90, -- campus master plan v2 (2026-12-02): x -298..-214, its yard in front (plan v1 44, before that 12)
 	widthStuds = 80, -- outside, across (X)
 	depthStuds = 60, -- outside, from its front (level with the gym's front) back (Z)
 	wallHeightStuds = 16,
@@ -743,6 +788,27 @@ StarterGymConfig.PropAssets = {
 	{ id = 104922146247811 }, -- WChewsDispenser_01: the meet meal's food dispenser on top of the meat bay (item
 	-- WcMealDispenser, placed from WChewsLayout) and the food pile on the pan while a meal cooks (item MealPile; user
 	-- 2026-11-23: "Yes, upload them"). art/scripts/build_wchews_dispenser_01.py, CHECK PASSED, 10,666 triangles.
+	{ id = 108125800434914 }, -- Campus_02: the campus street furniture (campus redo step 2, user 2026-12-02: "Yes, upload
+	-- them"): StreetLamp (CENTRAL banner), ParkBench, LitterBin, Bollard, Planter, FlowerBed, CafeSet, Fingerpost,
+	-- FingerArrow, BikeRack. Placed by src/server/World/CampusDressing.luau. art/scripts/build_campus_02.py, CHECK
+	-- PASSED, 7,060 triangles.
+	{ id = 79603977025682 }, -- Campus_Trees: leaf-card trees (ShadeTree, RoundTree, PineTree), Hedge, Shrub, BedPlants
+	-- (same upload). The leaf pieces get see-through SurfaceAppearances from ServerStorage.CampusLooks.
+	-- art/scripts/build_campus_trees.py, CHECK PASSED, 13,008 triangles.
+	{ id = 114765262150284 }, -- CommCentre_01: the campus Community Center's building (item CommCentre; campus redo step
+	-- 3, user 2026-12-02: "Yes, upload both"): a glazed hall between two timber wings, pitched roofs, trusses, floor
+	-- inlays. Placed by src/server/World/CommunityCentre.luau. art/scripts/build_community_centre_01.py, CHECK PASSED,
+	-- 11,046 triangles.
+	{ id = 75858604257090 }, -- CommProps_01: its furniture (same upload): MediaWall, HangCube, TradeBooth, TradeBoard,
+	-- Showcase, LoungeSofa, CoffeeTable, BarStool, JuiceBar, MenuBoard, HelpDesk, InfoTotem, PhotoWall, Banner,
+	-- RingBench, SignTrading, SignLounge (CommunityCentreLayout). art/scripts/build_community_centre_props_01.py, CHECK
+	-- PASSED, 21,494 triangles.
+	{ id = 124845641144589 }, -- GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
+	-- outside plus real windows (panels open + clear GymSkin_Window over the café and the coach's office). _01 was:
+	-- Elite Prep Gym's new outside (campus plan v4 stage 2, user 2026-12-03:
+	-- "Yes, upload it"): GymSkin (walls, glazed gables), GymEntry (portal, canopy, stone fins with ELITE / PREP), GymRoof
+	-- (standing seam, skylight glass, ridge lantern, fascia). Placed by src/server/World/GymExterior.luau.
+	-- art/scripts/build_gym_exterior_01.py (writes _02), CHECK PASSED, 8,042 triangles (_01: 7,922).
 } :: { PropAsset }
 
 -- The colours a prop piece can take (material SmoothPlastic unless named here).
@@ -925,6 +991,43 @@ StarterGymConfig.PropPaints = {
 	CowStripe = { color = Color3.fromRGB(190, 194, 206) },
 	CowHat = { color = Color3.fromRGB(30, 30, 36), material = Enum.Material.Fabric },
 	CowHide = { color = Color3.fromRGB(240, 238, 230) },
+	-- The campus (step 2, 2026-12-02): street iron, tree bark and leaves (the leaves' colour comes from their
+	-- SurfaceAppearance; this only shows if that is missing), soil and planter concrete.
+	LampIron = { color = Color3.fromRGB(38, 52, 46), material = Enum.Material.Metal },
+	-- (light: the Campus_Bark texture is multiplied by this colour, and a dark brown made the trunks near black)
+	Bark = { color = Color3.fromRGB(205, 195, 185), material = Enum.Material.Wood },
+	LeafGreen = { color = Color3.fromRGB(78, 112, 52) },
+	LeafCore = { color = Color3.fromRGB(38, 66, 32) },
+	Soil = { color = Color3.fromRGB(62, 44, 32), material = Enum.Material.Ground },
+	PlanterConcrete = { color = Color3.fromRGB(196, 190, 178), material = Enum.Material.Concrete },
+	-- The Community Center (campus step 3, 2026-12-02; CommunityCentre): white render, stone, warm timber cladding, dark
+	-- metal roofs and window frames, a pale polished floor, light wood ceilings and darker trusses, cyan screen glows.
+	CcRender = { color = Color3.fromRGB(238, 234, 226) },
+	CcStone = { color = Color3.fromRGB(196, 188, 172), material = Enum.Material.Concrete },
+	CcTimber = { color = Color3.fromRGB(178, 120, 74), material = Enum.Material.Wood },
+	CcRoof = { color = Color3.fromRGB(56, 60, 68), material = Enum.Material.Metal },
+	CcFrame = { color = Color3.fromRGB(38, 42, 48), material = Enum.Material.Metal },
+	CcFloor = { color = Color3.fromRGB(222, 218, 208), reflectance = 0.04 },
+	CcCeiling = { color = Color3.fromRGB(206, 164, 116), material = Enum.Material.Wood },
+	CcBeams = { color = Color3.fromRGB(124, 82, 50), material = Enum.Material.Wood },
+	CcCyanGlow = { color = Color3.fromRGB(120, 230, 255), material = Enum.Material.Neon },
+	CcSofaBlue = { color = Color3.fromRGB(70, 96, 120) },
+	-- The gym's new outside (2026-12-03, GymExterior): white panels, dark tinted glass (opaque, a little reflective),
+	-- dark aluminium, a cool LED white, granite, smooth stone, dark seamed roof, warm timber.
+	GePanel = { color = Color3.fromRGB(236, 236, 232) },
+	GePlinth = { color = Color3.fromRGB(52, 54, 58), material = Enum.Material.Slate },
+	-- The glass ribbons (user 2026-12-03: "make them glass panels", "Make it see through like glass", "Windows where it
+	-- fits"): FROSTED where a room's feature wall or a private room is behind (over the model's white panel), CLEAR in
+	-- the real windows (GymExterior.windows; the model's GymSkin_Window pieces).
+	GeGlass = { color = Color3.fromRGB(62, 88, 110), material = Enum.Material.Glass, transparency = 0.4, reflectance = 0.15 },
+	GeWindowGlass = { color = Color3.fromRGB(150, 182, 200), material = Enum.Material.Glass, transparency = 0.75, reflectance = 0.1 },
+	-- The curtain above the lobby renders greyer than the bands with the same paint, so it gets a bluer tint to match.
+	GeCurtainGlass = { color = Color3.fromRGB(46, 86, 128), material = Enum.Material.Glass, transparency = 0.4, reflectance = 0.15 },
+	GeFin = { color = Color3.fromRGB(44, 48, 56), material = Enum.Material.Metal },
+	GeLed = { color = Color3.fromRGB(215, 238, 255), material = Enum.Material.Neon },
+	GeStone = { color = Color3.fromRGB(232, 228, 220), material = Enum.Material.Concrete },
+	GeRoof = { color = Color3.fromRGB(50, 54, 62), material = Enum.Material.Metal },
+	GeTimber = { color = Color3.fromRGB(176, 124, 82), material = Enum.Material.Wood },
 } :: { [string]: PropPaint }
 
 -- Pieces made of cloth (Fabric) whatever their colour, as "<Item>_<Piece>".
@@ -933,6 +1036,8 @@ StarterGymConfig.PropFabricPieces = {
 	ChefHat_Band = true, ChefHat_Puff = true, ChefBib_Cloth = true, ChefBib_Strap = true, ChefSkirt_Cloth = true,
 	ChefSkirt_Ties = true,
 	Sandbag_Body = true,
+	CafeSet_Canopy = true, StreetLamp_Banner = true,
+	LoungeSofa_Frame = true, LoungeSofa_Cushions = true, Banner_Cloth = true,
 	Sofa_Frame = true,
 	Sofa_Cushion = true,
 	Curtain_Cloth = true,
@@ -1783,6 +1888,93 @@ StarterGymConfig.PropColourways = {
 	NatCrowdMainA = CROWD_COLOURWAYS,
 	NatCrowdMainB = CROWD_COLOURWAYS,
 	NatCrowdEnd = CROWD_COLOURWAYS,
+	-- The campus (step 2, 2026-12-02; CampusDressing): dark green street iron, banners and canopies in many colours.
+	StreetLamp = {
+		{ Pole = "LampIron", Head = "LampIron", Glass = "WarmGlow", Banner = "Navy", BannerText = "White" },
+		{ Pole = "LampIron", Head = "LampIron", Glass = "WarmGlow", Banner = "Teal", BannerText = "White" },
+		{ Pole = "LampIron", Head = "LampIron", Glass = "WarmGlow", Banner = "Terracotta", BannerText = "White" },
+		{ Pole = "LampIron", Head = "LampIron", Glass = "WarmGlow", Banner = "Mustard", BannerText = "Navy" },
+	},
+	ParkBench = {
+		{ Slats = "Oak", Frame = "LampIron" }, { Slats = "Oak", Frame = "Forest" }, { Slats = "Oak", Frame = "Charcoal" },
+	},
+	LitterBin = {
+		{ Body = "LampIron", Lid = "Silver", Band = "Teal" }, { Body = "Forest", Lid = "Silver", Band = "Mustard" },
+	},
+	Bollard = { { Post = "LampIron", Glow = "WarmGlow" } },
+	Planter = { { Box = "PlanterConcrete", Soil = "Soil" } },
+	FlowerBed = { { Edge = "Granite", Soil = "Soil" } },
+	CafeSet = {
+		{ Table = "LampIron", Top = "White", Chairs = "Teal", Pole = "Silver", Canopy = "Cream" },
+		{ Table = "LampIron", Top = "White", Chairs = "Mustard", Pole = "Silver", Canopy = "White" },
+		{ Table = "LampIron", Top = "White", Chairs = "Terracotta", Pole = "Silver", Canopy = "Cream" },
+	},
+	Fingerpost = { { Post = "LampIron" } },
+	FingerArrow = { { Board = "Navy" } },
+	BikeRack = { { Hoops = "Silver" } },
+	ShadeTree = { { Bark = "Bark", Leaves = "LeafGreen" } },
+	RoundTree = { { Bark = "Bark", Leaves = "LeafGreen" } },
+	PineTree = { { Bark = "Bark", Needles = "LeafGreen", Core = "LeafCore" } },
+	Hedge = { { Core = "LeafCore", Leaves = "LeafGreen" } },
+	Shrub = { { Core = "LeafCore", Leaves = "LeafGreen" } },
+	BedPlants = { { Leaves = "LeafGreen" } },
+	-- The Community Center (campus step 3, 2026-12-02; CommunityCentre, CommunityCentreLayout).
+	CommCentre = { {
+		Render = "CcRender", Stone = "CcStone", Timber = "CcTimber", Roof = "CcRoof", Ceiling = "CcCeiling",
+		Beams = "CcBeams", Frame = "CcFrame", Glass = "Glass", Floor = "CcFloor", InlayRing = "Navy", InlayWest = "Teal",
+		InlayEast = "Terracotta", Glow = "WarmGlow",
+	} },
+	MediaWall = { { Frame = "CcFrame", Screen = "Black", Glow = "CcCyanGlow" } },
+	HangCube = { { Frame = "CcFrame", Screen = "Black", Glow = "CcCyanGlow" } },
+	TradeBooth = { -- teal, mustard, terracotta, navy
+		{ Table = "CcFrame", Top = "Oak", Stools = "Teal", Frame = "CcFrame", Sign = "Teal", SignText = "White", Glow = "CcCyanGlow", Pad = "Teal" },
+		{ Table = "CcFrame", Top = "Oak", Stools = "Mustard", Frame = "CcFrame", Sign = "Mustard", SignText = "Navy", Glow = "CcCyanGlow", Pad = "Mustard" },
+		{ Table = "CcFrame", Top = "Oak", Stools = "Terracotta", Frame = "CcFrame", Sign = "Terracotta", SignText = "White", Glow = "CcCyanGlow", Pad = "Terracotta" },
+		{ Table = "CcFrame", Top = "Oak", Stools = "Navy", Frame = "CcFrame", Sign = "Navy", SignText = "White", Glow = "CcCyanGlow", Pad = "Navy" },
+	},
+	TradeBoard = { { Frame = "CcFrame", Screen = "Black", Text = "White", Glow = "CcCyanGlow" } },
+	Showcase = {
+		{ Plinth = "White", Glass = "Glass", Glow = "WarmGlow", Cap = "CcFrame" },
+		{ Plinth = "White", Glass = "Glass", Glow = "WarmGlow", Cap = "Teal" },
+		{ Plinth = "White", Glass = "Glass", Glow = "WarmGlow", Cap = "Terracotta" },
+	},
+	LoungeSofa = {
+		{ Frame = "CcSofaBlue", Cushions = "Cream" },
+		{ Frame = "Teal", Cushions = "Cream" },
+		{ Frame = "Mustard", Cushions = "Cream" },
+	},
+	CoffeeTable = { { Base = "CcFrame", Top = "Oak" } },
+	BarStool = { { Frame = "Silver", Seat = "Terracotta" }, { Frame = "Silver", Seat = "Teal" } },
+	JuiceBar = { {
+		Counter = "White", Top = "Oak", Front = "Terracotta", Text = "White", BottlesA = "Pink", BottlesB = "Lime",
+		BottlesC = "Orange",
+	} },
+	MenuBoard = { { Board = "Navy", Text = "White", Glow = "WarmGlow" } },
+	HelpDesk = { { Body = "White", Top = "Oak", Plaque = "Navy", Text = "White", Glow = "CcCyanGlow" } },
+	InfoTotem = { { Body = "White", Screen = "Black", Glow = "CcCyanGlow" } },
+	PhotoWall = { { Board = "White", Logos = "Navy", Podium = "Terracotta", Stands = "Black", Lamps = "WarmGlow" } },
+	Banner = {
+		{ Cloth = "Teal", Text = "White", Rod = "CcFrame" },
+		{ Cloth = "Mustard", Text = "Navy", Rod = "CcFrame" },
+		{ Cloth = "Terracotta", Text = "White", Rod = "CcFrame" },
+		{ Cloth = "Navy", Text = "White", Rod = "CcFrame" },
+	},
+	RingBench = { { Curb = "PlanterConcrete", Soil = "Soil", Seat = "Oak", Base = "CcFrame" } },
+	SignTrading = { { Board = "Teal", Text = "White", Glow = "WarmGlow" } },
+	SignLounge = { { Board = "Terracotta", Text = "White", Glow = "WarmGlow" } },
+	-- The gym's new outside (GymExterior). The skylights and the ridge lantern stay see-through (Glass).
+	GymSkin = { {
+		Plinth = "GePlinth", Panels = "GePanel", Glass = "GeGlass", Window = "GeWindowGlass", Led = "GeLed", Fins = "GeFin",
+		Gable = "GeGlass", GableSeams = "GeFin",
+	} },
+	GymEntry = { {
+		Portal = "GeFin", Curtain = "GeCurtainGlass", Mullions = "GeFin", Canopy = "GePanel", CanopyGlow = "WarmGlow",
+		Soffit = "GeTimber", FinGlow = "WarmGlow", Fin = "GeStone", Letters = "WarmGlow",
+	} },
+	GymRoof = { {
+		Skin = "GeRoof", Seams = "GeFin", Glass = "Glass", Lantern = "GeFin", LanternGlass = "Glass", Fascia = "GePanel",
+		FasciaGlow = "GeLed",
+	} },
 } :: { [string]: { { [string]: string } } }
 
 -- `variant` names one of the MaterialVariants below; `material` must then be that variant's base material.
@@ -1802,8 +1994,8 @@ export type MaterialVariantSpec = {
 	base: Enum.Material,
 	studsPerTile: number,
 	color: string,
-	normal: string,
-	roughness: string,
+	normal: string?, -- (Campus_Bark has a colour map only)
+	roughness: string?,
 }
 StarterGymConfig.MaterialVariants = {
 	Suit_RoughCanvas = { -- own work (art/scripts/make_suit_canvas.py): the rare suits' rough canvas, tinted by the part's colour
@@ -2118,6 +2310,13 @@ StarterGymConfig.MaterialVariants = {
 		normal = "rbxassetid://80227127469191",
 		roughness = "rbxassetid://138959333983976",
 	},
+	-- The campus trees' bark (2026-12-02, our own drawing: art/scripts/make_foliage_textures.py). On the trees'
+	-- MeshParts it follows their UVs (one picture every 7 studs up the trunk).
+	Campus_Bark = {
+		base = Enum.Material.Wood,
+		studsPerTile = 7,
+		color = "rbxassetid://126558802310522",
+	},
 	Lobby_Terrazzo = { -- ambientCG Terrazzo013: light terrazzo with fine flecks
 		base = Enum.Material.Marble,
 		studsPerTile = 5,
@@ -2160,7 +2359,21 @@ StarterGymConfig.Looks = {
 	ExteriorBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(255, 255, 255), variant = "Cafe_RedBrick" },
 	Lawn = { material = Enum.Material.Grass, color = Color3.fromRGB(86, 128, 58) },
 	-- The Central Plaza's brick paving (the Cafe's brick map, laid flat), a little muted so it isn't a red sheet.
-	PlazaBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(228, 210, 200), variant = "Cafe_RedBrick" },
+	PlazaBrick = { material = Enum.Material.Brick, color = Color3.fromRGB(255, 232, 216), variant = "Cafe_RedBrick" },
+	-- Campus master plan v2 (2026-12-02): the rest of the one ground system, all Roblox's own materials (no uploads).
+	ForecourtSlab = { material = Enum.Material.Pavement, color = Color3.fromRGB(214, 210, 202) }, -- big entrance slabs
+	PathEdging = { material = Enum.Material.Concrete, color = Color3.fromRGB(150, 148, 142) }, -- path kerbs
+	Asphalt = { material = Enum.Material.Asphalt, color = Color3.fromRGB(64, 64, 68) },
+	Sidewalk = { material = Enum.Material.Concrete, color = Color3.fromRGB(206, 204, 198), variant = "Ground_LightConcrete" },
+	RoadPaint = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(236, 236, 230) },
+	RoadPaintYellow = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(232, 196, 64) },
+	Deck = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(170, 120, 76) },
+	DeckPost = { material = Enum.Material.Wood, color = Color3.fromRGB(96, 70, 48) },
+	YardRubber = { material = Enum.Material.Rubber, color = Color3.fromRGB(90, 90, 96), variant = "Recovery_Rubber" },
+	Sand = { material = Enum.Material.Sand, color = Color3.fromRGB(226, 208, 164) },
+	-- The coastal promenade round the island (campus master plan v4, 2026-12-03): warm stone between timber edges.
+	PromenadeStone = { material = Enum.Material.Limestone, color = Color3.fromRGB(226, 214, 190) },
+	PromenadeTimber = { material = Enum.Material.WoodPlanks, color = Color3.fromRGB(150, 116, 80) },
 	RoomFloor = { material = Enum.Material.CeramicTiles, color = Color3.fromRGB(205, 205, 200) },
 	WallPaint = { material = Enum.Material.Plaster, color = Color3.fromRGB(228, 228, 224) },
 	WallBand = { material = Enum.Material.Concrete, color = Color3.fromRGB(62, 62, 66) },

@@ -179,12 +179,11 @@ local BANNER_WEDGES = { 2, 4, 8, 10, 14, 16, 20, 22 }
 local BANNER_R, BANNER_Y = 143, 47
 local NAME_SIGN_R, NAME_SIGN_Y = 145.2, 47.5
 local FLAG_AT = Vector3.new(0, 72, 42)
--- The entrance building, facing the gym (+Z). Campus layout (2026-12-02, References/Campus Layout): the far right
--- corner past the plaza, x 124..236, z -337..-225 (was x 94..206, z -197..-85, gap 53, x 150). The ground (OutdoorFinish)
--- spans x -330..330, z -355..125.
-local GYM_FRONT_Z = -37
-local ENTRANCE_GAP = 193 -- from the gym's front to the entrance building's brick front
-local ENTRANCE_X = 180
+-- The entrance building. Campus master plan v4 (2026-12-03, user: "Approve plan v4"; CampusConfig.Ring): on the ring
+-- round the Community Center's park, north-east, its brick front (the door) at ENTRANCE_DOOR facing the park's middle
+-- along ENTRANCE_FACING. (Plan v2: x 202, gap 113 from the gym's front, facing +Z; before that x 180 / x 150.)
+local ENTRANCE_DOOR = Vector3.new(166.17, 0, -381.17)
+local ENTRANCE_FACING = Vector3.new(-0.7071, 0, 0.7071)
 -- The entrance building's floating sign (STATE ARENA and the next State meet's timer, written by LocalMeetService).
 local entranceSign: StyledScreen.FloatingHandle? = nil
 local ENTRANCE_R = 55
@@ -900,9 +899,11 @@ function StateArenaVenue.buildEntrance(): BasePart?
 	building.Name = "ArenaEntrance"
 	building.Parent = model
 	-- The building's own frame: its middle at 0,0,0, the arches toward -Z, the brick front ENTRANCE_FRONT out.
-	-- Turned to face the gym (+Z), with that front ENTRANCE_GAP from the gym's front.
+	-- Turned so that front faces ENTRANCE_FACING (its local -Z turned onto it), the front at ENTRANCE_DOOR.
 	local frontLocal = ENTRANCE_R * math.cos(1.5 * WEDGE) + 0.5
-	local here = CFrame.new(ENTRANCE_X, 0, GYM_FRONT_Z - ENTRANCE_GAP - frontLocal) * CFrame.Angles(0, math.pi, 0)
+	local facing = ENTRANCE_FACING.Unit
+	local turn = math.atan2(-facing.X, -facing.Z)
+	local here = CFrame.new(ENTRANCE_DOOR - facing * frontLocal) * CFrame.Angles(0, turn, 0)
 	building:PivotTo(here * building:GetPivot())
 	local sign = building:FindFirstChild("ArenaEntrance_SignScreen", true) :: BasePart?
 	if sign == nil then

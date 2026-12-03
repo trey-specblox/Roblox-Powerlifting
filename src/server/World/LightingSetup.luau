@@ -4,8 +4,8 @@
 	Server / World
 
 	Applies LightingConfig to the Lighting service when the server starts
-	(the clients get it by replication). Creates the Bloom and Atmosphere
-	effects if the place does not have them, so the look does not depend on
+	(the clients get it by replication). Creates the Bloom, Atmosphere, SunRays,
+	colour grade (CampusGrade) and Sky if the place does not have them, so the look does not depend on
 	the place file. Changes nothing else in Lighting.
 ]]
 
@@ -32,10 +32,28 @@ local function apply(target: Instance, values: { [string]: any })
 	end
 end
 
+-- The campus colour grade by its name (scenes add their own ColorCorrectionEffects for a while; leave those alone).
+local function namedEffect(className: string, name: string): Instance
+	local found = Lighting:FindFirstChild(name)
+	if found and found:IsA(className) then
+		return found
+	end
+	local made = Instance.new(className)
+	made.Name = name
+	made.Parent = Lighting
+	return made
+end
+
 function LightingSetup.apply()
 	apply(Lighting, LightingConfig.Lighting)
 	apply(effect("BloomEffect"), LightingConfig.Bloom)
 	apply(effect("Atmosphere"), LightingConfig.Atmosphere)
+	apply(effect("SunRaysEffect"), LightingConfig.SunRays)
+	apply(namedEffect("ColorCorrectionEffect", LightingConfig.ColorCorrection.Name), LightingConfig.ColorCorrection)
+	local sky = LightingConfig.Sky
+	if sky then
+		apply(effect("Sky"), sky)
+	end
 end
 
 return LightingSetup

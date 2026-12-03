@@ -61,6 +61,10 @@ local StyledScreen = require(script.Parent:WaitForChild("StyledScreen"))
 local HallFinish = require(script.Parent:WaitForChild("HallFinish"))
 local LobbyFinish = require(script.Parent:WaitForChild("LobbyFinish"))
 local OutdoorFinish = require(script.Parent:WaitForChild("OutdoorFinish"))
+local CampusGround = require(script.Parent:WaitForChild("CampusGround"))
+local GymExterior = require(script.Parent:WaitForChild("GymExterior"))
+local CampusDressing = require(script.Parent:WaitForChild("CampusDressing"))
+local CommunityCentre = require(script.Parent:WaitForChild("CommunityCentre"))
 
 local StarterGymBuilder = {}
 
@@ -1888,6 +1892,8 @@ local function buildGym(model: Model): string
 	-- with hanging lamps; a big roller door, always rolled up, with the sign over
 	-- it; and its region "Shed_<name>" (like a room's: RoomProps furnishes it
 	-- from the door).
+	-- (Not built since campus master plan v4: StrongmanShed.enabled = false; strongman is on the beach.)
+	if cfg.StrongmanShed.enabled ~= false then
 	local shedCfg = cfg.StrongmanShed
 	local shedName = shedCfg.name
 	local shed = folder("Shed")
@@ -1997,6 +2003,7 @@ local function buildGym(model: Model): string
 	shedRegion:SetAttribute("Floor", 1)
 	shedRegion:SetAttribute("DoorCentre", Vector3.new(shedX, floorY + doorHeight / 2, shedZ0 + t / 2))
 	shedRegion:SetAttribute("DoorAlongX", true)
+	end
 
 	local skylights = buildRoof(roofs, plan)
 	local steps = buildBalconyAndStairs(model, plan)
@@ -2009,6 +2016,14 @@ local function buildGym(model: Model): string
 	print("[StarterGymBuilder] hall finish: " .. HallFinish.build(model, plan))
 	print("[StarterGymBuilder] lobby finish: " .. LobbyFinish.build(model, plan))
 	print("[StarterGymBuilder] outdoor finish: " .. OutdoorFinish.build(model, plan))
+	-- The gym's new high-tech outside (a skin: walls, entrance, roof; StarterGymConfig.GymExterior).
+	print("[StarterGymBuilder] gym exterior: " .. GymExterior.build(model))
+	-- The ring road, parking, beach and sea round the campus (CampusConfig.Ground; campus master plan v2).
+	print("[StarterGymBuilder] campus ground: " .. CampusGround.build())
+	-- The campus outside: street furniture, flower beds, hedges and trees (CampusConfig).
+	print("[StarterGymBuilder] campus dressing: " .. CampusDressing.build())
+	-- The Community Center on the Trading market slab (CommunityCentreConfig; after the dressing: its trees use it).
+	print("[StarterGymBuilder] community centre: " .. CommunityCentre.build())
 
 	for name, value in pairs({
 		HallMin = Vector3.new(cx - hallHalf, floorY, hallFrontZ),

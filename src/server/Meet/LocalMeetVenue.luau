@@ -168,11 +168,15 @@ local CROWD_OFFSET = CFrame.new(0, 0.08, -0.362)
 local CROWD_COLOURWAYS = 4
 -- The warm-up room's racks, in a row along its far wall, facing the hall.
 local WARMUP_RACK_Z = 66
--- The entrance building outside the gym, facing -Z like the gym's entrance (it can't turn: its blocks are world
--- boxes). Campus layout (2026-12-02, References/Campus Layout): east of the Central Plaza, its door onto the path to
--- the State arena; it spans x 148..212, z -168..-110 (landing included). Was z -37 / x 162, beside the gym.
-local ENTRANCE_FRONT_Z = -155.8
-local ENTRANCE_X = 180
+-- The entrance building. It is built facing -Z at a staging spot (ENTRANCE_X, ENTRANCE_FRONT_Z: its blocks are boxes
+-- along the map's axes there), then the whole finished model is turned round its front wall's middle onto
+-- ENTRANCE_DOOR, facing ENTRANCE_FACING. Campus master plan v4 (2026-12-03, user: "Approve plan v4";
+-- CampusConfig.Ring): on the ring round the Community Center's park, east, facing the park's middle.
+-- (Plan v2: x 170..234, z -95..-37 facing -Z; plan v1: x 148..212, z -168..-110; before that beside the gym.)
+local ENTRANCE_FRONT_Z = -82.8
+local ENTRANCE_X = 202
+local ENTRANCE_DOOR = Vector3.new(235, 0, -215)
+local ENTRANCE_FACING = Vector3.new(-1, 0, 0)
 
 local looks = StarterGymConfig.Looks
 local STAGE_LIGHT_BRIGHTNESS = 2.6
@@ -1042,6 +1046,10 @@ function LocalMeetVenue.buildEntrance(): BasePart?
 	doorPoint.CanQuery = false
 	doorPoint.CastShadow = false
 	doorPoint:AddTag(LocalMeetConfig.EntranceTag)
+	-- Turn the whole building (hall, blocks, sign, door point) round its front wall's middle onto its spot.
+	local facing = ENTRANCE_FACING.Unit
+	model.WorldPivot = CFrame.new(ENTRANCE_X, 0, frontZ)
+	model:PivotTo(CFrame.new(ENTRANCE_DOOR) * CFrame.Angles(0, math.atan2(-facing.X, -facing.Z), 0))
 	model.Parent = Workspace
 	return doorPoint
 end

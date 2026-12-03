@@ -36,6 +36,23 @@
         "ShopGear_01": {
           "$path": "art/roblox/ShopGear_01.rbxmx"
         }
+      },
+      "CampusLooks": {
+        "$className": "Folder",
+        "LeafCards": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMap": "rbxassetid://111595613698339",
+            "AlphaMode": "Transparency"
+          }
+        },
+        "NeedleCards": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMap": "rbxassetid://87663505472395",
+            "AlphaMode": "Transparency"
+          }
+        }
       }
     },
 
@@ -520,6 +537,14 @@
           "ColorMap": "rbxassetid://103539754925714",
           "NormalMap": "rbxassetid://80227127469191",
           "RoughnessMap": "rbxassetid://138959333983976"
+        }
+      },
+      "Campus_Bark": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 7,
+          "ColorMap": "rbxassetid://126558802310522"
         }
       },
       "Lobby_Terrazzo": {

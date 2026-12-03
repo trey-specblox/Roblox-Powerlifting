@@ -193,9 +193,11 @@ KitchenConfig.HoldSeconds = 2.4 -- the meat held up high while he says his line
 KitchenConfig.CarrySpeed = 5.5 -- studs a second, carrying the meat back to his spot (a little slower than his walk)
 KitchenConfig.FlightSeconds = 1.8 -- the meat flying to the pan
 KitchenConfig.LandingSeconds = 2.5 -- the landing, steam and the steak in the pan
--- The entrance house. Campus layout (2026-12-02, References/Campus Layout): west of the Central Plaza, turned so its
--- front faces the plaza (+X); it spans x -182..-138, z -176..-96. Was (17, 0, -105) facing the gym (+Z).
-KitchenConfig.EntranceOrigin = CFrame.new(-160, 0, -136) * CFrame.Angles(0, -math.pi / 2, 0)
+-- The entrance house. Campus master plan v4 (2026-12-03, user: "Approve plan v4"; CampusConfig.Ring): on the ring round
+-- the Community Center's park, west, its front (steps at x -235) facing the park's middle (+X); the model's middle is
+-- 22 behind its front. (Plan v2: (-132.5, 0, -73) facing -Z; plan v1: (-160, 0, -136) facing +X; before that
+-- (17, 0, -105) facing the gym.)
+KitchenConfig.EntranceOrigin = CFrame.lookAt(Vector3.new(-257, 0, -215), Vector3.new(-256, 0, -215))
 -- The hall shell's placement (its bounds' bottom middle, in the hall's space) and its exit door (hall space).
 -- (WChewsHall_02's bounds, the same as 01's: plan x -287..287, y -112..339, z -1..37.)
 KitchenConfig.HallShellAt = KitchenConfig.planSpot(0, 113.5, -1)

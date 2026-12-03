@@ -1,0 +1,186 @@
+--!strict
+--[[
+	CampusConfig
+	Shared / Config
+
+	The campus outside, campus master plan v4 "the circle" (2026-12-03, user: "Approve plan v4"; picture
+	D:\ClaudeScratch\campus\v3\Campus_Master_Plan_v4.png, drawn by site_plan_v4.py there; GAME_DESIGN §44.5). A round
+	island: the Community Center in the middle of a round park, a ring promenade round the park, every building on its
+	own themed wedge round the ring facing the middle, the gym (the spawn) at the bottom, Strongman Beach on the sand
+	beside the gym, a coastal promenade round the island (no road), a beach and the sea all round.
+	  - src/server/World/CampusGround.luau builds the ground (Ground below): the lawn disc, the beach and the
+	    Strongman Beach bay, the sea, the ring promenade, the park's loop, the plaza, the gym forecourt, the district
+	    wedges, the spokes, walks and steps, the coastal promenade, the seaplane boardwalk.
+	  - src/server/World/CampusDressing.luau places lamps, benches, bins, trees and flower beds from the plan below,
+	    and the strongman equipment on the beach.
+	Every walkway starts and ends on another walkway, a door, the promenade or the beach (user: "dont just stop at
+	random points, or have random unrealistic curves, or holes").
+
+	Coordinates are the game's (studs): +X east, -Z away from the gym. Angles are degrees round the circle's middle
+	from +Z (toward the gym, 0) turning toward +X (90). Heights: the lawn's top is y 0; minor paths 0.06, main paths
+	0.11, plazas 0.16, kerbs 0.05 above what they edge (each higher surface overlaps the lower one's end: no flicker).
+]]
+
+export type Rect = { x0: number, x1: number, z0: number, z1: number }
+export type Door = { x: number, z: number, side: string? }
+
+local CampusConfig = {}
+
+-- The circle.
+CampusConfig.Ring = {
+	centre = Vector3.new(0, 0, -215), -- the Community Center's middle
+	parkRadius = 110, -- the round park (its lawn) inside the ring promenade
+	ringInner = 110, -- the ring promenade
+	ringOuter = 128,
+	loopInner = 86, -- the park's loop path round the Community Center
+	loopOuter = 94,
+	districtFront = 235, -- every ring building's front (its door) is this far from the middle
+	wedgeHalfAngle = 21, -- each district's own paved area: a wedge this many degrees either side of its line
+	lawnRadius = 395, -- the island's lawn
+	promenadeInner = 362, -- the coastal promenade (timber edges, stone between)
+	promenadeOuter = 382,
+	beachRadius = 445, -- the sand, then the sea
+}
+
+-- The buildings round the ring, by angle (the dressing keeps clear of them). The State arena, Nationals, W Chews and the
+-- Local meet are placed by their own configs to these spots (their doors at districtFront, facing the middle).
+CampusConfig.Districts = {
+	{ name = "WChews", angle = -90, width = 81, depth = 44 },
+	{ name = "Nationals", angle = -135, width = 180, depth = 85 },
+	{ name = "TravelTerminal", angle = 180, width = 110, depth = 60, future = true }, -- built with the first Worlds map
+	{ name = "StateArena", angle = 135, width = 112, depth = 112 },
+	{ name = "LocalMeet", angle = 90, width = 64, depth = 58 },
+}
+
+-- The buildings' footprints (rough boxes, kept clear by the dressing) and their doors.
+CampusConfig.Buildings = {
+	{ name = "Gym", x0 = -126, x1 = 126, z0 = -37, z1 = 107, door = { x = 0, z = -37 } },
+	{ name = "CommunityCentre", x0 = -72, x1 = 72, z0 = -248, z1 = -174, door = { x = 0, z = -174 } },
+}
+
+-- The Community Center's spot (the dressing keeps out of it; the park round it is dressed by plan).
+CampusConfig.CommunityCentre = { x0 = -72, x1 = 72, z0 = -248, z1 = -174 } :: Rect
+
+-- Straight paths (x0, z0) -> (x1, z1), width, level ("minor" 0.06 / "main" 0.11), kerbs (true = darker edges).
+export type PathSpec = { name: string, x0: number, z0: number, x1: number, z1: number, width: number, level: string,
+	kerbs: boolean?, look: string? }
+
+-- The ground's surfaces and paths. Angle-based paths are worked out by CampusGround from the Ring numbers.
+CampusConfig.Ground = {
+	heights = { lawn = 0, minor = 0.06, main = 0.11, plaza = 0.16, kerb = 0.05, sand = -0.1, deck = 0.3 },
+	kerbWidth = 1,
+	-- The gym forecourt: from the gym's front down to the ring promenade (its bottom follows the ring).
+	forecourt = { x0 = -80, x1 = 80, z1 = -37.06 },
+	-- The plaza from the ring to the Community Center's porch (it ends on the ring's inner edge).
+	plaza = { x0 = -30, x1 = 30, z1 = -174 },
+	-- The two spokes from the ring past the gym gardens to the coastal promenade (west = to Strongman Beach).
+	spokeAngle = 50,
+	spokeWidth = 14,
+	-- The walk along the gym's front from the forecourt to each spoke, and up each side of the gym to the promenade.
+	gymWalkZ = -46.5, -- (clear of the flower beds along the gym's front)
+	gymWalkWidth = 8,
+	gymSideX = 139,
+	-- The park: links from the loop to the ring in line with each district (and the loop to the Community Center's
+	-- side doors).
+	parkLinkAngles = { 45, -45, 90, -90, 135, -135, 180 },
+	parkLinkWidth = 8,
+	sideDoorZ = -198.5,
+	-- The travel terminal's lot: a path from its wedge to the promenade, steps to the sand, a boardwalk to the jetty.
+	terminalPathWidth = 10,
+	jetty = { length = 75, width = 12, headLength = 22, headWidth = 60, postSpacing = 10 },
+	-- Steps from the coastal promenade down to the sand, in line with each path that reaches it.
+	stepAngles = { -50, 50, 180 },
+	-- The sea (terrain water, out to `reach` from the middle) and invisible walls a little way out.
+	sea = { reach = 1100, surface = -1, floor = -9, shelfRadius = 470 },
+	seaWall = 505, -- the walls stand on a square this far from the middle each way
+}
+
+-- Strongman Beach (user 2026-12-03: "a giant outside area, on the beach ... add all of the strong man stuff removing the
+-- shed"): the sand grows into a bay at this angle; the walk from the gym arrives on its land side; the crowd stands go
+-- on its sea side (stage 4, Blender) so players walk straight in.
+CampusConfig.StrongmanBeach = {
+	angle = -50,
+	radius = 485, -- the bay's middle from the circle's middle
+	size = 95, -- the bay's radius
+	-- The equipment (the old shed's models) on the sand, at (across, out) from the bay's middle (out = toward the sea,
+	-- across = to the right looking out), turned `yaw` degrees from facing the land side.
+	equipment = {
+		{ item = "Tyre", across = -46, out = -24, yaw = 20, colourway = 1 },
+		{ item = "Tyre", across = -40, out = -14, yaw = 70, colourway = 1 },
+		{ item = "StrongLog", across = -16, out = -30, yaw = 90, colourway = 1 },
+		{ item = "StrongLog", across = -14, out = -22, yaw = 90, colourway = 2 },
+		{ item = "Yoke", across = 46, out = -24, yaw = 0, colourway = 1 },
+		{ item = "FarmerHandle", across = 22, out = 14, yaw = 0, colourway = 1 },
+		{ item = "FarmerHandle", across = 26, out = 14, yaw = 0, colourway = 1 },
+		{ item = "AtlasStand", across = -48, out = 18, yaw = 0, colourway = 1 },
+		{ item = "AtlasStand", across = -40, out = 18, yaw = 0, colourway = 1 },
+		{ item = "AtlasStand", across = -32, out = 18, yaw = 0, colourway = 1 },
+		{ item = "Sandbag", across = 4, out = -10, yaw = 15, colourway = 1 },
+		{ item = "Sandbag", across = 8, out = -8, yaw = 60, colourway = 2 },
+		{ item = "ChalkStand", across = 0, out = -36, yaw = 0, colourway = 1 },
+	},
+	atlasStones = { -- a stone on each stand (scale 1 = the shed's)
+		{ across = -48, out = 18, scale = 0.85 }, { across = -40, out = 18, scale = 1 }, { across = -32, out = 18, scale = 1.15 },
+	},
+}
+
+-- Street furniture.
+CampusConfig.Lamps = {
+	ringSpacingDeg = 12, -- lamps on both edges of the ring promenade (gaps where paths join)
+	promenadeSpacingDeg = 6, -- along the coastal promenade's inner edge
+	pathSpacing = 30, -- along the spokes and the gym walks
+	light = { range = 18, brightness = 0.9, color = Color3.fromRGB(255, 214, 160) }, -- no shadows (cheap)
+	-- Only these lamps give real light (the light budget, 200 in view): the ring promenade's outer edge and the spokes.
+	litRingOuter = true,
+	litSpokes = true,
+}
+CampusConfig.Benches = {
+	ringSpacingDeg = 24, -- on the park side of the ring, facing out
+	promenadeSpacingDeg = 12, -- on the coastal promenade's sea side, facing the sea
+}
+
+-- Planned planting (no random scatter): a ring of trees just outside the ring promenade (gaps at every path and wedge),
+-- shade trees in the two gym gardens, a few in the park round the statues' spots, none in front of a door or on a path.
+CampusConfig.Trees = {
+	ringRadius = 140, -- a tree ring outside the ring promenade
+	ringSpacingDeg = 10,
+	parkRadius = 102, -- trees between the loop and the ring (the statue garden's backdrop)
+	parkSpacingDeg = 30,
+	coastRadius = 342, -- a ring of trees just inside the coastal promenade (gaps at buildings and paths)
+	coastSpacingDeg = 7,
+	gardens = { -- x, z, kind, scale: the gym gardens either side of the gym
+		{ -190, -25, "ShadeTree", 1.1 }, { -240, -5, "RoundTree", 1.0 }, { -205, 25, "ShadeTree", 1.05 },
+		{ -250, 40, "PineTree", 1.1 }, { 190, -25, "ShadeTree", 1.1 }, { 240, -5, "RoundTree", 1.0 },
+		{ 205, 25, "ShadeTree", 1.05 }, { 250, 40, "PineTree", 1.1 },
+	} :: { { any } },
+	clearOfPaths = 4, -- trunks this far from any path
+	-- Each tree's trunk relative to its model's middle (the model's bounds centre; Blender, 2026-12-02), and its radius.
+	trunks = {
+		ShadeTree = { dx = -1.43, dz = 0.14, radius = 0.9 },
+		RoundTree = { dx = -0.24, dz = -0.5, radius = 1.1 },
+		PineTree = { dx = -0.06, dz = -0.39, radius = 0.88 },
+	},
+	trunkColliderHeight = 9,
+}
+
+-- The gym front: flower beds along the wall either side of the door.
+CampusConfig.GymFront = {
+	bedZ = -40.6,
+	bedXs = { -114, -98, -82, -66, -50, -34, 34, 50, 66, 82, 98, 114 },
+}
+
+-- Where the fingerposts point (each destination's door) and where the posts stand (by the ring's junctions).
+CampusConfig.Destinations = {
+	{ text = "ELITE PREP GYM", x = 0, z = -37 },
+	{ text = "COMMUNITY CENTER", x = 0, z = -174 },
+	{ text = "W CHEWS", x = -235, z = -215 },
+	{ text = "LOCAL MEET", x = 235, z = -215 },
+	{ text = "NATIONALS", x = -166, z = -381 },
+	{ text = "STATE ARENA", x = 166, z = -381 },
+	{ text = "STRONGMAN BEACH", x = -305, z = 41 },
+}
+CampusConfig.Fingerposts = { -- by the ring's outer edge: angle, radius
+	{ angle = 20, radius = 134 }, { angle = -70, radius = 134 }, { angle = 70, radius = 134 }, { angle = 160, radius = 134 },
+}
+
+return CampusConfig

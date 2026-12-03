@@ -13,6 +13,212 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**CAMPUS MASTER PLAN v4, STAGE 2: THE GYM'S NEW HIGH-TECH OUTSIDE (2026-12-03; user: "It is supposed to be a high
+tech, futureized luxury fancy gym ... not full brick", "the roof just looks very plain"; design approved, "Yes, upload
+it") [UPLOADED + PLACED + STUDIO-TESTED; NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; IN-GAME LOOK NOT YET APPROVED].**
+Pictures: D:\ClaudeScratch\gym_exterior\Gym_Exterior_InGame.jpg (in-game before/after, entrance, night);
+Gym_Exterior_BeforeAfter.jpg (Blender preview).
+- Model GymExterior_01 (rbxassetid://136984289824553, materials.json; art/scripts/build_gym_exterior_01.py, CHECK
+  PASSED, 7,922 tris; built in game coordinates; preview art/scripts/preview_gym_exterior.py): GymSkin (granite plinth,
+  white panels, two dark tinted-glass bands, aluminium fins, LED line, glazed gables), GymEntry (dark portal round the
+  lobby glass, glass curtain above, white canopy with timber soffit, two stone fins with lit ELITE / PREP), GymRoof (dark
+  standing seam with the 12 skylights left open and glazed, glass ridge lantern, white fascia with LED lines).
+- New `src/server/World/GymExterior.luau` places the three parts at `StarterGymConfig.GymExterior.pivots` (decor, only
+  the fins + canopy cast shadows, 4 hidden blocks for the stone fins and portal jambs); StarterGymBuilder calls it
+  after OutdoorFinish. `StarterGymConfig`: PropAssets entry, Ge* paints, GymSkin/GymEntry/GymRoof colourways,
+  `OutdoorFinish.brick = false` (OutdoorFinish skips the red brick layer). Glass reflectance 0.05 (0.3 picked up the
+  warm sky and read tan in game).
+- FIX found in this test (stage 1 regression): the first player of a server spawned while the world was still building
+  and fell to the sea floor (y -13, under the map), because stage 1 had made the Baseplate non-solid. OutdoorFinish now
+  keeps the hidden Baseplate SOLID as a safety floor 0.2 under the lawn, shrunk to 548 x 548 round the island's middle
+  (no invisible corner over the sea). Retested: first spawn in the lobby (y 3).
+- TESTED in Studio play tests: "gym exterior: 3 of 3 parts placed, 4 hidden blocks", "0 outer wall brick layers", no
+  errors; part bounds match the Blender printout exactly; the outer walls have no doorways (nothing covered); entrance
+  raycasts at x -40..40 clear to the lobby glass; hall skylights still show the sky; corner/eave joins clean; night LED
+  lines and letters glow.
+- Performance (client, all loaded): parts 7,359 (+12: 27 new, brick layers gone), shadow casters 2,149 (+3), lights
+  163, world screens 117 (120), unique meshes 1,008 (+23; 600 budget, over before), solid decor 0.
+- GLASS PASS (user 2026-12-03: keep the letters as they are; "random dark panels, make them glass panels"): the
+  ribbons, gables and curtain are Glass material (GeGlass steel blue, transparency 0.4; curtain GeCurtainGlass,
+  bluer). A Neon "lit inside" layer behind was tried and REMOVED: a red test showed the model's white panel runs
+  solid behind the ribbons, so it never showed.
+- REAL WINDOWS (user: "Make it see through like glass", then picked "Windows where it fits"): most rooms use the outer
+  walls as feature walls (showers, lockers, café back bar, shelves, TVs, mirrors), so windows only where a furnished,
+  non-private room has free wall: café over its booths + coach's office above it (front west wing, fins 6-9, x
+  -89.538..-71.308, y 4.5-11.5 / 16-25) and the mock meet room either side of its board (behind the curtain, x
+  +-10..30, y 17.6-26.8). Supplement bar / training zone have no free wall; cardio tried (one bay each side of the TV,
+  looked like peepholes) and dropped; unfurnished upstairs rooms wait for furniture. Rest = tinted privacy glass
+  (milky frosted tried: melted into the white panels). Code: `StarterGymConfig.GymExterior.windows`; GymExterior cuts
+  the old walls + room linings (cut blocks replaced by up to 4 round the opening, originals hidden, attribute
+  WindowCut), adds an invisible blocker per opening and a dark aluminium frame. Model GymExterior_02
+  (build_gym_exterior_01.py now writes 02: Panels with the openings, Glass = ribbons minus windows, new GymSkin_Window
+  clear piece; GeWindowGlass paint; CHECK PASSED 8,042 tris; bounds identical so pivots unchanged; art/blender +
+  art/exports GymExterior_02) UPLOADED on the user's "Yes, upload it": rbxassetid://124845641144589, set in PropAssets
+  (replaces _01 136984289824553). TESTED in a Studio play test with the real model: "4 windows (7 blocks cut)", no
+  errors, GymSkin_Window loaded, skin bounds unchanged; café and coach windows show the rooms (and through the café's
+  glass front into the hall), the café looks out over the campus, meet-room windows either side of its board, lit at
+  night; opening edges clean behind the fins. Performance (client): parts 7,403 (+44), shadow casters 2,159 (+10),
+  lights 163, world screens 117, unique meshes 1,009. Pictures: D:\ClaudeScratch\gym_exterior\Gym_Windows_InGame.jpg
+  (preview: Gym_Windows_Preview.jpg). Not walk-tested: jumping at the window blockers from inside.
+- Not done / next: the user looks at the in-game pictures. Stage 3: Community Center upper floor + Hall of
+  Fame, own screen style, no indoor trees. Commit on the user's word (do NOT stage the admin-tools session's files).
+
+**CAMPUS MASTER PLAN v4 "THE CIRCLE", STAGE 1: ROUND GROUND, PATHS, BEACH, BUILDING MOVES (2026-12-03; the user
+rejected plan v2's straight streets and asked for a circle with every building in its own area, Strongman on the beach,
+Worlds/Sheffield as separate maps, no road, every walkway connected; "Approve plan v4" for
+D:\ClaudeScratch\campus\v3\Campus_Master_Plan_v4.png; GAME_DESIGN §44.5) [CODE DONE + STUDIO-TESTED; NO UPLOADS; NOT
+COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].** Pictures: D:\ClaudeScratch\campus\v3\Stage1_v4_InGame.jpg.
+- The circle (CampusConfig.Ring): middle (0, -215); park r 110 with the loop r 86..94; ring promenade r 110..128;
+  district fronts r 235; lawn r 395; coastal promenade r 362..382; beach r 445 + the Strongman Beach bay (angle -50,
+  r 485, radius 95).
+- Buildings now TURNABLE and moved: State arena (`StateArenaVenue` ENTRANCE_DOOR (166.17, -381.17), ENTRANCE_FACING to
+  the middle; built in its frame), Nationals (`NationalsConfig.BuildingTurn` -135 + BuildingOrigin; NationalsArenaVenue
+  uses the turn), Local meet (`LocalMeetVenue` builds at its old staging spot, then turns the whole model onto
+  ENTRANCE_DOOR (235, -215) facing -X), W Chews (`KitchenConfig.EntranceOrigin` lookAt from (-257, 0, -215) to +X),
+  Community Center (`CommunityCentreConfig.Origin` (0, 0.06, -182.5), raised so the plaza tucks under its porch, plus
+  invisible floors `Floors`). The Strongman shed is OFF (`StarterGymConfig.StrongmanShed.enabled = false`; it was
+  look-only); its props stand on Strongman Beach.
+- Ground: `CampusGround.luau` rewritten: lawn disc (the only walked ground besides the sand, the jetty and buildings;
+  OutdoorFinish now hides the Baseplate (solid again since stage 2, as a safety floor) and lays no paved slabs), beach + bay (one GeometryService union, collision
+  Default), terrain sea (r 1100, sand floor, shelf), sea walls on a square at +-505; rings (ring promenade + kerbs, park
+  loop, coastal promenade + timber edges) = disc minus disc; plaza = box inside the park disc; forecourt = box minus the
+  ring's disc; 5 district wedges = two half-planes intersected ONE AT A TIME (several tools at once keep the union),
+  then a front half-plane, minus the ring's disc; straight paths = boxes (spokes kerbed, gym walks z -46.5, gym side
+  paths x +-139, park links, side-door links, terminal path, steps to the sand); seaplane boardwalk + head on posts.
+  Heights: lawn 0, minor 0.06, main 0.11, plazas 0.16, kerbs +0.05; decor surfaces don't collide. Each ground step runs
+  in its own pcall. Lessons: GeometryService half-plane boxes must be <= 2048 long; CollisionFidelity and
+  Terrain.Decoration can't be set by game scripts (pass collision in the cut's options).
+- `CampusConfig` rewritten for the circle; `CampusDressing` rewritten: lamps on the ring's edges, spokes, gym walks and
+  the coastal promenade (34 lit), benches on the park side of the ring and the promenade's sea side, fingerposts by
+  the ring, planned trees (ring outside the ring promenade, park ring, coast ring r 342, gym gardens), flower beds,
+  strongman equipment + atlas stones on the beach; every spot checked against paths, plazas, wedges and buildings.
+- TESTED in Studio play tests: "campus ground: 58 ground pieces (25 cut shapes); sea filled", "campus dressing: 56
+  trees, 127 lamps (34 lit), 40 benches, 16 strongman pieces"; aerial matches the plan; entered the Local meet,
+  Nationals, W Chews and (fresh session) the State arena from their new doors; left the State arena and Nationals
+  (back in front of their doors); walked gym -> Community Center (136 studs), Local meet / W Chews (~350), Nationals /
+  State (447 round the ring), Strongman Beach (389), seaplane jetty end, park loop -> side door, behind the gym ->
+  beach; 0 of 79 seats on any path. (Test notes: a walker cutting across the park sat on a bench; a seated character
+  teleported drags its seat.)
+- Performance (client by the plaza): parts 7,347 (10,000), shadow casters 2,146 (3,000), lights 163 (200), world
+  screens 117 (120: the fingerposts' arrows; tight), unique meshes 985 (600, over before), solid decor 0.
+- Not done / next: the user looks at the pictures. Round shapes show some facets from high up (Roblox cylinders);
+  the wedges are big plain paving until stage 4's district themes; Strongman Beach is sparse until its stands and
+  platforms (stage 4; the bay could shrink). Stage 2: the gym's front and roof. Stage 3: Community Center upper floor,
+  screen style, no indoor trees. Plan v2's stage 1 below is SUPERSEDED (never committed). Commit on the user's word (do
+  NOT stage the admin-tools session's files).
+
+**[SUPERSEDED by plan v4 above, never committed] CAMPUS MASTER PLAN v2, STAGE 1: GROUND, STREETS, BEACH AND SEA, BUILDING MOVES (2026-12-02; user rejected the first
+campus layout, sent a ChatGPT brief + reference video x_gcuRLfIVw + screenshots, then "Approve the plan" for
+D:\ClaudeScratch\campus\v2\Campus_Master_Plan_v2.png; GAME_DESIGN §44.5) [CODE DONE + STUDIO-TESTED; NO UPLOADS; NOT
+COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].** Pictures: D:\ClaudeScratch\campus\v2
+(Stage1_Aerial_BeforeAfter.jpg, Stage1_Ground.jpg). Video notes: References/Realistic Map Study.md (second reference).
+- Moves (one constant each): Local meet `LocalMeetVenue` ENTRANCE_X 202, ENTRANCE_FRONT_Z -82.8 (x 170..234, z -95..-37,
+  door z -95 onto Meet Street); State arena `StateArenaVenue` ENTRANCE_X 202, ENTRANCE_GAP 113 (x 146..258,
+  z -257..-145); Nationals `NationalsConfig.BuildingOrigin` (-211, 0, -160) (x -292..-113, z -230..-145, door x -211;
+  its "couldn't take you" message now says Champions Way); W Chews `KitchenConfig.EntranceOrigin` (-132.5, 0, -73),
+  turned to face the street (-Z) (x -173..-92, z -95..-51); Strongman shed gapStuds 90 (x -298..-214).
+- Ground: `StarterGymConfig.OutdoorFinish` lawn x -362..362, z -322..177 and 19 paved areas (forecourt slabs =
+  Roblox Pavement, plaza = lighter PlazaBrick, Meet Street, Champions Way, forecourts, W Chews deck, rubber strongman
+  yard, side paths) with kerb strips on `edge` paths (OutdoorFinish). New `src/server/World/CampusGround.luau` +
+  `CampusConfig.Ground`: ring road (asphalt, kerbed sidewalks, dashed yellow centre line, 8 zebra crossings), 2 parking
+  lots, sand beach all round with a sloped skirt, terrain water to 1000 studs (sand floor), pier + boardwalks on posts,
+  west beach promenade, invisible sea walls. All Roblox built-in materials (no uploads).
+- `CampusConfig` rewritten (buildings, destinations, plaza/forecourt furniture, planned trees); `CampusDressing`: lamps
+  light only on `litAreas` (main streets, plaza, gym forecourt), unlit lamps along the ring road, the random groves and
+  edge ring replaced by planned rows + park clusters (plantPlanned); `StarterGymBuilder` calls CampusGround after
+  OutdoorFinish.
+- TESTED in Studio play tests: built with no errors ("19 paved areas", "campus ground: ... 225 parts; sea filled",
+  "44 row trees, 10 park trees, 115 lamps (25 lit, 36 on the ring road)"); every building measured exactly where
+  planned; walked all 10 routes (gym -> Community Center, Local meet, State arena, Nationals, W Chews terrace,
+  Strongman yard; pier end; west promenade; north beach; south road) with nothing in the way; entered W Chews, the
+  Local meet, the State arena and Nationals from their new doors; left W Chews (out on its landing facing the street)
+  and the Local meet (back at its door). Fixed during the test: the ring-road tree rows made a wall hiding the beach
+  (34 -> 64 apart, smaller trees).
+- Performance (client in the plaza, all loaded): parts 7,554 (10,000; +578), shadow casters 2,182 (3,000; down),
+  lights 162 (200; down from 174), world screens 109 (120), unique meshes 998 (600, over before), solid decor 0.
+- Not done / next: the user looks at the pictures. Stage 2: the gym's new front and roof (Blender; the brick layer goes).
+  Stage 3: Community Center lounge upper floor + Hall of Fame, its own screen style, the indoor trees go. Stage 4:
+  Blender props (SBD CENTRAL monument, plaza stage, palms, pergolas + picnic tables + string lights, pier rails and
+  lamps, entrance signs, campus map board). Exits from the State arena and Nationals not re-walked this time (same code
+  as the Local meet's). From high up the far corners past the water show beige (the sea ends at 1000; not seen from the
+  ground). Commit on the user's word (do NOT stage the admin-tools session's files).
+
+**CAMPUS REDO STEP 3: THE COMMUNITY CENTER (2026-12-02; user: change the Trading Center into "a huge community center
+full of visuals, and Trading areas"; "Keep it, start step 3"; saw the Blender pictures and said "Yes, upload both")
+[CODE DONE + STUDIO-TESTED; 2 MODELS UPLOADED; NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].**
+Pictures: D:\ClaudeScratch\campus\centre (Step3_Outside_Atrium.jpg + Step3_Wings_Plan.jpg = Blender previews;
+Step3_InGame.jpg = Studio captures).
+- Models (Blender, CHECK PASSED): CommCentre_01 building (art/scripts/build_community_centre_01.py, 11,046 tris, asset
+  114765262150284): a glazed atrium gable (ridge 46) between two timber wings with their own gables, entrance canopy,
+  side doors on the east/west paths, trusses, clerestory, CENTRAL ring + band inlays. CommProps_01 furniture
+  (art/scripts/build_community_centre_props_01.py, 64 meshes, 21,494 tris, asset 75858604257090): MediaWall, HangCube,
+  TradeBooth, TradeBoard, Showcase, LoungeSofa, CoffeeTable, BarStool, JuiceBar, MenuBoard, HelpDesk, InfoTotem,
+  PhotoWall, Banner, RingBench, SignTrading, SignLounge. Preview: art/scripts/preview_community_centre.py (fixed
+  2026-12-02: it read piece positions before Blender had them and stacked every prop's pieces).
+- Layout: art/scripts/community_centre_layout.json (42 items) -> `python art/scripts/make_community_centre_layout.py`
+  writes src/shared/Config/CommunityCentreLayout.luau (the same list the preview places; never edit the .luau by hand).
+- New `src/shared/Config/CommunityCentreConfig.luau` (origin game z -172, walls/piers/furniture blocks, seats, lights,
+  screen pages, display cases, floating name) + `src/server/World/CommunityCentre.luau` (called after CampusDressing in
+  StarterGymBuilder): building turned 180 to face the plaza (building (x, y, z) = game (x, z, -172 - y)); 79 hidden
+  blocks (doors open: front 19 wide, side doors 7 wide; arcades open); 44 seats (booth stools, sofas, bar stools, ring
+  benches); 2 trees + 2 shrubs via new CampusDressing.plant / plantTree; 6 PointLights (no shadows); StyledScreen
+  writing on 8 faces (media wall + hanging cube take turns: welcome page / "N lifters" online; trading board "Trading
+  opens soon"; map totem both sides); gold/silver/bronze trophies (Trophies.copy) + 3 medals (hanging from the case
+  top) in the 6 display cases; floating name COMMUNITY CENTER / "Trading - Lounge". CampusConfig: COMMUNITY CENTER
+  added to the fingerpost destinations. StarterGymConfig: 2 PropAssets, 10 Cc* paints, fabric pieces, colourways.
+- TESTED in Studio play tests: "community centre: building placed, 42 of 42 furniture copies, 79 hidden blocks, 44
+  seats, 8 screen faces, 6 lights"; building bounds land exactly (centre z -196.35, floor top 0.12); walked in through
+  the front door and both side doors, blocked by the wing front walls, atrium -> lounge through the arcade OK; screens,
+  trophies, medals, trees, booth colours checked in captures. Fixed during the test: floating-name line cut off
+  (shortened) and hidden by the front gable (gap 4 -> 9); medals floated mid-case (now hang from the cap).
+- Performance (client standing in the atrium, all loaded): parts 6,976 (10,000; +339), shadow casters 2,267 (3,000;
+  +109), lights 174 (200; +6), world screens 109 (120; +9), unique meshes 1,000 (600; +80, ALREADY OVER before: 920),
+  solid decor 0. Building + furniture about 58,000 tris close up.
+- Not done / next: the user looks at the pictures; no sounds yet (room murmur / juice bar blender need ElevenLabs
+  credits: ask first); the trading system itself (own design approval); step 4 (contact shadows/grime, light parts in
+  shade); the unique-mesh count needs a performance pass. Commit on the user's word (do NOT stage the admin-tools
+  session's files: LocalMeetService, MeetTestSkip, AdminService, AdminRemotes, AdminPanel, or its status block).
+
+**CAMPUS REDO STEP 2: TREES, PLANTING AND STREET FURNITURE + THE SKY AND LIGHTING REDO (2026-12-02; user: the map was
+"a big green patch, then random wood, and concrete everywhere" -> follow the ChatGPT layout, trees that block the view
+of open sky and flat ground, "I want players to want to step outside just to look"; the YouTube map/lighting video
+studied in References/Realistic Map Study.md) [CODE DONE + STUDIO-TESTED; 2 MODELS + 3 IMAGES UPLOADED (user: "Yes,
+upload them") + the sky images earlier (user OK); NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].**
+Pictures: D:\ClaudeScratch\campus\step2 (Step2_FromGymDoor.jpg, Step2_Aerial.jpg, Step2_CloseUps.jpg).
+- Sky and lighting (LightingConfig.luau, LightingSetup.luau): our own sky (Poly Haven evening_road_01_puresky, faces
+  made by art/scripts/make_skybox.py, uploaded mirrored, top turned), warm low sun (ClockTime 17.18, latitude -12) for
+  long shadows, EnvironmentDiffuse/Specular 1, ShadowSoftness 0.2, warm Atmosphere, faint SunRays, CampusGrade colour
+  correction. Before values are in the LightingConfig header.
+- Models (Blender, CHECK PASSED): Campus_02 street furniture (art/scripts/build_campus_02.py, 7,060 tris, asset
+  108125800434914): StreetLamp with a CENTRAL banner, ParkBench, LitterBin, Bollard, Planter, FlowerBed, CafeSet,
+  Fingerpost, FingerArrow, BikeRack. Campus_Trees (art/scripts/build_campus_trees.py, 13,008 tris, asset 79603977025682):
+  leaf-card ShadeTree / RoundTree / PineTree, Hedge, Shrub, BedPlants. Textures drawn by
+  art/scripts/make_foliage_textures.py (LeafCards 111595613698339, NeedleCards 87663505472395, Bark 126558802310522).
+- See-through leaves: Rojo makes SurfaceAppearances (AlphaMode Transparency) in ServerStorage.CampusLooks; the server
+  clones them onto the leaf pieces (game scripts cannot set AlphaMode). Bark = MaterialVariant Campus_Bark (its paint
+  is light: the texture multiplies with the part colour).
+- New `src/shared/Config/CampusConfig.luau` + `src/server/World/CampusDressing.luau` (called at the end of
+  StarterGymBuilder): lamps (PointLight, no shadows), benches (2 seats each) and bins along every path read from
+  OutdoorFinish.paved; the plaza by hand (5 cafe sets, 8 planter trees, 6 benches, 3 flower beds, hedges; its middle
+  kept clear for leaderboards/statues); the gym front (12 flower beds, 4 planter trees, 2 benches); 3 fingerposts
+  (arrows to the 4 nearest destinations, both sides written); 48 grove trees on the lawns (noise groves, pines in
+  places, shrubs) + 40 trees in a ring round the campus edge. Invisible colliders on trunks, posts, benches, bins.
+  StarterGymConfig: the 2 PropAssets, 6 paints, colourways for every new item.
+- TESTED in a play test: built with no errors ("campus dressing: 48 lawn trees, 40 edge trees, ... StreetLamp 37");
+  leaves see-through, fingerpost arrows point the right way (checked against the map), lamp banners and cafe colours
+  right. The new images showed "Failed to load" in the first run (still processing), fine after.
+- Performance (client in the plaza, all loaded: streaming radius 1024): parts 6,637 (10,000), shadow casters 2,158
+  (3,000), lights 168 (200), unique meshes 920 (600; 887 before this step, already over), solid decor 0. The campus
+  dressing: 925 parts, 472 shadow casters, 37 lights, about 430,000 triangles in the planting at full detail (100 big
+  trees x 3,400-4,800). Roblox simplifies far meshes itself (RenderFidelity Automatic), so that is the close-up worst
+  case. RISK: phones. Cheapest cut if needed: flat treeline cards for the 40-tree edge ring (about -170,000 tris).
+- Not done / next: the user looks at the pictures; the Community Center's zone (x -80..80, z -240..-160) was still an
+  empty slab here (now built: step 3 above; it was planned as a big hangout with trading areas, screens, lounge; the trading system itself is a separate job);
+  step 4: contact shadows/grime, light parts in shade. The other buildings' outsides unchanged. Commit on the user's
+  word (do NOT stage the admin-tools session's files: LocalMeetService, MeetTestSkip, AdminService, AdminRemotes,
+  AdminPanel, or its status block). art/scripts/build_campus_01.py + Campus_01 (pavilion/stalls) are superseded by
+  the Community Center plan (never uploaded).
+
 **CAMPUS LAYOUT, STEP 1 OF 3: BUILDINGS MOVED, LAWN, PATHS, PLAZA (2026-12-02, user: "Yes, start it now", then "Yes,
 build it" for the plan D:\ClaudeScratch\campus\Campus_Layout_Game_v2.png) [CODE DONE + STUDIO-TESTED; NO UPLOADS;
 COMMITTED with the outside remake (user: "Commit, then step 2"), NOT PUSHED, NOT PUBLISHED].** From the user's ChatGPT site plan (References/Campus Layout), flipped front-to-back so the gym's

@@ -962,7 +962,8 @@ function NationalsArenaVenue.build(): Venue?
 		return nil
 	end
 	probe:Destroy()
-	local buildingOrigin = CFrame.new(NationalsConfig.BuildingOrigin) * CFrame.Angles(0, math.pi, 0)
+	local buildingOrigin = CFrame.new(NationalsConfig.BuildingOrigin)
+		* CFrame.Angles(0, math.rad(NationalsConfig.BuildingTurn or 180), 0)
 	local building, outside, _ = buildBuilding(buildingOrigin)
 	building.Parent = Workspace
 	local hallFrame = CFrame.new(NationalsConfig.HallOrigin)
