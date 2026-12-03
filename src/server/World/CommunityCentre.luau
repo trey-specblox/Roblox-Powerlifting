@@ -3,20 +3,24 @@
 	CommunityCentre
 	Server / World
 
-	Builds the campus Community Center on the Trading market slab south of the Central Plaza (2026-12-02, campus redo
-	step 3; CommunityCentreConfig has the user's brief and the performance numbers). StarterGymBuilder calls build()
-	after CampusDressing. In Workspace.CommunityCentre:
+	Builds the campus Community Center in the middle of the circle (campus stage 3, 2026-12-03, GAME_DESIGN 44.6;
+	CommunityCentreConfig has the user's brief and the performance numbers). StarterGymBuilder calls build() after
+	CampusDressing. In Workspace.CommunityCentre:
 
-	  - the building (CommCentre_01: a glazed hall between two timber wings), turned to face the plaza
-	  - its 42 pieces of furniture from CommunityCentreLayout (the list the approved Blender pictures were made from):
-	    the media wall, hanging screens, info desk and map totem, display cases, banners and zone signs in the hall; 8
-	    trading booths on the TRADING FLOOR (west wing); the juice bar, sofas and photo wall in the LOUNGE (east wing)
-	  - hidden collision blocks for the walls (the doors stay open) and the furniture, seats (booth stools, sofas, bar
-	    stools, ring benches), trees in the ring benches, shrubs in the planters
-	  - 6 warm lights (no shadows), live writing on the screens (StyledScreen: the media wall and the hanging screens
-	    take turns between a welcome page and how many lifters are online), the map totem's directions
-	  - meet trophies and medals in the display cases
-	  - its floating name over the roof, in the game's floating-name style.
+	  - the building (CommCentre_02: ONE big glass hall), turned to face the plaza
+	  - its furniture from CommunityCentreLayout (the list the approved Blender pictures were made from): the media wall
+	    over the Hall of Fame's balcony, the hanging screen cube, desk, map totem, display cases, banners and zone signs
+	    in the atrium; 14 trading booths (west); sofas, photo wall and juice bar (east); the bronze plate sculptures in
+	    the ring benches under the Hall of Fame (no indoor trees); upstairs THE HALL OF FAME (photo walls, statue
+	    plinths, trophy cases) and the galleries' sofas
+	  - hidden collision: the walls (the glass too; the doors stay open), the floors (the U-shaped upper floor and the
+	    stairs' landings), the stairs' flights as walkable slopes, the balconies' guards, the columns, the furniture;
+	    seats (booth stools, sofas, bar stools, ring benches), shrubs in the planters
+	  - 14 warm lights (no shadows), live writing on the screens in the Community Center's own style (CentreStyle: the
+	    media wall and the cube take turns between a welcome page and how many lifters are online), the map totem's
+	    directions (the Hall of Fame's frames and plinths have modelled placeholders, no screens)
+	  - meet trophies and medals in the display cases, a champion's trophy on each statue plinth (until its statue)
+	  - its floating name over the roof (CentreStyle's warm civic style).
 
 	Visual only: no game state, nothing a player can change. The trading system itself is a later job.
 ]]
@@ -29,7 +33,8 @@ local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Conf
 local Config = require(ConfigFolder:WaitForChild("CommunityCentreConfig"))
 local Layout = require(ConfigFolder:WaitForChild("CommunityCentreLayout"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
-local StyledScreen = require(script.Parent:WaitForChild("StyledScreen"))
+local StyledScreen = require(script.Parent:WaitForChild("StyledScreen")) -- (faceToward)
+local CentreStyle = require(script.Parent:WaitForChild("CentreStyle"))
 local CampusDressing = require(script.Parent:WaitForChild("CampusDressing"))
 local Trophies = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("Trophies"))
 
@@ -116,7 +121,7 @@ end
 local function building(parent: Instance): boolean
 	local shell = RoomProps.propCopy("CommCentre", 1)
 	if shell == nil then
-		warn("[CommunityCentre] the building's model (CommCentre_01) didn't load: only its hidden walls are built")
+		warn("[CommunityCentre] the building's model (CommCentre_02) didn't load: only its hidden walls are built")
 		return false
 	end
 	shell.Name = "CommunityCentreBuilding"
@@ -142,14 +147,27 @@ local function walls(parent: Instance)
 		blockCount += 1
 	end
 	for _, w in ipairs(Config.Walls) do
-		block(parent, w.name, world((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, w.height / 2),
+		local z0 = (w :: any).z or 0
+		block(parent, w.name, world((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, z0 + w.height / 2),
 			Vector3.new(w.x1 - w.x0, w.height, w.y1 - w.y0))
 	end
-	for _, side in ipairs({ -1, 1 }) do
-		for _, pier in ipairs(Config.Piers) do
-			block(parent, "ArcadePier", world(side * 30, (pier[1] + pier[2]) / 2, Config.PierHeight / 2),
-				Vector3.new(1.2, Config.PierHeight, pier[2] - pier[1]))
-		end
+	for _, c in ipairs(Config.Columns) do
+		block(parent, "Column", world(c.X, c.Y, Config.ColumnHeight / 2 + 0.12), Vector3.new(0.9, Config.ColumnHeight, 0.9),
+			nil, true)
+	end
+	-- The stairs' flights: one tilted slab each, its top face on the line from the bottom to the top step.
+	for _, r in ipairs(Config.Ramps) do
+		local bottom, top = world((r.x0 + r.x1) / 2, r.y0, r.z0), world((r.x0 + r.x1) / 2, r.y1, r.z1)
+		local along = top - bottom
+		local slab = hidden(parent, "StairSlope")
+		slab.Size = Vector3.new(r.x1 - r.x0, 1, along.Magnitude)
+		local look = CFrame.lookAt((bottom + top) / 2, top)
+		slab.CFrame = look * CFrame.new(0, -0.5, 0)
+		blockCount += 1
+	end
+	for _, r in ipairs(Config.Rails) do
+		block(parent, "BalconyGuard", world((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 16.12 + Config.RailHeight / 2),
+			Vector3.new(r.x1 - r.x0, Config.RailHeight, r.y1 - r.y0))
 	end
 end
 
@@ -197,7 +215,7 @@ end
 -- ---------------------------------------------------------------------------------------------- screens
 
 type Page = { tag: string, lines: { string } }
-type Screen = { handle: StyledScreen.Handle, pages: { Page } }
+type Screen = { handle: CentreStyle.Handle, pages: { Page } }
 
 local screens: { Screen } = {}
 
@@ -216,12 +234,12 @@ local function show(screen: Screen, index: number)
 	screen.handle.setLines(lines)
 end
 
-local function addScreen(part: BasePart, direction: Vector3, pages: { Page }?, mark: string, pixelsPerStud: number)
+local function addScreen(part: BasePart, direction: Vector3, pages: { Page }?, _mark: string, pixelsPerStud: number)
 	if pages == nil or #pages == 0 then
 		return
 	end
 	local face = StyledScreen.faceToward(part, direction)
-	local handle = StyledScreen.build(part, face, pages[1].tag, {}, mark, pixelsPerStud)
+	local handle = CentreStyle.screen(part, face, pages[1].tag, {}, pixelsPerStud)
 	handle.gui.Name = "CentreScreen_" .. face.Name
 	local screen = { handle = handle, pages = pages }
 	show(screen, 1)
@@ -229,12 +247,19 @@ local function addScreen(part: BasePart, direction: Vector3, pages: { Page }?, m
 end
 
 local function screensFor(copy: Model, entry: Item)
+	local front = worldDir(rotate(Vector2.new(0, -1), entry.yaw)) -- the item's front
+	local right = worldDir(rotate(Vector2.new(1, 0), entry.yaw))
+	-- The Hall of Fame's photo walls and statue plinths show MODELLED placeholders (a silhouette in every frame,
+	-- CHAMPION on every plinth): no screens until there are champions to name (108 of them were far over the world-
+	-- screen budget, Studio 2026-12-03). The saved-leaderboards job writes names with CentreStyle.portrait / .plaque on
+	-- the HallOfFame_PortraitN / _PlaqueN and StatuePlinth_Plaque pieces, only where there is a champion.
+	if entry.item == "HallOfFame" or entry.item == "StatuePlinth" then
+		return
+	end
 	local part = copy:FindFirstChild(entry.item .. "_Screen", true)
 	if part == nil or not part:IsA("BasePart") then
 		return
 	end
-	local front = worldDir(rotate(Vector2.new(0, -1), entry.yaw)) -- the item's front
-	local right = worldDir(rotate(Vector2.new(1, 0), entry.yaw))
 	local S = Config.Screens
 	if entry.screen == "MediaWall" then
 		addScreen(part, front, S.MediaWall, "star", 36)
@@ -300,6 +325,39 @@ local function display(parent: Instance, model: Model, x: number, y: number, z: 
 	model.Parent = parent
 end
 
+-- A champion's trophy on each Hall of Fame statue plinth until it has its statue (Config.PlinthTrophy), standing on
+-- the plinth's top, facing the plinth's front.
+local function fillPlinths(parent: Instance, plinths: { Item })
+	task.spawn(function() -- (the trophy model may still be loading: it yields)
+		local settings = Config.PlinthTrophy
+		for k, entry in ipairs(plinths) do
+			local model = Trophies.copy(settings.kinds[(k - 1) % #settings.kinds + 1])
+			if model then
+				model.Name = "PlinthTrophy"
+				for _, part in ipairs(model:GetDescendants()) do
+					if part:IsA("BasePart") then
+						part.Anchored = true
+						part.CanCollide = false
+						part.CanQuery = false
+						part.CanTouch = false
+						part.Massless = true
+					end
+				end
+				local _, size = model:GetBoundingBox()
+				local biggest = math.max(size.X, size.Y, size.Z)
+				if biggest > 0 then
+					model:ScaleTo(model:GetScale() * settings.fit / biggest)
+				end
+				local box, fitted = model:GetBoundingBox()
+				model.WorldPivot = CFrame.new(box.Position)
+				model:PivotTo(CFrame.new(world(entry.x, entry.y, entry.z + Config.PlinthTop + fitted.Y / 2 + 0.02))
+					* turn(entry.yaw))
+				model.Parent = parent
+			end
+		end
+	end)
+end
+
 local function fillCases(parent: Instance, cases: { Item })
 	task.spawn(function() -- (the trophy model may still be loading: it yields)
 		for k, entry in ipairs(cases) do
@@ -347,6 +405,7 @@ function CommunityCentre.build(): string
 
 	local placed, missing = 0, {}
 	local cases: { Item } = {}
+	local plinths: { Item } = {}
 	for _, entry in ipairs(Layout) do
 		local copy = RoomProps.propCopy(entry.item, entry.colourway)
 		if copy == nil then
@@ -364,10 +423,8 @@ function CommunityCentre.build(): string
 		if entry.item == "Showcase" then
 			table.insert(cases, entry)
 		end
-		if entry.tree then
-			local t = Config.RingTree
-			local at = world(entry.x, entry.y, entry.z + t.soilTop)
-			CampusDressing.plantTree(planting, t.kind, at.X, at.Y, at.Z, (entry.x * 7) % 360, t.scale)
+		if entry.item == "StatuePlinth" then
+			table.insert(plinths, entry)
 		end
 		if entry.shrub then
 			local s = Config.PlanterShrub
@@ -390,20 +447,22 @@ function CommunityCentre.build(): string
 		light.Parent = anchor
 	end
 
-	-- Its name over the roof.
+	-- Its name over the roof, in its own style.
 	local b = Config.ModelBounds
 	local sign = Config.Sign
-	StyledScreen.floatAbove(folder, world(0, 28, 0), O.Y + b.z1, sign.name, sign.lines, "star", sign.width, sign.height,
+	CentreStyle.floatAbove(folder, world(0, sign.middleY, 0), O.Y + b.z1, sign.name, sign.parts, sign.width, sign.height,
 		sign.gap, sign.maxDistance)
 
 	folder.Parent = Workspace
 	fillCases(furniture, cases)
+	fillPlinths(furniture, plinths)
 	runPages()
 
-	return string.format("building %s, %d of %d furniture copies%s, %d hidden blocks, %d seats, %d screen faces, %d lights",
+	return string.format("building %s, %d of %d furniture copies%s, %d hidden blocks, %d seats, %d screen faces, "
+		.. "%d statue plinths, %d lights",
 		if built then "placed" else "MISSING", placed, #Layout,
 		if #missing > 0 then " (not loaded: " .. table.concat(missing, ", ") .. ")" else "", blockCount, seatCount,
-		#screens, #Config.Lights)
+		#screens, #plinths, #Config.Lights)
 end
 
 return CommunityCentre

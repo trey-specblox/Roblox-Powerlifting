@@ -55,11 +55,12 @@ CampusConfig.Districts = {
 -- The buildings' footprints (rough boxes, kept clear by the dressing) and their doors.
 CampusConfig.Buildings = {
 	{ name = "Gym", x0 = -126, x1 = 126, z0 = -37, z1 = 107, door = { x = 0, z = -37 } },
-	{ name = "CommunityCentre", x0 = -72, x1 = 72, z0 = -248, z1 = -174, door = { x = 0, z = -174 } },
+	-- (stage 3, 2026-12-03: one big glass hall, 120 x 96 + side canopies, porch to z -158.6)
+	{ name = "CommunityCentre", x0 = -66, x1 = 66, z0 = -265, z1 = -158, door = { x = 0, z = -158.6 } },
 }
 
 -- The Community Center's spot (the dressing keeps out of it; the park round it is dressed by plan).
-CampusConfig.CommunityCentre = { x0 = -72, x1 = 72, z0 = -248, z1 = -174 } :: Rect
+CampusConfig.CommunityCentre = { x0 = -66, x1 = 66, z0 = -265, z1 = -158 } :: Rect
 
 -- Straight paths (x0, z0) -> (x1, z1), width, level ("minor" 0.06 / "main" 0.11), kerbs (true = darker edges).
 export type PathSpec = { name: string, x0: number, z0: number, x1: number, z1: number, width: number, level: string,
@@ -72,7 +73,7 @@ CampusConfig.Ground = {
 	-- The gym forecourt: from the gym's front down to the ring promenade (its bottom follows the ring).
 	forecourt = { x0 = -80, x1 = 80, z1 = -37.06 },
 	-- The plaza from the ring to the Community Center's porch (it ends on the ring's inner edge).
-	plaza = { x0 = -30, x1 = 30, z1 = -174 },
+	plaza = { x0 = -30, x1 = 30, z1 = -158.5 }, -- (stage 3: the bigger building's porch)
 	-- The two spokes from the ring past the gym gardens to the coastal promenade (west = to Strongman Beach).
 	spokeAngle = 50,
 	spokeWidth = 14,
@@ -84,7 +85,7 @@ CampusConfig.Ground = {
 	-- side doors).
 	parkLinkAngles = { 45, -45, 90, -90, 135, -135, 180 },
 	parkLinkWidth = 8,
-	sideDoorZ = -198.5,
+	sideDoorZ = -212, -- the Community Center's side doors (building y 45; stage 1: -198.5)
 	-- The travel terminal's lot: a path from its wedge to the promenade, steps to the sand, a boardwalk to the jetty.
 	terminalPathWidth = 10,
 	jetty = { length = 75, width = 12, headLength = 22, headWidth = 60, postSpacing = 10 },

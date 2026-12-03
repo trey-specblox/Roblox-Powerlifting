@@ -795,14 +795,20 @@ StarterGymConfig.PropAssets = {
 	{ id = 79603977025682 }, -- Campus_Trees: leaf-card trees (ShadeTree, RoundTree, PineTree), Hedge, Shrub, BedPlants
 	-- (same upload). The leaf pieces get see-through SurfaceAppearances from ServerStorage.CampusLooks.
 	-- art/scripts/build_campus_trees.py, CHECK PASSED, 13,008 triangles.
-	{ id = 114765262150284 }, -- CommCentre_01: the campus Community Center's building (item CommCentre; campus redo step
-	-- 3, user 2026-12-02: "Yes, upload both"): a glazed hall between two timber wings, pitched roofs, trusses, floor
-	-- inlays. Placed by src/server/World/CommunityCentre.luau. art/scripts/build_community_centre_01.py, CHECK PASSED,
-	-- 11,046 triangles.
+	{ id = 93800210321333 }, -- CommCentre_02 r2 (user 2026-12-03 "Yes, re-upload them": open trusses over the atrium; r1
+	-- 107758910340979) (campus stage 3, user 2026-12-03 "Yes, upload both"; replaces CommCentre_01
+	-- 114765262150284, the glazed hall between two timber wings): the Community Center as ONE big glass hall (item
+	-- CommCentre): glass front gable and sides on a dark grid, stone back, the atrium, the upper floor (the Hall of Fame
+	-- and galleries) with glass balconies, columns, twin grand stairs. Placed by src/server/World/CommunityCentre.luau.
+	-- art/scripts/build_community_centre_02.py, CHECK PASSED, 8,194 triangles.
 	{ id = 75858604257090 }, -- CommProps_01: its furniture (same upload): MediaWall, HangCube, TradeBooth, TradeBoard,
 	-- Showcase, LoungeSofa, CoffeeTable, BarStool, JuiceBar, MenuBoard, HelpDesk, InfoTotem, PhotoWall, Banner,
 	-- RingBench, SignTrading, SignLounge (CommunityCentreLayout). art/scripts/build_community_centre_props_01.py, CHECK
 	-- PASSED, 21,494 triangles.
+	{ id = 105019824242875 }, -- CommProps_02 r2 (same re-upload: the Hall of Fame's placeholders modelled, no screens; r1
+	-- 119140554240325): PlateSculpture (bronze plate tower, instead of the indoor
+	-- trees), HallOfFame (photo wall: Portrait1..12, Plaque1..12), StatuePlinth, BoardWide, BoardTall, SignHallOfFame.
+	-- art/scripts/build_community_centre_props_02.py, CHECK PASSED, 11,112 triangles.
 	{ id = 124845641144589 }, -- GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
 	-- outside plus real windows (panels open + clear GymSkin_Window over the café and the coach's office). _01 was:
 	-- Elite Prep Gym's new outside (campus plan v4 stage 2, user 2026-12-03:
@@ -1012,6 +1018,14 @@ StarterGymConfig.PropPaints = {
 	CcBeams = { color = Color3.fromRGB(124, 82, 50), material = Enum.Material.Wood },
 	CcCyanGlow = { color = Color3.fromRGB(120, 230, 255), material = Enum.Material.Neon },
 	CcSofaBlue = { color = Color3.fromRGB(70, 96, 120) },
+	-- The Community Center's stage 3 (2026-12-03): the Hall of Fame's oak floor, granite, bronze, brass, portrait panels.
+	CcOakFloor = { color = Color3.fromRGB(168, 118, 74), material = Enum.Material.WoodPlanks },
+	CcGranite = { color = Color3.fromRGB(58, 56, 62), material = Enum.Material.Slate },
+	CcBronze = { color = Color3.fromRGB(150, 100, 54), material = Enum.Material.Metal, reflectance = 0.1 },
+	CcBrass = { color = Color3.fromRGB(214, 172, 86), material = Enum.Material.Metal, reflectance = 0.15 },
+	CcPortrait = { color = Color3.fromRGB(44, 32, 26) },
+	CcSilhouette = { color = Color3.fromRGB(110, 82, 58) },
+	CcEngrave = { color = Color3.fromRGB(74, 42, 18) },
 	-- The gym's new outside (2026-12-03, GymExterior): white panels, dark tinted glass (opaque, a little reflective),
 	-- dark aluminium, a cool LED white, granite, smooth stone, dark seamed roof, warm timber.
 	GePanel = { color = Color3.fromRGB(236, 236, 232) },
@@ -1922,7 +1936,7 @@ StarterGymConfig.PropColourways = {
 	CommCentre = { {
 		Render = "CcRender", Stone = "CcStone", Timber = "CcTimber", Roof = "CcRoof", Ceiling = "CcCeiling",
 		Beams = "CcBeams", Frame = "CcFrame", Glass = "Glass", Floor = "CcFloor", InlayRing = "Navy", InlayWest = "Teal",
-		InlayEast = "Terracotta", Glow = "WarmGlow",
+		InlayEast = "Terracotta", Glow = "WarmGlow", UpperFloor = "CcOakFloor", Stairs = "CcTimber", Columns = "CcFrame",
 	} },
 	MediaWall = { { Frame = "CcFrame", Screen = "Black", Glow = "CcCyanGlow" } },
 	HangCube = { { Frame = "CcFrame", Screen = "Black", Glow = "CcCyanGlow" } },
@@ -1962,6 +1976,16 @@ StarterGymConfig.PropColourways = {
 	RingBench = { { Curb = "PlanterConcrete", Soil = "Soil", Seat = "Oak", Base = "CcFrame" } },
 	SignTrading = { { Board = "Teal", Text = "White", Glow = "WarmGlow" } },
 	SignLounge = { { Board = "Terracotta", Text = "White", Glow = "WarmGlow" } },
+	-- The Community Center's stage 3 pieces (CommProps_02; the HallOfFame's 24 numbered pieces are added below the table).
+	PlateSculpture = { { Plinth = "CcGranite", Letters = "CcBrass", Bronze = "CcBronze" } },
+	HallOfFame = { {
+		Panel = "CcTimber", Band = "Terracotta", Letters = "CcBrass", Frames = "CcBrass", Glow = "WarmGlow", Ovals = "Cream",
+		Silhouettes = "CcSilhouette",
+	} },
+	StatuePlinth = { { Stone = "CcGranite", Trim = "CcBrass", Plaque = "CcBrass", Text = "CcEngrave" } },
+	BoardWide = { { Frame = "CcTimber", Screen = "CcPortrait", Cap = "Terracotta", Trim = "CcBrass", Glow = "WarmGlow" } },
+	BoardTall = { { Frame = "CcTimber", Screen = "CcPortrait", Cap = "Terracotta", Trim = "CcBrass", Glow = "WarmGlow" } },
+	SignHallOfFame = { { Board = "Terracotta", Text = "Cream", Glow = "WarmGlow" } },
 	-- The gym's new outside (GymExterior). The skylights and the ridge lantern stay see-through (Glass).
 	GymSkin = { {
 		Plinth = "GePlinth", Panels = "GePanel", Glass = "GeGlass", Window = "GeWindowGlass", Led = "GeLed", Fins = "GeFin",
@@ -1976,6 +2000,11 @@ StarterGymConfig.PropColourways = {
 		FasciaGlow = "GeLed",
 	} },
 } :: { [string]: { { [string]: string } } }
+-- The Hall of Fame wall's 12 portraits (dark panels the game draws on) and their 12 brass name plaques.
+for k = 1, 12 do
+	StarterGymConfig.PropColourways.HallOfFame[1]["Portrait" .. k] = "CcPortrait"
+	StarterGymConfig.PropColourways.HallOfFame[1]["Plaque" .. k] = "CcBrass"
+end
 
 -- `variant` names one of the MaterialVariants below; `material` must then be that variant's base material.
 export type Look = { material: Enum.Material, color: Color3, transparency: number?, reflectance: number?, variant: string? }

@@ -306,7 +306,7 @@ local function paths(parent: Instance)
 		path("ParkLink", at(a, R.loopOuter - 1), at(a, R.ringInner + 1), G.parkLinkWidth, H.minor)
 	end
 	for _, s in ipairs({ -1, 1 }) do
-		path("SideDoorLink", Vector3.new(s * 66, 0, G.sideDoorZ), Vector3.new(s * (R.loopInner + 3), 0, G.sideDoorZ),
+		path("SideDoorLink", Vector3.new(s * 64, 0, G.sideDoorZ), Vector3.new(s * (R.loopInner + 3), 0, G.sideDoorZ),
 			G.parkLinkWidth, H.minor)
 	end
 	-- The travel terminal's lot: its wedge -> the coastal promenade.

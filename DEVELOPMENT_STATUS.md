@@ -1,4 +1,4 @@
-﻿# Development Status
+# Development Status
 
 Short handoff between Claude Code sessions. Read this first, then verify it
 against `git status` / `git log` before acting. Last updated: 2026-10-27
@@ -13,9 +13,46 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**CAMPUS STAGE 3: THE COMMUNITY CENTER AS ONE BIG GLASS HALL + THE HALL OF FAME (2026-12-03; GAME_DESIGN 44.6)
+[UPLOADED, then the two Studio fixes RE-UPLOADED on the user's "Yes, re-upload them" (CommCentre_02r2 93800210321333,
+CommProps_02r2 105019824242875, set in PropAssets) + PLACED + STUDIO-TESTED; NOT COMMITTED, NOT PUBLISHED].**
+Pictures: D:\ClaudeScratch\campus\stage3\CC_Stage3_InGame.jpg (in game + the two fixes), CC_GlassHall_Preview.jpg.
+- Decisions (44.6): ONE building in ONE design (the old atrium's glass hall made big: "give it one design, the midle
+  building"); the Hall of Fame = an actual upstairs hall (statues, photos); leaderboards + "strongest players" statues +
+  a photo Hall of Fame OUTSIDE on the plaza (stage 4 + the saved-leaderboards data job); bronze plate sculptures instead
+  of the indoor trees; the CC's own "warm civic" style. Dropped on the way: the two-storey-wings version and the
+  glass-middle-with-timber-sides version (build_community_centre_01.py back to its committed v01).
+- Models: CommCentre_02 (art/scripts/build_community_centre_02.py: 120 x 96, eaves 30, ridge 52, glass front gable and
+  glass sides on a dark grid, stone back with pilasters, atrium void x +-22 y 1..46, upper floor top 16.12 = Hall of
+  Fame y 46..95 + galleries x +-22..59, twin stairs x +-13..21 y 22..46 with landings y 32..36, columns, side doors y
+  41..49; 8,194 tris; bounds x +-64.5, y -8.4..97.1, z 0..52.37). CommProps_02 (build_community_centre_props_02.py:
+  PlateSculpture, HallOfFame photo wall, StatuePlinth, BoardWide/BoardTall (plaza later), SignHallOfFame). Layout:
+  community_centre_layout.json (79 items) -> make_community_centre_layout.py -> CommunityCentreLayout.luau.
+- Code: CommunityCentreConfig (Origin (0, 0.06, -167), glass walls with the doors open, U-shaped upper floor + landings,
+  Ramps (tilted slabs), Rails (balcony guards 3.9 high), Columns, 14 Lights, 8 Displays, PlinthTrophy, Sign (parts,
+  gap 14), HallOfFameText for the data job); CommunityCentre.luau (ramps, rails, columns, walls with a bottom height,
+  trophies on the 12 plinths, CentreStyle screens + floating name, no trees); NEW src/server/World/CentreStyle.luau (the
+  warm civic screens, plaques, portraits, floating name; Montserrat upright, cream / terracotta / teal / dark brown);
+  StarterGymConfig (PropAssets ids, Cc paints, colourways incl. the 24 numbered Hall of Fame pieces); CampusConfig
+  (CommunityCentre rect x +-66 z -265..-158, plaza z1 -158.5, sideDoorZ -212); side-door links start at x +-64.
+- TESTED in Studio: "79 of 79 furniture copies, 146 hidden blocks, 74 seats, 8 screen faces, 12 statue plinths, 14
+  lights", no errors (after fixing FontWeight.Black -> Heavy, which had stopped the whole gym build); walked up the
+  stairs onto the Hall of Fame floor (landing 11.1, floor 19.1 = 3 over each top); balcony guards stop at x 22.8 / y
+  46.8; the glass stops at x -58.9; out of both side doors and the front door onto the paths. Floating name: raised (gap
+  6 -> 14: the front gable hid its bottom line) and its words sized by length (HALL OF FAME wrapped).
+- Found in the test, fixed in the models and re-uploaded (CHECK PASSED; retested: the screen wall is clear from the
+  entrance, the Hall of Fame shows the modelled silhouettes and CHAMPION plaques, no errors): (1) the trusses' tie beams over the
+  atrium cut across the screen wall seen from the entrance -> open trusses with a collar at 43.5; (2) 108 Hall of Fame
+  screens (portraits + plaques) put world screens at 225 (budget 120) -> modelled placeholders (a silhouette in every
+  frame, CHAMPION on every plinth; plain plaques: engraved text on 12 was 17,736 tris), the code no longer makes those
+  screens.
+- Performance (client, after the fixes): parts 7,787 (10,000), shadow casters 2,257 (3,000), lights 171 (200), world
+  screens 117 (120), unique meshes 1,041 (600: over before this stage too); Workspace.CommunityCentre ~705 parts.
+- Not done: commit (ask), the plaza's leaderboards/statues (stage 4), the saved-leaderboards job.
+
 **CAMPUS MASTER PLAN v4, STAGE 2: THE GYM'S NEW HIGH-TECH OUTSIDE (2026-12-03; user: "It is supposed to be a high
 tech, futureized luxury fancy gym ... not full brick", "the roof just looks very plain"; design approved, "Yes, upload
-it") [UPLOADED + PLACED + STUDIO-TESTED; NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; IN-GAME LOOK NOT YET APPROVED].**
+it") [UPLOADED + PLACED + STUDIO-TESTED; COMMITTED in fa79133 (user: "Yes, commit it"), PUSHED (user: "Push it"), NOT PUBLISHED; IN-GAME LOOK NOT YET APPROVED].**
 Pictures: D:\ClaudeScratch\gym_exterior\Gym_Exterior_InGame.jpg (in-game before/after, entrance, night);
 Gym_Exterior_BeforeAfter.jpg (Blender preview).
 - Model GymExterior_01 (rbxassetid://136984289824553, materials.json; art/scripts/build_gym_exterior_01.py, CHECK
@@ -61,13 +98,13 @@ Gym_Exterior_BeforeAfter.jpg (Blender preview).
   lights 163, world screens 117, unique meshes 1,009. Pictures: D:\ClaudeScratch\gym_exterior\Gym_Windows_InGame.jpg
   (preview: Gym_Windows_Preview.jpg). Not walk-tested: jumping at the window blockers from inside.
 - Not done / next: the user looks at the in-game pictures. Stage 3: Community Center upper floor + Hall of
-  Fame, own screen style, no indoor trees. Commit on the user's word (do NOT stage the admin-tools session's files).
+  Fame, own screen style, no indoor trees. Committed in fa79133 (the admin-tools session's files and its status block left out).
 
 **CAMPUS MASTER PLAN v4 "THE CIRCLE", STAGE 1: ROUND GROUND, PATHS, BEACH, BUILDING MOVES (2026-12-03; the user
 rejected plan v2's straight streets and asked for a circle with every building in its own area, Strongman on the beach,
 Worlds/Sheffield as separate maps, no road, every walkway connected; "Approve plan v4" for
-D:\ClaudeScratch\campus\v3\Campus_Master_Plan_v4.png; GAME_DESIGN §44.5) [CODE DONE + STUDIO-TESTED; NO UPLOADS; NOT
-COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].** Pictures: D:\ClaudeScratch\campus\v3\Stage1_v4_InGame.jpg.
+D:\ClaudeScratch\campus\v3\Campus_Master_Plan_v4.png; GAME_DESIGN §44.5) [CODE DONE + STUDIO-TESTED; NO UPLOADS;
+COMMITTED in fa79133 (user: "Yes, commit it"), PUSHED (user: "Push it"), NOT PUBLISHED; USER: "Looks right, stage 2"].** Pictures: D:\ClaudeScratch\campus\v3\Stage1_v4_InGame.jpg.
 - The circle (CampusConfig.Ring): middle (0, -215); park r 110 with the loop r 86..94; ring promenade r 110..128;
   district fronts r 235; lawn r 395; coastal promenade r 362..382; beach r 445 + the Strongman Beach bay (angle -50,
   r 485, radius 95).
@@ -141,11 +178,11 @@ COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].** Pictures: D:\Cla
   Blender props (SBD CENTRAL monument, plaza stage, palms, pergolas + picnic tables + string lights, pier rails and
   lamps, entrance signs, campus map board). Exits from the State arena and Nationals not re-walked this time (same code
   as the Local meet's). From high up the far corners past the water show beige (the sea ends at 1000; not seen from the
-  ground). Commit on the user's word (do NOT stage the admin-tools session's files).
+  ground). Committed in fa79133 (the admin-tools session's files and its status block left out).
 
 **CAMPUS REDO STEP 3: THE COMMUNITY CENTER (2026-12-02; user: change the Trading Center into "a huge community center
 full of visuals, and Trading areas"; "Keep it, start step 3"; saw the Blender pictures and said "Yes, upload both")
-[CODE DONE + STUDIO-TESTED; 2 MODELS UPLOADED; NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].**
+[CODE DONE + STUDIO-TESTED; 2 MODELS UPLOADED; COMMITTED in fa79133 (user: "Yes, commit it"), PUSHED (user: "Push it"), NOT PUBLISHED].**
 Pictures: D:\ClaudeScratch\campus\centre (Step3_Outside_Atrium.jpg + Step3_Wings_Plan.jpg = Blender previews;
 Step3_InGame.jpg = Studio captures).
 - Models (Blender, CHECK PASSED): CommCentre_01 building (art/scripts/build_community_centre_01.py, 11,046 tris, asset
@@ -183,7 +220,7 @@ Step3_InGame.jpg = Studio captures).
 "a big green patch, then random wood, and concrete everywhere" -> follow the ChatGPT layout, trees that block the view
 of open sky and flat ground, "I want players to want to step outside just to look"; the YouTube map/lighting video
 studied in References/Realistic Map Study.md) [CODE DONE + STUDIO-TESTED; 2 MODELS + 3 IMAGES UPLOADED (user: "Yes,
-upload them") + the sky images earlier (user OK); NOT COMMITTED, NOT PUSHED, NOT PUBLISHED; LOOK NOT YET APPROVED].**
+upload them") + the sky images earlier (user OK); COMMITTED in fa79133 (user: "Yes, commit it"), PUSHED (user: "Push it"), NOT PUBLISHED].**
 Pictures: D:\ClaudeScratch\campus\step2 (Step2_FromGymDoor.jpg, Step2_Aerial.jpg, Step2_CloseUps.jpg).
 - Sky and lighting (LightingConfig.luau, LightingSetup.luau): our own sky (Poly Haven evening_road_01_puresky, faces
   made by art/scripts/make_skybox.py, uploaded mirrored, top turned), warm low sun (ClockTime 17.18, latitude -12) for

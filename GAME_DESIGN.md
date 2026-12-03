@@ -8715,6 +8715,35 @@ a Medal clip (References/Realistic Map Study.md). Approved plan: D:\ClaudeScratc
 - Built in stages: (1) ground, paths, beach, building moves; (2) the gym's new front and roof (high-tech luxury: the
   brick goes; design approved and uploaded 2026-12-03: white panels, dark tinted-glass bands and aluminium fins, a
   dark portal and timber-soffit canopy between two stone fins lit ELITE / PREP, a dark standing-seam roof with a glass
-  ridge lantern and LED fascia; model GymExterior_01); (3) the Community Center's lounge upper floor (Hall of Fame), its own screen style, no indoor trees;
-  (4) Blender props: the district themes, the strongman stands and platforms, monument, stage, statues, palms,
-  pergolas, the travel terminal. Uploads asked for each time.
+  ridge lantern and LED fascia; model GymExterior_01; then real windows (user: "Make it see through like glass" ->
+  "Windows where it fits"): the café, the coach's office and the mock meet room look out, the rest is tinted privacy
+  glass, GymExterior_02); (3) the Community Center's lounge upper floor (Hall of Fame), its own screen style, no indoor
+  trees (decisions below); (4) Blender props: the district themes, the strongman stands and platforms, monument, stage,
+  statues, palms, pergolas, the travel terminal. Uploads asked for each time.
+
+### 44.6 The Community Center, stage 3 (APPROVED by the user, 2026-12-03)
+User: "Give the lounge a two story, The second story is where i can put more leaderboards and like a hall of fame.
+Also this little sign thing that you keep reusing, Switch it up, give it its own personality ... The random trees are
+extremely out of place." Choices the user picked:
+- **ONE main building, no wings** (the user, after seeing the two-storey wing version: "I just want one main building.
+  you can make it huge, I want the upstairs of the main building to have the hall of fame, i want the hall of fame to
+  be an actual hall, where i could put statues, photos, leaderboards"; plan approved 2026-12-03:
+  D:\ClaudeScratch\campus\stage3\CC_OneBuilding_Plan.png): 120 x 96 studs, eaves 30, ridge 52, in ONE design, the old
+  atrium's (user: "give it one design, the midle building. just make it one big building"): the whole front a glass
+  gable and both sides glass on a dark frame grid, a dark roof, a stone back (no timber, no ridge lantern). Downstairs: the
+  atrium (open to the roof) behind the glass, the trading floor (west, more booths), the lounge and juice bar (east),
+  seating under the Hall of Fame. Upstairs (floor at 16): THE HALL OF FAME, a real 120 x 50 hall across the back
+  (statues on plinths down the middle, a photo wall along the back, trophy cases) and galleries either side, glass
+  balconies round the atrium on three sides, twin grand stairs up from the atrium.
+- **Leaderboards go OUTSIDE on the plaza** (user: "Leaderboards outside, as long as with statues, where we can put
+  Strongest players currently. In the plaza we can just have other hall of fame, with photos and stuff"): the plaza
+  gets the leaderboards, statues of the current strongest players and a second, photo Hall of Fame (stage 4 props; the
+  live "strongest players" data is part of the saved-leaderboards job below).
+- **No indoor trees:** each atrium ring bench gets a bronze sculpture of stacked bumper plates on a bar (CENTRAL on its
+  base), made in Blender.
+- **Its own "warm civic" style** for the Community Center only (an exception to the one UI style): the floating name in
+  cream letters with a terracotta ribbon and teal accents, its screens and boards in cream, terracotta, teal and dark
+  brown with rounded corners and a soft warm glow (no navy, no slanted black tag).
+- **The Hall of Fame space now, its data later:** the Hall of Fame wall, portrait frames, plaques and leaderboard boards
+  are built now (one board shows the live treadmill leaderboard); saved global leaderboards (State Champions, best
+  totals) are their own job with their own plan for the user to approve.

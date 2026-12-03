@@ -90,7 +90,7 @@ local function collectSegments()
 			half = G.gymWalkWidth / 2 })
 		table.insert(segments, { a = Vector3.new(s * G.gymSideX, 0, walkZ),
 			b = Vector3.new(s * G.gymSideX, 0, ringZ(G.gymSideX, R.lawnRadius)), half = G.gymWalkWidth / 2 })
-		table.insert(segments, { a = Vector3.new(s * 66, 0, G.sideDoorZ), b = Vector3.new(s * R.loopInner, 0, G.sideDoorZ),
+		table.insert(segments, { a = Vector3.new(s * 64, 0, G.sideDoorZ), b = Vector3.new(s * R.loopInner, 0, G.sideDoorZ),
 			half = G.parkLinkWidth / 2 })
 	end
 	for _, a in ipairs(G.parkLinkAngles) do

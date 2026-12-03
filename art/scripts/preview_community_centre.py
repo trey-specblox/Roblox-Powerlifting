@@ -1,5 +1,5 @@
-# Preview of the Community Center: the building (CommCentre_01.blend) with its furniture (CommProps_01.blend, the
-# campus Planter from Campus_02.blend) placed from community_centre_layout.json, rendered in EEVEE with one-sided faces
+# Preview of the Community Center: the building (CommCentre_02.blend) with its furniture (CommProps_01.blend and the
+# stage 3 pieces in CommProps_02.blend, the campus Planter from Campus_02.blend) placed from community_centre_layout.json, rendered in EEVEE with one-sided faces
 # (as Roblox draws them). Trees and shrubs (leaf cards) are left out of the preview.
 #
 #   blender -b --python art/scripts/preview_community_centre.py -- <out_dir>
@@ -28,8 +28,9 @@ def append_all(path):
     return obs
 
 
-building = append_all(os.path.join(ROOT, "art", "blender", "CommCentre_01.blend"))
+building = append_all(os.path.join(ROOT, "art", "blender", "CommCentre_02.blend"))
 props = append_all(os.path.join(ROOT, "art", "blender", "CommProps_01.blend"))
+props += append_all(os.path.join(ROOT, "art", "blender", "CommProps_02.blend"))
 campus = append_all(os.path.join(ROOT, "art", "blender", "Campus_02.blend"))
 scene = bpy.context.scene
 coll = bpy.data.collections.new("Preview")
@@ -106,7 +107,8 @@ next(n for n in gmat.node_tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Bas
 ground.materials.append(gmat)
 coll.objects.link(bpy.data.objects.new("PreviewGround", ground))
 # Warm lights inside, as the game's PointLights (CommunityCentreConfig.Lights).
-for x, y, z in ((0, 16, 24), (0, 44, 24), (-48, 16, 15), (-48, 40, 15), (48, 16, 15), (48, 40, 15)):
+for x, y, z in ((0, 12, 34), (0, 34, 34), (-40, 15, 13), (-40, 45, 13), (-40, 75, 13), (40, 20, 13), (40, 50, 13),
+                (40, 82, 13), (0, 70, 13), (-36, 70, 28), (0, 70, 30), (36, 70, 28), (-40, 23, 26), (40, 23, 26)):
     lamp = bpy.data.objects.new("PreviewLamp", bpy.data.lights.new("PreviewLamp", "POINT"))
     lamp.data.energy = 9000
     lamp.data.color = (1.0, 0.86, 0.7)
@@ -133,12 +135,17 @@ def shot(name, eye, target, lens=24, hide=()):
         o.hide_render = False
 
 
-shot("CC_Plaza", (-34, -78, 9), (0, 30, 18))
-shot("CC_Entrance", (6, -18, 6), (0, 30, 12), lens=22)
-shot("CC_Atrium", (0, 4, 7), (0, 54, 13), lens=18)
-shot("CC_Trading", (-31, 3, 10), (-52, 40, 4), lens=18)
-shot("CC_Lounge", (31, 3, 10), (54, 40, 4), lens=18)
-shot("CC_AtriumBack", (-8, 50, 10), (10, 10, 12), lens=18)
-shot("CC_Plan", (0, 6, 150), (0, 28, 0), lens=35, hide=("CommCentre_Roof", "CommCentre_Ceiling", "CommCentre_Beams",
-                                                           "HangCube", "Banner"))
+shot("CC_Plaza", (-44, -110, 10), (0, 40, 22))
+shot("CC_Entrance", (6, -16, 7), (0, 40, 16), lens=20)
+shot("CC_Atrium", (0, 3, 7), (0, 46, 22), lens=18)
+shot("CC_Stairs", (-4, 14, 6), (17, 40, 10), lens=20)
+shot("CC_Hall", (-56, 50, 21.5), (40, 84, 19), lens=18)
+shot("CC_HallBack", (0, 52, 21.5), (0, 94, 19), lens=20)
+shot("CC_Gallery", (54, 3, 21.5), (0, 30, 18), lens=18)
+shot("CC_Balcony", (6, 49, 21.5), (0, 0, 14), lens=20)
+shot("CC_Trading", (-24, 3, 9), (-50, 60, 4), lens=18)
+shot("CC_Lounge", (24, 3, 9), (50, 70, 4), lens=18)
+shot("CC_UnderHall", (-20, 48, 7), (10, 80, 5), lens=20)
+shot("CC_Plan", (0, 6, 200), (0, 48, 0), lens=35, hide=("CommCentre_Roof", "CommCentre_Ceiling", "CommCentre_Beams",
+                                                           "HangCube", "Banner", "MediaWall", "CommCentre_UpperFloor"))
 print("DONE")

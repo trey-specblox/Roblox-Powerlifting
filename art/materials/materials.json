@@ -2897,6 +2897,38 @@
    "ids": {
     "model": "rbxassetid://124845641144589"
    }
+  },
+  "CommCentre_02": {
+   "about": "The Community Center as ONE main building in ONE design (the old atrium's), 2026-12-03 (campus stage 3, GAME_DESIGN 44.6; user: \"give it one design, the midle building. just make it one big building\"): a 120 x 96 glass hall, eaves 30, ridge 52, the whole front a glass gable and both sides glass curtain walls on a dark frame grid (a deeper bar at the upper floor's line), dark corner piers, a dark standing-seam roof, the back in stone with pilasters and windows; inside the atrium open to the roof, the upper floor (top 16.12: the Hall of Fame across the back, galleries either side) with glass balconies, steel columns, twin grand timber stairs. art/scripts/build_community_centre_02.py, CHECK PASSED, 8,194 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommCentre_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://107758910340979"
+   }
+  },
+  "CommProps_02": {
+   "about": "The Community Center's stage 3 pieces, 2026-12-03 (GAME_DESIGN 44.6): PlateSculpture (bronze bumper-plate tower with a loaded bar on a granite plinth, CENTRAL; replaces the indoor trees), HallOfFame (timber wall, terracotta band, brass HALL OF FAME, 12 gold portrait frames + name plaques, picture lights), BoardWide / BoardTall (leaderboard frames with screens), SignHallOfFame, StatuePlinth (granite statue stand with a brass name plaque). art/scripts/build_community_centre_props_02.py, CHECK PASSED, 11,112 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommProps_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://119140554240325"
+   }
+  },
+  "CommCentre_02r2": {
+   "about": "CommCentre_02 again (2026-12-03, Studio fix): open trusses over the atrium (no tie beams across it: they cut across the screen wall seen from the entrance), a high collar tie instead. Same file and bounds as CommCentre_02 (107758910340979). CHECK PASSED, 8,194 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommCentre_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://93800210321333"
+   }
+  },
+  "CommProps_02r2": {
+   "about": "CommProps_02 again (2026-12-03, Studio fix): the Hall of Fame's placeholders modelled (a cream oval with a silhouette in every frame, CHAMPION on every statue plinth) instead of 108 screens (far over the world-screen budget). Same items as CommProps_02 (119140554240325). CHECK PASSED, 14,098 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\CommProps_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://105019824242875"
+   }
   }
  },
  "images": {
