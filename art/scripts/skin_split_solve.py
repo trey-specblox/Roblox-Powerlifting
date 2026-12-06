@@ -64,6 +64,19 @@ ARM_POSES = ([(rot(OUT_, d), w) for d, w in ((45, 1), (90, 1), (135, 2), (165, 3
              [(rot(DIAG, d), w) for d, w in ((90, 1), (135, 2), (165, 3))] +
              [(rot(BACK, 40), 1), (rot(UP, -30) @ rot(FWD, 90), 1), (rot(UP, 25) @ rot(OUT_, 80), 1)] +
              [(rot(ax, d), w) for ax, d, w in REAL_ARM] + [(rot(ax, d / 2), 1) for ax, d, w in REAL_ARM])
+def _swing_only(R, a=(0.0, 0.0, -1.0)):
+    """The swing part of R for an arm hanging along a: the least rotation taking a to R a (its twist dropped)."""
+    a = np.asarray(a, float)
+    b = R @ a
+    v, c = np.cross(a, b), float(a @ b)
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1.0 + c)
+
+
+# (test, default off) SOLVE_SWING_ONLY=1: the shoulder solve sees only each pose's SWING, as on bodies whose shoulder
+# skin rides twist-free helper bones (2026-12-04 shoulder-bone test): the twist no longer folds the shoulder there.
+if os.environ.get("SOLVE_SWING_ONLY") == "1":
+    ARM_POSES = [(_swing_only(R), w) for R, w in ARM_POSES]
 LEG_POSES = ([(rot(FWD, d), w) for d, w in ((45, 1), (90, 1.5), (120, 2), (135, 3), (145, 2))] +
              [(rot(UP, 20) @ rot(OUT_, 25) @ rot(FWD, d), w) for d, w in ((110, 2), (130, 3))] +
              [(rot(BACK, 25), 1), (rot(OUT_, 35), 1)] +
@@ -200,12 +213,26 @@ def solve(W, bones, mesh, rests, pivots, torso, limb, chain, var, poses, log=pri
     return W
 
 
+ARM_FLOOR = float(os.environ.get("SOLVE_ARM_FLOOR", "0.4"))  # the shoulder solve reaches down to elbow + this
+
+
+def shoulder_zone(W, bones, co, L):
+    bi = {b: i for i, b in enumerate(bones)}
+    pool = W[:, bi["UpperTorso"]] + W[:, bi["LeftUpperArm"]]
+    return (co[:, 0] > 0.02) & (pool > 0.3) & (co[:, 2] > L["SH"] - 1.3) & (co[:, 2] > L["E"] + ARM_FLOOR)
+
+
+def solve_shoulders_only(W, bones, mesh, co, rests, arm_pivots, L, log=print, name="shoulder"):
+    """The shoulder solve alone (left side; the caller mirrors), e.g. for one build on its own."""
+    return solve(W, bones, mesh, rests, arm_pivots, "UpperTorso", "LeftUpperArm", ["LeftLowerArm", "LeftHand"],
+                 shoulder_zone(W, bones, co, L), ARM_POSES, log, name)
+
+
 def solve_shoulders_hips(W, bones, mesh, co, rests, arm_pivots, leg_pivots, L, log=print):
     """Both solves on the LEFT side (x > 0.02); the caller mirrors the result. co: the base build's rest points (the
     regions are picked on it); arm_pivots / leg_pivots: {build: left shoulder / hip joint}."""
     bi = {b: i for i, b in enumerate(bones)}
-    pool = W[:, bi["UpperTorso"]] + W[:, bi["LeftUpperArm"]]
-    var = (co[:, 0] > 0.02) & (pool > 0.3) & (co[:, 2] > L["SH"] - 1.3) & (co[:, 2] > L["E"] + 0.4)
+    var = shoulder_zone(W, bones, co, L)
     # THE STRAP BAND ON THE TORSO (2026-11-17, for the user's singlet: "your singlet strap disappears, and ur singlet
     # gets all torn up"): where the singlet's straps lie (build_cartoon_gear_07: |x| 0.66 .. ~0.88 on every build, from
     # the head's width), from the shoulder top down the chest and back to armpit level, the skin follows the TORSO

@@ -20,7 +20,11 @@
 		- SKIP COOLDOWNS (user 2026-11-23) ends every wait a player has: cooking, training limits, meet allowance, the
 		  cow's daily spin and tries, daily quests, suit test waits, the Mock Meet's wait. EVERY NEW COOLDOWN MUST ADD
 		  ITS SKIP TO IT
-		- every use is in the server's log, with whose save it changed
+		- TEST A MEET'S END (user 2026-12-02: "a skip button all the way to the cutscene"): SKIP MY MEET TO THE END finishes
+	  the admin's own Local/Regional/State meet now in a chosen place, so the coach scene and the medal ceremony play
+	  (LocalMeetService.adminSkipToEnd; the skipped meet saves nothing). STUDIO ONLY: EVERY LIFT PASSES / FAILS sets the
+	  workspace attribute StudioForcePhaseResult that LiftAttemptService reads only in Studio
+	- every use is in the server's log, with whose save it changed
 
 	To add a tool: a new action in `actions` here, and its buttons in client AdminPanel.
 ]]
@@ -141,6 +145,13 @@ local function targetViewFor(target: Player): AdminRemotes.TargetView?
 		qualified = ladder.qualified, coins = ProfileOperations.getCoins(data), values = values, effective = effective }
 end
 
+-- STUDIO ONLY (LiftAttemptService): "Pass" or "Fail" when every lift's minigame result is forced, else nil.
+local FORCED_RESULT_ATTRIBUTE = "StudioForcePhaseResult"
+local function forcedLiftResult(): string?
+	local value = if RunService:IsStudio() then Workspace:GetAttribute(FORCED_RESULT_ATTRIBUTE) else nil
+	return if value == "Pass" or value == "Fail" then value else nil
+end
+
 local function viewFor(player: Player, targetUserId: any?): AdminRemotes.AdminView
 	local list = {}
 	for _, other in ipairs(Players:GetPlayers()) do
@@ -152,7 +163,7 @@ local function viewFor(player: Player, targetUserId: any?): AdminRemotes.AdminVi
 	local target = if targetUserId == nil then player else playerFor(targetUserId)
 	return { coins = PlayerDataService.getCoins(player) or 0, crateRarity = ShopService.getForcedRarity(player),
 		forcedDrop = GearService.getForcedDrop(player), players = list, target = if target then targetViewFor(target) else nil,
-		meets = LocalMeetService.adminMeets() }
+		meets = LocalMeetService.adminMeets(), forcedLiftResult = forcedLiftResult() }
 end
 
 -- The PLAYER STATS page's target: the player in this server named by `value.userId`, or nil and why not.
@@ -228,6 +239,27 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 			return false, "Nationals isn't running in this server."
 		end
 		return nationalsLiftOffTester(player)
+	end,
+	-- SKIP MY MEET TO THE END (user 2026-12-02): the admin's own meet ends now with them in place `value` (1-3, 4 = off the
+	-- podium), and its real end plays: coach scene, walk to the podium line, ceremony. The skipped meet saves nothing.
+	SkipMeetToEnd = function(player: Player, value: any): (boolean, string)
+		if typeof(value) ~= "number" or value ~= value or value < 1 or value > 4 or math.floor(value) ~= value then
+			return false, "That isn't a place."
+		end
+		return LocalMeetService.adminSkipToEnd(player, value)
+	end,
+	-- STUDIO ONLY: every lift's minigame result forced to "Pass" or "Fail" (nil = play it), for everyone in the test.
+	ForceLiftResult = function(_player: Player, value: any): (boolean, string)
+		if not RunService:IsStudio() then
+			return false, "Studio only."
+		end
+		if value ~= nil and value ~= "Pass" and value ~= "Fail" then
+			return false, "That isn't a choice."
+		end
+		Workspace:SetAttribute(FORCED_RESULT_ATTRIBUTE, value)
+		return true, if value == "Pass" then "Every lift passes (you still play the minigames)."
+			elseif value == "Fail" then "Every lift fails (you still play the minigames)."
+			else "Lifts are played for real again."
 	end,
 	-- PLAYER STATS: one typed stat for any player here.
 	SetStat = function(_player: Player, value: any): (boolean, string)

@@ -1,0 +1,165 @@
+{
+ "specs": {
+  "Skinny": {
+   "name": "Skinny",
+   "arm_x": 1.02,
+   "pivot_x": 0.8,
+   "hand": 1.0,
+   "wrist_x": 1.02,
+   "arm_tilt": 0.0
+  },
+  "SkinnyFat": {
+   "name": "SkinnyFat",
+   "arm_x": 1.12,
+   "pivot_x": 0.86,
+   "hand": 1.173,
+   "wrist_x": 1.12,
+   "arm_tilt": 0.0
+  },
+  "Fat": {
+   "name": "Fat",
+   "arm_x": 1.42,
+   "pivot_x": 1.148,
+   "hand": 1.516,
+   "wrist_x": 1.42,
+   "arm_tilt": 0.0
+  },
+  "Fit": {
+   "name": "Fit",
+   "arm_x": 1.28,
+   "pivot_x": 1.008,
+   "hand": 1.315,
+   "wrist_x": 1.28,
+   "arm_tilt": 0.0
+  },
+  "Muscular": {
+   "name": "Muscular",
+   "arm_x": 1.52,
+   "pivot_x": 1.248,
+   "hand": 1.436,
+   "wrist_x": 1.52,
+   "arm_tilt": 0.0
+  },
+  "BigBuff": {
+   "name": "BigBuff",
+   "arm_x": 1.66,
+   "pivot_x": 1.388,
+   "hand": 1.554,
+   "wrist_x": 1.66,
+   "arm_tilt": 0.0
+  },
+  "Champion": {
+   "name": "Champion",
+   "arm_x": 1.87,
+   "pivot_x": 1.598,
+   "hand": 1.9,
+   "wrist_x": 1.87,
+   "arm_tilt": 0.0
+  }
+ },
+ "points": {
+  "Skinny": [
+   0.0,
+   0.0
+  ],
+  "SkinnyFat": [
+   0.2,
+   0.5
+  ],
+  "Fat": [
+   0.6,
+   1.0
+  ],
+  "Fit": [
+   0.7,
+   0.0
+  ],
+  "Muscular": [
+   2.0,
+   0.0
+  ],
+  "BigBuff": [
+   2.8,
+   0.35
+  ],
+  "Champion": [
+   2.8,
+   0.2
+  ]
+ },
+ "report": {
+  "Skinny": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 118,
+   "folds_left": 8,
+   "zmax": 5.079,
+   "zmin": 0.015,
+   "width": 2.434
+  },
+  "SkinnyFat": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 64,
+   "folds_left": 6,
+   "zmax": 5.087,
+   "zmin": 0.015,
+   "width": 2.726
+  },
+  "Fat": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 40,
+   "folds_left": 4,
+   "zmax": 5.099,
+   "zmin": 0.02,
+   "width": 3.477
+  },
+  "Fit": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 16,
+   "folds_left": 0,
+   "zmax": 5.093,
+   "zmin": 0.014,
+   "width": 3.102
+  },
+  "Muscular": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 18,
+   "folds_left": 0,
+   "zmax": 5.218,
+   "zmin": 0.014,
+   "width": 3.641
+  },
+  "BigBuff": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 34,
+   "folds_left": 0,
+   "zmax": 5.266,
+   "zmin": 0.014,
+   "width": 3.978
+  },
+  "Champion": {
+   "tris": 7876,
+   "hand_tris": 1200,
+   "unfolded": 78,
+   "folds_left": 6,
+   "zmax": 5.267,
+   "zmin": 0.014,
+   "width": 4.734
+  }
+ },
+ "skeleton": {
+  "A": 0.252,
+  "K": 1.172,
+  "HJ": 2.3,
+  "W": 2.76,
+  "SH": 4.3274,
+  "N": 4.6,
+  "E": 3.4897,
+  "WR": 2.6162
+ }
+}

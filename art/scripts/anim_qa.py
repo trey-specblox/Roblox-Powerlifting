@@ -267,7 +267,8 @@ def hand_centre(b, world, side):
 # Where a hand holds the bar: the "Grip" swap's hole (build_cartoon_hands_04.py hand space (0, -0.197, -0.40)) at each
 # build's OWN hand size (build_cartoon_body_05.py), so a shared animation's per-build mismatch shows in hand_to_bar.
 # QA_GRIP_POINT=0 measures from the hand's centre instead (the old fist).
-HAND_SIZE = {"Skinny": 1.05, "SkinnyFat": 1.12, "Fit": 1.22, "Fat": 1.30, "Muscular": 1.50, "BigBuff": 1.58}
+HAND_SIZE = {"Skinny": 1.05, "SkinnyFat": 1.12, "Fit": 1.22, "Fat": 1.30, "Muscular": 1.50, "BigBuff": 1.58,
+             "Champion": 1.9}   # (Champion: GeneratedBodies_02_Champ_specs.json, experimental 2026-12-04)
 USE_GRIP_POINT = os.environ.get("QA_GRIP_POINT", "1") != "0"
 
 
@@ -305,6 +306,23 @@ SQUAT_BACK = {"Skinny": 0.39, "SkinnyFat": 0.437, "Fat": 0.58, "Fit": 0.556, "Mu
 SQUAT_DELT = {"Skinny": 1.23, "SkinnyFat": 1.34, "Fat": 1.73, "Fit": 1.55, "Muscular": 1.85, "BigBuff": 2.03}
 SQUAT_BAR_Y, SHARED_BACK = 4.30, 0.556
 IK_ON = [False]
+# (tests, default off) QA_IK_TUCK=<weight>: the @ik arms prefer the elbow tucked beside the body (see build_ik);
+# QA_IK_TUCK_X / QA_IK_TUCK_BACK: how far out past the shoulder / behind it an elbow may go before that costs.
+IK_TUCK = float(os.environ.get("QA_IK_TUCK", "0") or 0)
+IK_TUCK_X = float(os.environ.get("QA_IK_TUCK_X", "0.1"))
+IK_TUCK_BACK = float(os.environ.get("QA_IK_TUCK_BACK", "0.35"))
+if os.environ.get("QA_IK_MEASURE") == "1":
+    # (tests) other bodies than the live set (e.g. the generated muscle bodies): their outer delt and back depth are
+    # measured from the loaded meshes instead of the tables above
+    for _b in BUILDS:
+        def _pts(name, _b=_b):
+            o = bpy.data.objects["%s_%s" % (_b, name)]
+            m = rigs[_b].matrix_world.inverted() @ o.matrix_world
+            return [TO_B @ (m @ v.co) for v in o.data.vertices]
+        _sy = J[_b]["LeftUpperArm"].y
+        SQUAT_DELT[_b] = max(abs(p.x) for p in _pts("LeftUpperArm") if _sy - 0.7 < p.y < _sy + 0.4)
+        SQUAT_BACK[_b] = max(p.z for p in _pts("UpperTorso") if abs(p.y - SQUAT_BAR_Y) < 0.15 and abs(p.x) < 0.6)
+        print("[AnimQA] measured %s: outer delt %.2f, back %.2f" % (_b, SQUAT_DELT[_b], SQUAT_BACK[_b]), flush=True)
 
 
 EXTRA_BACK = {}            # per body: how much further out the bar must sit, measured on the posed back (calibrate)
@@ -333,7 +351,7 @@ def build_ik(b, frames, t, force_held=False):
     d, h = 0.135 * size + 0.07, HOLE_DOWN.get(GRIP_SHAPE, 0.34) * size - 0.125   # (squat: palm heel; bench: low palm)
     out = dict(frames)
     for side, s in (("Left", -1), ("Right", 1)):
-        gx = SQUAT_DELT[b] + (0.32 if b in ("Fat", "BigBuff") else 0.12)   # (grip: a little outside the delts; wide only 105kg+ builds, user 2026-11-14)
+        gx = SQUAT_DELT[b] + (0.32 if b in ("Fat", "BigBuff", "Champion") else 0.12)   # (grip: a little outside the delts; wide only 105kg+ builds, user 2026-11-14)
         if held:
             goal = at(b, world, "UpperTorso", Vector((s * gx, SQUAT_BAR_Y, bar_spot_z(b))))
         else:
@@ -347,20 +365,33 @@ def build_ik(b, frames, t, force_held=False):
         local = Vector((d if side == "Left" else -d, -0.125 - h, 0))
         sh0, el0 = out.get(side + "UpperArm", Matrix.Identity(4)), out.get(side + "LowerArm", Matrix.Identity(4))
 
-        def apply(q):
+        def apply(q, want_world=False):
             f = dict(out)
             f[side + "UpperArm"] = sh0 @ _rot(q[0], q[1], q[2])
             f[side + "LowerArm"] = el0 @ Matrix.Rotation(math.radians(q[3]), 4, "X")
             wf = frames_of(b, f)
             lower = wf[side + "LowerArm"].to_3x3()
             f[side + "Hand"] = (lower.transposed() @ rot).to_4x4()
+            if want_world:
+                return f, wf[side + "Hand"].to_translation() + rot @ local, wf
             return f, wf[side + "Hand"].to_translation() + rot @ local
 
         def cost(q):
-            _f, grip = apply(q)
-            return 20.0 * (grip - goal).length + 0.002 * sum(abs(v) for v in q)
+            if IK_TUCK <= 0:
+                _f, grip = apply(q)
+                return 20.0 * (grip - goal).length + 0.002 * sum(abs(v) for v in q)
+            # TUCKED ELBOWS (2026-12-04 test, user: the upper arms "aligned with the back", not out to the side and not
+            # poking out behind): the elbow is pulled in toward the shoulder's line and kept from going far behind it;
+            # turning the upper arm round its own length costs extra (no twisted, inside-out shoulder).
+            _f, grip, wf = apply(q, True)
+            ut = wf["UpperTorso"].inverted()
+            e, s_ = ut @ wf[side + "LowerArm"].to_translation(), ut @ wf[side + "UpperArm"].to_translation()
+            flare = max(0.0, abs(e.x) - abs(s_.x) - IK_TUCK_X)
+            behind = max(0.0, (e.z - s_.z) - IK_TUCK_BACK)
+            return (20.0 * (grip - goal).length + 0.002 * sum(abs(v) for v in q) + 0.02 * abs(q[1])
+                    + IK_TUCK * (flare + behind))
         q, best = [0.0, 0.0, 0.0, 0.0], cost([0.0, 0.0, 0.0, 0.0])
-        for step in (8, 4, 2, 1, 0.5, 0.25, 0.1):
+        for step in ((32, 16) if IK_TUCK > 0 else ()) + (8, 4, 2, 1, 0.5, 0.25, 0.1):
             improved = True
             while improved:
                 improved = False

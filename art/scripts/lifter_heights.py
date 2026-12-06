@@ -31,7 +31,8 @@ if RIG not in TABLES:
 # WHAT-IF ONLY (proportion experiments, 2026-11-13 deadlift diagnosis): LIFTER_ARM / LIFTER_TORSO / LIFTER_HIPS override
 # one number of the chosen table for a scratch run. Never set them for files that go into the game.
 TABLES[RIG] = dict(TABLES[RIG])
-for _key, _env in (("ARM", "LIFTER_ARM"), ("TORSO", "LIFTER_TORSO"), ("NEW_HIPS", "LIFTER_HIPS")):
+for _key, _env in (("ARM", "LIFTER_ARM"), ("TORSO", "LIFTER_TORSO"), ("NEW_HIPS", "LIFTER_HIPS"),
+                   ("NEW_KNEE", "LIFTER_KNEE")):      # (LIFTER_KNEE: 2026-12-04 proportion sweep)
     if os.environ.get(_env):
         TABLES[RIG][_key] = float(os.environ[_env])
 

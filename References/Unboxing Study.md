@@ -423,3 +423,14 @@ Notes:
 - **The old champion can be the game's own cartoon lifter body** with grey hair and a beard, and the old gym is one small room. That's cheap, and it reuses the Legendary's skeleton and sound templates.
 - **For non-belt Epics** (sleeves, wraps, singlets), the same story works with his sleeves, wraps or singlet on the bench. One cinematic covers every Epic, with the piece swapped in.
 - The joke for players: it's a whole funeral for a belt. Optional deadpan ending: the old champion's ghost gives the player a small thumbs-up before the card.
+
+## Part 7. The user's "Nuclear Egg" reel (2026-12-04)
+
+The user sent an Instagram reel (25 s, "Rare Egg System", an advert for an AI Roblox build tool) to study for its camera work, movement, VFX, sound and extreme build-up before the egg reveal. Full shot list and notes: [[Reel - Nuclear Egg build-up]] in `Unboxing Study Notes/`.
+
+The short version for designing our Legendary gear cutscenes:
+- **A journey toward the prize:** gate, plant, tower, core, chamber, egg. Every shot goes deeper.
+- **Rhythm:** fast cuts at the start, one long held escalation (7.4 s of rings spinning faster and lightning getting brighter), rapid cuts at the climax, then a calm held reveal.
+- **Cuts hidden by effects** (steam white-outs, a light-tunnel plunge, a blast flash), so it feels like one flight.
+- **A blackout (about 0.35 s) and a sound dip right before the burst**, then two payoffs: the egg launches out, then the plant explodes below.
+- **The prize is only teased** (behind glass, a silhouette, a dot in the sky) until the final close-up. Then the text comes in steps: rarity pill, name, "1 in N" odds.

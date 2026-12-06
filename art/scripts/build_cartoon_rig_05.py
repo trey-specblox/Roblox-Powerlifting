@@ -42,6 +42,7 @@ B = {"__name__": "body05_lib", "BODY05_AS_LIBRARY": True}
 exec(open(os.path.join(SCRIPTS, "build_cartoon_body_05.py")).read(), B)
 L = B["L"]
 R["HIP_HEIGHT"] = L["HJ"]          # the root node stands at HipHeight + 1
+R["NECK_Y"] = L["N"]               # (the UpperTorso bone's tail; same value on the live table: 4.70)
 ORDER, BASE = B["ORDER"], B["BASE"]
 SHOULDER_MODE = os.environ.get("RIG05_SHOULDERS", "spread")     # "spread" | "rig04" | "auto" (for comparisons)
 
@@ -56,7 +57,7 @@ def joints(spec):
     for side, sx in (("Left", 1), ("Right", -1)):
         j[side + "UpperArm"] = Vector((sx * pivot, 0, L["SH"]))
         j[side + "LowerArm"] = Vector((sx * arm_x, 0, L["E"]))
-        j[side + "Hand"] = Vector((sx * arm_x, 0, L["WR"]))
+        j[side + "Hand"] = Vector((sx * spec.get("wrist_x", arm_x), 0, L["WR"]))   # (straight arms: gen_body_skeleton_02)
         j[side + "UpperLeg"] = Vector((sx * 0.5, 0, L["HJ"]))
         j[side + "LowerLeg"] = Vector((sx * 0.5, 0, L["K"]))
         j[side + "Foot"] = Vector((sx * 0.5, 0, L["A"]))
@@ -99,7 +100,10 @@ def smoothstep(e0, e1, x):
 
 
 NEIGHBOURS = None          # (pairs, counts) of the base mesh, set before the weights are made
-SPREAD_ROUNDS = 120
+SPREAD_ROUNDS = int(os.environ.get("RIG05_SPREAD_ROUNDS", "120"))
+# how far below the shoulder joint the spread zone reaches (0.57 for the live bodies; the generated muscle bodies of
+# 2026-12-03 have their armpit lower and need more, see CHARACTER_ART_DIRECTION.md §14)
+SPREAD_DROP = float(os.environ.get("RIG05_SPREAD_DROP", "0.57"))
 
 
 def shoulder_weights(co, W, bones, spec, mode):
@@ -147,8 +151,8 @@ def spread_shoulders(co, W, bones, spec, rounds):
         x, z = co[:, 0] * sx, co[:, 2]
         pool = W[:, ut] + W[:, ua]
         share = np.where(pool > 1e-6, W[:, ua] / np.maximum(pool, 1e-9), 0.0)
-        zone = (x > 0.25) & (z > SH - 0.57) & (pool > 0.5)      # (= the measured zone: elbow 3.51 + 0.30)
-        free = zone & ~((x > arm_x - 0.05) & (z < SH - 0.55))
+        zone = (x > 0.25) & (z > SH - SPREAD_DROP) & (pool > 0.5)  # (0.57 = the measured zone: elbow 3.51 + 0.30)
+        free = zone & ~((x > arm_x - 0.05) & (z < SH - (SPREAD_DROP - 0.02)))
         a = share.copy()
         for _ in range(rounds):
             mean = np.add.reduceat(a[pairs[:, 1]], starts) / cnt
@@ -162,6 +166,7 @@ ELBOW_REACH = float(os.environ.get("RIG05_ELBOW_REACH", "0.75"))  # half-height 
 ELBOW_ROUNDS = int(os.environ.get("RIG05_ELBOW_ROUNDS", "80"))
 ELBOW_BACK_Y = float(os.environ.get("RIG05_ELBOW_BACK", "-0.05"))   # the blend fades in from this far behind the arm's
 ELBOW_FRONT_Y = float(os.environ.get("RIG05_ELBOW_FRONT", "0.12"))  # line to fully on this far in front of it
+ELBOW_BACK_MIN = float(os.environ.get("RIG05_ELBOW_BACK_MIN", "0"))
 
 
 def spread_elbows(co, W, bones, reach, rounds):
@@ -191,6 +196,9 @@ def spread_elbows(co, W, bones, reach, rounds):
         # only the INSIDE of the elbow (the front at rest, -y: the crease the forearm folds into) gets the soft blend;
         # the bony back of the elbow keeps its sharp point (a blend all round made a rubber-hose bend at 90 degrees)
         front = smoothstep(ELBOW_BACK_Y, ELBOW_FRONT_Y, -co[:, 1])
+        # (test, default 0) RIG05_ELBOW_BACK_MIN: the back gets this much of the blend too (bodies with elbow
+        # helper bones, 2026-12-04: the helpers keep the shape, so a partly blended back no longer goes rubbery)
+        front = ELBOW_BACK_MIN + (1.0 - ELBOW_BACK_MIN) * front
         a = share + (a - share) * front
         W[zone, la] = pool[zone] * a[zone]
         W[zone, ua] = pool[zone] * (1 - a[zone])
@@ -280,8 +288,7 @@ SWAP_SHAPES = ("Fist", "Point", "ThumbsUp", "Grip", "SquatGrip", "BenchGrip")   
 
 def grip_point(side, spec):
     """Where the bar's centre sits in the Grip hand, at rest (the hand placed like place_hand places its mesh)."""
-    sx = 1 if side == "Left" else -1
-    m = Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ B["hand_space"](side, spec["hand"])
+    m = B["hand_matrix"](side, spec)
     return m @ Vector(HL["GRIP_C"])
 
 
@@ -304,12 +311,10 @@ def swap_hands(build, spec, rig, coll, H):
             if shape == "Grip":
                 o["grip_point"] = list(grip_point(side, spec))         # in the rig's own space
             elif shape == "SquatGrip":                                  # (the bar in the palm heel: HEEL_C)
-                sx = 1 if side == "Left" else -1
-                m = Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ B["hand_space"](side, spec["hand"])
+                m = B["hand_matrix"](side, spec)
                 o["grip_point"] = list(m @ Vector(HL["HEEL_C"]))
             elif shape == "BenchGrip":                                  # (the bar low in the palm: BENCH_C)
-                sx = 1 if side == "Left" else -1
-                m = Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ B["hand_space"](side, spec["hand"])
+                m = B["hand_matrix"](side, spec)
                 o["grip_point"] = list(m @ Vector(HL["BENCH_C"]))
             made.append(o)
     return made
@@ -360,6 +365,7 @@ W = limit_normalise(W)
 # the R15 parts keep exactly the faces they had: the solve only changes how the skin bends, not where parts are cut)
 main = np.argmax(W, axis=1)
 W_PRE = W.copy()                                   # the weights before the fold solve (BigBuff's deltoid cap, below)
+W_SOLO = {}                                        # builds with their own shoulder solve (RIG05_SOLO_BUILDS, below)
 # BODY POLISH 2026-11-17: the armpit and hip folds solved out of the torso/limb split (skin_split_solve.py; it says
 # what and why, with the measurements). RIG05_SOLVE=0 builds the weights as they were before it.
 if os.environ.get("RIG05_SOLVE", "1") == "1":
@@ -370,9 +376,44 @@ if os.environ.get("RIG05_SOLVE", "1") == "1":
              for b in ORDER}
     arm_p = {b: np.array(joints(specs[b])["LeftUpperArm"]) for b in ORDER}
     leg_p = {b: np.array(joints(specs[b])["LeftUpperLeg"]) for b in ORDER}
-    W = SS["solve_shoulders_hips"](W, bones, mesh, co, rests, arm_p, leg_p, L, log)
+    # RIG05_SHARED_SKIP: builds left out of the shared solve (a new experimental build must not change the approved
+    # builds' weights); they still get their own shoulder solve below when listed in RIG05_SOLO_BUILDS.
+    _skip = set(os.environ.get("RIG05_SHARED_SKIP", "").split(","))
+    _sh = [b for b in ORDER if b not in _skip]
+    W = SS["solve_shoulders_hips"](W, bones, mesh, co, {b: rests[b] for b in _sh}, {b: arm_p[b] for b in _sh},
+                                   {b: leg_p[b] for b in _sh}, L, log)
     W = mirror_weights(W, bones, mirror, co)
     W = limit_normalise(W)
+    # OWN SHOULDER SOLVE for the builds in RIG05_SOLO_BUILDS (off for the live bodies; the generated muscle bodies of
+    # 2026-12-03 set it in gen_body_builds_02.py): their big chests and lats differ so much from the slim builds that
+    # the one shared answer still pinched their armpits. Each listed build starts from the shared result and re-solves
+    # the shoulder for its own shape only; its hip, elbows and part cut stay shared.
+    for b in [s for s in os.environ.get("RIG05_SOLO_BUILDS", "").split(",") if s in ORDER]:
+        Wb = SS["solve_shoulders_only"](W.copy(), bones, mesh, co, {b: rests[b]}, {b: arm_p[b]}, L, log,
+                                        b + " own shoulder")
+        W_SOLO[b] = limit_normalise(mirror_weights(Wb, bones, mirror, co))
+    # (test, default off) RIG05_PIT_BUILDS: for these builds the torso/arm split BELOW the shoulder joint (the armpit
+    # and the side of the chest) is widened by RIG05_PIT_ROUNDS of neighbour averaging, so arms overhead stretch that
+    # skin smoothly instead of folding it into a shelf; the top of the shoulder keeps its solved weights.
+    pairs_, cnt_ = NEIGHBOURS
+    starts_ = np.r_[0, np.cumsum(cnt_)[:-1]]
+    for b in [s for s in os.environ.get("RIG05_PIT_BUILDS", "").split(",") if s in ORDER]:
+        Wb = W_SOLO.get(b, W).copy()
+        ut_, ua_ = bones.index("UpperTorso"), bones.index("LeftUpperArm")
+        jp = np.array(joints(specs[b])["LeftUpperArm"])
+        pool_ = Wb[:, ut_] + Wb[:, ua_]
+        a_ = np.where(pool_ > 1e-6, Wb[:, ua_] / np.maximum(pool_, 1e-9), 0.0)
+        dd = np.linalg.norm(co - jp, axis=1)
+        below = co[:, 2] < jp[2] - float(os.environ.get("RIG05_PIT_DROP", "0.15"))
+        zone_ = (co[:, 0] > 0.02) & (pool_ > 0.3) & below & (dd < 1.0)
+        free_ = zone_ & (dd < 0.9)
+        for _ in range(int(os.environ.get("RIG05_PIT_ROUNDS", "60"))):
+            mean_ = np.add.reduceat(a_[pairs_[:, 1]], starts_) / cnt_
+            a_ = np.where(free_, 0.5 * a_ + 0.5 * mean_, a_)
+        Wb[zone_, ua_] = pool_[zone_] * a_[zone_]
+        Wb[zone_, ut_] = pool_[zone_] * (1 - a_[zone_])
+        W_SOLO[b] = limit_normalise(mirror_weights(Wb, bones, mirror, co))
+        log(b, "armpit split widened: %d points" % int(zone_.sum()))
 faces_part = np.zeros(len(base.data.polygons), dtype=np.int32)
 for f in base.data.polygons:
     votes = {}
@@ -387,7 +428,7 @@ bpy.data.objects.remove(base_rig, do_unlink=True)
 # 2) every build: the same weights, the same split
 HL = B["load_hands"]()
 H = {s: HL["make_hand"](s, swap_coll, name="Hand04_" + s) for s in SWAP_SHAPES}
-CAP_BUILDS = ("BigBuff",)
+CAP_BUILDS = tuple(s for s in os.environ.get("RIG05_CAP_BUILDS", "BigBuff").split(",") if s)
 
 
 def deltoid_cap_patch(build, W):
@@ -414,7 +455,7 @@ def deltoid_cap_patch(build, W):
 CAP_R0 = float(os.environ.get("RIG05_CAP_R0", "0.45"))
 CAP_R1 = float(os.environ.get("RIG05_CAP_R1", "0.70"))
 for i, build in enumerate(ORDER):
-    rig = make_body(build, specs[build], deltoid_cap_patch(build, W), bones, faces_part, coll, i)
+    rig = make_body(build, specs[build], deltoid_cap_patch(build, W_SOLO.get(build, W)), bones, faces_part, coll, i)
     swap_hands(build, specs[build], rig, swap_coll, H)
     tris = sum(B["triangles"](o) for o in coll.objects if o.type == "MESH" and o.name.startswith(build + "_")
                and not o.name.endswith("StandInHead"))

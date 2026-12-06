@@ -1343,7 +1343,8 @@ end
 
 local function stillLifting(lifter: Lifter): boolean
 	local player = lifter.player
-	return not lifter.withdrawn and (player == nil or player.Parent ~= nil)
+	-- (an admin TEST SKIP, adminSkipToEnd: every lifter of a skipped meet is out of the rounds, so each wait and lift ends)
+	return not lifter.withdrawn and (player == nil or player.Parent ~= nil) and not (lifter :: any).testSkipped
 end
 
 -- The longest a lift waits for its lifter to arrive on the platform.
@@ -3923,7 +3924,8 @@ local function finishMeet(current: Meet)
 	-- with a total, 9/9, and a top-3 place in the WHOLE field (computer lifters counted; at Nationals in the class),
 	-- all times the meet's level. Real players only are paid.
 	local payouts: { [number]: { MeetPayout.Item } } = {}
-	if current.rewards or current.solo then
+	-- (an admin TEST SKIP saves and pays nothing: adminSkipToEnd)
+	if (current.rewards or current.solo) and not (current :: any).testSkipped then
 		local results: { MeetPayout.Lifter } = {}
 		for _, lifter in ipairs(current.lifters) do
 			if lifter.player then
@@ -3968,7 +3970,9 @@ local function finishMeet(current: Meet)
 		local placing = current.places[lifter.key]
 		local player = lifter.player
 		local saved: { string } = {}
-		if not lifter.withdrawn and player then
+		if not lifter.withdrawn and player and (current :: any).testSkipped then
+			table.insert(saved, "ADMIN TEST SKIP: NOTHING SAVED")
+		elseif not lifter.withdrawn and player then
 			saved = saveLifter(current, lifter, result.total, result.best, current.rewardPlaces[lifter.key])
 			if player.Parent then
 				-- (the gym owner's bond adds its coins, GAME_DESIGN §40.5 2026-11-28: +1% a level, rounded; no new locals:
@@ -4445,7 +4449,17 @@ local function runMeet(current: Meet)
 	current.heading = "WEIGH-IN"
 	updateStandings(current)
 	broadcastLobby()
-	task.wait(LocalMeetConfig.WeighInSeconds)
+	-- (an admin TEST SKIP asked for before the meet began, MeetTestSkip: it happens now, and the weigh-in ends at once)
+	local testSkip = require(script.Parent:WaitForChild("MeetTestSkip"))
+	waitUntil(LocalMeetConfig.WeighInSeconds, function()
+		for _, lifter in ipairs(current.lifters) do
+			local player = lifter.player
+			if player and not (current :: any).testSkipped and testSkip.hasPending(player) then
+				LocalMeetService.adminSkipToEnd(player, testSkip.takePending(player) or 1)
+			end
+		end
+		return (current :: any).testSkipped == true
+	end)
 	-- NATIONALS: THE OPENING (user 2026-11-18), with the lifters on their benches, after the weigh-in: the camera tour of
 	-- the hall, the announcer's welcome under the spotlight, then each lifter's coach on who they are up against
 	-- (NationalsScenes; each lifter's own screen shows it as a cinematic). The first round follows it.
@@ -5490,6 +5504,69 @@ function LocalMeetService.adminStartNow(hallIndex: any): (boolean, string)
 	hall.nextStartAt = now()
 	log("%s started early by the admin panel, %d signed up", name, count)
 	return true, string.format("%s starts now with %d signed up.", name, count)
+end
+
+--[[
+	The admin panel's SKIP MY MEET TO THE END (user 2026-12-02, MeetTestSkip): `player`'s Local, Regional or State meet
+	ends now with them in `place` (1-3, 4 = off the podium), and the real end of the meet runs: the coach scene, the walk
+	to the podium line, the medal ceremony. Signed up but not started yet: the meet starts now and skips at its weigh-in.
+	The skipped meet SAVES NOTHING (finishMeet). In the live game only a meet with no other real player in it can be
+	skipped. Returns whether it worked and what to tell the admin. SERVER-ONLY: AdminService checks the admin list first.
+]]
+function LocalMeetService.adminSkipToEnd(player: Player, place: number): (boolean, string)
+	local testSkip = require(script.Parent:WaitForChild("MeetTestSkip"))
+	local current: Meet? = nil
+	local mine: Lifter? = nil
+	for _, hall in ipairs(halls) do
+		for _, lifter in ipairs(if hall.meet then hall.meet.lifters else {}) do
+			if lifter.player == player and not lifter.withdrawn then
+				current, mine = hall.meet, lifter
+			end
+		end
+	end
+	if current == nil or mine == nil then
+		for _, hall in ipairs(halls) do
+			if hall.meet == nil and table.find(hall.signUps, player) then
+				local ok, message = LocalMeetService.adminStartNow(hall.index)
+				if ok then
+					testSkip.setPending(player, place)
+				end
+				return ok, if ok then message .. " It skips to the end at the weigh-in." else message
+			end
+		end
+		return false, "Sign up for a meet first (MEETS), then press this. Or press it while you lift in one."
+	end
+	if current.hall.nationals then
+		return false, "Nationals can't be skipped."
+	end
+	if current.final or (current :: any).testSkipped then
+		return false, "Your meet is already ending."
+	end
+	for _, lifter in ipairs(current.lifters) do
+		if not RunService:IsStudio() and lifter.player and lifter.player ~= player and not lifter.withdrawn then
+			return false, "Other players are lifting in this meet. Skip it only alone, or in Studio."
+		end
+	end
+	-- Out of the rounds (stillLifting): each wait and lift under way ends, the rounds stop, and runMeet ends the meet.
+	(current :: any).testSkipped = true
+	for _, lifter in ipairs(current.lifters) do
+		(lifter :: any).testSkipped = true
+		local other = lifter.player
+		if other and other.Parent then
+			LiftAttemptService.abandon(other)
+		end
+	end
+	local got = testSkip.fill(current.lifters, mine.key, place, function(entries)
+		return rankFor(current :: Meet, entries)
+	end, cpuRandom)
+	updateStandings(current)
+	log("%s skipped their meet to the end (admin test): wanted %s, got %s; nothing is saved", player.Name,
+		testSkip.placeText(place), if got then testSkip.placeText(got) else "no place")
+	if got == nil then
+		return true, "Skipping to the end (no place could be made). Nothing is saved."
+	end
+	return true, string.format("Skipping to the end: you finish %s%s. Nothing is saved.", testSkip.placeText(got),
+		if got ~= place then string.format(" (too few lifters for %s)", testSkip.placeText(place)) else "")
 end
 
 local function pressAllowed(player: Player): boolean

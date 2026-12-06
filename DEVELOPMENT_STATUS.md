@@ -13,13 +13,304 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**WHOLE BODY STRUCTURE APPROVED (2026-12-05, "Torso looks right").** Arms (v15), legs (v17) and torso (v18) are all
+approved in the section style (CHARACTER_ART_DIRECTION §1). Prototype only: nothing committed, nothing exported or
+uploaded.
+- **Next:** game-ready versions. That means a lighter mesh with a normal-map bake (~214k triangles now),
+  `check_models.py` CHECK PASSED, an upload only on the user's OK, and the Studio test (needs "Allow Mesh / Image
+  APIs").
+- **Later:** stat-specific part sizes (bench grows the front deltoid), the weight-class belly, gear refit and the
+  animation check.
+
+**MUSCLE SCULPT v18 (2026-12-05): TORSO IN THE SECTION STYLE.** User: "Legs right, do torso".
+- **New `sculpt_torso`:**
+  - Upper and lower torso are worked as one welded skin, so the waist seam stays closed (122/122).
+  - **Shell:** the torso's outline is measured all round at every height (144 angles × 2.5 cm rows). It is denoised
+    (3×3 max), then smoothed with a soft maximum (power 6, Gaussian σ 3 cells), which keeps the pec and lat volume.
+    The centre line is interpolated smoothly; a stepped centre gave contour-line ripples.
+  - **Earlier shells (rejected):** smoothing the skin itself flattened the pecs; filling only the dips kept the boxy
+    old abs.
+  - **Parts cut in:** 20 per side, each crease 0.055·r deep. Parts are pecs (one big mass plus a small upper head by
+    the shoulder), an eight-pack, three serratus, obliques, lats, teres, infraspinatus, traps, erectors and lower back.
+    Each crease is only as deep as the less grown of its two parts. Front parts grow with bench, back parts with
+    deadlift.
+- **Fades:** held at the hip seams and neck. Faded over the shoulder tops (z 4.40, over 0.45) and for points well
+  inside the outline. Fades in with stats.
+- **Checks:** all seams closed (knee 96, hip 133, ankle 120, waist 122); left/right exact.
+- **Seen, not fixed:** a ragged edge at the lower back above the hip, where the thigh tops overlap the hips. It was
+  there before this change.
+- **Sheets:** `MuscleSculpt_Torso_18.png`, `MuscleSculpt_FullBody_18.png`. Nothing committed.
+
+**MUSCLE SCULPT v17 (2026-12-05): LEGS EVEN FRONT/BACK.** User: "make sure legs are even, the front side is more
+muscular than the back side".
+- **More back parts:** the back of the thigh is split into six parts: upper and lower biceps femoris, upper
+  semitendinosus, semimembranosus, a low hamstring part and an outer strip. They are staggered up and down so the
+  creases meet in T shapes (level pairs made a four-way star).
+- **Even outline:** the thigh's cross-section is 70% evened front to back (each angle averaged with its mirror bin).
+- **Checks:** knee, hip and ankle seams still 96/133/120 on both sides; left/right exact.
+- **Sheets:** `MuscleSculpt_LegsEven_17.png`, `MuscleSculpt_FullBody_17.png`. Nothing committed.
+- **Next:** torso in the section style.
+
+**MUSCLE SCULPT v16 (2026-12-05): LEGS IN THE APPROVED SECTION STYLE.** The user approved the three-section arm
+("Yes, keep going"; recorded in CHARACTER_ART_DIRECTION.md §1).
+- **New `sculpt_leg`:** the thigh is one big round section and the calf a smaller one, with a gentle knee waist
+  (0.9 × calf). The profile is smoothed along the leg and tapers to the ankle. Parts are cut in: quads, hamstrings,
+  adductors, TFL; kneecap, gastrocnemius heads, soleus, tibialis, peroneus, shin. Thigh parts are rounder, not
+  full-length stripes.
+- **Sizes and growth:** sizes come from the guide-sculpted leg (scales with squat), and the change fades in with squat
+  (bench/deadlift-only bodies keep plain legs).
+- **Seams:** the new shape depends only on each point's clean position, so the knee seam stays closed. It fades back to
+  the guide shape at the hip seam, the ankle seam and the glutes. Checked on 5 bodies: knee 96/96, hip 133, ankle 120
+  matching points, the same as before.
+- **Hip and crotch:** the thigh rounds over under the hip, capped at the old outline (it stuck out as a bump). The inner
+  thighs press flat at the middle (soft clamp), faded out toward the crotch seam (a pinned nub showed).
+- **Evenness:** still exact.
+- **Still open:** the torso in the section style (chest, abs, back). Stat-specific part growth (bench grows the front
+  deltoid) is not back yet.
+- **Sheets:** `MuscleSculpt_Legs3Sections_16.png`, `MuscleSculpt_FullBody_16.png`. Nothing committed.
+
+**MUSCLE SCULPT v15 (2026-12-05): ARM = THREE STACKED SECTIONS WITH PARTS CUT IN.** User on v14 (numbered game arms):
+the arm is three sections (shoulder ball largest, upper arm medium, forearm smaller), each made of parts of
+different sizes that add up to the section's ball. Nothing pointy or sticking out (also by the head); it gets smaller
+toward the hand.
+- **Rebuilt in `sculpt_arm`:** the added muscle ovals are replaced by `sec_prof`/`env` (three barrels R1 1.08·R_u,
+  R2 R_u, R3 0.90·R_u, gentle waists at t 0.40 and 0.95, cosine taper to the wrist) plus `relief` (19 PARTS in a
+  size-weighted Voronoi). Each part drops as a dome into its creases with the next part (0.11·r deep), so every
+  part's top stays on the section's ball.
+- **Boundaries:** the shoulder/upper-arm boundary is a V, lower on the outside; the upper-arm/forearm boundary is at
+  the elbow crossing. Parts of the next row are reached through a smooth penalty, not a step (a step tore a notch).
+- **Creases:** the bottoms are rounded to about two mesh points (sqrt softening, 0.035), because sharper ones drew
+  zigzags.
+- **Upper arm placement:** points now take their direction round the arm from the clean skin.
+- **Shading:** the clean-surface shading now runs to the wrist end (it had a crumpled cuff).
+- **Checks:** evenness holds (same numbers as v14).
+- **Still open:** the stat heads (bench grows the front deltoid etc.) are not separated any more; all arm parts grow
+  with the arms stat. The torso and legs are not yet in the same section style.
+- **Sheets:** `MuscleSculpt_Arm3Sections_15.png`, `MuscleSculpt_Circled_15.png`, `MuscleSculpt_FullBody_15.png`.
+  Nothing committed.
+
+**MUSCLE SCULPT v14 (2026-12-05): EVEN LEFT/RIGHT + ELBOW LINE REMOVED.** User on v13: "the chest area is uneven, make
+sure everything is even from now on" and "try to remove the line in the middle of the arm".
+- **Even:** the generated source body is itself up to 5 cm lopsided (chest, shoulders, arm tops) and the sculpt grew
+  that to 7-9 cm. New EVEN step in `art/scripts/build_muscle_pieces_01.py` (after the arm sculpt, before shading):
+  every right-side point maps its clean position onto the mirrored left part's clean skin and takes the left's
+  sculpted position, and later its shading, mirrored. The torso mirrors itself; arms, legs and feet copy left onto
+  right. Seam points that started together are averaged back together (498 points). Measured on all 8 bodies: average
+  left/right difference ≤0.0004 studs, at most 0.008 at a single torso point. `PIECES_SYM=0` turns it off.
+  Standing rule: everything is built even.
+- **Elbow line:** the upper arm's cut end is slanted (it ends at t 0.964-1.015) and the forearm's top reaches t 0.894.
+  The crossing moved to t ~0.94. The forearm stays 0.003 under the surface, the upper arm turns in gently, so they
+  cross in a notch under 0.003 deep, and both cut edges are 0.033+ deep. Across the whole built arm (t 0.30-1.82) the
+  shading now comes from the clean surface itself (ELBN). That removed the dark line and a shading ring on the
+  beginner's upper arm. The line is gone in the renders at every size. A faint hairline shows only when zoomed in 2x
+  with Blender's crease shading (50%/75%).
+- **Forearm detail:** forearms got one more subdivision cut (`PIECES_FORE_CUTS`, default 3); the creases between
+  forearm muscles had drawn as small zigzags. The body is now about 214k triangles (was ~176k). This is a prototype;
+  the game version still needs a lighter mesh plus a normal-map bake.
+- **Still open:** small scratchy zigzags in a few upper-arm creases at Max (were there before), and the inner-elbow
+  fold. Sheets: `art/previews/GeneratedBodies02/MuscleSculpt_Even_14.png`, `MuscleSculpt_Elbow_14.png`,
+  `MuscleSculpt_FullBody_14.png`. Nothing committed.
+
+**MUSCLE SCULPT v13 (2026-12-05): ELBOW — NO PINCH, MUSCLES CENTRED ON THE LINE.** User on v12: still stops at the
+line, same pinch. Cause: the tube narrowed at the elbow (R_e = 0.96 x thinner part) and every muscle thinned out
+right at the line (a valley there). Now R_e = mean of upper arm and forearm (no narrowing), and brachioradialis,
+ext carpi radialis, extensors, flexors, brachialis, biceps, triceps medial plus a new Anconeus have their bulk
+centred on the line (~t 0.94); lower forearm rounds start 1.18-1.24. Sheets: MuscleSculpt_FullBody_13.png,
+_13_CloseUp.png, MuscleSculpt_Elbow_13.png (before/after). The two-part overlap still shows a faint thin line.
+
+**MUSCLE SCULPT v12 (2026-12-05): MUSCLES RUN PAST THE JOINT LINES.** User: "you keep stopping at the line instead of
+expanding the muscles past the line". ARM_MUSCLES spans changed: biceps 0.22-1.08, brachialis 0.50-1.10, triceps
+medial to 1.06 (over the elbow line at ~0.94); brachioradialis from 0.72, ext carpi radialis/extensors/flexors from
+~0.80 (forearm muscles start up on the upper arm); front deltoid 110 deg / 42 wide toward the chest line. Sheets:
+MuscleSculpt_FullBody_12.png, _12_CloseUp.png, MuscleSculpt_Arm50vsMax_12.png. The joint line itself (two R15
+parts overlapping) still shows as a thin crease, now inside the muscles.
+
+**MUSCLE SCULPT v11 (2026-12-05): SAME ARM STRUCTURE AT EVERY SIZE.** User on v10: the 50% arm is closer than Max;
+"the size of everything is just bigger, not manipulated or changed"; biceps had a stretched point. In
+build_muscle_pieces_01.py: muscle profile fixed to the 50% look (exponent 1.2, height h*0.5) and scaled only with
+the arm's growth ((1+1.25*stat)/1.625), fading in below 35%; every muscle a symmetric oval (peak 0.5, no teardrop
+tails) and taller than wide along the arm (narrower angular widths); bigger biceps right under the deltoid, triceps
+heads higher; the shoulder dome only above its equator (below it the arm cylinder). Sheets:
+MuscleSculpt_FullBody_11.png, _11_CloseUp.png, MuscleSculpt_Arm50vsMax_11.png. Torso muscles still use the old
+size-dependent guide sculpt (not yet "same structure, scaled").
+
+**MUSCLE SCULPT v10 (2026-12-05): ROUND MUSCLE LUMPS, THE SHOULDER AS A DOME.** User on v9: the shoulder was "a glob of
+clay ... like armor", one slab; wanted "multiple smooth, oval, sphere like structures", structure continuing to the
+hand, no long stretches pointing different ways. In build_muscle_pieces_01.py:
+- ARM_MUSCLES rebuilt as round ovals (ellipse footprints, dome exponent 0.8): deltoid side/front/rear heads (side the
+  big ball, front/rear shorter, fullest near the top), biceps ball, brachialis, coracobrachialis, three triceps lumps,
+  stacked forearm rounds (brachioradialis upper/lower, ext carpi radialis, extensors upper/lower, ext carpi ulnaris,
+  flexors upper/lower) and three small wrist lumps.
+- The shoulder top is a DOME (dome_point in sculpt_arm): around a centre on the arm line at t 0.12 the skin lies on
+  a ball surface (the arm's cylinder radius at its equator) with the deltoid heads raised on it. The whole upper arm
+  is built now (w = 1), except the side buried in the chest below the dome (kept sculpted, wide soft edge).
+- Guide deltoid pieces split into three heads and their straight grooves removed (they show only where sculpted).
+- lobe_cap (relief on a sculpted cap) kept but off (PIECES_LOBE_CAP=1).
+- Sheets: MuscleSculpt_FullBody_10.png, _10_CloseUp.png, MuscleSculpt_MaxArm_10.png.
+- Still visible: a soft groove between the front and side deltoid heads near the top, the elbow crossing line,
+  waist crinkles on the Max back. ~174k triangles at Max.
+
+**MUSCLE SCULPT v9 (2026-12-05): THE ARM SCULPTED MUSCLE BY MUSCLE.** User on v8: the arm had become "a block";
+"smooth" meant NO spikes or pinches, never removing muscles; sculpt every part of the arm from the anatomy photos.
+In art/scripts/build_muscle_pieces_01.py, sculpt_arm() replaces straight_elbow():
+- A controlled clean tube (full upper arm, slightly narrower elbow, full forearm, wrist inside the fist; the plain
+  arm's cross-section shape), then each arm muscle added as its own smooth rounded mass (soft maximum, so creases
+  form where they meet; each mass's edge rounds off, exponent 1.3+): DeltSide/DeltFront/DeltRear (lower V),
+  Biceps, Brachialis, Coracobrachialis, TricepsLateral, TricepsLong, TricepsTendon, Brachioradialis and
+  ExtCarpiRadialis (starting up on the upper arm, as in the anatomy), Extensors, Flexors. Neighbour averaging keeps
+  every crease bottom round. Stats: arms = (bench + deadlift)/2; triceps and front delt = bench; rear delt = deadlift.
+- The guide sculpt now does only the shoulder, fading out over t 0.15-0.60 with its push turning straight out
+  (no sliding points); upper-arm points keep their ORIGINAL height along the arm (the slide made folds and slits).
+- Skipped: the shoulder-ball filler shell (it made spikes). Forearm end stretched down into the fist; fist
+  k = 1 + 0.62*arms. Fold cleanup pass (PIECES_UNFOLD, default on). Debug colour map: PIECES_DEBUG=1, dbg_muscle.
+- Sheets: art/previews/GeneratedBodies02/MuscleSculpt_FullBody_09.png, _09_CloseUp.png, MuscleSculpt_MaxArm_09.png.
+- Still visible: the thin elbow crossing line (two R15 parts must overlap to bend), a faint patch at the back of the
+  beginner's elbow, waist crinkles on the Max back. ~174k triangles at Max (needs lighter mesh + baked normal map).
+- Next: user's verdict on the arm, then weight class + fat belly or game-ready.
+
+**MUSCLE SCULPT v8 (2026-12-05): elbow/wrist straight, upper body smoothed.** User on v7: "slight flair in the elbow
+and the wrist ... straight and aligned ... random points and pinches ... smooth like the game reference". In
+art/scripts/build_muscle_pieces_01.py (prototype, NOT in the game, NOT committed):
+- Elbow: the inner upper arm never grew (the "hidden by another part" test held anything within 0.6 studs of the
+  chest; now only points truly INSIDE another part count, and only at the shoulder top). New straight_elbow():
+  both arm skins follow one smooth curve from the upper arm (t 0.70) to mid-forearm (t 1.40), matching each
+  side's own slope; the forearm stays a hair under the upper arm until they cross (faint crease, like an R15
+  joint); the upper arm's hidden open end stays unsculpted; its inner wall is found from the clean skin.
+  It also runs for the beginner now (the sculpt block used to skip bodies with no pieces).
+- Wrist: the source fist sat 0.19 studs off the forearm line; now centred before it grows.
+- Upper body: softer displacement (PIECES_UP_SOFT 14, PIECES_UP_POLISH 16 on torso and arms); smoothing fades out
+  near seams; only the main skin is sculpted (the upper arm's separate shoulder-ball shell is left alone).
+- Shading: borrowed normals more than 60 degrees off the skin's own are dropped (they drew a dark oval of cracks
+  on the inner arm = the jagged armpit); filler shells are kept out of the shading weld.
+- Sheets: art/previews/GeneratedBodies02/MuscleSculpt_FullBody_08.png and _CloseUp.png.
+- Still visible: faint crinkles at the waist seam on the Max back; a small fold at the rear shoulder on Bench
+  only; the elbow crease line. Still ~174k triangles at Max (needs lighter mesh + baked normal map).
+- Next: user's verdict on v8, then weight class + fat belly, or game-ready (lighter mesh + normal map).
+
+**MUSCLE SCULPT v7 (2026-12-05):** arms bigger (UpperArmMass 0.26, ForearmMass 0.20, biceps/triceps up). Faceted
+low-poly test (PIECES_FACET=1: decimate with seams held + smooth by angle) blurred the lines and drew patches: OFF by
+default. Body ~169k triangles at Max (too heavy): plan = lighter mesh + baked normal map (SurfaceAppearance). Sheet
+MuscleSculpt_FullBody_07(.png/_CloseUp). Next: weight-class size + fat belly, or the normal-map bake (user to pick).
+
+**MUSCLE SCULPT v6, WHOLE BODY (2026-12-05):** legs added (ThighMass/ShinMass + glutes, quads with teardrop,
+sartorius, adductors, hamstrings, calf heads, soleus, tibialis; squat). Seams: torso + legs + feet share one guide
+set per side (each leg only its own side; the hips split left/right), arms keep their own; feet sculpted too.
+Unmoved skin shaded from the plain body's smooth normals (no stripes). Sheet MuscleSculpt_FullBody_06.png (+ legs
+close-up). Open: faceted look, triangles (~170k guides; sculpted parts heavy), weight-class size + fat belly,
+animation test, arms look small next to the legs at Max.
+
+**MUSCLE SCULPT v5 (2026-12-05):** user: neck pillow, crater in the back, lines to the butt, small blobs, big
+shoulder sphere; "copy the colour code of the back". Back rebuilt from the FLEX chart: BackMass (one solid back) +
+Lats (wide, round the sides), LowerBack (broad, spine line), TeresMajor (flat band), Infraspinatus, Trapezius (one
+diamond); old TrapsUpper/TrapsMiddle/Erectors removed. UpperArmMass + ForearmMass (filled arms), arm muscles and delts
+smaller, forearm runs into the fist, legs finer only at the hip seam. Sheets MuscleSculpt_UpperBody_05(.png/_CloseUp).
+Open: trap tops beside the neck a bit round, faint hip stripes, faceted look, legs, triangles.
+
+**MUSCLE SCULPT v4 (2026-12-05):** user: gap between the traps and the shoulder. Added TrapsSlope (lies on the torso
+and the top of the arm; the arm's top follows it), deltoid heads start higher, PecUpper up to the collarbone, the torso
+beside the shoulder follows DeltFront, arm points facing the chest stay put (nub), NeckFront flatter, PIECES_ARM_OUT
+env. Sheets MuscleSculpt_UpperBody_04(.png/_CloseUp.png). Open: faceted look, trap columns beside the head (front),
+legs, triangles.
+
+**MUSCLE SCULPT v3 (2026-12-05):** user: "the whole body is a sculpture ... every inch of the arm has a muscle ...
+connected". `build_muscle_pieces_01.py` now SCULPTS: each body part's own skin (made finer) is pushed out to the
+outer surface of the muscle pieces over it (pieces = shape guides, hidden), one direction field from the welded body
+so seams stay closed, joint balls inside the arms left alone, shared normals across seams. Neck: one traps mound +
+NeckFront, TrapsTop removed; abs wider than tall; forearm bellies near the elbow; triceps horseshoe + tendon.
+Sheets MuscleSculpt_UpperBody_03(.png/_CloseUp.png). Open: legs, small dents at the front shoulders, faceted look,
+triangle reduction, animation test.
+
+**MUSCLE PIECES v2 (2026-12-05):** user: more structure, lines of separation on every muscle, abs need a structure,
+shoulder must join the traps. Added per-muscle grooves (GROOVES table), RectusFrame (centre + cross lines), wider
+obliques, TrapsTop under the deltoid, less arm swing, and a fuse step (each part's muscles voxel-unioned into one
+shell; the plain body untouched). Sheets MusclePieces_UpperBody_02(.png/_CloseUp.png). check_models FAILS on
+triangles (torso muscles 37k; reduce after look approval) and 2 tiny inside-out bits in the torso shell.
+
+**MUSCLE PIECES, STEP 1 UPPER BODY (2026-12-05; PROTOTYPE, NOT APPROVED, NOT IN THE GAME, NOT COMMITTED).** After
+the user rejected MuscleGroups_Test01 (blob muscles, untrained with abs, elbow flare back, only 6 bodies) and told me
+to study the references: References/Power Lifters Study.md "Muscle construction study" (game bodies = ~45 separate
+anatomical muscles stacked like stones). New `art/scripts/build_muscle_pieces_01.py`: plain Skinny base (V2,
+straight arms, carved detail smoothed out) + 52 closed muscle pieces laid on the skin and on each other in the
+anatomy's overlap order (rays from outside in torso / shoulder / limb frames; misses, far and inside hits rejected),
+each sized by its lift (bench, deadlift, arms = average), parented to its bone; fists grow with the arms. Sheet
+`art/previews/GeneratedBodies02/MusclePieces_UpperBody_01.png` (0/25/50/75/100%, bench only, deadlift only);
+`art/blender/MusclePieces_01_Max.blend` CHECK PASSED. Open: legs (step 2), deep elbow crease, round traps mound,
+not tested in animations; in Roblox each piece would be its own small mesh resized live (no Mesh API switch needed).
+The earlier ladder run (GEN02_LADDER) is abandoned. The Studio EditableMesh test is no longer needed for this plan.
+
+**MUSCLE GROUPS + FAT SCALE + LIVE-GROWTH TEST (2026-12-05; LOOK PROTOTYPE, NOT APPROVED, NOT IN THE GAME, NOT
+COMMITTED).** User: more builds, a separate fat line (huge belly, skinny arms when lifts are weak), smooth wrists, and
+every anatomy muscle group growing with the lifts (deadlift -> back, bench -> chest + core, squat -> legs, arms with the
+torso; players do not train muscles one by one). Per-lift growth is a gameplay decision: add it to GAME_DESIGN.md once
+the user approves the look. New `art/scripts/gen_body_muscles_02.py` (about 40 muscles as tiled blocks per zone,
+stat links, `fat_shape`); `build_generated_bodies_02.py` fit: smooth torso height curve on skeleton v2 (the waist kink
+drew a line). Picture `art/previews/GeneratedBodies02/MuscleGroups_Test01.png` (faults listed on it). Live growth in
+Roblox: `tools/studio/MorphBodyTest.luau` (server blends two bodies in an EditableMesh -> CreateDataModelContentAsync ->
+CreateMeshPartAsync); BLOCKED until the user turns on Experience Settings > Security > "Allow Mesh / Image APIs"
+(Roblox refused: "EditableMesh is not accessible"); test data kept at D:/ClaudeScratch/morphtest/MorphTestData.txt
+(copy to src/server/ only for the test, then delete). Wrists not done yet. Equipment sizes and the animation remake
+wait until the biggest body (fat 130 kg or champion) is settled.
+
+**SKELETON V2 + STRAIGHT ARMS + EQUIPMENT SIZES (2026-12-05; BODIES BUILT AND CHECKED; NOT EXPORTED, NOT UPLOADED,
+NOT COMMITTED; ANIMATIONS AND EQUIPMENT NOT CHANGED YET).** User: arms too long / legs too short ("All seven builds"),
+elbow flare must go ("straight, aligned with the whole arm"), and bars/racks/benches sized from the biggest and smallest
+lifter (bigger lifters may grip wider; never change the grip shape to fit). New `art/scripts/gen_body_skeleton_02.py`
+(skeleton v2: arms x1.15, torso x1.15, hips 2.3, knee 1.172 -> SH 4.327, N 4.6, E 3.49, WR 2.616; arms lean out at most
+18 deg). Arms: built bent, then step 4 turns forearm + hand fully into line (0.0 deg on all seven). Fixes in
+`gen_body_joints_02.py`: elbow knob patch built on the correct side when the cut edge sits past the joint (was flat
+and inside out), knob never through the arm skin, signed-volume face check. `build_cartoon_body_05.hand_matrix`,
+rig_05 `wrist_x` / NECK_Y, build script writes `_joints.json` and the skeleton into `_specs.json`, ps1 `-Tag` uses it.
+Built: `art/blender/GeneratedBodies_02_V2*.blend` (approved files untouched). check_models CHECK PASSED (189 meshes,
+140,346 tris). Picture `art/previews/GeneratedBodies02/NewSkeleton_StraightArms_01.png`.
+Deadlift solver (D:/ClaudeScratch/propsweep/sweep.py, `LIFTER_KNEE` what-if added to lifter_heights.py) on v2: floor
+bar 1.15 high (plates x1.15) = hips 0.63 over knees, shoulders 0.10 ahead, back 43 deg (approved skeleton: 0.62/0.09/31);
+1.3+ turns into a stiff-legged pull. Measured grips (fit_v2.json): widest hand edge = Champion squat 2.95, bench 2.78;
+rack posts today at x 2.85 (inner face 2.70) -> too narrow. Proposed: plates x1.15 (FullPlateRadius 1.15), rack posts
+UX 3.25, bar inner collar 3.71 (shaft +0.40 a side). NEXT (needs the user's go-ahead): skeleton v2 table in
+lifter_heights + all 84 animations remade (separate folder, live set kept), barbell/rack/bench models rebuilt
+(uploads: ask first), BarLoad/StationLayout values, anim_qa on all seven; then the muscle-detail pass.
+
+**CHAMPION BODY, TEST 1 (2026-12-04; EXPERIMENTAL, NOT APPROVED, NOT EXPORTED, NOT UPLOADED, NOT COMMITTED).** User:
+"ridiculously muscular ... World/Sheffield champions" and "alter the shape and size of direct pieces of an avatar, and
+then just add muscles". New `art/scripts/gen_body_champion_02.py`: BigBuff's point fitted to the skeleton, then each limb
+piece grown round its own bone (profiles per piece) and torso muscles pushed out (traps, shoulder caps, chest, lat flare,
+upper back, erectors, hips); `CHAMP_K` scales it. Seventh build slot "Champion" added: `build_generated_bodies_02.py`
+(ORDER/POINT/SHAPED, BigBuff live values as fallback, GEN02_QUADS default now 4400 = what the approved file used),
+`gen_body_builds_02.py` (GEN02_SPECS env, Champion solo shoulder solve, RIG05_SHARED_SKIP), `build_cartoon_rig_05.py`
+(RIG05_SHARED_SKIP: the new build stays out of the shared solve), joints/straighten BUILDS lists, `anim_qa.py`
+(Champion hand 1.9, wide squat grip), `build_generated_bodies_02_joints.ps1 -Tag _Champ`. Built to NEW files only:
+`art/blender/GeneratedBodies_02_Champ*.blend` (+ `_Champ_specs.json`); the approved GeneratedBodies_02*.blend files are
+untouched. Checks: six approved builds same shape as approved (point order differs: QuadriFlow), check_models CHECK
+PASSED (189 meshes, 140,346 tris), anim_qa PASS on all 8 clips for BigBuff+Champion and Setup_Squat own grip PASS on all
+7 builds (run with only 2 builds, BigBuff fails that one on the APPROVED file too: a QA build-set effect, not this work).
+Picture `art/previews/GeneratedBodies02/Champion_Test01.png`. Known flaws: thighs bulge out over narrow knees, forearm
+narrows to the wrist, crumpled skin on the upper arm when flexing. Next: user's verdict, then fix those, more levels
+(slider steps), gear refit, export.
+
+**GENERATED BODIES: RIGID-PIECE ARMS, JOINT INSIDE (2026-12-04; CHARACTER_ART_DIRECTION §14 "Rigid-piece arms") [BUILT
+INTO THE ART PIPELINE, CHECKED; NOT EXPORTED, NOT UPLOADED, NOT COMMITTED].** User approved the look ("Yes, build it in").
+New: `art/scripts/build_generated_bodies_02_joints.ps1` (runs the four steps), `art/scripts/gen_body_thicken_02.py`,
+`art/scripts/gen_body_joints_02.py` (approved settings as defaults), `art/scripts/gen_body_straighten_02.py` (step 4:
+the resting arms straightened at the elbow, user's "elbow flare" report; 60% of the bend removed, now 5-12 deg), `art/blender/GeneratedBodies_02_joints.json`;
+outputs `art/blender/GeneratedBodies_02_Thick.blend`, `_ThickRigged.blend`, `_Jointed.blend` (older blends untouched).
+Test edits in tracked scripts (all default-off switches): `art/scripts/anim_qa.py` (QA_IK_TUCK / _X / _BACK,
+QA_IK_MEASURE), `gear_fit_03.py` (helper-bone swing/twist + collarbone block, only active if such bones exist),
+`skin_split_solve.py` (SOLVE_SWING_ONLY), `build_cartoon_rig_05.py` (RIG05_ELBOW_BACK_MIN, RIG05_PIT_*).
+Checks on the Jointed file: check_models CHECK PASSED (120,204 tris, 6 bodies + hand swaps); anim_qa PASS, all six
+builds: Station_Squat/Bench/Deadlift, Celebrate_ArmsUpBounce, Emote_DoubleBiceps, Entrance_Hype_OverheadClap, Setup_Squat
+with each build's own grip (bar in the middle of the hand). Pictures `art/previews/GeneratedBodies02/ShoulderInsideJoint_*02.png`.
+Next: gear/clothes refit to the new shoulders, export + config, upload (ask first), Studio test.
+
 **CAMPUS STAGE 4a: THE CHAMPIONS WALK + THE ALL-TRADING GROUND FLOOR (2026-12-03; GAME_DESIGN 44.6) [MODEL BUILT,
 CHECK PASSED; CampusWalk_01 UPLOADED on the user's "Yes, upload it" (104111438086460, set in PropAssets); PLACED +
 STUDIO-TESTED 2026-12-03 (27 pieces, 9 boards, 9 golden barbells turning/bobbing on the client, nothing in their sweep);
 NOT COMMITTED]. THEN TALLER BOARDS (user: "Make the leaderboard longer" -> "Taller", "All 9"): ClassBoard top 8.6 ->
 13.6 (14.0 tall), barbell lift 10 -> 15, hidden posts/panel taller; model rebuilt, CHECK PASSED, preview
 Champions_Walk_Preview6.jpg; RE-UPLOADED on the user's "Yes, re-upload it" as CampusWalk_01r2 83158831975516 (set in
-PropAssets; r1 104111438086460) and STUDIO-TESTED (9 boards 14.0 tall, barbells at 16.1, nothing in their sweep).**
+PropAssets; r1 104111438086460) and STUDIO-TESTED (9 boards 14.0 tall, barbells at 16.1, nothing in their sweep); COMMITTED in 94c0248 (user: "Yes, commit
+it"), PUSHED (user: "Push it"), PUBLISHED 2026-12-03 16:29 (user: "Put it live";
+Studio Output "Published new changes in "Powerlifting: Road to Elite" to Roblox."; the version number was not visible in
+the capture). That publish again included the admin session's uncommitted meet-skip tools (live since v1286).**
 In-game pictures: D:\ClaudeScratch\campus\stage4\Champions_Walk_InGame2.jpg (taller boards), Champions_Walk_InGame.jpg (before). Studio fixes: the ring's
 two inner street lamps at x +-63.5, z -127.6 stood 4.2 from the first stations' barbells (they swung through the pole
 and banner): CampusDressing now skips lamps within 7 of a walk board (nearWalkBarbell); the sparkles were hardly
@@ -425,6 +716,26 @@ meet-skip tools live (user chose "Publish with them")].** Only the main hall; no
 - NEXT: the next area of the realistic remake, one at a time, same method (before pictures, material board, ask
   before uploads, after pictures, approval). Not yet seen: the hall on a phone (Soft lighting) in the live game. Hero props were not added (the brief allowed "a few";
   the surfaces gave most of the change; plate trees / chalk bowls etc. would be Blender models, own approval).
+
+**ADMIN MEET TEST TOOLS (2026-12-02, user: "a skip button all the way to the cutscene ... the meet automatically skips
+with me in first place and i get the cutscene") [CODE DONE + STUDIO-TESTED; NOT COMMITTED].** New section at the bottom
+of the admin panel's MY TOOLS page:
+- SKIP MY MEET TO THE END (SAVES NOTHING): 1ST PLACE / 2ND PLACE / 3RD PLACE / OFF PODIUM. Signed up for a Local,
+  Regional or State meet: it starts now and skips at the weigh-in. Already lifting: the rounds stop (any lift under way
+  is stopped) and the meet ends. Everyone's remaining attempts are filled in (others as computer lifters lift; the
+  admin 9/9, weights scaled from their CN until the real ranking gives the chosen place), then the real end runs:
+  coach scene, walk to the podium line, medal ceremony. A skipped meet pays and saves NOTHING (no coins, bests, rank,
+  titles, medals, drops). Refused at Nationals; in the live game only when no other real player is in the meet.
+  Files: new `src/server/Meet/MeetTestSkip.luau`; `LocalMeetService` (stillLifting ends for a skipped meet's lifters,
+  weigh-in picks up a waiting skip, finishMeet skips pay/save, new `adminSkipToEnd`; no new top-level locals);
+  `AdminService` (`SkipMeetToEnd`, `ForceLiftResult`); `AdminRemotes` (`forcedLiftResult` in the view); `AdminPanel`.
+- EVERY LIFT (STUDIO): PLAY IT / AUTO-PASS / AUTO-FAIL sets workspace `StudioForcePhaseResult` (Studio only; the
+  minigames are still shown, their result is forced).
+- Not built: speeding up the meet's own waits (optional item; the skip covers it).
+- Studio test (scripts checked against disk by checksum first): skip after sign-up -> 1st, coach line "Nine for nine
+  AND you won it!", ceremony with the gold medal; skip mid-meet (choosing weights) -> 2nd, podium coach line; skip
+  during a running squat minigame -> attempt "stopped", 4th, ceremony for the three computer lifters. Meet ended about
+  6-7 s after each press; coins unchanged (5000); no errors. Bad inputs refused (place 7, not signed up, bad choice).
 
 **COACH FIXES ROUND (2026-12-02, user: "Run test with the other coaches make sure they are not phasing through their
 close like the gym owners, Also Make gym owner much bigger, bigger than benchamin ... when coach's spectate, they cannot

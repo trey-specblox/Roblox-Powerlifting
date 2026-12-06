@@ -1,0 +1,141 @@
+{
+ "specs": {
+  "Skinny": {
+   "name": "Skinny",
+   "arm_x": 1.02,
+   "pivot_x": 0.8,
+   "hand": 1.0
+  },
+  "SkinnyFat": {
+   "name": "SkinnyFat",
+   "arm_x": 1.12,
+   "pivot_x": 0.86,
+   "hand": 1.188
+  },
+  "Fat": {
+   "name": "Fat",
+   "arm_x": 1.42,
+   "pivot_x": 1.0,
+   "hand": 1.526
+  },
+  "Fit": {
+   "name": "Fit",
+   "arm_x": 1.28,
+   "pivot_x": 0.92,
+   "hand": 1.321
+  },
+  "Muscular": {
+   "name": "Muscular",
+   "arm_x": 1.52,
+   "pivot_x": 1.0,
+   "hand": 1.447
+  },
+  "BigBuff": {
+   "name": "BigBuff",
+   "arm_x": 1.66,
+   "pivot_x": 1.05,
+   "hand": 1.572
+  },
+  "Champion": {
+   "name": "Champion",
+   "arm_x": 1.96,
+   "pivot_x": 1.35,
+   "hand": 1.9
+  }
+ },
+ "points": {
+  "Skinny": [
+   0.0,
+   0.0
+  ],
+  "SkinnyFat": [
+   0.2,
+   0.5
+  ],
+  "Fat": [
+   0.6,
+   1.0
+  ],
+  "Fit": [
+   0.7,
+   0.0
+  ],
+  "Muscular": [
+   2.0,
+   0.0
+  ],
+  "BigBuff": [
+   2.8,
+   0.35
+  ],
+  "Champion": [
+   2.8,
+   0.2
+  ]
+ },
+ "report": {
+  "Skinny": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 194,
+   "folds_left": 20,
+   "zmax": 5.273,
+   "zmin": 0.016,
+   "width": 2.44
+  },
+  "SkinnyFat": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 166,
+   "folds_left": 12,
+   "zmax": 5.267,
+   "zmin": 0.016,
+   "width": 2.731
+  },
+  "Fat": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 122,
+   "folds_left": 16,
+   "zmax": 5.275,
+   "zmin": 0.017,
+   "width": 3.486
+  },
+  "Fit": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 112,
+   "folds_left": 10,
+   "zmax": 5.275,
+   "zmin": 0.015,
+   "width": 3.111
+  },
+  "Muscular": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 98,
+   "folds_left": 6,
+   "zmax": 5.432,
+   "zmin": 0.016,
+   "width": 3.65
+  },
+  "BigBuff": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 108,
+   "folds_left": 8,
+   "zmax": 5.486,
+   "zmin": 0.016,
+   "width": 3.988
+  },
+  "Champion": {
+   "tris": 7764,
+   "hand_tris": 1200,
+   "unfolded": 154,
+   "folds_left": 16,
+   "zmax": 5.488,
+   "zmin": 0.016,
+   "width": 4.933
+  }
+ }
+}

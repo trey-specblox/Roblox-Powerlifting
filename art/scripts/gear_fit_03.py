@@ -662,14 +662,73 @@ def pose_rig(rig, transforms):
     for part in order:
         par = PARENT[part]
         world[part] = world[par] @ Matrix.Translation(J[part] - J[par]) @ transforms.get(part, Matrix.Identity(4))
+    # COLLARBONE LIFT (2026-12-04 test): a bone <Side>Clavicle with the custom property clav_max (degrees) lifts that
+    # shoulder once the arm rises past clav_from degrees from hanging (full by clav_to): the collarbone turns up about
+    # a point near the neck (clav_in out from the middle, clav_down below the joint), the arm's joint moves with it
+    # (the arm keeps its own angle, the hand moves by the same small amount) and the clavicle bone carries the shoulder
+    # skin. Below clav_from nothing moves (the lifts' grips are untouched). The game would move the shoulder joint and
+    # this bone the same way from a client script.
+    clav = {}
+    for side in ("Left", "Right"):
+        cb = rig.data.bones.get(side + "Clavicle")
+        if cb is None or not cb.get("clav_max"):
+            continue
+        ut = world["UpperTorso"] @ Matrix.Translation(-J["UpperTorso"])
+        uti = ut.inverted()
+        js = J[side + "UpperArm"]
+        sh_w = world[side + "UpperArm"].to_translation()
+        el_w = world[side + "LowerArm"].to_translation()
+        d = (uti @ el_w - uti @ sh_w).normalized()
+        elev = math.degrees(d.angle(Vector((0, -1, 0))))
+        e0, e1 = float(cb.get("clav_from", 80.0)), float(cb.get("clav_to", 170.0))
+        t = min(1.0, max(0.0, (elev - e0) / (e1 - e0)))
+        t = t * t * (3 - 2 * t)
+        sx = 1.0 if js.x > 0 else -1.0
+        sc = Vector((sx * float(cb.get("clav_in", 0.35)), js.y - float(cb.get("clav_down", 0.1)), js.z))
+        C = (Matrix.Translation(sc) @ Matrix.Rotation(math.radians(float(cb["clav_max"])) * t * sx, 4, "Z")
+             @ Matrix.Translation(-sc))
+        moved = (ut @ C @ uti) @ sh_w - sh_w
+        for p in ("UpperArm", "LowerArm", "Hand"):
+            world[side + p] = Matrix.Translation(moved) @ world[side + p]
+        clav[cb.name] = ut @ C
     # rest -> posed, per bone, in the armature's space (Blender)
     posed = {}
     for b in rig.data.bones:
         if b.name in world and b.name != "HumanoidRootNode":
             delta = world[b.name] @ Matrix.Translation(-J[b.name])
             posed[b.name] = TO_B @ delta @ TO_B @ b.matrix_local
+        elif b.name in clav:
+            posed[b.name] = TO_B @ clav[b.name] @ TO_B @ b.matrix_local
+        elif b.parent is not None and b.parent.name in posed:
+            # an extra bone (e.g. a shoulder helper, 2026-12-04 test) rides on its parent as at rest; its own
+            # constraints turn it from there. (Root / HumanoidRootNode come out exactly as before.)
+            posed[b.name] = posed[b.parent.name] @ (b.parent.matrix_local.inverted() @ b.matrix_local)
         else:
             posed[b.name] = b.matrix_local.copy()
+    # SHOULDER HELPER BONES (2026-12-04 test): a bone with the custom properties swing_of = "<Side>UpperArm" and
+    # twist = k turns with that arm's SWING (raise / forward / back, relative to its parent) plus k of its TWIST round
+    # its own length (swing-twist split); swing = s turns it by only s of the swing. The game would set the same from
+    # a small client script.
+    from mathutils import Quaternion
+    for b in rig.data.bones:
+        src = b.get("swing_of")
+        if not src or src not in posed or b.parent is None:
+            continue
+        p_rest, p_pose = b.parent.matrix_local, posed[b.parent.name]
+        rel_rest = p_rest.inverted() @ rig.data.bones[src].matrix_local
+        q = ((p_pose.inverted() @ posed[src]) @ rel_rest.inverted()).to_quaternion()
+        ax = (rel_rest.to_3x3() @ Vector((0, 1, 0))).normalized()
+        pr = ax * Vector((q.x, q.y, q.z)).dot(ax)
+        qt = Quaternion((q.w, pr.x, pr.y, pr.z))
+        qt = qt.normalized() if qt.magnitude > 1e-9 else Quaternion()
+        # (custom property swing = s: only s of the swing, e.g. in-between "lift share" bones; default all of it)
+        h = Quaternion().slerp(q @ qt.inverted(), float(b.get("swing", 1.0))) @ Quaternion().slerp(
+            qt, float(b.get("twist", 0.0)))
+        h_rel = p_rest.inverted() @ b.matrix_local
+        j = h_rel.translation.copy()
+        moved = (p_pose.inverted() @ posed[src]).translation - rel_rest.translation   # (its joint lifted: ride along)
+        posed[b.name] = (p_pose @ Matrix.Translation(moved) @ Matrix.Translation(j) @ h.to_matrix().to_4x4()
+                         @ Matrix.Translation(-j) @ h_rel)
     for pb in rig.pose.bones:
         b = pb.bone
         if b.parent:

@@ -7239,6 +7239,23 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   the weight range (120+ is unlimited, §38.3).
 - Style: **one smooth body, no gaps at the joints** (user's pick over chunky pieces), made in
   Blender and uploaded.
+- **New look direction (user, 2026-12-03, CHARACTER_ART_DIRECTION.md §14):** sculpted muscle
+  bodies in the style of Roblox gym games, from Roblox's avatar generator, made into one growing
+  body in Blender. **No default block body:** every player starts on the skinny body. The same
+  muscle progression also exists for fat bodies (a player who goes up to 120+ kg without the
+  numbers to fill it out looks fat), which matches the two axes above. A width slider per weight
+  class sits on top. The top stage may go bigger than the generator's biggest body.
+
+- **Muscle groups and size, restated (user, 2026-12-05, with screenshots of the Power Lifters game and anatomy
+  charts):** the body is built from the real muscle groups, every one with its own lines of separation, and the
+  **same muscle designs exist in every class**. **Size comes from the weight class** (a 59 kg lifter is fairly small;
+  each heavier class is wider with bigger muscles); **the stats decide the build**. Each lift grows its own muscles:
+  **deadlift = the back** (traps, lats, shoulder blades, lower back, rear shoulders), **bench = chest, front shoulders,
+  triceps and core**, **squat = all of the legs**, and the arms grow with the torso; players never train a muscle on
+  its own. A lifter who stays in a class and keeps raising the stats gains pure muscle, no fat. A lifter whose
+  bodyweight climbs past what the stats fill out gets **fat in the stomach** (a round belly that pushes forward, the
+  visceral-fat references) while the arms and legs keep growing their muscles. Not fixed builds: a slider with many
+  steps (look work: CHARACTER_ART_DIRECTION.md, `art/scripts/build_muscle_pieces_01.py`).
 
 ### 38.3 Gaining and losing weight (approved, not designed in detail yet)
 

@@ -21,6 +21,8 @@
 			"GiveEntrance" with `id` (an EntranceConfig id: gives it and puts it on).
 			"StartMeet" with a meet's number (AdminView.meets) starts it now, with whoever signed up.
 			"StartNationals" (no value) starts the next Nationals in NationalsConfig.ForceLeadSeconds, in every server.
+			"SkipMeetToEnd" with a place (1-3, 4 = off the podium) ends the admin's own meet now in that place (saves
+			nothing). "ForceLiftResult" with "Pass", "Fail" or nil (Studio only) forces every lift's result.
 ]]
 
 local AdminRemotes = {}
@@ -41,6 +43,8 @@ export type AdminView = {
 	target: TargetView?,
 	-- Every meet, for START A MEET NOW: its number, name, how many signed up, whether it runs now.
 	meets: { { index: number, label: string, signedUp: number, running: boolean } },
+	-- STUDIO ONLY: "Pass" or "Fail" while every lift's result is forced (StudioForcePhaseResult), else nil.
+	forcedLiftResult: string?,
 }
 
 -- One player's stats on the PLAYER STATS page. `values` by AdminConfig.StatFields id; `effective` the technique stats

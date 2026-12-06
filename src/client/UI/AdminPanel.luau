@@ -15,6 +15,9 @@
 			GIVE A SUIT     each rare suit (no server-wide news)
 			NEXT MEET DROPS the normal chance, or a chosen suit: a real drop at your next meet with a total
 			START A MEET NOW each meet: starts it now with whoever signed up (user 2026-11-08)
+			TEST A MEET'S END (user 2026-12-02): SKIP MY MEET TO THE END in 1st, 2nd, 3rd or off the podium (signed up,
+			                or lifting: the coach scene and the ceremony play; nothing is saved), and in Studio EVERY
+			                LIFT: PLAY IT / AUTO-PASS / AUTO-FAIL (StudioForcePhaseResult)
 		CELEBRATIONS tab: opens the celebration viewer (client CelebrationViewer, user 2026-11-11)
 		PLAYER STATS page (user 2026-11-08: "fully control anyones stats"), any player in the server:
 			< NAME >        pick the player
@@ -155,6 +158,10 @@ function AdminPanel.start()
 	local meetButtons: { [number]: TextButton } = {}
 	local makeMeetButtons: (meets: { { index: number, label: string, signedUp: number, running: boolean } }) -> ()
 	local dropButtons: { [string]: TextButton } = {}
+	-- EVERY LIFT (Studio only): PLAY IT / AUTO-PASS / AUTO-FAIL, by the forced result ("Pass", "Fail", or NORMAL).
+	local forcedButtons: { [string]: TextButton } = {}
+	-- TEST A MEET'S END, under the meet buttons (moved down when the meets list has more rows).
+	local testSection: Frame
 	local pageButtons: { [string]: TextButton } = {}
 	local NORMAL = "Normal"
 
@@ -212,6 +219,7 @@ function AdminPanel.start()
 		coinsText.Text = string.format("%s %s", CoinConfig.format(view.coins), CoinConfig.Name)
 		highlight(rarityButtons, view.crateRarity or NORMAL)
 		highlight(dropButtons, view.forcedDrop or NORMAL)
+		highlight(forcedButtons, view.forcedLiftResult or NORMAL)
 		if next(meetButtons) == nil then
 			makeMeetButtons(view.meets or {})
 		end
@@ -361,7 +369,42 @@ function AdminPanel.start()
 				ask("StartMeet", meet.index)
 			end)
 		end
+		testSection.Position = UDim2.fromOffset(0, 578 + math.max(2, math.ceil(#meets / 3)) * (BUTTON_HEIGHT + GAP) + 6)
 	end
+
+	-- TEST A MEET'S END (user 2026-12-02: "a skip button all the way to the cutscene"): signed up for a meet, or lifting in
+	-- one, the meet ends now with you in that place and its real end plays (AdminService SkipMeetToEnd). Saves nothing.
+	testSection = Instance.new("Frame")
+	testSection.Name = "TestSection"
+	testSection.BackgroundTransparency = 1
+	testSection.Position = UDim2.fromOffset(0, 578 + 2 * (BUTTON_HEIGHT + GAP) + 6)
+	testSection.Parent = toolsPage
+	local testTitle = UIStyle.text(testSection, "TestTitle", UDim2.fromOffset(MARGIN, 0), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body,
+		C.white, UIStyle.heading())
+	testTitle.Text = "SKIP MY MEET TO THE END  (SAVES NOTHING)"
+	local places = { { 1, "1ST PLACE" }, { 2, "2ND PLACE" }, { 3, "3RD PLACE" }, { 4, "OFF PODIUM" } }
+	for index, entry in ipairs(places) do
+		local position, size = cell(index, #places, 30)
+		UIStyle.button(testSection, "SkipToEnd_" .. entry[1], entry[2], position, size, "outline", function()
+			ask("SkipMeetToEnd", entry[1])
+		end)
+	end
+	local sectionHeight = 30 + BUTTON_HEIGHT + 16
+	-- STUDIO ONLY: every lift's minigame result forced (the minigames are still played), or played for real.
+	if RunService:IsStudio() then
+		local liftTitle = UIStyle.text(testSection, "LiftTitle", UDim2.fromOffset(MARGIN, 92), UDim2.new(1, -2 * MARGIN, 0, 28),
+			SIZES.body, C.white, UIStyle.heading())
+		liftTitle.Text = "EVERY LIFT  (STUDIO)"
+		local choices = { { NORMAL, "PLAY IT" }, { "Pass", "AUTO-PASS" }, { "Fail", "AUTO-FAIL" } }
+		for index, entry in ipairs(choices) do
+			local position, size = cell(index, #choices, 122)
+			forcedButtons[entry[1]] = UIStyle.button(testSection, "Lifts_" .. entry[1], entry[2], position, size, "outline", function()
+				ask("ForceLiftResult", if entry[1] == NORMAL then nil else entry[1])
+			end)
+		end
+		sectionHeight = 122 + BUTTON_HEIGHT + 16
+	end
+	testSection.Size = UDim2.new(1, 0, 0, sectionHeight)
 
 	-- ------------------------------------------------------------ PLAYER STATS
 	-- The picker: < NAME >, through everyone in the server.

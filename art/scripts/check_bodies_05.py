@@ -1,5 +1,5 @@
 # Picture and pose check for the six production bodies (build_cartoon_rig_05.py -> CartoonBodies_05_Rigged.blend).
-# Read-only: the .blend is opened and NOT saved. CHARACTER_ART_DIRECTION.md §4 checklist: front, back, side,
+# Read-only: the .blend is opened and NOT saved. CHARACTER_ART_DIRECTION.md Â§4 checklist: front, back, side,
 # three-quarter and silhouette line-ups at the same cameras and light, backface culling on (as Roblox draws), the
 # stand-in head; the hands at game size; the lift / raise / contact moments with the game's hand shapes
 # (HandShapeConfig: fists while gripping the bar, in double biceps and the roars); shoulder close-ups in the raises;
@@ -35,8 +35,8 @@ G["ANIMS"] = ANIMS
 B = {"__name__": "body05_lib", "BODY05_AS_LIBRARY": True}
 exec(open(os.path.join(SCRIPTS, "build_cartoon_body_05.py")).read(), B)
 L, ORDER = B["L"], B["ORDER"]
-LABEL = {"Skinny": "Skinny", "SkinnyFat": "Skinny-fat", "Fat": "Fat", "Fit": "Fit", "Muscular": "Muscular",
-         "BigBuff": "Big and buff"}
+LABEL = B.get("LABELS") or {"Skinny": "Skinny", "SkinnyFat": "Skinny-fat", "Fat": "Fat", "Fit": "Fit",
+                            "Muscular": "Muscular", "BigBuff": "Big and buff"}   # LABELS: prototype builds
 SPACING = 4.6
 rigs = {b: bpy.data.objects[b + "Rig"] for b in ORDER}
 PARTS = G["PARTS"]
@@ -146,7 +146,7 @@ def lineups():
                                          ((0, 1, 0.08), Vector((0, 0, 4.45)), 4.2)], (640, 560))
     close_sheet("Close_Hands", [((-1, -0.6, 0.15), "RightHand", 1.9), ((-0.2, -1, 0.1), "RightHand", 1.9)], (520, 560))
     tiles = []
-    b = "Fit"
+    b = "Fit" if "Fit" in ORDER else B["BASE"]
     for i, shape in enumerate(("Open", "Fist", "Point", "ThumbsUp", "Grip")):
         swaps(b, shape)
         tiles.append((b, shape, shoot_tile("Shape_" + shape, (-1, -0.6, 0.15), hand_centre(b, "Right"), 1.6, (520, 560))))

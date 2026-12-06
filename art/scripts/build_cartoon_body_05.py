@@ -396,6 +396,16 @@ def make_base(field):
     dec = hi_obj.modifiers.new("Fewer", "DECIMATE")          # QuadriFlow is slow on the dense field mesh
     dec.ratio = min(1.0, 60000 / max(1, len(hi_obj.data.polygons)))
     bpy.ops.object.modifier_apply(modifier=dec.name)
+    # Flat faces in a field (e.g. box-shaped prototype legs) can leave zero-area triangles after decimating, and
+    # QuadriFlow refuses those ("needs to be manifold..."). Only cleaned when present: the six builds have none.
+    bm = bmesh.new()
+    bm.from_mesh(hi_obj.data)
+    if any(f.calc_area() < 1e-9 for f in bm.faces):
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-5, edges=bm.edges)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(hi_obj.data)
+        log("zero-area faces dissolved before QuadriFlow")
+    bm.free()
     hi_obj.data.use_mirror_x = True
     r = bpy.ops.object.quadriflow_remesh(target_faces=BASE_QUADS, use_mesh_symmetry=True, use_preserve_sharp=False,
                                          use_preserve_boundary=False, smooth_normals=False, seed=7)
@@ -643,11 +653,21 @@ def hand_space(side, size):
         @ Matrix.Diagonal((size * sx, size, size, 1.0))
 
 
+def hand_matrix(side, spec):
+    """The hand on its wrist: at spec["wrist_x"] (default arm_x) and turned out by spec["arm_tilt"] degrees (default 0),
+    so a straight slanting arm (gen_body_skeleton_02.py, 2026-12-04) ends in a hand in line with it. Live bodies: no
+    keys, the same matrix as before."""
+    sx = 1 if side == "Left" else -1
+    tilt = math.radians(spec.get("arm_tilt", 0.0))
+    wrist = Matrix.Translation(Vector((sx * spec.get("wrist_x", spec["arm_x"]), 0, L["WR"])))
+    return wrist @ Matrix.Rotation(-sx * tilt, 4, "Y") @ hand_space(side, spec["hand"])
+
+
 def place_hand(hand_mesh, side, spec, name, coll):
     me = hand_mesh.copy()
     me.name = name
     sx = 1 if side == "Left" else -1
-    me.transform(Matrix.Translation(Vector((sx * spec["arm_x"], 0, L["WR"]))) @ hand_space(side, spec["hand"]))
+    me.transform(hand_matrix(side, spec))
     if sx < 0:
         me.flip_normals()
     for p in me.polygons:
@@ -678,6 +698,11 @@ def new_collection(name):
 def triangles(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
+
+# Optional prototype builds from another file (e.g. classic_body_builds_01.py): it may replace BUILDS, ORDER, BASE,
+# body_spec, OUT_BLEND and LABELS. Unset (the normal case) = the six builds above, nothing changes.
+if os.environ.get("BODY05_BUILDS"):
+    exec(open(os.environ["BODY05_BUILDS"]).read())
 
 # ----------------------------------------------------------------------------------------------- main
 if globals().get("BODY05_AS_LIBRARY") is not True:

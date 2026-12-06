@@ -20,6 +20,18 @@ investigation", 2026-11-12. Pictures of the current bodies: `art/previews/Redesi
 
 ## 1. What is already approved
 
+- **[APPROVED 2026-12-05, user: "Yes, keep going" on v15]** Muscle body STRUCTURE (Power Lifters style, sculpt prototype
+  `art/scripts/build_muscle_pieces_01.py`).
+  - **Three stacked sections:** a limb is built as round sections, each one size and getting smaller toward the
+    hand: shoulder ball (largest), upper arm (medium), forearm (smaller).
+  - **Parts cut in:** each section is split by clean creases into parts of DIFFERENT sizes (deltoid heads; biceps,
+    brachialis, triceps heads; brachioradialis, extensors, flexors). Every part bulges like a dome and its top stays
+    on the section's ball. Nothing is added on top, nothing sticks out, nothing is pointy.
+  - **Same structure at every size:** only bigger, never stretched.
+  - **Also required:** left/right exactly even; no spikes, pinches or cracks; "smooth" never means removing the parts.
+    Legs (v17: thigh ball > calf ball, front and back equally built) and torso (v18: a smooth full shell from the
+    torso's own outline, then pecs, eight-pack, serratus, obliques, lats, traps, back parts cut in) APPROVED
+    2026-12-05 ("Legs right, do torso", "Torso looks right").
 - **[APPROVED 2026-12-02, GAME_DESIGN §44]** New direction: characters a little more realistic than the cartoon style,
   one body per powerlifting weight class (about 8-10) plus small scale steps in between, so the body follows
   bodyweight like a slider. Replaces the cartoon bodies only after its own design pass is approved from pictures; until
@@ -1179,3 +1191,193 @@ random curves", Sumo's jacket "crease texture kinda like it's extremely tight"):
 - Still left: a small sliver of arm skin at the Owner's armpit seen close up from the front; Benchamin's towel end.
 - Hair, caps, headbands and beards will be REPLACED by Roblox catalog accessories on a standard Roblox head (user's
   request); the Blender hair pieces are not to be shipped.
+
+---
+
+## 14. Classic muscle bodies, prototype 01 (2026-12-03) [EXPERIMENTAL, waiting for the user's look]
+
+**Why:** the user finds the current bodies "too weird" and asked whether to switch to R6 like popular gym games
+(reference: the YouTube "Power Lifters GUIDE" video, about 16 moments sampled; the Medal clip would not play). Claude
+advised against R6 (no knees or elbows: no real squat, bench or deadlift; all animations lost) and proposed the LOOK on
+our R15 skeleton instead; the user: "Yes, prototype it". This would replace §1's 2026-12-02 "slightly realistic" body
+direction only if approved.
+
+**Seen in the reference:** the player's own Roblox head, face and hair; a skin-coloured sculpted torso (pecs, abs,
+round delts) and thicker arms; plain block legs with shorts; muscle growth as part scaling ("+4% Muscle Size", "+8% Leg
+Size" gene effects); only simple lifts (curls, wrist curls, crunches, incline bench), no deep knee bends.
+
+**Built (headless Blender, nothing exported, uploaded or committed):**
+- `art/scripts/classic_body_builds_01.py`: three builds on the CURRENT skeleton (hips 2.0, knee 1.00, shoulder 4.38,
+  neck 4.70, elbow 3.287, wrist 2.148): Level 1 (beginner: the default block, soft pec plates), Level 2 (chest block over
+  a waist block, square pecs, round delts, six-pack, biceps/triceps), Level 3 (big V of blocks, huge delts, traps up
+  the neck, deep pecs). Rounded boxes with muscle melted on with small blends, grooves carved. The neck shows (torso top
+  at the shoulder line). Hands: the approved hand meshes, 1.76 / 1.96 / 2.16.
+- Read by the existing pipeline through `BODY05_BUILDS` (new optional hook in `build_cartoon_body_05.py`; also a
+  zero-area-face cleanup before QuadriFlow that only runs when such faces exist; the six live builds are unaffected)
+  and `check_bodies_05.py` (accepts the prototype's LABELS). Files: `art/blender/ClassicBodies_01.blend`,
+  `art/blender/ClassicBodies_01_Rigged.blend`; pictures `art/previews/ClassicBody/`.
+- One shared mesh for all three (4,976 body + 1,200 hand triangles), 0 folds; check_models.py CHECK PASSED on both files.
+
+**Pose check with the live animations (honest result):**
+- Deadlift start and walking: knees and elbows bend and read well.
+- **Squat bar hold, squat bottom and bench: the shoulders crumple** (shoulder fold count 121-183 in the bar hold, the
+  live bodies 0-35) and the hip area turns rubbery in the bench and walk. Cause: the shared weights were tuned for the
+  round cartoon bodies; flat, wide block shoulders and a box pelvis need their own shoulder/hip weight pass (and maybe
+  a softer delt-to-torso join). Not fixed: waits for the user's yes on the look first.
+- Also left: a small dark dimple at the bottom of the sternum on Levels 2-3; Level 1's shoulder caps slightly faceted.
+- Not done yet: clothes/gear on these bodies (each new body needs its fitted gear), Studio test, in-between steps.
+
+**User's verdict on prototype 01 (2026-12-03): REJECTED** ("what you made just looks iffy"; its top was really a mid
+stage). The user sent five screenshots of the bodies they like (top stage: enormous, many sharp-creased muscle masses;
+beginner = the plain default block body; novice = normal proportions with a sculpted torso). Study notes:
+`References/Power Lifters Study.md` (that game is R15 too).
+
+**Look prototype 02 (2026-12-03) [EXPERIMENTAL, NOT shown to the user]:** `art/scripts/build_classic_body_02.py`
+(high-resolution field meshes for pictures only, `art/blender/ClassicBodies_02_Look.blend`). Attempt 1: separate
+ellipsoid muscles with crisp blends read as balls stuck on (abs, knees). Attempt 2: solid masses with carved grooves:
+the grooves read as thin cuts, pecs as a pillow, knee lumps, slab feet. Hand-placed distance fields are not reaching
+the reference's anatomy; next proposal: start from a real anatomical base (MPFB, CC0, already used by
+build_lifter_body_01.py) with exaggerated proportions, detail baked to a normal map.
+
+**Anatomy-based look test 01 (2026-12-03) [EXPERIMENTAL, NOT shown to the user]:** `art/scripts/build_anatomy_body_01.py`
+(MPFB max-muscle male, head cut, each R15 part moved/stretched onto our joints and thickened, creases sharpened;
+`art/blender/AnatomyBody_01_Look.blend`). Four tries. The real anatomy reads well on the arms, back and chest, but:
+moving the arms out to a wide top-stage stance stretches the shoulder skin into a flat slab ("cape"); squashing the
+legs to our 2.0-stud hips makes the thighs and calves balloon with pinched knees; the cut neck flares; MPFB shape targets
+pushed past 1.0 deform badly (box delts, lat wings). Conclusion: our procedural tools do not reach the top-stage look;
+it needs a properly sculpted base (a sculpted or generated stylised body, then fitted to our rig).
+
+**Roblox avatar generator test 01 (2026-12-03, user: "Yes, try Roblox's") [EXPERIMENTAL, shown to the user]:** Studio's
+generate_avatar ("modesty" body, static head), prompt: a hugely muscular stylised strongman, crisp creases, shorts,
+bald. Result (uploaded by the tool as a private asset on the user's account; the models were deleted from the place
+afterwards, place not saved): a rigged R15 avatar 6.0 studs tall, HipHeight 3.11 (ours 2.0), upper torso 4.76 wide.
+The MESH itself is sculpted (pec slabs, deep 8-pack, round delts, thick arms, stocky calves: seen on a plain-skin copy);
+the fine arm creases are painted in its texture. Against the user's screenshots: right kind of muscle, but nearer the
+upper-mid stage than the top (traps not up the head); a black tank and shorts are painted on even in "modesty"; the
+head is a realistic human head (ours uses the player's head); arms rest in an A-pose and the legs are longer than our
+skeleton's, so using it needs fitting (re-pose to arms-down, legs to our 2.0 hips). Pictures:
+`art/previews/GeneratedAvatar01/`.
+
+
+**Generated ladder test 01 (2026-12-03, user: "Make the ladder"; they rated generator test 01 as "low high stage") [EXPERIMENTAL, shown to the user]:**
+Four new generate_avatar bodies (modesty, static head; private assets on the user's account; ids, sizes and textures in
+`art/previews/GeneratedLadder01/ladder01_assets.json`): Novice, Strong, High, Top, plus Roblox's default block body as
+Beginner. Results: all generated bodies are 6.0 studs tall, HipHeight ~2.8 (ours 2.0). Widths: novice 4.72, strong 5.01,
+high 5.27, top 5.26 (the generator does not go wider; the top gets its size from traps up the neck, stacked delts and
+bigger arms, legs barely change). Top = closest to the user's screenshots so far. Weak points: the novice is almost
+featureless; the strong one got a blocky head and painted knee lines; every body is a separate random sculpt (no shared
+mesh, so growth cannot blend smoothly between them and gear would need fitting to each); the black tank is painted on
+every one; skin colour is baked into the textures (bare copies with the textures removed keep the sculpt). The default
+block beginner is 5.2 studs tall and a very different shape, so beginner -> novice is a big jump.
+Width slider test: the bare High and Top scaled in width and depth only (0.78, 0.89, 1.00, 1.12) read as light -> heavy
+weight classes with the same muscle; a plain stretch gives no belly for the heaviest classes. Pictures:
+`art/previews/GeneratedLadder01/`. Test models deleted from the place afterwards (place not saved).
+
+**One growing body, test 01 (2026-12-03, user: "do what you recommend with one growing body"; also: no block beginner,
+everyone starts skinny; same progression for fat bodies; textures off; go bigger than the generator) [EXPERIMENTAL]:**
+Meshes pulled out of Studio with AssetService:CreateEditableMeshAsync and posted to a local receiver (user added
+127.0.0.1:34990 to the Assistant HTTP allow list). `art/scripts/gen_ladder_assemble.py` snaps the 15 parts of each body
+together by their identical cut loops (checked against Studio's recorded positions: error 0.0001 studs).
+`art/scripts/build_generated_body_01.py`: every body re-posed to the Top's pose (soft joint weights), ONE shared mesh
+made from the Top (voxel remesh + decimate) and laid onto all six (per-part fit + nearest-surface steps; mean gap
+0.001 studs), then shape keys: Novice -> High -> Top -> TopPlus (0.6 past Top along High->Top, smoothed), fat deltas at
+the skinny end (FatUntrained - Novice) and strong end (FatStrong - Top); Body(muscle, fat) = Lean(muscle) +
+fat x FatDelta(muscle); width slider = x/z scale. Strong dropped (block head, boxy torso); half-way Novice->High
+replaces it. Clean-ups: shorts zone smoothed (generator's hem steps and crotch lump), tank edges softened on the plain
+bodies, skull/face locked to the Novice head (the player's head replaces it in game). Fat Untrained re-posed from a
+T-pose. Output `art/blender/GeneratedBody_01.blend` (40,000 tris, look prototype: check_models FAILS only on Roblox's
+20,000 limit, nothing inside out), pictures `art/previews/GeneratedBody01/`. Known faults: ~1% folded triangles on
+Novice/FatUntrained (small crumples), A-pose and legs still the generator's (HipHeight ~2.8 vs our 2.0), no rig yet.
+Production path: ~5k-tri version + baked normal maps per stage for the creases, fitted to our skeleton and rigged.
+
+**Six game slots from the growing body, test 02 (2026-12-03, user: "Yes, make it game-ready") [EXPERIMENTAL, not
+exported or uploaded]:** `art/scripts/build_generated_bodies_02.py` makes the six live build names from the growing body
+(Skinny (m0,f0), SkinnyFat (0.2,0.5), Fat (0.6,1.0), Fit (0.7,0), Muscular (2.0,0) = Top, BigBuff (2.8,0.35) = past the
+top with a little fat), fitted to the live skeleton with each build's LIVE arm_x / pivot_x (so joints and animations
+line up): torso stretched in height 1.35-1.55x between hips, waist and shoulders (our tall-torso skeleton vs the
+generator's long legs), limbs moved per bone with soft joint weights, the generator's hands and head cut off (our open
+hands, the player's head), one mirror-symmetric QuadriFlow base on Fit carried onto every build through the shared
+mesh. Output `art/blender/GeneratedBodies_02.blend` in body_05's layout; hook `gen_body_builds_02.py`;
+`build_cartoon_rig_05.py` ran unchanged -> `GeneratedBodies_02_Rigged.blend`. check_models: CHECK PASSED (heaviest part
+UpperTorso 2,676). 8,572 triangles per body with hands (live 5,532: +55%, a performance cost). check_bodies_05 with
+the live animations: SHOULDERS CRUMPLE in the squat bar hold (fold count Skinny 60, SkinnyFat 109, Fat 207, Fit 128,
+Muscular 186, BigBuff 199; live bodies 0-35) and on Muscular/BigBuff arms up / overhead clap (146-208): the shared
+shoulder weights were tuned for the old shoulders, a new weight pass is needed. Other faults: pointed bare feet, a
+small cuff step where the forearm meets our hand. Still to do for the game: shoulder weights, feet, gear and clothes
+refitted to all six builds, export + new config values (ClothesConfig.Bodies, HandShapeConfig.HandSize), upload (ask
+first), Studio test. Pictures: `art/previews/GeneratedBodies02/`.
+Fixes the same day (user: the right elbows "pointing out a little too much"; "Fix that, then start fixing the
+shoulders"): (1) ELBOWS: the forearm (and shin) were each turned on their own when the arms were straightened, which
+twisted them against the upper arm and swung the elbow tip outward; now forward kinematics (the forearm carried by the
+upper arm's turn, then only straightened in its bend plane). (2) A web from wrist to hip on the slim builds came from
+the wrist taper picking points by position: it now moves forearm points only. The quad base is now made on a copy of
+Fit with the arms spread 0.6 (no fusing). (3) FEET: shrunk evenly they were half as wide (thin and pointed); now height
+to our ankle, width and length to each live build's foot width. (4) SHOULDERS: rig_05's shoulder spread reaches 0.85
+below the joint with 200 rounds for these bodies (env RIG05_SPREAD_DROP / RIG05_SPREAD_ROUNDS, set in the hook; live
+bodies unchanged at 0.57 / 120): the armpit pinch with raised arms is softer on the slim builds. The crease count
+(check_bodies_05) stays high (squat hold 170-216) because the thicker backs touch the upper arms and the mesh is
+denser, but the official anim_qa PASSES on Setup_Squat, Celebrate_ArmsUpBounce, Entrance_Hype_OverheadClap,
+Emote_DoubleBiceps, Entrance_Hype_ChestSlap for all six builds, level with or better than the live bodies (squat
+setup arm_in_body BigBuff 0.10 vs live 0.25; overhead clap Fit 0.16 vs live 0.11).
+Armpit pass, same day (user: "Yes, keep going" on the big builds' armpits). Fold counts (check_bodies_05, SquatBarHold /
+ArmsUp / OverheadClap) before -> after: Fat 200/14/4 -> 28/4/22, Muscular 144/144/52 -> 14/18/0, Big and buff
+228/159/192 -> 13/52/0, Skinny 46/70/44 -> 28/36/44, Skinny-fat and Fit 0-14 both times. Three changes, all set in
+the hook `gen_body_builds_02.py` (live bodies unchanged): (1) the fold solve (skin_split_solve.py) reaches down to
+elbow + 0.15 (env SOLVE_ARM_FLOOR, live 0.4), because these bodies' armpit crease sits lower; this alone did most of it
+for Fat and Muscular. (2) Muscular and Big and buff re-solve the shoulder for their own shape only (env
+RIG05_SOLO_BUILDS; new `solve_shoulders_only`); Fat was better on the shared answer (arms up 4 vs 24). (3) NO deltoid-cap
+patch (env RIG05_CAP_BUILDS=none): it was made for the live Big and buff's shoulder rising into the head, and here it
+caused most of Big and buff's folds (221-235 -> 0-52 without it). Diagnosis: Fat's folds were a true crease at the back
+of the armpit; Big and buff's were the cap fighting the solve plus arm skin against the traps. anim_qa PASS on 25 of 26
+clips (every arms-overhead celebration and entrance, the squat/bench/deadlift setups); upper_in_head 0.00 on every
+build and clip without the cap. The one FAIL, Celebrate_SkyFingerArmsCrossed, Skinny arm_in_body 0.15 (limit 0.15),
+is the same before this pass: the new Skinny's chest vs the crossed forearm (live Skinny 0.14). check_models CHECK
+PASSED. Look (close-ups `Bodies05_Gen02d_Armpits_BeforeAfter.png`): Big and buff's crumpled slit and Muscular's deep slit
+are now smooth; every build still shows a smooth V hollow behind the armpit with the arms up (the one-ball-joint
+shoulder; softening it further needs a clavicle bone, see skin_split_solve.py). Also seen: a jagged neck-top edge
+beside the stand-in head on Fat/Muscular (the head cut; check once real heads are on).
+
+**Champion build (2026-12-04) [EXPERIMENTAL, test 1 shown, not approved]:** the World/Sheffield champion tier is made
+by reshaping pieces, not by pushing the generator (pushing its muscle setting past BigBuff only swells chest and back
+into blobs). `art/scripts/gen_body_champion_02.py`: limb pieces grown round their bones (upper arm +50%, forearm +70% at
+the elbow and +32% at the wrist, thighs +30% with the inner side held back so the legs never cross, calves), then torso
+muscles pushed out (traps up to the ears, shoulder caps, chest, lats sideways only: pushed along the surface they hung
+off the back as two balloons). Runs before the joint steps, so the rigid-piece arms are rebuilt for the new size. In
+game a smooth slider is not possible (Roblox cannot reshape a body mesh live): plan = a few finished levels per build
+plus small piece resizing between them. Reference: user's Power Lifters photos (2026-12-04).
+
+**Rigid-piece arms, joint inside (2026-12-04) [APPROVED: user "Yes, build it in"; NOT exported or uploaded]:**
+The user wanted arms like the Power Lifters game: rigid pieces that just turn, nothing stretching, pinching or turning
+inside out, even straight overhead. After many rejected tries the reference study settled it (user's screenshots,
+2026-12-04): the joint sits INSIDE the arm like a skeleton; the arm is ONE solid piece that includes its shoulder muscle;
+only a small knob shows from below when the arm lifts; the chest stays a closed, normal shape; arm and chest overlap.
+- **Built:** `art/scripts/build_generated_bodies_02_joints.ps1` runs three steps from `GeneratedBodies_02.blend` and writes
+  NEW files only: (1) `gen_body_thicken_02.py` -> `GeneratedBodies_02_Thick.blend` (slim builds' shoulders recentred on and
+  deepened round the joint; joints from `art/blender/GeneratedBodies_02_joints.json`); (2) `build_cartoon_rig_05.py` with
+  the `gen_body_builds_02.py` hook -> `GeneratedBodies_02_ThickRigged.blend`; (3) `gen_body_joints_02.py` ->
+  `GeneratedBodies_02_Jointed.blend`; (4) `gen_body_straighten_02.py` straightens the resting arms in that file. The
+  approved settings are the scripts' built-in defaults.
+- **Straight elbows (step 4; user: "a noticeable elbow flare ... the shoulder area is going one direction and the elbow
+  ... a whole nother direction"):** the rest pose bent the forearm back toward the hip by 11 deg (Skinny) to 29 deg
+  (BigBuff); a smooth skin hid it, rigid pieces show it as a break. The upper arm now turns in round the shoulder and
+  the forearm out round the elbow (bones and meshes together): 60% of the bend is gone, the elbow angle is now 5-12 deg
+  and the hands stay by the thighs. Leaving 50% sank Fat's hand into the outfit in Entrance_Hype_ChestSlap; 30% swung
+  the big builds' hands out.
+- **Shoulder:** the upper arm is rigid, closed toward the chest by a shallow rounded inner side; a knob 0.55 x the arm's
+  radius at the joint inside the arm's root; the chest's opening closed by a faired patch that carries on its own curve,
+  dipped slightly under the arm (no hollow). **Elbow:** the forearm ends in a round knob on the joint, the upper arm's
+  end tucked inside it. Sharp corners and folded triangles near the joints are rounded off.
+- **Checked (the Jointed file):** check_models CHECK PASSED (162 meshes, 120,204 triangles for all six bodies with their
+  hand swaps); anim_qa PASS on all six builds for Station_Squat, Station_Bench, Station_Deadlift,
+  Celebrate_ArmsUpBounce, Emote_DoubleBiceps, Entrance_Hype_OverheadClap, and Setup_Squat with each build's own grip
+  (hands on their own targets, the bar in the middle of the hand, elbows tucked under the bar). Pictures:
+  `art/previews/GeneratedBodies02/ShoulderInsideJoint_Standing02.png`, `ShoulderInsideJoint_Moving02.png`.
+- **Known, small:** with the arms up, a slight point on the outline where the arm's skin turns into its inner side, and
+  a soft edge there.
+- **Rejected on the way (do not bring back):** a big ball at the shoulder ("balloon floatie"); a smaller ball (a knob
+  under a raised arm with a line round it); a ball the size of the shoulder muscle (a giant sphere in front of the
+  chest); a separate shoulder pad turning half as far as the arm (doll-like at rest); a socket hollow in the chest (the
+  shoulder "sinking into a black hole"); cutting the arm skin flat across and moving a strip to the chest (pockets).
+- **Still to do for the game:** gear and clothes refitted to the new shoulders (the old gear sits wrong in the checks),
+  export of the new pieces (each upper arm now carries its inner side and knob), config values, upload (ask first),
+  Studio test.
