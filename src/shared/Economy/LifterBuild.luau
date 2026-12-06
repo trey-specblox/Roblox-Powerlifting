@@ -55,18 +55,31 @@ LifterBuild.Renamed = { Heavy = "Fat" } :: { [string]: string }
 
 local LIFTS = { "Squat", "Bench", "Deadlift" }
 
--- The average PP of `competitionNumber` ({Squat, Bench, Deadlift} in kg) for the class of `bodyweightKg`, or nil.
-function LifterBuild.proximity(bodyweightKg: number, competitionNumber: { [string]: number }): number?
+-- Each lift's own PP ({Squat, Bench, Deadlift}, each capped 0..2) of `competitionNumber` for the class of
+-- `bodyweightKg`; a lift with no number (or no reference) is left out. Also used for the live muscle body's levels.
+function LifterBuild.liftProximity(bodyweightKg: number, competitionNumber: { [string]: number }): { [string]: number }
+	local out: { [string]: number } = {}
 	if typeof(bodyweightKg) ~= "number" or bodyweightKg ~= bodyweightKg or bodyweightKg <= 0 then
-		return nil
+		return out
 	end
 	local label = WeightClass.resolve(bodyweightKg).label
-	local total, count = 0, 0
 	for _, lift in ipairs(LIFTS) do
 		local reference = ProgressionReferenceConfig.get(lift, label) or ProgressionReferenceConfig.get(lift, "120 kg")
 		local cn = competitionNumber[lift]
 		if reference and reference > 0 and typeof(cn) == "number" and cn == cn then
-			total += math.clamp(cn / reference, 0, 2)
+			out[lift] = math.clamp(cn / reference, 0, 2)
+		end
+	end
+	return out
+end
+
+-- The average PP of `competitionNumber` ({Squat, Bench, Deadlift} in kg) for the class of `bodyweightKg`, or nil.
+function LifterBuild.proximity(bodyweightKg: number, competitionNumber: { [string]: number }): number?
+	local each = LifterBuild.liftProximity(bodyweightKg, competitionNumber)
+	local total, count = 0, 0
+	for _, lift in ipairs(LIFTS) do
+		if each[lift] then
+			total += each[lift]
 			count += 1
 		end
 	end

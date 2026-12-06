@@ -140,6 +140,18 @@ ClothesConfig.StudioAttribute = "LifterBody"
 ClothesConfig.HipHeight = 2.0
 ClothesConfig.HeadScale = 1.0
 
+-- LIVE MUSCLE BODY (user 2026-12-05: "Live growth"; server/Economy/MuscleBody): the approved section-style body,
+-- built for the lifter's own squat / deadlift / bench levels instead of the build's fixed body. TEST ONLY for now: off
+-- in the live game; in Studio the workspace attribute MuscleBodyAttribute (true) turns it on, and MuscleStatsAttribute
+-- (a Vector3: squat, deadlift, bench, each 0..1) picks the levels for a test. A lift's level is its Competition Number
+-- over the class's Progression Reference (LifterBuild.liftProximity) divided by MuscleFullAtPP, capped at 1.
+-- Still to do before it can go live: the lift animations on its taller skeleton, clothes and gear fitted to it (none
+-- are put on it yet), the hand shapes, a refresh when the numbers change.
+ClothesConfig.MuscleLiveEnabled = false
+ClothesConfig.MuscleBodyAttribute = "LifterMuscleBody"
+ClothesConfig.MuscleStatsAttribute = "LifterMuscleStats"
+ClothesConfig.MuscleFullAtPP = 1.0
+
 -- Folder in the character holding the clothes (rebuilt whenever the outfit or the gear toggle changes).
 ClothesConfig.FolderName = "Outfit"
 -- Marks a character that has the lifter body.

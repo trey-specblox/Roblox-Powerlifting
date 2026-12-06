@@ -13,6 +13,39 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+**LIVE MUSCLE BODY ON PLAYERS: FIRST STEP IN THE GAME, TEST SWITCH ONLY (2026-12-05).** User: "Yes, start".
+- **Data:** `art/scripts/export_body_morph.py` format MBD2 holds 14 pieces (hands = the build's fists), the joints
+  and the root node.
+  - Torso and thighs: 27 keys (trilinear over squat, deadlift, bench).
+  - Arms and hands: 5 keys over the arms level ((deadlift + bench) / 2).
+  - Calves and feet: 3 keys over squat.
+  - Dependencies were measured per piece; seam points are equal in every key, so seams blend identically.
+  - 3.49 MB, written as 26 base64 chunks to `src/server/Economy/MuscleBodyData/` (Rojo StringValues, server only).
+- **New `src/server/Economy/MuscleBody.luau`:** decodes once, blends, builds EditableMesh → MeshPart per piece with
+  the body's normals. It works out joints (root parent = HumanoidRootPart at the root node), rest CFrames, the neck
+  mark and root height over the soles. It caches 12 bodies by level rounded to 0.05.
+- **`LifterBodyService`:**
+  - `muscleEnabled()`: `ClothesConfig.MuscleLiveEnabled` (false), or in Studio the workspace attribute
+    `LifterMuscleBody` = true.
+  - `muscleLevels(player)`: each lift's PP over `MuscleFullAtPP` (1.0). In Studio, `LifterMuscleStats` (Vector3 of
+    squat, deadlift, bench) overrides it.
+  - `prepare()` swaps in the live pieces. The character keeps its build name, so gear and stations keep working.
+  - HipHeight comes from the muscle skeleton; the character is marked with attributes; no clothes go on it.
+- **`LifterBuild.liftProximity`:** new per-lift PP; `proximity` now uses it.
+- **TESTED in Studio Play:** my character got the Max body (built in 615 ms, HipHeight 2.28, feet on the floor, idle
+  animation plays), then a 0.5/0.25/0.75 body (0.6 s, visibly smaller). No errors in the output. The place was not
+  changed (attributes set only during Play).
+- **Seen in the test:** joint flaps (the hip tops of the legs, the knee) show as jagged edges without shorts or
+  sleeves, because no clothes are put on the muscle body yet.
+- **Next:**
+  - clothes and gear fitted to the live body;
+  - hand shapes;
+  - refresh when the Competition Numbers change (BodyRefreshService only watches the build);
+  - lift animations on its taller skeleton (root node 3.3);
+  - data shrink (mirror);
+  - the user's look at it in Studio;
+  - the decision on replacing the six builds (GAME_DESIGN §38: fat axis / weight-class belly not built).
+
 **WHOLE BODY STRUCTURE APPROVED (2026-12-05, "Torso looks right").** Arms (v15), legs (v17) and torso (v18) are all
 approved in the section style (CHARACTER_ART_DIRECTION §1). Prototype only: nothing committed, nothing exported or
 uploaded.
@@ -21,6 +54,27 @@ uploaded.
   APIs").
 - **Later:** stat-specific part sizes (bench grows the front deltoid), the weight-class belly, gear refit and the
   animation check.
+- **Game-weight test (2026-12-05):** `PIECES_CUTS=1 PIECES_FORE_CUTS=2` gives a Max body of 54,492 triangles (full
+  build 213,900). Pieces: UpperTorso 11,872; forearms 7,552; upper arms 6,480; others ≤ 3,072. It looks almost the
+  same, with slightly softer creases. `check_models.py` reports only the triangle budgets (5 pieces over 5,000), no
+  geometry faults.
+- **LIVE GROWTH chosen (user 2026-12-05); "Allow Mesh / Image APIs" turned ON by the user.**
+  - **Key shapes:** 27 light builds on a 3×3×3 grid of (squat, deadlift, bench) = 0/0.5/1, packed by the new
+    `art/scripts/export_body_morph.py`. Format MBD1: Roblox axes, int16 positions at 1/2000 stud, int8 normals,
+    key 0's triangles.
+  - **Blend method:** trilinear for every part, so seams blend identically. Against real builds the worst error is
+    9 cm at one LowerTorso spot, about 1 cm elsewhere. Adding shapes per stat was worse (up to 17 cm, a crotch nub).
+  - **Fists:** computed from the arms stat, not blended (blending double-moves them).
+  - **Data size:** the full pack is 6.9 MB, which must shrink before shipping (left/right mirror, deltas).
+  - **STUDIO TEST PASSED (Play, server):** `tools/studio/MuscleBodyLiveTest.luau` built plain, 50% and Max bodies from
+    the data (2-key test file). The steps are EditableMesh, then normals set, then CreateDataModelContentAsync, then
+    CreateMeshPartAsync. About 0.5 s per full body; the bodies replicate to the client and look like the Blender build
+    (no seam gaps seen). The temporary data folder was removed (Rojo did not remove it from Studio; destroyed by
+    script).
+  - **Next, a major change to `LifterBodyService`:** live body parts instead of template parts, built once per stat
+    change on the server. Also open: joint marks from the new skeleton, hands (the game's hand shapes vs the
+    prototype's fists), clothes/gear fit on varying sizes, data shrink, written triangle budgets (about 54k per
+    lifter, user warned).
 
 **MUSCLE SCULPT v18 (2026-12-05): TORSO IN THE SECTION STYLE.** User: "Legs right, do torso".
 - **New `sculpt_torso`:**

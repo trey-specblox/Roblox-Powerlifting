@@ -36,6 +36,7 @@ local ClothesRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("Clot
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
+local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 
 local LifterBodyService = {}
 
@@ -84,7 +85,7 @@ local redress: ((Player) -> ())? = nil
 local lastAsked: { [Player]: number } = {}
 
 -- (defined further down)
-local swapBody: (Model, string, string) -> boolean
+local swapBody: (Model, string, string, MuscleBody.Templates?) -> boolean
 local dress: (Model, string, (string) -> (ClothesConfig.Item?, Color3?)) -> Folder?
 local dressAll: (Model, string, (string) -> Color3) -> Folder?
 local attach: (Folder, Model, Templates, MeshPart, string, Color3) -> ()
@@ -311,6 +312,48 @@ function LifterBodyService.restFor(build: string): { [string]: CFrame }?
 	return if t then t.rest else nil
 end
 
+-- Whether characters get the LIVE MUSCLE BODY (ClothesConfig.MuscleLiveEnabled; in Studio the workspace attribute
+-- ClothesConfig.MuscleBodyAttribute) and its key shapes are in the game.
+function LifterBodyService.muscleEnabled(): boolean
+	if not MuscleBody.available() then
+		return false
+	end
+	if RunService:IsStudio() and Workspace:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+		return true
+	end
+	return ClothesConfig.MuscleLiveEnabled
+end
+
+-- The player's muscle levels (squat, deadlift, bench; each 0..1): each lift's PP (LifterBuild.liftProximity) over
+-- ClothesConfig.MuscleFullAtPP. In Studio the workspace attribute ClothesConfig.MuscleStatsAttribute picks them.
+function LifterBodyService.muscleLevels(player: Player): (number, number, number)
+	if RunService:IsStudio() then
+		local picked = Workspace:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+		if typeof(picked) == "Vector3" then
+			return math.clamp(picked.X, 0, 1), math.clamp(picked.Y, 0, 1), math.clamp(picked.Z, 0, 1)
+		end
+	end
+	local data = PlayerDataService.getData(player)
+	local bodyweight = data and (data :: any).bodyweight
+	local kg = if typeof(bodyweight) == "table" then bodyweight.currentKg else nil
+	if typeof(kg) ~= "number" then
+		return 0, 0, 0
+	end
+	local numbers: { [string]: number } = {}
+	for _, lift in ipairs({ "Squat", "Bench", "Deadlift" }) do
+		local cn = PlayerDataService.getCompetitionNumber(player, lift)
+		if cn then
+			numbers[lift] = cn
+		end
+	end
+	local pp = LifterBuild.liftProximity(kg, numbers)
+	local full = ClothesConfig.MuscleFullAtPP
+	local function level(lift: string): number
+		return math.clamp((pp[lift] or 0) / full, 0, 1)
+	end
+	return level("Squat"), level("Deadlift"), level("Bench")
+end
+
 -- Whether this character has the lifter body.
 function LifterBodyService.hasBody(character: Model?): boolean
 	return character ~= nil and character:GetAttribute(ClothesConfig.BodyAttribute) == true
@@ -327,7 +370,15 @@ function LifterBodyService.prepare(player: Player, character: Model): boolean
 	if not LifterBodyService.enabled() then
 		return false
 	end
-	return swapBody(character, LifterBodyService.buildFor(player), player.Name)
+	local build = LifterBodyService.buildFor(player)
+	if LifterBodyService.muscleEnabled() then
+		-- (the build stays the character's build, so everything keyed by it keeps working; only the pieces are live)
+		local muscle = MuscleBody.templatesFor(LifterBodyService.muscleLevels(player))
+		if muscle and swapBody(character, build, player.Name, muscle) then
+			return true
+		end
+	end
+	return swapBody(character, build, player.Name)
 end
 
 --[[
@@ -367,8 +418,9 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 end
 
 -- The body swap itself (see prepare). `label` names the character in warnings.
-function swapBody(character: Model, build: string, label: string): boolean
-	local t = getTemplates(build)
+function swapBody(character: Model, build: string, label: string, muscle: MuscleBody.Templates?): boolean
+	-- (the live muscle body brings its own pieces, joints and rest places: the same shape as a build's templates)
+	local t: Templates? = if muscle then (muscle :: any) :: Templates else getTemplates(build)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local head = character:FindFirstChild("Head")
 	if t == nil or humanoid == nil or humanoid.RigType ~= Enum.HumanoidRigType.R15 or head == nil or not head:IsA("BasePart") then
@@ -454,9 +506,16 @@ function swapBody(character: Model, build: string, label: string): boolean
 	end
 	-- (a coach's body stands on his own skeleton: ClothesConfig.Bodies[build].hipHeight)
 	humanoid.HipHeight = (ClothesConfig.Bodies[build].hipHeight or ClothesConfig.HipHeight) * t.scale.Y
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if muscle and root and root:IsA("BasePart") then
+		-- (its own skeleton: the root node's height over the soles, less half the root part)
+		humanoid.HipHeight = muscle.rootAboveSoles - root.Size.Y / 2
+	end
 	addHandShapes(character, build, skin, t.scale)
 	character:SetAttribute(ClothesConfig.BodyAttribute, true)
 	character:SetAttribute(ClothesConfig.BodyAttribute .. "Build", build)
+	character:SetAttribute(ClothesConfig.MuscleBodyAttribute, if muscle then true else nil)
+	character:SetAttribute(ClothesConfig.MuscleStatsAttribute, if muscle then muscle.levels else nil)
 	return true
 end
 
@@ -500,6 +559,9 @@ function dress(character: Model, build: string, pick: (string) -> (ClothesConfig
 	local old = character:FindFirstChild(ClothesConfig.FolderName)
 	if old then
 		old:Destroy()
+	end
+	if character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+		return nil            -- (the build's clothes are shaped for its own body, not the live muscle body: none yet)
 	end
 	local t = getTemplates(build)
 	local clothes = getClothes(build)
