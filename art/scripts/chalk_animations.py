@@ -81,7 +81,7 @@ class Clip:
 
     def __init__(self, name, length, body, hands, contact=False):
         self.name, self.length, self.body, self.hands = name, length, body, hands
-        self.contact = contact and S.RIG == "torso"     # (hands stop at the skin: S.contact_out)
+        self.contact = contact and S.MODERN     # (hands stop at the skin: S.contact_out)
         self.clear_of_builds = ()                       # (torso rig) builds whose skin the hands keep clear of
         self.cache = {}
         self.left, self.right = dict(START_ARM), dict(START_ARM)
@@ -97,7 +97,7 @@ class Clip:
         if self.contact:
             frames = S.forward_kinematics(Matrix.Identity(4), body)
             left, right = S.contact_out(left, frames), S.contact_out(right, frames)
-        if self.clear_of_builds and S.RIG == "torso":
+        if self.clear_of_builds and S.MODERN:
             # hands that must NOT touch the body (holding, talking): kept a hand's half-thickness plus a gap in front of
             # the deepest bodies' skin, so they clear every build (slimmer builds hold them a little further out)
             frames = S.forward_kinematics(Matrix.Identity(4), body)
@@ -105,7 +105,7 @@ class Clip:
                 left = S.contact_out(left, frames, depth=S.HAND_HALF + 0.12, build=build)
                 right = S.contact_out(right, frames, depth=S.HAND_HALF + 0.12, build=build)
         pref = preference
-        if self.clear_of_builds and S.RIG == "torso":
+        if self.clear_of_builds and S.MODERN:
             builds = self.clear_of_builds
 
             def pref(w, a, builds=builds):
@@ -120,7 +120,7 @@ class Clip:
                         if near is not None:
                             c += 6.0 * max(0.0, 0.10 - near[0])
                 return c
-        reach_weight = 25.0 if (self.clear_of_builds and S.RIG == "torso") else 5.0   # (reaching the spot first; the
+        reach_weight = 25.0 if (self.clear_of_builds and S.MODERN) else 5.0   # (reaching the spot first; the
         # clearance then only chooses HOW the arm gets there: the elbow swung out round the body)
         a_left, miss_left = S.solve_arms(body, left, self.left, pref, reach_weight, SOLVE_STEPS)
         a_right, miss_right = S.solve_arms(body, mirror(right), self.right, pref, reach_weight, SOLVE_STEPS)
@@ -209,7 +209,7 @@ def coach_talk_hands(t):
     return HOLD, mirror(hand_at(TALK_HAND, t))
 
 
-if S.RIG == "torso":
+if S.MODERN:
     # (torso rig, 2026-11-13, the user's flagged move) the chalk-up on the approved clap method of Hype_NeckRoll
     # (entrance_animations.Hype): the old one-pose-at-a-time solve swung the arms up into an X in front of the face
     # (upper arm 0.4 into the head) coming up from the bowl, the "together" hands were a full stud apart, and the
@@ -324,8 +324,8 @@ if S.RIG == "torso":
     ]
 
 CLIPS = {
-    "Lifter": HypeClip("Lifter", _lifter) if S.RIG == "torso" else Clip("Lifter", LOOP_SECONDS, lifter_body, lifter_hands),
-    "Coach_Back": (HypeClip("Coach_Back", _coach_back) if S.RIG == "torso"
+    "Lifter": HypeClip("Lifter", _lifter) if S.MODERN else Clip("Lifter", LOOP_SECONDS, lifter_body, lifter_hands),
+    "Coach_Back": (HypeClip("Coach_Back", _coach_back) if S.MODERN
                    else Clip("Coach_Back", LOOP_SECONDS, coach_back_body, coach_back_hands)),
     "Coach_Talk": Clip("Coach_Talk", TALK_SECONDS, coach_talk_body, coach_talk_hands),
 }

@@ -706,7 +706,7 @@ class Clip:
         self.clothed = clothed      # (hands and forearms kept out of every build's clothes: clear_of_clothes)
         self.clothed_moved = 0.0    # (the most a hand was moved out of the clothes, for the CHECK line)
         self.hand_spans = None      # {side: [(t0, t1, shape)]}: the game's hand swaps (HandShapeConfig), for clothed
-        self.contact = contact and S.RIG == "torso"     # (hands stop at the skin: S.contact_out)
+        self.contact = contact and S.MODERN     # (hands stop at the skin: S.contact_out)
         # palms (torso rig): authored body contact, set after creation: {"spot": left hand's spot (root frame; the
         # right mirrors), "fingers": left fingers' direction, "weight": [(t, 0..1)], "below": elbow under the hand}
         self.palms = None
@@ -908,7 +908,7 @@ class Clip:
             for i in range(n + 1):
                 t = min(self.length, i * self.STEP)
                 pose, prev = self._solve_at(t, prev)
-                if self.palms and S.RIG == "torso":
+                if self.palms and S.MODERN:
                     pose = self._palms_at(t, pose)
                 self._table.append((t, pose))
         finally:

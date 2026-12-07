@@ -22,6 +22,11 @@ TABLES = {
     # thighs, shorter shins, so the singlet's shorts and the knee sleeves have a gap between them. Hips, ankle and the
     # whole leg's length unchanged: thigh x1.2165, shin x0.808. (No NEW_KNEE: the knee moves with the leg.)
     "torso": {"NEW_HIPS": 2.0, "TORSO": 1.35, "ARM": 1.5, "NEW_KNEE": 1.00},
+    # v2 (user 2026-12-04 "All seven builds", 2026-12-06 "Earlier plan"): the live muscle body's skeleton
+    # (gen_body_skeleton_02.py, GeneratedBodies_02_V2_Jointed.blend, MuscleBody MBD2 joints): longer legs (hips 2.3,
+    # knee 1.172), torso and arms x1.15 (shoulder 4.327, neck 4.6, elbow 3.49, wrist 2.616). Every animation is
+    # re-made on it into its own folder (the live set stays the torso table's until the muscle body goes live).
+    "v2": {"NEW_HIPS": 2.3, "TORSO": 1.15, "ARM": 1.15, "NEW_KNEE": 1.172},
     "taller": {"NEW_HIPS": 2.4, "TORSO": 1.15, "ARM": 1.15},
     "block": {"NEW_HIPS": 2.0, "TORSO": 1.0, "ARM": 1.0},
 }
@@ -36,6 +41,13 @@ for _key, _env in (("ARM", "LIFTER_ARM"), ("TORSO", "LIFTER_TORSO"), ("NEW_HIPS"
     if os.environ.get(_env):
         TABLES[RIG][_key] = float(os.environ[_env])
 
+# WEIGHT CLASS SIZE (user 2026-12-06, "Taller + wider", GAME_DESIGN §38.2): on the v2 table, LIFTER_CLASS=<59..120> makes
+# that class's skeleton: every height x CLASS_HEIGHT, every sideways / front-back offset x CLASS_WIDTH (the scripts apply
+# the width to their joint tables). 59 (or unset) = x1, x1.
+CLASS_KG = int(os.environ.get("LIFTER_CLASS", "59") or 59)
+CLASS_HEIGHT = (CLASS_KG / 59.0) ** 0.16 if RIG == "v2" else 1.0
+CLASS_WIDTH = ((CLASS_KG / 59.0) / CLASS_HEIGHT) ** 0.5 if RIG == "v2" else 1.0
+
 ANKLE = 0.25          # below this nothing changes (the feet)
 OLD_HIPS = 2.0
 NEW_HIPS = TABLES[RIG]["NEW_HIPS"]
@@ -47,16 +59,23 @@ SHIN = (NEW_KNEE - ANKLE) / (OLD_KNEE - ANKLE)          # the lower leg (x0.808 
 TORSO = TABLES[RIG]["TORSO"]                      # the torso and everything above the hips
 ARM = TABLES[RIG]["ARM"]                          # upper and lower arm (the hands keep their size)
 
+if CLASS_HEIGHT != 1.0:
+    # (a weight class's skeleton: every height above the floor x CLASS_HEIGHT, so every length along the body too; the
+    # root part keeps its 2-stud size, its centre 1.0 over the hips as on every rig)
+    NEW_HIPS, NEW_KNEE, ANKLE_NEW = NEW_HIPS * CLASS_HEIGHT, NEW_KNEE * CLASS_HEIGHT, ANKLE * CLASS_HEIGHT
+    LEG, THIGH, SHIN = LEG * CLASS_HEIGHT, THIGH * CLASS_HEIGHT, SHIN * CLASS_HEIGHT
+    TORSO, ARM = TORSO * CLASS_HEIGHT, ARM * CLASS_HEIGHT
 HIP_HEIGHT = NEW_HIPS                              # Humanoid.HipHeight (ClothesConfig.HipHeight)
 HRP_STAND_Y = NEW_HIPS + 1.0                       # the 2-stud root part's centre when standing
 
 
 def z(old):
     """An old (block-skeleton) height on the body to the new one (the arms hang from it: lengths along an arm use ARM)."""
+    k = CLASS_HEIGHT           # (1 except a v2 weight class: every height scaled from the floor)
     if old <= ANKLE:
-        return old
+        return old * k
     if old <= OLD_KNEE:
-        return ANKLE + (old - ANKLE) * SHIN
+        return (ANKLE + (old - ANKLE) * SHIN / k) * k
     if old <= OLD_HIPS:
         return NEW_KNEE + (old - OLD_KNEE) * THIGH
     return NEW_HIPS + (old - OLD_HIPS) * TORSO

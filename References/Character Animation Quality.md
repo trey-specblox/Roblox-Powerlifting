@@ -622,6 +622,12 @@ Future, not built: in a bench shirt the arms stay out in front from sitting down
 (Written 2026-11-14 after the user asked why the same faults keep coming back: "i feel like im telling you to follow
 my standards of quality, and you keep saying you will but you never remember." The rules were stored; they were not
 re-read or applied. This list is the gate.)
+0. **NEVER reshape a body part to fit a request** (user 2026-12-06, after hands were rebuilt with longer fingers
+   wrapped round the bar and the 120 kg hand enlarged: "DONT MANIPULATE ANY PART OF THE BODY AS IN STRETCHING PULLING OR
+   OF A BODY PART TO FIT MY DESCRIPTION ... UNLESS I SPECIFICALLY TELL YOU TO"). Hands, fingers, limbs and every body
+   piece keep their approved shapes and sizes; fix a request by moving or turning things (where the bar sits in the hand,
+   the hand's angle on the arm, the pose). Grips: the bar rests ON THE PALM between the fingers and the inner hand, the
+   hand straight in line with the forearm; fingers wrap as far as they naturally go (no 360 wrap needed).
 1. **Joints only bend the way a body can.** Elbows bend FORWARD (forearm toward the biceps), never backward; an elbow
    never points behind the body. Hands on the head: elbows out to the sides, level or a little forward, never back
    behind the head. Chest slap: the elbow out to the side at chest height, the forearm coming across, never tucked

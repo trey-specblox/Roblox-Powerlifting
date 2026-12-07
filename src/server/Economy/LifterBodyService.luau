@@ -34,6 +34,7 @@ local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("Hand
 local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
 local ClothesRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
+local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
 
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
@@ -298,6 +299,47 @@ local function addHandShapes(character: Model, build: string, skin: Color3, body
 	folder.Parent = character
 end
 
+--[[
+	The live muscle body's hand shapes (MuscleBody: Open, Grip, SquatGrip, BenchGrip, Point, ThumbsUp per side, made with
+	the body at its fist size and class size), hidden and welded where they sit on the fist, the skin's colour; each
+	carries its bar point (BarPoint, in its own frame) for the grips. Same folder and names as the cartoon shapes, so
+	HandShapeAnimator and StationPoseAnimator find them.
+]]
+local function addMuscleHandShapes(character: Model, muscle: MuscleBody.Templates, skin: Color3)
+	local old = character:FindFirstChild(HandShapeConfig.FolderName)
+	if old then
+		old:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = HandShapeConfig.FolderName
+	for name, shape in pairs(muscle.shapes) do
+		local side = string.match(name, "_(%a+)$")
+		local hand = side and character:FindFirstChild(side .. "Hand")
+		if hand == nil or not hand:IsA("BasePart") then
+			continue
+		end
+		local part = shape.part:Clone()
+		part.Color = skin
+		part.Transparency = 1
+		part.Anchored = false
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Massless = true
+		part:SetAttribute("BarPoint", shape.hole)
+		local offset = CFrame.new(shape.offset)
+		part.CFrame = hand.CFrame * offset
+		local weld = Instance.new("Weld")
+		weld.Part0 = hand
+		weld.Part1 = part
+		weld.C0 = offset
+		weld.Parent = part
+		part.Parent = folder
+	end
+	folder.Parent = character
+end
+
 local function place(mark: Attachment, position: Vector3)
 	mark.Position = position
 	local original = mark:FindFirstChild("OriginalPosition")
@@ -354,6 +396,54 @@ function LifterBodyService.muscleLevels(player: Player): (number, number, number
 	return level("Squat"), level("Deadlift"), level("Bench")
 end
 
+--[[
+	The body a player should wear now, as one comparable text: "<build>" for a build's body, "<build>|M sq dl bn" for the
+	live muscle body at its rounded levels (MuscleBody.rounded). BodyRefreshService remakes the character when this
+	differs from wornLook: a build change, or the muscle body growing a step (MuscleBody STEP) with the lift numbers.
+]]
+local function lookText(build: string, levels: Vector3?, classKg: number?): string
+	return if levels then string.format("%s|M %.2f %.2f %.2f %d", build, levels.X, levels.Y, levels.Z, classKg or 59)
+		else build
+end
+
+function LifterBodyService.wantedLook(player: Player): string
+	local build = LifterBodyService.buildFor(player)
+	if LifterBodyService.muscleEnabled() then
+		return lookText(build, MuscleBody.rounded(LifterBodyService.muscleLevels(player)), LifterBodyService.muscleClass(player))
+	end
+	return build
+end
+
+-- The body this character wears now (see wantedLook), or nil when it has no lifter body.
+function LifterBodyService.wornLook(character: Model?): string?
+	local build = character and character:GetAttribute(ClothesConfig.BodyAttribute .. "Build")
+	if character == nil or typeof(build) ~= "string" then
+		return nil
+	end
+	local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+	local classKg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)
+	return lookText(build, if typeof(levels) == "Vector3" then levels else nil,
+		if typeof(classKg) == "number" then classKg else nil)
+end
+
+-- The weight class the player's muscle body is sized for (GAME_DESIGN §38.2): its kg (59, 66 ... 120; 120+ = 120). In
+-- Studio the workspace attribute ClothesConfig.MuscleClassAttribute (a number) picks one.
+function LifterBodyService.muscleClass(player: Player): number
+	if RunService:IsStudio() then
+		local picked = Workspace:GetAttribute(ClothesConfig.MuscleClassAttribute)
+		if typeof(picked) == "number" and picked == picked then
+			return math.clamp(picked, 59, 120)
+		end
+	end
+	local data = PlayerDataService.getData(player)
+	local bodyweight = data and (data :: any).bodyweight
+	local kg = if typeof(bodyweight) == "table" then bodyweight.currentKg else nil
+	if typeof(kg) ~= "number" or kg ~= kg or kg <= 0 then
+		return 59
+	end
+	return math.clamp(WeightClass.resolve(kg).maximumBodyweight or 120, 59, 120)
+end
+
 -- Whether this character has the lifter body.
 function LifterBodyService.hasBody(character: Model?): boolean
 	return character ~= nil and character:GetAttribute(ClothesConfig.BodyAttribute) == true
@@ -373,7 +463,8 @@ function LifterBodyService.prepare(player: Player, character: Model): boolean
 	local build = LifterBodyService.buildFor(player)
 	if LifterBodyService.muscleEnabled() then
 		-- (the build stays the character's build, so everything keyed by it keeps working; only the pieces are live)
-		local muscle = MuscleBody.templatesFor(LifterBodyService.muscleLevels(player))
+		local sq, dl, bn = LifterBodyService.muscleLevels(player)
+		local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
 		if muscle and swapBody(character, build, player.Name, muscle) then
 			return true
 		end
@@ -511,11 +602,16 @@ function swapBody(character: Model, build: string, label: string, muscle: Muscle
 		-- (its own skeleton: the root node's height over the soles, less half the root part)
 		humanoid.HipHeight = muscle.rootAboveSoles - root.Size.Y / 2
 	end
-	addHandShapes(character, build, skin, t.scale)
+	if muscle then
+		addMuscleHandShapes(character, muscle, skin)
+	else
+		addHandShapes(character, build, skin, t.scale)
+	end
 	character:SetAttribute(ClothesConfig.BodyAttribute, true)
 	character:SetAttribute(ClothesConfig.BodyAttribute .. "Build", build)
 	character:SetAttribute(ClothesConfig.MuscleBodyAttribute, if muscle then true else nil)
 	character:SetAttribute(ClothesConfig.MuscleStatsAttribute, if muscle then muscle.levels else nil)
+	character:SetAttribute(ClothesConfig.MuscleClassAttribute, if muscle then muscle.classKg else nil)
 	return true
 end
 

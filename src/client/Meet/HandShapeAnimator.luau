@@ -8,6 +8,11 @@
 	thumbs up) and back, and while they hold the bar in a lift (setGrip) they close. The server puts the hidden shapes
 	on each body (LifterBodyService, folder HandShapeConfig.FolderName); every client runs this for every character it
 	sees, from the animation's own playing time, so everyone sees the same hands at the same moment. Looks only, local changes: nothing is sent anywhere.
+
+	The LIVE MUSCLE BODY (character attribute LifterMuscleBody, 2026-12-06) is the other way round: its own hands are
+	FISTS (the Power Lifters look) and its shapes include "Open". It shows its fists normally; while a celebration, emote
+	or entrance with a timeline plays, a hand the timeline leaves open shows the Open shape (Character Animation Quality
+	rule 8: claps and slaps land with open hands), and a timeline "Fist" is just its own fist.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,6 +37,10 @@ local SIDES = { "Left", "Right" }
 -- The station / meet attributes that say which lift a character is doing (StationPoseAnimator's).
 local POSE_ATTRIBUTE = "StationPose"
 local MEET_LIFT_ATTRIBUTE = "MeetLift"
+local MUSCLE_ATTRIBUTE = "LifterMuscleBody"       -- (ClothesConfig.MuscleBodyAttribute)
+local OPEN = "Open"
+local ALL_SHAPES = table.clone(HandShapeConfig.Shapes)
+table.insert(ALL_SHAPES, OPEN)
 
 -- Shows `shape` (nil = the open hand) on `side`.
 local function show(watch: Watch, side: string, shape: string?)
@@ -43,7 +52,7 @@ local function show(watch: Watch, side: string, shape: string?)
 	if hand and hand:IsA("BasePart") then
 		hand.Transparency = if shape then 1 else 0
 	end
-	for _, name in ipairs(HandShapeConfig.Shapes) do
+	for _, name in ipairs(ALL_SHAPES) do
 		local part = watch.folder:FindFirstChild(name .. "_" .. side)
 		if part and part:IsA("BasePart") then
 			part.Transparency = if name == shape then 0 else 1
@@ -91,6 +100,7 @@ local function step()
 			continue
 		end
 		local wanted: { [string]: string? } = {}
+		local gesturing = false
 		for track, spans in pairs(w.tracks) do
 			if not track.IsPlaying then
 				w.tracks[track] = nil
@@ -100,6 +110,7 @@ local function step()
 			if track.WeightCurrent < 0.5 then
 				continue
 			end
+			gesturing = true
 			for _, side in ipairs(SIDES) do
 				wanted[side] = wanted[side] or HandShapeConfig.shapeAt(spans, track.TimePosition, side)
 			end
@@ -109,10 +120,19 @@ local function step()
 			gripping[character] = nil
 			grip = nil
 		end
+		local muscle = character:GetAttribute(MUSCLE_ATTRIBUTE) == true
 		for _, side in ipairs(SIDES) do
 			-- (a hand that holds something keeps its shape: the announcer's microphone)
 			local held = character:GetAttribute(HandShapeConfig.HeldAttributes[side])
-			show(w, side, wanted[side] or (if grip then grip.shape else nil) or (if typeof(held) == "string" then held else nil))
+			local shape = wanted[side] or (if grip then grip.shape else nil) or (if typeof(held) == "string" then held else nil)
+			if muscle then
+				if shape == "Fist" then
+					shape = nil                      -- (its own hand is the fist)
+				elseif shape == nil and gesturing then
+					shape = OPEN
+				end
+			end
+			show(w, side, shape)
 		end
 	end
 end

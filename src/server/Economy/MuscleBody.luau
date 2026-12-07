@@ -17,9 +17,16 @@
 	(AssetService; needs the experience's "Allow Mesh / Image APIs", turned on by the user 2026-12-05). About half a
 	second for a whole body; finished bodies are cached by level (rounded to STEP) and shared.
 
-	templatesFor(squat, deadlift, bench) returns what LifterBodyService's swap needs: the body model (pieces at their
-	rest places, Roblox axes, feet on y = 0), each joint's place in its two parts, each piece's rest CFrame, the neck
-	mark and the root node's height above the soles. Server only; looks only (never strength).
+	templatesFor(squat, deadlift, bench, classKg) returns what LifterBodyService's swap needs: the body model (pieces at
+	their rest places, Roblox axes, feet on y = 0), each joint's place in its two parts, each piece's rest CFrame, the
+	neck mark and the root node's height above the soles. Server only; looks only (never strength).
+
+	WEIGHT CLASS SIZE (user 2026-12-06, "Taller + wider", GAME_DESIGN §38.2): the whole body (pieces, joints) is the
+	59 kg body x (width, height, width) of its class (classSize); the root part stays 1.0 over the hips.
+	HAND SHAPES (2026-12-06): the body's hand is the fist; the data also holds the swap shapes (Open, Grip, SquatGrip,
+	BenchGrip, Point, ThumbsUp), built with each body at the arms level's fist size (k = 1 + 0.62 x arms) and the
+	class size: Templates.shapes["Grip_Left"] = { part, offset from the hand piece's centre, bar point from the shape's
+	centre }. LifterBodyService welds them on hidden; HandShapeAnimator shows them.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -51,9 +58,11 @@ for _, side in ipairs({ "Left", "Right" }) do
 	PARENT_OF[side .. "Foot"] = side .. "LowerLeg"
 end
 
-type Part = { name: string, kind: number, nv: number, nt: number, origin: Vector3, triOff: number, keyOff: { number } }
+type Part = { name: string, kind: number, nv: number, nt: number, origin: Vector3, hole: Vector3?, holes: { Vector3 }?,
+	triOff: number, keyOff: { number } }
 type Data = { buf: buffer, parts: { Part }, joints: { [string]: Vector3 }, rootNode: Vector3 }
 export type Joint = { parent: string, inParent: Vector3, inChild: Vector3 }
+export type Shape = { part: MeshPart, offset: Vector3, hole: Vector3 }
 export type Templates = {
 	body: Model,
 	joints: { [string]: Joint },
@@ -62,6 +71,8 @@ export type Templates = {
 	scale: Vector3,
 	rootAboveSoles: number,
 	levels: Vector3,
+	classKg: number,
+	shapes: { [string]: Shape },
 }
 
 local data: Data? = nil
@@ -111,7 +122,16 @@ local function readVec(buf: buffer, p: number): Vector3
 	return Vector3.new(buffer.readf32(buf, p), buffer.readf32(buf, p + 4), buffer.readf32(buf, p + 8))
 end
 
-local KEY_COUNT = { [0] = 27, [1] = 5, [2] = 3 }
+local KEY_COUNT = { [0] = 27, [1] = 5, [2] = 3, [3] = 1, [4] = 4 }
+-- (kind 3 = a hand shape: one key at the arms-0 fist size, its origin relative to that fist's centre, then its bar point)
+local SHAPE_KIND = 3
+-- (kind 4 = a GRIP shape fitted to the bar on every body, 2026-12-06: like kind 3 but FOUR keys, arms 0 / 1 x class 59 /
+-- 120 kg, each with its own bar point; blended by arms and class so the bar sits between the palm and the fingers,
+-- export_body_morph / build_muscle_grips_01.py)
+local GRIP_KIND = 4
+local function isShape(kind: number): boolean
+	return kind == SHAPE_KIND or kind == GRIP_KIND
+end
 
 -- The key shapes, decoded once (others asking at the same time wait for it).
 local function getData(): Data?
@@ -160,6 +180,19 @@ local function getData(): Data?
 			local nv, nt = buffer.readu32(buf, p + 1), buffer.readu32(buf, p + 5)
 			local origin = readVec(buf, p + 9)
 			p += 21
+			local hole: Vector3? = nil
+			local holes: { Vector3 }? = nil
+			if kind == SHAPE_KIND then
+				hole = readVec(buf, p)
+				p += 12
+			elseif kind == GRIP_KIND then
+				local list = {}
+				for i = 1, KEY_COUNT[GRIP_KIND] do
+					list[i] = readVec(buf, p)
+					p += 12
+				end
+				holes = list
+			end
 			local triOff = p
 			p += nt * 6
 			local keyOff = {}
@@ -167,7 +200,8 @@ local function getData(): Data?
 				keyOff[k] = p
 				p += nv * 9
 			end
-			table.insert(parts, { name = name, kind = kind, nv = nv, nt = nt, origin = origin, triOff = triOff, keyOff = keyOff })
+			table.insert(parts, { name = name, kind = kind, nv = nv, nt = nt, origin = origin, hole = hole, holes = holes, triOff = triOff,
+				keyOff = keyOff })
 		end
 		assert(p == buffer.len(buf), "data size mismatch")
 		return { buf = buf, parts = parts, joints = joints, rootNode = rootNode }
@@ -202,8 +236,15 @@ local GRID = { 0, 0.5, 1 }
 local ARMS = { 0, 0.25, 0.5, 0.75, 1 }
 
 -- Each key's weight for a piece of `kind` at these levels (MBD2 key orders: export_body_morph.KEYS).
-local function weights(kind: number, sq: number, dl: number, bn: number): { [number]: number }
-	if kind == 1 then
+local function weights(kind: number, sq: number, dl: number, bn: number, classKg: number?): { [number]: number }
+	if kind == SHAPE_KIND then
+		return { [1] = 1 }
+	elseif kind == GRIP_KIND then
+		-- keys: (arms 0, 59), (arms 1, 59), (arms 0, 120), (arms 1, 120)
+		local a = math.clamp((dl + bn) / 2, 0, 1)
+		local c = math.clamp(((classKg or 59) - 59) / (120 - 59), 0, 1)
+		return { [1] = (1 - a) * (1 - c), [2] = a * (1 - c), [3] = (1 - a) * c, [4] = a * c }
+	elseif kind == 1 then
 		return lineWeights(ARMS, (dl + bn) / 2)
 	elseif kind == 2 then
 		return lineWeights(GRID, sq)
@@ -223,12 +264,27 @@ local function weights(kind: number, sq: number, dl: number, bn: number): { [num
 	return w
 end
 
--- One piece at these levels: its MeshPart (centred on its own bounds, placed at its rest place) and its lowest point.
-local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: number): (MeshPart?, number)
+-- The size of a weight class's body against the 59 kg body (GAME_DESIGN §38.2): (width, height, width).
+function MuscleBody.classSize(classKg: number): Vector3
+	local m = math.max(classKg, 59) / 59
+	local h = m ^ 0.16
+	local w = math.sqrt(m / h)
+	return Vector3.new(w, h, w)
+end
+
+-- The even size factor of the hands for a class size (width, height, width): the cube root of their product.
+function MuscleBody.handScale(size: Vector3): number
+	return (size.X * size.Y * size.Z) ^ (1 / 3)
+end
+
+-- One piece at these levels and size (`size` per axis; a hand shape also x `k`): its MeshPart (centred on its own
+-- bounds, placed at its rest place; a shape is placed by the caller) and its lowest point.
+local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: number, size: Vector3, k: number,
+	classKg: number?): (MeshPart?, number)
 	local buf = d.buf
 	local P = table.create(part.nv, Vector3.zero)
 	local N = table.create(part.nv, Vector3.zero)
-	for k, ww in pairs(weights(part.kind, sq, dl, bn)) do
+	for k, ww in pairs(weights(part.kind, sq, dl, bn, classKg)) do
 		local off = part.keyOff[k]
 		local noff = off + part.nv * 6
 		local s = ww / Q
@@ -237,6 +293,27 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 			P[i + 1] += Vector3.new(buffer.readi16(buf, q), buffer.readi16(buf, q + 2), buffer.readi16(buf, q + 4)) * s
 			local r = noff + i * 3
 			N[i + 1] += Vector3.new(buffer.readi8(buf, r), buffer.readi8(buf, r + 1), buffer.readi8(buf, r + 2)) * ww
+		end
+	end
+	-- (the class size, and a shape's fist size: points x size; shading directions / size, so they stay square to the
+	-- stretched surface. P is relative to the piece's origin, so the origin moves with the size too: see the CFrame)
+	local shapeK = if isShape(part.kind) then k else 1
+	local inv = Vector3.new(1 / size.X, 1 / size.Y, 1 / size.Z)
+	-- (HANDS GROW EVENLY, user 2026-12-06 "Yes, grow evenly": the class size stretched the hands like the body, x1.35
+	-- wide but x1.12 long at 120 kg, a palm too wide for its fingers. The fists and every hand shape now grow by one
+	-- even factor, the cube root of the class's width x height x width (120 kg: x1.27), the fist about its wrist joint
+	-- so it stays on the forearm; their shading needs no correction)
+	local even = MuscleBody.handScale(size)
+	local fistSide = if part.name == "LeftHand" then "Left" elseif part.name == "RightHand" then "Right" else nil
+	local wrist = if fistSide then d.joints[fistSide .. "Wrist"] else nil
+	for i = 1, part.nv do
+		if isShape(part.kind) then
+			P[i] = P[i] * even * shapeK
+		elseif wrist then
+			P[i] = wrist * size + (part.origin + P[i] - wrist) * even - part.origin * size
+		else
+			P[i] = P[i] * size * shapeK
+			N[i] = N[i] * inv
 		end
 	end
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
@@ -283,8 +360,8 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 	piece.CanCollide = false
 	piece.Material = Enum.Material.SmoothPlastic
 	piece.Color = SKIN
-	piece.CFrame = CFrame.new(part.origin + centre)
-	return piece, part.origin.Y + lo.Y
+	piece.CFrame = CFrame.new(part.origin * size + centre)
+	return piece, part.origin.Y * size.Y + lo.Y
 end
 
 local function templatesFolder(): Folder
@@ -302,13 +379,23 @@ local function round(v: number): number
 	return math.clamp(math.floor(v / STEP + 0.5) * STEP, 0, 1)
 end
 
+-- The levels a body for these levels is really built at (each rounded to STEP): the same Vector3 templatesFor puts in
+-- its `levels`, so a worn body can be compared with the one the player should have now (BodyRefreshService).
+function MuscleBody.rounded(squat: number, deadlift: number, bench: number): Vector3
+	return Vector3.new(round(squat), round(deadlift), round(bench))
+end
+
 --[[
-	The body for these levels (each 0..1; rounded to STEP), built once and cached. Nil if the key shapes are missing or
-	a piece could not be made (the caller keeps the build's own body).
+	The body for these levels (each 0..1; rounded to STEP) and weight class (its kg: 59, 66 ... 120; 120+ = 120), built
+	once and cached. Nil if the key shapes are missing or a piece could not be made (the caller keeps the build's own
+	body).
 ]]
-function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number): Templates?
+function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number, classKg: number?): Templates?
 	local sq, dl, bn = round(squat), round(deadlift), round(bench)
-	local key = string.format("%.2f_%.2f_%.2f", sq, dl, bn)
+	local kg = math.clamp(math.floor((classKg or 59) + 0.5), 59, 120)
+	local size = MuscleBody.classSize(kg)
+	local k = 1 + 0.62 * (dl + bn) / 2         -- (the fist's size at this arms level: build_muscle_pieces_01)
+	local key = string.format("%.2f_%.2f_%.2f_%d", sq, dl, bn, kg)
 	while building[key] do
 		task.wait(0.1)
 	end
@@ -326,11 +413,41 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number)
 	local rest: { [string]: CFrame } = {}
 	local soles = math.huge
 	local failed = false
+	local shapes: { [string]: Shape } = {}
+	local shapesFolder = Instance.new("Folder")
+	shapesFolder.Name = "HandShapes"
+	shapesFolder.Parent = body
 	for _, part in ipairs(d.parts) do
-		local piece, lowest = buildPiece(d, part, sq, dl, bn)
+		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg)
 		if piece == nil then
 			failed = true
 			break
+		end
+		if isShape(part.kind) then
+			-- "Shape_Grip_Left" -> "Grip_Left", placed from its hand piece (the hands come before the shapes)
+			local shapeName, side = string.match(part.name, "^Shape_(.+)_(%a+)$")
+			local hand = rest[(side or "") .. "Hand"]
+			if shapeName and side and hand then
+				-- (the blended mesh is centred on its own bounds: `centre` from the key origin, 0 for one key)
+				local even = MuscleBody.handScale(size)
+				local centre = piece.CFrame.Position - part.origin * size
+				local hole = part.hole or Vector3.zero
+				if part.holes then
+					hole = Vector3.zero
+					for i, ww in pairs(weights(part.kind, sq, dl, bn, kg)) do
+						hole += part.holes[i] * ww
+					end
+				end
+				local offset = part.origin * even * k + centre
+				piece.Name = shapeName .. "_" .. side
+				piece.CFrame = CFrame.new(hand.Position + offset)
+				piece.Parent = shapesFolder
+				shapes[piece.Name] = { part = piece, offset = offset, hole = hole * even * k - centre }
+			else
+				piece:Destroy()
+			end
+			task.wait()
+			continue
 		end
 		piece.Parent = body
 		rest[part.name] = piece.CFrame
@@ -345,24 +462,29 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number)
 		return nil
 	end
 	-- each joint in its two pieces (the root's parent is the HumanoidRootPart, centred on the root node)
+	-- (the joints x the class size; the root part's centre stays 1.0 over the hips: Roblox's root part doesn't grow)
 	local joints: { [string]: Joint } = {}
+	local rootRaw = d.joints.Root or d.rootNode
+	local rootNode = rootRaw * size + (d.rootNode - rootRaw)
 	for partName, jointName in pairs(JOINT_OF) do
-		local at = d.joints[jointName]
+		local at = if d.joints[jointName] then d.joints[jointName] * size else nil
 		local parentName = PARENT_OF[partName]
-		local parentCentre = if parentName == "HumanoidRootPart" then d.rootNode else (rest[parentName] :: CFrame).Position
+		local parentCentre = if parentName == "HumanoidRootPart" then rootNode else (rest[parentName] :: CFrame).Position
 		if at and rest[partName] then
 			joints[jointName] = { parent = parentName, inParent = at - parentCentre, inChild = at - rest[partName].Position }
 		end
 	end
-	local neck = d.joints.Neck or rest.UpperTorso.Position
+	local neck = if d.joints.Neck then d.joints.Neck * size else rest.UpperTorso.Position
 	local t: Templates = {
 		body = body,
 		joints = joints,
 		rest = rest,
 		neckMark = neck - rest.UpperTorso.Position,
 		scale = Vector3.one,
-		rootAboveSoles = d.rootNode.Y - soles,
+		rootAboveSoles = rootNode.Y - soles,
 		levels = Vector3.new(sq, dl, bn),
+		classKg = kg,
+		shapes = shapes,
 	}
 	body.Parent = templatesFolder()
 	cache[key] = t

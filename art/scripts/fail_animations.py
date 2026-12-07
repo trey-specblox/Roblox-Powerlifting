@@ -69,7 +69,7 @@ def _body(p, root=None):
     pose = {"Root": (S.T(root) if root is not None else Matrix.Identity(4)) @ S.rx(torso), "Neck": S.rx(p["neck"])}
     pose.update(S.legs(torso, p["thigh"], p["shin"], p["stance"], p["toes"]))
     pose.update(S.arms(p["arm"]))
-    if S.RIG == "torso" and p.get("sqgrip"):
+    if S.MODERN and p.get("sqgrip"):
         pose.update(S.squat_wrists(p["sqgrip"]))      # (torso rig: the hands turned onto the bar, easing off as they let go)
     add_wrists(pose, p.get("wrist"))
     return pose
@@ -343,7 +343,7 @@ def build_bench(p, extra_u=0.0):
     al, ar = S.arms(arm(p["ul"])), S.arms(arm(p["ur"]))
     pose["LeftShoulder"], pose["LeftElbow"] = al["LeftShoulder"], al["LeftElbow"]
     pose["RightShoulder"], pose["RightElbow"] = ar["RightShoulder"], ar["RightElbow"]
-    if S.RIG == "torso":   # (the hands round the bar as the rep holds it, letting go as they relax)
+    if S.MODERN:   # (the hands round the bar as the rep holds it, letting go as they relax)
         pose.update(S.bench_wrists(pose, 1.0 - p["relax"]))
     return pose
 
@@ -411,7 +411,7 @@ def build_deadlift(p):
         pose = S._deadlift_body(p["torso"], p["thigh"], p["shin"])
         if p["arm"] is not None:
             pose.update(S.arms(p["arm"]))
-        if S.RIG == "torso" and p.get("grip"):
+        if S.MODERN and p.get("grip"):
             # (torso rig) the hands untwist out of the mixed grip while letting go, instead of snapping back
             pose.update(S.mixed_grip_wrists(p["grip"]))
         add_wrists(pose, p.get("wrist"))

@@ -15,14 +15,23 @@
 
 	Never more than one remake per player every MIN_SECONDS_BETWEEN, and a body that still doesn't match after a remake
 	(a build whose model couldn't load) is left alone until the weight changes again: never a respawn loop.
+
+	The LIVE MUSCLE BODY (ClothesConfig.MuscleLiveEnabled / the Studio switch) also grows with the lift numbers: training
+	that raises a Competition Number (PlayerDataService.onCompetitionNumberChanged) is checked the same way, and the
+	character is remade once the body it should have has grown a whole step (MuscleBody STEP, 0.05 of a lift's range) -
+	LifterBodyService.wantedLook vs wornLook. In Studio, changing the test attributes (LifterMuscleBody,
+	LifterMuscleStats) remakes everyone too.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
+local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 
 local ServerFolder = script.Parent.Parent
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
@@ -38,14 +47,12 @@ local MIN_SECONDS_BETWEEN = 20
 local BUSY_ATTRIBUTES = { "CardioMachine", "StationPose", "MeetLift" }
 
 local started = false
--- Players whose body should change: the build they should get.
+-- Players whose body should change: the look they should get (LifterBodyService.wantedLook).
 local pending: { [Player]: string } = {}
 local lastRemade: { [Player]: number } = {}
-
-local function wornBuild(character: Model?): string?
-	local build = character and character:GetAttribute("LifterBodyBuild")
-	return if typeof(build) == "string" then build else nil
-end
+-- The look each player was last remade for: if the body still doesn't match it afterwards (it couldn't be made), the
+-- same look is never tried again - only a different one.
+local lastTried: { [Player]: string } = {}
 
 local function isFree(player: Player): boolean
 	if player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil or player:GetAttribute(MockMeetConfig.SlotAttribute) ~= nil then
@@ -108,7 +115,8 @@ local function check()
 			continue
 		end
 		local character = player.Character
-		if not LifterBodyService.hasBody(character) or wornBuild(character) == build then
+		if not LifterBodyService.hasBody(character) or LifterBodyService.wornLook(character) == build
+			or lastTried[player] == build then
 			-- No lifter body to swap, or it already matches (a respawn got there first).
 			pending[player] = nil
 			continue
@@ -117,7 +125,22 @@ local function check()
 			continue
 		end
 		pending[player] = nil
+		lastTried[player] = build
 		remake(player)
+	end
+end
+
+-- Notes whether `player`'s body should change (their weight or lift numbers moved).
+local function recheck(player: Player)
+	if not player.Parent or not LifterBodyService.hasBody(player.Character) then
+		return
+	end
+	local look = LifterBodyService.wantedLook(player)
+	if look ~= LifterBodyService.wornLook(player.Character) then
+		pending[player] = look
+	else
+		pending[player] = nil
+		lastTried[player] = nil
 	end
 end
 
@@ -126,20 +149,24 @@ function BodyRefreshService.start()
 		return
 	end
 	started = true
-	PlayerDataService.onBodyweightChanged(function(player)
-		if not player.Parent or not LifterBodyService.hasBody(player.Character) then
-			return
+	PlayerDataService.onBodyweightChanged(recheck)
+	PlayerDataService.onCompetitionNumberChanged(recheck)
+	if RunService:IsStudio() then
+		-- (the muscle body's test switch and test levels: a change shows on everyone at once, the 20 s gap still applies)
+		for _, attribute in ipairs({ ClothesConfig.MuscleBodyAttribute, ClothesConfig.MuscleStatsAttribute,
+			ClothesConfig.MuscleClassAttribute }) do
+			Workspace:GetAttributeChangedSignal(attribute):Connect(function()
+				for _, player in ipairs(Players:GetPlayers()) do
+					lastTried[player] = nil
+					recheck(player)
+				end
+			end)
 		end
-		local build = LifterBodyService.buildFor(player)
-		if build ~= wornBuild(player.Character) then
-			pending[player] = build
-		else
-			pending[player] = nil
-		end
-	end)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		pending[player] = nil
 		lastRemade[player] = nil
+		lastTried[player] = nil
 	end)
 	task.spawn(function()
 		while true do

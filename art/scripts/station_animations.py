@@ -78,11 +78,39 @@ def _stretch_of(part):
 
 RIG = _LH["RIG"]                   # "torso" (default), "taller" or "block"
 TALLER = RIG != "block"            # (any stretched cartoon rig, not only the "taller" table)
+# The approved lift / contact methods (2026-11-13 on) were written for the torso table; the live muscle body's v2
+# skeleton (2026-12-06) uses the same methods, re-solved for its lengths.
+MODERN = RIG in ("torso", "v2")
 if TALLER:
     JOINTS = {name: (parent, child, (c0[0], c0[1] * _stretch_of(parent), c0[2]), (c1[0], c1[1] * _stretch_of(child), c1[2]))
               for name, (parent, child, c0, c1) in BLOCK_JOINTS.items()}
     SIZES = {part: (x, y * _stretch_of(part), zz) for part, (x, y, zz) in BLOCK_SIZES.items()}
 
+if RIG == "v2":
+    # The live muscle body's own arms (MuscleBody MBD2 joints, 2026-12-06), not the stretched block arm: shoulder joints at
+    # x +-0.80 (block 1.0), elbow +-1.02, wrist +-1.242 (the arms hang in a slight A from narrower shoulders; upper arm
+    # 0.865, forearm 0.874 long). The parts still rest unturned, so a Transform here moves each part exactly as in the
+    # game and the hands land where this script puts them. Heights are the table's (shoulder 4.327, elbow 3.49).
+    _h = _LH["CLASS_HEIGHT"]
+    for _side, _s in (("Left", -1), ("Right", 1)):
+        _p, _c, _c0, _c1 = JOINTS[_side + "Shoulder"]
+        JOINTS[_side + "Shoulder"] = (_p, _c, (_s * 0.80, _c0[1], 0), (-_s * 0.11, 0.4185 * _h, 0))
+        _p, _c, _c0, _c1 = JOINTS[_side + "Elbow"]
+        JOINTS[_side + "Elbow"] = (_p, _c, (_s * 0.11, -0.4185 * _h, 0), (-_s * 0.111, 0.4225 * _h, 0))
+        _p, _c, _c0, _c1 = JOINTS[_side + "Wrist"]
+        JOINTS[_side + "Wrist"] = (_p, _c, (_s * 0.111, -0.4225 * _h, 0), (_c1[0], _c1[1] * _h, _c1[2]))
+    SIZES.update({_side + _part: (0.6, _len * _h, 0.6) for _side in ("Left", "Right")
+                  for _part, _len in (("UpperArm", 0.865), ("LowerArm", 0.874))})
+    # A weight class (GAME_DESIGN §38.2, LIFTER_CLASS): every sideways and front-back offset x CLASS_WIDTH (the body is
+    # the 59 kg one scaled x width across, x height up), and the hand, foot and head heights x CLASS_HEIGHT.
+    _w = _LH["CLASS_WIDTH"]
+    for _n, (_p, _c, _c0, _c1) in list(JOINTS.items()):
+        _y0 = _c0[1] * (_h if _p in ("Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "HumanoidRootPart") and _n != "Root" else 1)
+        _y1 = _c1[1] * (_h if _c in ("Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot") else 1)
+        JOINTS[_n] = (_p, _c, (_c0[0] * _w, _y0, _c0[2] * _w), (_c1[0] * _w, _y1, _c1[2] * _w))
+    SIZES = {_part: (_x * _w, _y * (_h if _part in ("Head", "LeftHand", "RightHand", "LeftFoot", "RightFoot") else 1),
+                     _z * _w) if _part != "HumanoidRootPart" else (_x, _y, _z)
+             for _part, (_x, _y, _z) in SIZES.items()}
 CHILD_JOINT = {child: name for name, (parent, child, c0, c1) in JOINTS.items()}
 ORDER = ["LowerTorso", "UpperTorso", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand",
          "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot",
@@ -162,7 +190,7 @@ def on_belt(x, y, z, belt_ref):
     """A hand on the lifter's belt, written on the block rig (root part's frame) for a move whose own belt key is at
     belt_ref. On the torso rig the hand goes to the navel belt (BELT_NAVEL_Y), keeping its offset from belt_ref
     (stretched with the torso: a tug a little lower), within the arm's reach. Other rigs: hand_on_body, as before."""
-    if RIG != "torso":
+    if not MODERN:
         return hand_on_body(x, y, z)
     return within_arm(Vector((x, y, z)), Vector((x, BELT_NAVEL_Y + (y - belt_ref) * TORSO_SCALE, z)))
 
@@ -255,7 +283,7 @@ SQUAT_ARM_RESOLVE = False   # (re-solving folded the longer arms to the elbow's 
 
 def squat_arm():
     global _SQUAT_ARM
-    if RIG == "torso":
+    if MODERN:
         squat_lock_arms()                  # (torso rig: the arms that lock the hands onto the placed bar, mirrored)
         return dict(_SQUAT_LOCK["Left_angles"])
     if not TALLER or not SQUAT_ARM_RESOLVE:
@@ -371,6 +399,8 @@ def hand_frame(side, palm, fingers):
 
 def grip_from_wrist(side):
     """The Grip hole's centre from the wrist joint, in the hand part's frame."""
+    if RIG == "v2":
+        return muscle_grip_local("Grip", side) - Vector(JOINTS[side + "Wrist"][3])
     return Vector((GRIP_POINT.x if side == "Left" else -GRIP_POINT.x, GRIP_POINT.y - JOINTS[side + "Wrist"][3][1], 0.0))
 
 
@@ -384,8 +414,15 @@ def hand_centre_from_wrist(side):
     return Vector((0.0, -JOINTS[side + "Wrist"][3][1], 0.0))
 
 
+# (the most an arm may bend in lock_hand: 150; v2 env LOCK_ELBOW_MAX for tests)
+LOCK_ELBOW_MAX = float(os.environ.get("LOCK_ELBOW_MAX", "150"))
+LOCK_ELBOW_OUT_W = float(os.environ.get("LOCK_ELBOW_OUT_W", "20.0"))   # (how much lock_hand's elbow_out wish counts)
+
+
 def lock_hand(ut, side, point, rot, start, down=Vector((0, -1, 0)), back=Vector((0, 0, 1)), below=0.45, offset=None,
-              clear_of=None, clearance=0.18, clear_upper=False, clear_build=None, keep=0.0005, first_step=16):
+              clear_of=None, clearance=0.18, clear_upper=False, clear_build=None, keep=0.0005, first_step=16,
+              shoulder_shift=None, miss_weight=20.0, elbow_out=None, elbow_max=None, elbow_goal=None,
+              elbow_goal_w=0.0):
     """Arm angles + wrist turn putting `side`'s Grip hole on `point` with the hand turned `rot` (both in the frame `ut`
     is given in; ut = the UpperTorso part's frame). The elbow prefers to sit `below` under the bar and toward `back`.
     clear_of: posed part frames ({part: frame}, same frame as `ut`): the elbow and the forearm then keep `clearance`
@@ -399,22 +436,28 @@ def lock_hand(ut, side, point, rot, start, down=Vector((0, -1, 0)), back=Vector(
 
     def fk(a):
         sh, el = _arm_tf(side, a)
+        if shoulder_shift is not None:                  # (the shoulder joint slid, e.g. pulled back in the squat hold)
+            sh = T(shoulder_shift) @ sh
         upper = ut @ T(c0s) @ sh @ T(c1s).inverted()
         lower = upper @ T(c0e) @ el @ T(c1e).inverted()
         return upper, lower
 
     def cost(a):
-        if not (-5 <= a["elbow"] <= 150):
+        if not (-5 <= a["elbow"] <= (LOCK_ELBOW_MAX if elbow_max is None else elbow_max)):
             return 1e9
         upper, lower = fk(a)
         wrist = lower @ c0w
         turn = (lower.to_3x3().transposed() @ rot).to_quaternion().angle
         elbow = upper @ Vector(c0e)
-        c = 20.0 * (wrist - wrist_goal).length
+        c = miss_weight * (wrist - wrist_goal).length      # (miss_weight: 20; set-ups holding a bar may ask more)
         c += 0.15 * turn + 2.0 * max(0.0, turn - math.radians(60))       # wrists near straight
         c += 0.5 * max(0.0, (elbow - point).dot(-down) + below)            # elbow under the bar
         if back is not None:
             c += 0.3 * max(0.0, -(elbow - point).dot(back) - 0.1)          # and not in front of it
+        if elbow_out is not None:                    # (v2 squat: the elbow at least this far out from the body's middle)
+            c += LOCK_ELBOW_OUT_W * max(0.0, elbow_out - abs(elbow.x))
+        if elbow_goal is not None:                   # (v2 squat set-up: the elbow kept near where the hold has it)
+            c += elbow_goal_w * (elbow - elbow_goal).length
         if clear_of is not None:                                            # upper arm, elbow, forearm clear of it
             shoulder = upper @ Vector(c1s)
             for q in ([shoulder.lerp(elbow, 0.7)] if clear_upper else []) + [elbow.lerp(wrist, k) for k in (0.0, 0.33, 0.66)]:
@@ -438,6 +481,8 @@ def lock_hand(ut, side, point, rot, start, down=Vector((0, -1, 0)), back=Vector(
                         a, best, improved = b, c, True
     upper, lower = fk(a)
     sh, el = _arm_tf(side, a)
+    if shoulder_shift is not None:
+        sh = T(shoulder_shift) @ sh
     wr = (lower.to_3x3().transposed() @ rot).to_4x4()
     return a, {side + "Shoulder": sh, side + "Elbow": el, side + "Wrist": wr}, ((lower @ c0w) - wrist_goal).length
 
@@ -634,10 +679,35 @@ def palm_contact(pose, side, spot, fingers, w, start, below=0.25, facing=None):
 # back depth and shoulder width (Skinny back 0.39 ... Big and buff 0.72; delts 1.23 ... 2.03) is the game's per-build
 # hand IK (anim_qa.py QA_BUILD_IK previews it).
 SQUAT_BAR_REST = Vector((0.0, 4.30, 0.556 + 0.07 + 0.01))   # standing, from the floor (Roblox; +Z = behind): Fit's back
+if RIG == "v2":
+    # (the live muscle body, 2026-12-06: its arms are x1.15 of the block arm (not x1.5), so at shoulder-blade height
+    # (4.25) the elbows could only get 0.25 under and 0.10 behind the bar. Across the upper traps below the neck (4.42;
+    # neck joint 4.60) they get 0.41 under and 0.17 behind, like the approved hold. The middle body's back there 0.56
+    # (plain 0.55, Max 0.65, MuscleBody MBD2) + bar radius 0.07 + 0.01)
+    SQUAT_BAR_REST = Vector((0.0, 4.42 * _LH["CLASS_HEIGHT"], 0.56 * _LH["CLASS_WIDTH"] + 0.07 + 0.01))   # (x the class size)
+    # (2026-12-06, user, with the pictures: "change where the bar is held, to shoulder blade area". Back on the shoulder
+    # blades: 4.25, just under the shoulder joints (4.327), as the approved hold sat 0.08 under them. With the hands on
+    # their real grip points (muscle_grip_local) the elbows get ~0.27 under and ~0.10 behind the bar there, down and back.
+    # The back there: plain 0.58, every stat max 0.75 (MBD2 UpperTorso keys); LIFTER_STATS picks the body)
+    _stats = float(os.environ.get("LIFTER_STATS", "0") or 0)
+    SQUAT_BAR_REST = Vector((0.0, 4.25 * _LH["CLASS_HEIGHT"],
+                             (0.58 + (0.75 - 0.58) * _stats) * _LH["CLASS_WIDTH"] + 0.10 + 0.01))
+    # (2026-12-06: + the thicker v2 bar's radius 0.10, was 0.07: its centre sits that much further off the back)
 # Grip width (2026-11-14, user: the 1.95 grip was "right up against the plates", "only bigger builds should be doing
 # that like 105kgs+"): a little outside the shoulders, Fit's outer delt (1.55) + 0.12. Per build (the game's per-build
 # hand IK): delt + 0.12 for Skinny, Skinny-fat, Fit, Muscular; wide near the plates only for Fat and Big and buff.
 SQUAT_GRIP_X = 1.67                                         # each hand's grip point out from the centre
+if RIG == "v2":
+    # (the muscle body's shoulder joints are only 0.80 out: 1.67 forced the upper arms straight out sideways, a
+    # "goalpost". The same rule on its middle body: outer delt at bar height 1.26 + 0.12 (plain 1.10, Max 1.43);
+    # bigger bodies may grip wider in the game, never narrower)
+    SQUAT_GRIP_X = 1.38 * _LH["CLASS_WIDTH"]           # (a bigger class grips wider)
+    # (2026-12-06: plain bodies 1.38 (a narrower grip pulls the elbows forward, measured: 1.22 gave 0.05 behind, 1.38 0.09),
+    # every stat max outside its 1.43 delts, 1.75 (with the shoulders pulled back, SQUAT_RETRACT); LIFTER_STATS = the body)
+    # (2026-12-06, user: "bring in the Forearm and hand a little closer, its so far out, the hand should be lined up with
+    #  the shoulder": plain 1.38 -> 1.15 (just outside the shoulder), every-stat-max 1.75 -> 1.58 (the outside of its far
+    #  bigger shoulders; 1.48 put the forearm 0.26 into the back again, 1.58 0.16))
+    SQUAT_GRIP_X = (float(os.environ.get("SQ_GRIP0", "1.15")) + (float(os.environ.get("SQ_GRIP1", "1.58")) - float(os.environ.get("SQ_GRIP0", "1.15"))) * float(os.environ.get("LIFTER_STATS", "0") or 0)) * _LH["CLASS_WIDTH"]
 # The squat's thumbless grip (user 2026-11-14 "Bar in palm heel"; the wrist wraps cut into the hand at the Grip's 80
 # degrees): the "SquatGrip" swap hand, the bar in the HEEL of the palm (build_cartoon_hands_04.HEEL_C (0, -0.197,
 # -0.19) in hand space, at Fit's hand size), much closer to the wrist than the Grip hole, so the wrist can stay nearer
@@ -648,6 +718,71 @@ SQUAT_GRIP_POINT = Vector((0.135 * 1.22 + 0.07, -(0.13 * 1.22 - 0.125), 0.0))
 # 2026-11-14: 59 degrees (the approved hold with the Grip hand: 80); elbows only level with the bar would allow 46, a
 # straight wrist only with the elbows forward, which the user rejected.
 SQUAT_ELBOW_UNDER, SQUAT_ELBOW_BEHIND = 0.35, 0.20     # (the approved hold: 0.72 under, +0.25 behind)
+if RIG == "v2":
+    # (the muscle body's upper arm is 0.865 long: with the bar on the upper traps, elbows at least 0.38 under and 0.08
+    # behind it is as far down and back as the arm reaches in every class (59 kg gets 0.17, 120 kg 0.10); never in front)
+    SQUAT_ELBOW_UNDER, SQUAT_ELBOW_BEHIND = 0.38, 0.08   # (120 kg: its back is x1.35 deep, its arms only x1.12 long)
+    # (2026-12-06, bar back on the shoulder blades, hands on the real grip points: as far down and back as reaches)
+    SQUAT_ELBOW_UNDER, SQUAT_ELBOW_BEHIND = (float(os.environ.get("SQ_UNDER", "0.25")),
+                                             float(os.environ.get("SQ_BEHIND", "0.08")))
+# ---- (v2) the LIVE MUSCLE BODY's grips (2026-12-06, user: "none of the weightclasses are holding onto the bar", "make
+# sure they are gripping it straight across"): its hands are its own grip shapes (export_body_morph TUNNELS: each turned
+# so its finger tunnel runs along the hand's thumb axis, the bar point in the tunnel's middle), not the cartoon hands
+# the GRIP_POINT constants describe. Their bar points at k = 1, 59 kg, Roblox axes (rest pose, shapes.npz "_H"); the
+# shape grows k = 1 + 0.62 x arms about MUSCLE_WR (0.20 up the forearm from the wrist), then the class size.
+# LIFTER_STATS (0 plain .. 1 every stat max) = the body a hold is solved for (k and its back depth).
+MUSCLE_STATS = float(os.environ.get("LIFTER_STATS", "0") or 0)
+MUSCLE_K = 1.0 + 0.62 * MUSCLE_STATS
+MUSCLE_HAND_EVEN = (_LH["CLASS_WIDTH"] ** 2 * _LH["CLASS_HEIGHT"]) ** (1.0 / 3.0)   # (the hands' even class size)
+MUSCLE_WR = {"Left": Vector((-1.19108, 2.83829, 0.0)), "Right": Vector((1.19108, 2.83829, 0.0))}
+MUSCLE_WRIST = {"Left": Vector((-1.24188, 2.64485, 0.0)), "Right": Vector((1.24188, 2.64485, 0.0))}
+MUSCLE_HOLES = {
+    # (SquatGrip: the hands lowered ~0.20 onto the bar, the bar hidden inside the fist, export_body_morph BAR_SHIFT; was (-+1.128, 2.428, ...))
+    "SquatGrip": {"Left": Vector((-1.3323, 2.4194, 0.0255)), "Right": Vector((1.3362, 2.4261, 0.0360))},
+    # (Grip: the hands lowered ~0.22 onto the deadlift bar the same way, BAR_SHIFT; was (-+1.214, 2.284, ...))
+    "Grip": {"Left": Vector((-1.2597, 2.5140, 0.0275)), "Right": Vector((1.2642, 2.5053, 0.0221))},
+    # (BenchGrip: the bar moved onto the forearm's line low in the palm, BAR_SHIFT; was (-+1.1412, 2.3949, ...))
+    "BenchGrip": {"Left": Vector((-1.2312, 2.5549, 0.0065)), "Right": Vector((1.2312, 2.5548, 0.0046))},
+}
+# (the squat bar point before the hands were lowered: squat_lock_arms finds the hand's turn on the bar with it, then
+# keeps that turn and only moves the hand down, user: "JUST MOVE THE HANDS")
+MUSCLE_SQUAT_UNLOWERED = {"Left": Vector((-1.1284, 2.4275, 0.0255)), "Right": Vector((1.1281, 2.4301, 0.0360))}
+_SQUAT_USE_UNLOWERED = False
+# (2026-12-06, user: "Bar is phasing through the hand, through the palm, needs to be sitting inside the hand ... in
+# between the fingers and palm NOT INSIDE" and a thicker bar) the grips are now fitted to the bar on every body
+# (art/scripts/build_muscle_grips_01.py: four keys, arms 0/1 x class 59/120, the hole between the palm and the fingers
+# sized to the 0.10 bar after the game's scaling), so the bar point is that hole's centre, blended for THIS body
+# exactly as the game blends it (MuscleBody GRIP_KIND). The two-pass squat search is then the same point twice.
+MUSCLE_GRIPS_FILE = r"D:/ClaudeScratch/keys_v3/grips.npz"
+BAR_R_V2 = 0.10                                   # (the v2 game bar's shaft radius, Barbell_02)
+if RIG == "v2" and os.path.exists(MUSCLE_GRIPS_FILE):
+    import numpy as _np
+    _G = _np.load(MUSCLE_GRIPS_FILE)
+    _a = max(0.0, min(1.0, MUSCLE_STATS))
+    _c = max(0.0, min(1.0, (_LH["CLASS_KG"] - 59) / (120 - 59.0)))
+    _w4 = ((1 - _a) * (1 - _c), _a * (1 - _c), (1 - _a) * _c, _a * _c)
+    for _shape in ("Grip", "SquatGrip", "BenchGrip"):
+        for _sd in ("Left", "Right"):
+            _h = sum(_G["Shape_%s_%s_H%d" % (_shape, _sd, _i)] * _w4[_i] for _i in range(4))
+            MUSCLE_HOLES[_shape][_sd] = Vector((-float(_h[0]), float(_h[2]), float(_h[1])))   # (Roblox axes)
+    MUSCLE_SQUAT_UNLOWERED = dict(MUSCLE_HOLES["SquatGrip"])
+    # (the palm's outward normal in the hand part's frame, Roblox axes: the squat hand turns until the palm is under
+    #  the bar, user 2026-12-06)
+    MUSCLE_PALM = {_sd: Vector((-float(_G["Shape_SquatGrip_%s_PN" % _sd][0]), float(_G["Shape_SquatGrip_%s_PN" % _sd][2]),
+                                float(_G["Shape_SquatGrip_%s_PN" % _sd][1]))) for _sd in ("Left", "Right")}
+
+
+def muscle_grip_local(shape, side):
+    """(v2) the muscle grip shape's bar point in the hand part's own frame (its centre: the wrist joint's C1 above)."""
+    wr = MUSCLE_WR[side]
+    hole = MUSCLE_SQUAT_UNLOWERED[side] if (shape == "SquatGrip" and _SQUAT_USE_UNLOWERED) else MUSCLE_HOLES[shape][side]
+    d = wr + (hole - wr) * MUSCLE_K - MUSCLE_WRIST[side]
+    c1 = JOINTS[side + "Wrist"][3]
+    # (the hands grow evenly with the class, user 2026-12-06: one factor, MuscleBody.handScale)
+    u = MUSCLE_HAND_EVEN
+    return Vector((d.x * u + c1[0], d.y * u + c1[1], d.z * u + c1[2]))
+
+
 SQUAT_TURNS = tuple(range(-90, 61, 15))
 _SQUAT_STARTS = [{"raise": r, "swing": sw, "twist": tw, "elbow": e} for r in (-30.0, 0.0, 30.0, 60.0)
                  for sw in (-40.0, 0.0, 40.0) for tw in (30.0, 80.0, 130.0) for e in (100.0, 130.0)]
@@ -662,12 +797,16 @@ def squat_turn_frame(side, turn):
 
 def squat_grip_from_wrist(side):
     """The squat grip point (palm heel) from the wrist joint, in the hand part's frame (lock_hand's offset)."""
+    if RIG == "v2":
+        return muscle_grip_local("SquatGrip", side) - Vector(JOINTS[side + "Wrist"][3])
     return Vector((SQUAT_GRIP_POINT.x if side == "Left" else -SQUAT_GRIP_POINT.x,
                    SQUAT_GRIP_POINT.y - JOINTS[side + "Wrist"][3][1], 0.0))
 
 
 def squat_grip_point(w, side):
     """Where this hand holds the squat bar (the SquatGrip palm heel), root part's frame."""
+    if RIG == "v2":
+        return w[side + "Hand"] @ muscle_grip_local("SquatGrip", side)
     return w[side + "Hand"] @ Vector((SQUAT_GRIP_POINT.x if side == "Left" else -SQUAT_GRIP_POINT.x,
                                       SQUAT_GRIP_POINT.y, 0.0))
 
@@ -679,7 +818,7 @@ def wrist_bend(wrist):
 
 def squat_lock_arms():
     """{joint: Transform} of both arms holding the bar on the back (torso rig), in the torso's frame: solved once."""
-    global _SQUAT_LOCK
+    global _SQUAT_LOCK, _SQUAT_USE_UNLOWERED
     if _SQUAT_LOCK is None:
         world = forward_kinematics(T((0, HRP_STAND_Y, 0)), {})        # standing: rest positions = SQUAT_BAR_REST's frame
         ut = world["UpperTorso"]
@@ -688,20 +827,12 @@ def squat_lock_arms():
             point = SQUAT_BAR_REST + Vector((s * SQUAT_GRIP_X, 0, 0))
             _, _, c0s, c1s = JOINTS[side + "Shoulder"]
             c0e = JOINTS[side + "Elbow"][2]
-            best = None
-            for turn in SQUAT_TURNS:
-                rot = squat_turn_frame(side, turn)
-                for start in _SQUAT_STARTS:
-                    a, tfs, miss = lock_hand(ut, side, point, rot, start, offset=squat_grip_from_wrist(side))
-                    if miss > 0.02:
-                        continue
-                    sh, _el = _arm_tf(side, a)
-                    elbow = (ut @ T(c0s) @ sh @ T(c1s).inverted()) @ Vector(c0e)
-                    if point.y - elbow.y < SQUAT_ELBOW_UNDER or elbow.z - point.z < SQUAT_ELBOW_BEHIND:
-                        continue                                   # (elbows down, and back: never in front of the bar)
-                    bend = wrist_bend(tfs[side + "Wrist"])
-                    if best is None or bend < best[0]:
-                        best = (bend, turn, a, tfs, miss)
+            turns = SQUAT_TURNS
+            if RIG == "v2":                             # (the hand's turn as it was before the hands were lowered)
+                _SQUAT_USE_UNLOWERED = True
+                turns = (_squat_search(ut, side, point, c0s, c1s, c0e, SQUAT_TURNS)[1],)
+                _SQUAT_USE_UNLOWERED = False
+            best = _squat_search(ut, side, point, c0s, c1s, c0e, turns)
             bend, turn, a, tfs, miss = best
             _SQUAT_LOCK.update(tfs)
             _SQUAT_LOCK[side + "_miss"] = miss
@@ -709,6 +840,103 @@ def squat_lock_arms():
             _SQUAT_LOCK[side + "_turn"] = turn
             _SQUAT_LOCK[side + "_bend"] = bend
     return {k: v for k, v in _SQUAT_LOCK.items() if not k.endswith(("_miss", "_angles", "_turn", "_bend"))}
+
+
+def _squat_search(ut, side, point, c0s, c1s, c0e, turns):
+    """(bend, turn, angles, transforms, miss) of the best squat hold over `turns` (squat_lock_arms)."""
+    if RIG == "v2":
+        return _squat_search_slant(ut, side, point, c0s, c1s, c0e, turns)
+    best = None
+    fallback = None
+    for turn in turns:
+        rot = squat_turn_frame(side, turn)
+        for start in _SQUAT_STARTS:
+            a, tfs, miss = lock_hand(ut, side, point, rot, start, offset=squat_grip_from_wrist(side))
+            if miss > 0.02:
+                continue
+            sh, _el = _arm_tf(side, a)
+            elbow = (ut @ T(c0s) @ sh @ T(c1s).inverted()) @ Vector(c0e)
+            bend = wrist_bend(tfs[side + "Wrist"])
+            under, behind = point.y - elbow.y, elbow.z - point.z
+            if RIG == "v2" and under >= 0.8 * SQUAT_ELBOW_UNDER:
+                # (v2: a body whose back is deeper than its upper arm reaches: the elbows as far back as they go)
+                key = (round(behind, 2), -bend)
+                if fallback is None or key > fallback[0]:
+                    fallback = (key, (bend, turn, a, tfs, miss), under, behind)
+            if under < SQUAT_ELBOW_UNDER or behind < SQUAT_ELBOW_BEHIND:
+                continue                                   # (elbows down, and back: never in front of the bar)
+            if best is None or bend < best[0]:
+                best = (bend, turn, a, tfs, miss)
+    if best is None and fallback is not None:
+        best = fallback[1]
+        print("[Squat] %s: no hold with the elbows %.2f under / %.2f behind; farthest back: %.2f under, "
+              "%.2f behind, wrist %.0f" % (side, SQUAT_ELBOW_UNDER, SQUAT_ELBOW_BEHIND, fallback[2],
+                                           fallback[3], fallback[1][0]))
+    return best
+
+
+# (v2) THE SLANTED HOLD (2026-12-06, user, with two side photos of real squats: "The arms look very straight going to the
+# characters back, when instead it should be a slant and the arms barely cross the back"). The old pick (elbow only
+# 0.25 under the bar, then as far back as it goes) ran the forearm flat back across the body. Now the elbow drops
+# SQUAT_SLANT_UNDER x the class height under the bar (forearm on a slant up to the hand) and comes back only to the
+# back's line (behind the bar counted up to SQUAT_SLANT_BEHIND, never more: the arms barely cross the back), then the
+# straightest wrist. Elbows stay down and never point forward (squat-hold rules).
+SQUAT_SLANT_UNDER = float(os.environ.get("SQ_SLANT_UNDER", "0.62")) * _LH["CLASS_HEIGHT"]
+SQUAT_SLANT_BEHIND = float(os.environ.get("SQ_SLANT_BEHIND", "-0.08"))
+# (2026-12-06, user: "Have the same hand Straighten it so it is aligned with the whole arm": the hold's wrist was bent
+#  87-93 degrees; the straight wrist now counts SQUAT_BEND_W per degree against the elbow wishes, was 0.001)
+SQUAT_BEND_W = float(os.environ.get("SQ_BEND_W", "0.001"))
+# (2026-12-06, user: "instead of straightening the wrist, bend the wrist forward a little, turn it counterclockwise just
+#  enough where the palm of the hand is sitting underneath the bar, where the bar is resting on the palm"; the elbows
+#  stay as they were): v2 tries the hand's turn all the way round the bar and counts SQUAT_PALM_W for the palm facing
+#  up under the bar (palm normal . up, 1 = straight up)
+SQUAT_PALM_W = float(os.environ.get("SQ_PALM_W", "1.0")) if RIG == "v2" else 0.0
+# (2026-12-06, user, 59 kg from behind: "his elbows look a little too inwards ... lessen how much the elbow goes into the
+#  back"): the elbow at least SQ_ELBOW_OUT x class width out from the body's middle (none = no wish)
+SQUAT_ELBOW_OUT = (float(os.environ.get("SQ_ELBOW_OUT", "0.6")) * _LH["CLASS_WIDTH"]) if RIG == "v2" else None
+# (the way the palm should face: up, tilted SQ_PALM_TILT degrees toward the back, +Z; -30 = a little forward: then
+#  the fingers lie over the top of the bar and past it on every body, palm under it; 0 or + left the big hands with
+#  the bar at the heel and the fingers pointing past it, 2026-12-06 close-ups)
+_pt = math.radians(float(os.environ.get("SQ_PALM_TILT", "-30")))
+SQUAT_PALM_DIR = Vector((0.0, math.cos(_pt), math.sin(_pt)))
+if RIG == "v2":
+    SQUAT_TURNS = tuple(range(-180, 180, 15))
+SQUAT_SLANT_BELOWS = (0.45, 0.7, 0.95)        # (lock_hand elbow-drop wishes tried: the low elbows need the bigger ones)
+# SHOULDERS PULL BACK (2026-12-06, user chose "Shoulders pull back" for the every-stat-max bodies, whose upper back is
+# deeper than their upper arm reaches): in the hold each shoulder joint slides back (+Z, the torso's frame) by
+# SQUAT_RETRACT x stats x class width, as a real lifter squeezes the shoulder blades together under the bar. Plain
+# bodies (stats 0) are unchanged. The slide is part of the Shoulder joint's Transform (Roblox poses carry position).
+# Measured (anims scratch grip/high/combos.sh, every-stat-max 59 / 120 kg): no slide left the forearm 0.06-0.2 inside
+# the back; 0.20 with the max grip at 1.75 (SQUAT_GRIP_X, was 1.55) takes it out completely and brings the elbows to
+# the back's line (59: -0.07, 120: -0.17). Still open: the forearm folds 0.30-0.37 into its own biceps at the elbow.
+SQUAT_RETRACT = float(os.environ.get("SQ_RETRACT", "0.20")) * MUSCLE_STATS * _LH["CLASS_WIDTH"]
+
+
+def _squat_search_slant(ut, side, point, c0s, c1s, c0e, turns):
+    best, best_key = None, None
+    for below in SQUAT_SLANT_BELOWS:
+        for turn in turns:
+            rot = squat_turn_frame(side, turn)
+            for start in _SQUAT_STARTS:
+                a, tfs, miss = lock_hand(ut, side, point, rot, start, below=below, offset=squat_grip_from_wrist(side),
+                                         shoulder_shift=Vector((0.0, 0.0, SQUAT_RETRACT)) if SQUAT_RETRACT else None,
+                                         elbow_out=SQUAT_ELBOW_OUT)
+                if miss > 0.02:
+                    continue
+                elbow = (ut @ T(c0s) @ tfs[side + "Shoulder"] @ T(c1s).inverted()) @ Vector(c0e)
+                bend = wrist_bend(tfs[side + "Wrist"])
+                under, behind = point.y - elbow.y, elbow.z - point.z
+                off = max(0.0, abs(under - SQUAT_SLANT_UNDER) - 0.08)
+                palm_up = (rot @ MUSCLE_PALM[side]).dot(SQUAT_PALM_DIR) if SQUAT_PALM_W else 0.0
+                key = -3.0 * off + min(behind, SQUAT_SLANT_BEHIND) - SQUAT_BEND_W * bend + SQUAT_PALM_W * palm_up
+                if best_key is None or key > best_key:
+                    best_key, best = key, ((bend, turn, a, tfs, miss), under, behind, palm_up)
+    (bend, turn, a, tfs, miss), under, behind, palm_up = best
+    _el = (ut @ T(c0s) @ tfs[side + "Shoulder"] @ T(c1s).inverted()) @ Vector(c0e)
+    print("[Squat] %s slant hold: elbow %.2f under the bar (want %.2f), %.2f behind it (want %.2f), wrist %.0f, turn %d, "
+          "palm up %.2f, elbow out %.2f" % (side, under, SQUAT_SLANT_UNDER, behind, SQUAT_SLANT_BEHIND, bend, turn, palm_up,
+                                          abs(_el.x)))
+    return best[0]
 
 
 def squat_hand_frame(side):
@@ -732,7 +960,7 @@ def squat_pose(t):
     def build(stance_out):
         pose = {"Root": rx(torso), "Neck": rx(-torso * 0.55)}   # neck: eyes roughly level
         pose.update(legs(torso, thigh, shin, stance_out, SQUAT_TOES_OUT))
-        pose.update(squat_lock_arms() if RIG == "torso" else arms(squat_arm()))
+        pose.update(squat_lock_arms() if MODERN else arms(squat_arm()))
         return pose
 
     # Keep the feet planted: as the turned-out knees bend, open the legs a little
@@ -784,9 +1012,15 @@ BENCH_GRIP_X = float(os.environ.get("BENCH_GRIP_X", "2.2"))
 #  the bench's elbows that, its elbow_back limit being for standing moves)
 BENCH_ELBOW_DEPTH = float(os.environ.get("BENCH_ELBOW_DEPTH", "1.0"))
 BENCH_SQUARE = float(os.environ.get("BENCH_SQUARE", "0.5"))      # (cost of the forearm leaning out, seen from the feet)
-BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))          # (pull of the elbow toward its tucked spot at the touch)
+BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))
+BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay near the last step on the walk up)          # (pull of the elbow toward its tucked spot at the touch)
+# (v2, 2026-12-06) the touch sits on THIS body's chest: a deeper chest (0.55 plain 59 kg .. 1.09 every-stat-max 120 kg,
+# (0.55 + 0.26 x stats) x class width) takes the bar that much higher; at 0.70 everywhere the bar sank 0.38 into the
+# 120 kg max's chest and 0.11 into the 59 kg max's
+BENCH_CHEST_EXTRA = ((0.55 + 0.26 * MUSCLE_STATS) * _LH["CLASS_WIDTH"] - 0.55 + 0.03) if RIG == "v2" else 0.0
+# (+ 0.03: the v2 bar is 0.10 thick, the touch was set for 0.07)
 BENCH_GRIP_CHEST = Vector((-BENCH_GRIP_X, up_body(float(os.environ.get("BENCH_TOUCH_UP", "0.40"))),
-                           -float(os.environ.get("BENCH_TOUCH_DEPTH", "0.70"))))
+                           -float(os.environ.get("BENCH_TOUCH_DEPTH", "0.70")) - BENCH_CHEST_EXTRA))
 # (2026-11-30) the BenchGrip holds the bar 0.135 hand units nearer the wrist than the Grip did (BENCH_HOLE_DOWN below):
 # the same arm reaches that much less, so the lockout bar sits that much lower (the same straight-armed hold) and the
 # tucked elbow hangs that much deeper at the touch (the bar still ON the chest).
@@ -817,12 +1051,16 @@ BENCH_GRIP_POINT = Vector((0.135 * 1.22 + 0.07, -(BENCH_HOLE_DOWN * 1.22 - 0.125
 
 def bench_grip_from_wrist(side):
     """The BenchGrip hole's centre from the wrist joint, in the hand part's frame."""
+    if RIG == "v2":
+        return muscle_grip_local("BenchGrip", side) - Vector(JOINTS[side + "Wrist"][3])
     return Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
                    BENCH_GRIP_POINT.y - JOINTS[side + "Wrist"][3][1], 0.0))
 
 
 def bench_hole_point(w, side):
     """Where this hand's BenchGrip hole is (the bar's centre), root part's frame, for a posed hand (torso rig)."""
+    if RIG == "v2":
+        return w[side + "Hand"] @ muscle_grip_local("BenchGrip", side)
     return w[side + "Hand"] @ Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
                                       BENCH_GRIP_POINT.y, 0.0))
 
@@ -892,7 +1130,7 @@ def _bench_table(steps=20):
     a straight line to its lockout spot, with straight arms preferred near the top.
     Walking from the touch keeps the whole rep on one arm branch: no mid-rep flip."""
     body = _bench_legs()
-    if RIG == "torso":
+    if MODERN:
         return body, _bench_grip_table(body, steps)
 
     def flare(w):
@@ -978,11 +1216,18 @@ def _bench_grip_table(body, steps):
     for i in range(steps - 1, -1, -1):
         u = smooth(i / steps)
 
-        def follow(w, angles, u=u):
+        prev = table[-1]
+
+        def follow(w, angles, u=u, prev=prev):
             # the elbow keeps under the bar (forearm upright) and straightens toward the top
             elbow = joint_point(w, "LeftElbow")
-            return (u * BENCH_FOREARM_UPRIGHT * forearm_up(w) + 0.3 * u * (elbow - elbow_touch).length
-                    + (1 - u) ** 2 * 0.01 * max(0.0, angles["elbow"]) + too_deep(elbow))
+            c = (u * BENCH_FOREARM_UPRIGHT * forearm_up(w) + 0.3 * u * (elbow - elbow_touch).length
+                 + (1 - u) ** 2 * 0.01 * max(0.0, angles["elbow"]) + too_deep(elbow))
+            if RIG == "v2":
+                # (v2, 2026-12-06: with the arm straight at lockout its twist is free and the 59 kg max's last step
+                #  flipped the shoulder 220 degrees in one frame: stay near the step before)
+                c += BENCH_KEEP_V2 * sum(abs(angles[k] - prev[k]) for k in ARM_KEYS)
+            return c
         a, _ = solve(BENCH_GRIP_LOCKOUT.lerp(BENCH_GRIP_CHEST, u), table[-1], follow, (8, 4, 2, 1, 0.5, 0.25))
         table.append(a)
     table.reverse()
@@ -1000,7 +1245,7 @@ def bench_pose(t):
     u = 0.0 if t < a or t >= d else (t - a) / (b - a) if t < b else 1.0 if t < c else 1.0 - (t - c) / (d - c)
     pose = dict(body)
     pose.update(arms(lerp_angles(table, max(0.0, min(1.0, u)))))
-    if RIG == "torso":
+    if MODERN:
         pose.update(bench_wrists(pose))
     return pose
 
@@ -1012,6 +1257,10 @@ DEADLIFT_LENGTH = 6.0
 DEADLIFT_PHASES = (0.5, 1.5, 1.8, 2.9, 3.3, 4.2, 4.4, 5.2)
 DEADLIFT_BAR_HELD = (1.6, 4.3)
 DEADLIFT_BAR = Vector((-1.5, 1.0 - HRP_STAND_Y, -0.6))      # left hand centre on the floor bar (its centre 1.0 up)
+# v2 (the live muscle body, user 2026-12-06 "Earlier plan"): plates x1.15, the floor bar's centre 1.15 up (the 2026-12-04
+# sweep: hips 0.63 over the knees, back 43 degrees; 1.3+ turns into a stiff-legged pull)
+FLOOR_BAR_Y = 1.15 if RIG == "v2" else 1.0
+DEADLIFT_BAR = Vector((-1.5 * _LH["CLASS_WIDTH"], FLOOR_BAR_Y - HRP_STAND_Y, -0.6))   # (the grip wider with the class)
 DEADLIFT_TOES_OUT = 10.0
 
 def _deadlift_body(torso, thigh, shin, swing=None, forward=None, grip=0.0, swing_right=None, arm_out=0.0):
@@ -1051,8 +1300,10 @@ def mixed_grip_wrists(g):
 
 def grip_point(w, side):
     """Where this hand holds the bar (torso rig: the Grip hole; other rigs: the hand's centre), root part's frame."""
-    if RIG != "torso":
+    if not MODERN:
         return w[side + "Hand"].to_translation()
+    if RIG == "v2":
+        return w[side + "Hand"] @ muscle_grip_local("Grip", side)
     return w[side + "Hand"] @ Vector((GRIP_POINT.x if side == "Left" else -GRIP_POINT.x, GRIP_POINT.y, 0.0))
 
 
@@ -1094,7 +1345,11 @@ def _right_swing_onto(torso, thigh, shin, swing, fwd, target_z=None, grip=1.0, a
 # deadlift_forward() (0.23) moves the whole lifter that much closer to the bar than the root part (the game's floor bar
 # stays 0.6 in front of the root part; no game change).
 DEADLIFT_SHIN_CLEARANCE = 0.36    # the thickest shin's front (Fat 0.25, CartoonBodies_05) + bar radius 0.07 + a hair
+if RIG == "v2":
+    DEADLIFT_SHIN_CLEARANCE = 0.30 * _LH["CLASS_WIDTH"] + 0.11    # (the Max muscle body's shin front 0.30 + the v2 bar 0.10 + 0.01)
 DEADLIFT_MIDFOOT = 0.12            # half way from heel to toe, ahead of the ankle (all six CartoonBodies_05 feet)
+if RIG == "v2":
+    DEADLIFT_MIDFOOT = 0.195 * _LH["CLASS_WIDTH"]   # (the muscle body's feet: heel 0.22 behind, toe 0.61 ahead of the ankle)
 DEADLIFT_BAR_OVER_FOOT = 0.25      # the bar at most this far ahead of the midfoot (thick cartoon shins: never exactly over it)
 DEADLIFT_WANT = {"shin_lean": 0.15, "hip_above_knee": 0.3, "shoulder_ahead": 0.15}
 DEADLIFT_HIPS_HIGHEST = 0.45       # hips above the knees by at most this (higher reads as a stiff-legged deadlift)
@@ -1169,7 +1424,7 @@ def _dl_fit():
 
 def deadlift_forward():
     """How far the lifter stands closer to the floor bar than the root part (torso rig only; 0 elsewhere)."""
-    return _dl_fit()[4] if RIG == "torso" else 0.0
+    return _dl_fit()[4] if MODERN else 0.0
 
 def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
     """While the bar is held: straight arms swung just enough to keep the hands (the
@@ -1178,7 +1433,7 @@ def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
     arm_out (opt-in, default 0 = unchanged): the arms that many degrees out from the sides (Station_Deadlift's lockout)."""
     lo, hi = -torso - 5.0, -torso + 80.0          # more swing = hands further forward (-z)
     grip = 0.0
-    if RIG == "torso":
+    if MODERN:
         lo = -torso - 60.0                        # (torso rig: the arms slant back onto the bar at the bottom)
         grip = 1.0                                # (and hold it in the mixed grip, by the Grip hole)
     for _ in range(40):
@@ -1189,7 +1444,7 @@ def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
         else:
             hi = mid
     left = (lo + hi) / 2
-    if RIG != "torso":
+    if not MODERN:
         return _deadlift_body(torso, thigh, shin, left)
     right = _right_swing_onto(torso, thigh, shin, left, None, DEADLIFT_BAR.z, 1.0, arm_out)
     return _deadlift_body(torso, thigh, shin, left, None, 1.0, right, arm_out)
@@ -1197,7 +1452,7 @@ def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
 def _solve_deadlift_bottom():
     """Hip hinge that puts the straight-armed hands on the floor bar, hips above the knees. (torso rig: the set-up
     above; returns its (torso, thigh, shin))"""
-    if RIG == "torso":
+    if MODERN:
         return list(_dl_fit()[:3]), 0.0
 
     def cost(v):
@@ -1268,7 +1523,7 @@ def deadlift_pose(t, arm_out=0.0):
     torso, thigh, shin = (blend(top[i], _DEADLIFT[i], u) for i in range(3))
     if held:
         return _deadlift_on_bar_path(torso, thigh, shin, arm_out * (1.0 - u))
-    if RIG == "torso" and u > 0:
+    if MODERN and u > 0:
         # (torso rig) the arms reach for the bar on the way down (and leave it on the way up): at the bottom they hang
         # slanted onto the bar, not straight down
         reach = _dl_fit()[3] + (_DEADLIFT[0] - torso)            # the bottom's slant, kept as the torso turns
@@ -1411,8 +1666,14 @@ PREVIEW_BASES = {
 #     (user 2026-11-08: "the height of their shoulder blades"; the block rig's bar was 0.05 under its back, 3.715).
 #     The bench cups stay 1 hole up (3.315, just under the longer arms' lockout, 3.47).
 #   StationLayout's tallSquatJCupRaise is still 0.70 (taller): the torso bodies need 0.525 (Phase 4, game code).
-BAR_REST_SQUAT_Y = {"torso": 4.19, "taller": 4.365}.get(RIG, 3.665)
-BAR_REST_BENCH_Y = {"torso": 3.315, "taller": 3.315}.get(RIG, 3.14)
+# (v2, 2026-12-06: the squat cups the same 0.11 under the bar's spot on the back (4.42); the bench cups 0.53 lower: the
+# arms reach 0.53 less from the shoulders at lockout (straight-arm reach 1.83 vs 2.36))
+# (v2, 2026-12-06 fix: the bar's spot on the back moved down to the shoulder blades (SQUAT_BAR_REST 4.25) but the cups
+#  stayed at 4.42 - 0.11 = 4.31, above it: the racked bar stood at the lifter's throat (user: "in what way is this
+#  realistic"). The cups go the same 0.11 under the bar's spot on the back as on every rig: upper-chest height)
+BAR_REST_SQUAT_Y = {"torso": 4.19, "taller": 4.365, "v2": SQUAT_BAR_REST.y - 0.11}.get(RIG, 3.665)
+BAR_REST_BENCH_Y = {"torso": 3.315, "taller": 3.315, "v2": 1.7 + 1.09 * _LH["CLASS_HEIGHT"]}.get(RIG, 3.14)
+# (v2 weight classes: the J-cups move with each lifter, like a real rack; the floor bar never moves)
 PREVIEW_BAR_REST = {"Squat": (0, BAR_REST_SQUAT_Y, -0.28), "Bench": (0, BAR_REST_BENCH_Y, -0.28), "Deadlift": (0, 1.0, -4.2)}
 DISPLAY_LOAD = ("Plate_25", "Plate_25", "Collar_Lock")   # TrainingStationConfig + collar
 

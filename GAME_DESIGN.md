@@ -7257,6 +7257,27 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   visceral-fat references) while the arms and legs keep growing their muscles. Not fixed builds: a slider with many
   steps (look work: CHARACTER_ART_DIRECTION.md, `art/scripts/build_muscle_pieces_01.py`).
 
+- **Size per weight class: TALLER AND WIDER (user, 2026-12-06, "Taller + wider").** 59 kg is the base player; inside a
+  class the stats make the body more and more muscular up to max; moving UP a class makes the lifter noticeably bigger,
+  in height too (one height for everyone made a max-stat 120 kg look wrong). The user's chart is the BODYWEIGHT step
+  between classes (59 -> 66 +11.86%, 66 -> 74 +12.12%, 74 -> 83 +12.16%, 83 -> 93 +12.05%, 93 -> 105 +12.90%,
+  105 -> 120 +14.29%). A body's weight goes with its volume, so each class's body is that much bigger in VOLUME, mostly
+  as width and depth with a little height (like real heavy lifters):
+
+  | class | 59 | 66 | 74 | 83 | 93 | 105 | 120 |
+  |---|---|---|---|---|---|---|---|
+  | height | x1.00 | x1.02 | x1.04 | x1.06 | x1.08 | x1.10 | x1.12 |
+  | width and depth | x1.00 | x1.05 | x1.10 | x1.15 | x1.21 | x1.27 | x1.35 |
+
+  (height = (kg/59)^0.16, width = depth = sqrt((kg/59) / height); 120+ uses the 120 size.) **The hands grow EVENLY**
+  (user, 2026-12-06, "Yes, grow evenly"): not stretched like the body (x1.35 wide, x1.12 long made a palm too wide for its
+  fingers), but by one factor in every direction, the cube root of width x height x width = (kg/59)^(1/3) (120 kg:
+  x1.27), about the wrist; the arm-level fist growth (x1 plain .. x1.62 max) is unchanged on top. Applying the percentages to
+  height and width directly was rejected: a 120 kg would be twice the 59 kg's size in every direction. One shared bar
+  and plates for everyone (plates x1.15, 2026-12-06); the racks' J-cups adjust to each lifter like a real rack; the lift
+  animations that touch the floor bar are made per class by the same scripts (same moves, each class's own lengths);
+  bigger lifters grip wider, never narrower.
+
 ### 38.3 Gaining and losing weight (approved, not designed in detail yet)
 
 - Today only the admin panel changes bodyweight. **A Bulk / Maintain / Cut setting** on the stats

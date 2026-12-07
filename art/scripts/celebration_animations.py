@@ -62,7 +62,7 @@ _CHEST_UP = R.S.forward_kinematics(R.S.Matrix.Identity(4), {})["UpperTorso"].to_
 def BELT_B(v, belt_ref):
     """A hand on the belt (chest frame, block numbers; the move's own belt key at belt_ref): on the torso rig at the new
     bodies' navel belt (S.on_belt's rule), else B(v)."""
-    if R.S.RIG != "torso":
+    if not R.S.MODERN:
         return B(v)
     y = (R.S.BELT_NAVEL_Y - _CHEST_UP) + (v[1] - belt_ref) * TOR
     return tuple(R.S.within_arm(v, (v[0], y, v[2]), _SHOULDER, _SHOULDER_NOW))

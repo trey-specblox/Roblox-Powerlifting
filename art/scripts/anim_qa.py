@@ -55,6 +55,12 @@ if os.environ.get("QA_HELD"):                             # (optional "from,to" 
 # and 0.6 in front; the squat's J-cups (torso rig: StationLayout + tallSquatJCupRaise 0.525 -> 4.19 up) 1.32 in front
 # of where the setup ends (setup_animations BAR_SQUAT z -0.28, SQUAT_FINAL_Z -1.6)
 BAR_REST = Vector((0, 4.19, -1.32)) if "Squat" in ANIM else Vector((0, 1.0, -0.6))
+# (v2 equipment, the live muscle body 2026-12-06: QA_V2_GEAR=1 draws plates x1.15, the floor bar 1.15 up, the squat cups
+# at 4.31; defaults unchanged)
+V2_GEAR = os.environ.get("QA_V2_GEAR") == "1"
+if V2_GEAR:
+    _qa_h = (int(os.environ.get("QA_CLASS", "59")) / 59.0) ** 0.16      # (QA_CLASS: a weight class, GAME_DESIGN 38.2)
+    BAR_REST = Vector((0, 4.25 * _qa_h - 0.11, -1.32)) if "Squat" in ANIM else Vector((0, 1.15, -0.6))
 
 # WHAT-IF ONLY: QA_ARM_STRETCH=1.25 makes every upper and lower arm that much longer IN MEMORY (bones and skin below the
 # shoulder joint; hands keep their size) to preview a proportion change on the real bodies. Never saved.
@@ -203,15 +209,64 @@ def cylinder(name, radius, depth, rgba, verts=20):
 bars = {}
 # (bench, 2026-11-30: the short bar put its plates at the hands and the user read the grip as "going through the red
 # plates") the bench bar as the game's Barbell_01: inner collars at +-3.25, the first plate's middle at +-3.42
-GAME_BAR = "Bench" in ANIM
+GAME_BAR = "Bench" in ANIM or V2_GEAR       # (v2: every lift on the game bar, collars +-3.25: the wide grips of the big classes)
 PLATE_X = 3.42 if GAME_BAR else 2.35
 for b in BUILDS:
-    shaft = cylinder(b + "_QABar", 0.07, 6.5 if GAME_BAR else 5.0, (0.6, 0.61, 0.65, 1), 16)   # (else cut short)
-    plates = [cylinder("%s_QAPlate%d" % (b, i), 1.0, 0.22, (0.75, 0.12, 0.1, 1), 40) for i in range(2)]
+    shaft = cylinder(b + "_QABar", 0.10 if V2_GEAR else 0.07, 6.5 if GAME_BAR else 5.0, (0.6, 0.61, 0.65, 1),
+                     24 if V2_GEAR else 16)   # (else cut short; v2: the thicker Barbell_02 shaft, 2026-12-06)
+    plates = [cylinder("%s_QAPlate%d" % (b, i), 1.15 if V2_GEAR else 1.0, 0.22, (0.75, 0.12, 0.1, 1), 40) for i in range(2)]
     marks = [cylinder("%s_QAMark%d" % (b, i), 0.13, 0.05, (0.85, 0.15, 0.1, 1), 16) for i in range(2)]
     bars[b] = (shaft, plates, marks)
 floor = cylinder("QAFloor", 60, 0.02, (0.34, 0.35, 0.38, 1), 8)
 floor.location = (0, 0, -0.011)
+
+# THE REAL BAR (2026-12-06, tests): QA_BARBELL=<barbell .blend> draws that model (shaft, sleeves, end caps, one red 25
+# on each sleeve, x1.15 with QA_V2_GEAR) instead of the plain QA cylinder.
+BARBELL = {}
+if os.environ.get("QA_BARBELL"):
+    _want = ("Bar_Shaft", "Bar_Sleeves", "Bar_EndCaps", "Bar_EndCapLogos", "Bar_Collars", "Plate_25")
+    with bpy.data.libraries.load(os.environ["QA_BARBELL"], link=False) as (_src, _dst):
+        _dst.objects = [n for n in _src.objects if n.startswith(_want)]
+    _root = bpy.data.objects.new("QABarbell", None)
+    coll.objects.link(_root)
+    for _o in _dst.objects:
+        if _o is None:
+            continue
+        coll.objects.link(_o)
+        if _o.name.startswith("Plate_25"):
+            _ps = 1.15 if V2_GEAR else 1.0
+            _x = _o.matrix_basis.to_translation().x
+            _o.parent = _root
+            _o.matrix_parent_inverse = Matrix.Identity(4)
+            _o.matrix_basis = Matrix.Translation((_x, 0, 0)) @ Matrix.Diagonal((1, _ps, _ps, 1))
+            _m = _o.copy()
+            coll.objects.link(_m)
+            _m.matrix_basis = Matrix.Translation((-_x, 0, 0)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Diagonal((1, _ps, _ps, 1))
+            _m.parent = _root
+            _m.matrix_parent_inverse = Matrix.Identity(4)
+        else:
+            _mw = _o.matrix_basis.copy()
+            _o.parent = _root
+            _o.matrix_parent_inverse = Matrix.Identity(4)
+            _o.matrix_basis = _mw
+    BARBELL["root"] = _root
+
+# THE REAL RACK (2026-12-06, tests): QA_RACK=<rack .blend> appends its collection (ComboRack_01: the bench part hidden)
+# around the first build, the squat J-cups moved to the bar's rest height, so a set-up / re-rack reads as in the game.
+# Rack model (Blender) -> rack-local Roblox (-x, z, y) -> the set-up's root frame (x, y, z) -> (-x, y, -(z + 1.6)).
+if os.environ.get("QA_RACK"):
+    with bpy.data.libraries.load(os.environ["QA_RACK"], link=False) as (_src, _dst):
+        _dst.objects = list(_src.objects)
+    _M = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, -1.6), (0, 0, 0, 1)))
+    _cup_dz = BAR_REST.y - (3.59 + (0.10 if V2_GEAR else 0.07))     # (the model's liner bottom + the bar's radius)
+    for _o in _dst.objects:
+        if _o is None or _o.type != "MESH" or _o.name.startswith("Bench_"):
+            continue
+        coll.objects.link(_o)
+        _mw = _o.matrix_basis.copy()        # (appended, not evaluated yet: matrix_world would read as the origin)
+        if _o.name.startswith("JCup"):
+            _mw = Matrix.Translation((0, 0, _cup_dz)) @ _mw
+        _o.matrix_world = rigs[BUILDS[0]].matrix_world @ TO_B @ _M @ _mw
 
 
 def place_bar(b, centre_b, shown, view):
@@ -220,6 +275,14 @@ def place_bar(b, centre_b, shown, view):
     rot = rigs[b].matrix_world.to_3x3() @ Matrix.Rotation(math.radians(90), 3, "Y")
     for o in [shaft] + plates + marks:
         o.hide_render = not shown
+    if BARBELL and b == BUILDS[0]:
+        for o in [shaft] + plates + marks:
+            o.hide_render = True
+        for o in BARBELL["root"].children:
+            o.hide_render = not shown
+        if shown:
+            BARBELL["root"].matrix_world = Matrix.Translation(centre_b) @ rigs[b].matrix_world.to_3x3().to_4x4()
+        return
     if not shown:
         return
     shaft.matrix_world = Matrix.Translation(centre_b) @ rot.to_4x4()
@@ -272,7 +335,45 @@ HAND_SIZE = {"Skinny": 1.05, "SkinnyFat": 1.12, "Fit": 1.22, "Fat": 1.30, "Muscu
 USE_GRIP_POINT = os.environ.get("QA_GRIP_POINT", "1") != "0"
 
 
+# LIVE MUSCLE BODY (2026-12-06): QA_MUSCLE=1 (+ QA_ARMS = its arms level, QA_CLASS = its weight class) on a muscle body
+# built by make_class_body.py: its resting hand is the fist, and the bar sits at the grip shape's bar point exactly as
+# the game puts it (export_body_morph shapes: the shape grown k = 1 + 0.62 x arms about a point above the wrist, then
+# the class size)
+MUSCLE = os.environ.get("QA_MUSCLE") == "1"
+if MUSCLE:
+    import json as _json
+    _HS = _json.load(open(r"D:/ClaudeScratch/anims_v2/handshapes.json"))
+    _SH = __import__("numpy").load(r"D:/ClaudeScratch/keys_v3/shapes.npz")
+    _ARMS = float(os.environ.get("QA_ARMS", "0"))
+    _K = 1.0 + 0.62 * _ARMS
+    _GRP = r"D:/ClaudeScratch/keys_v3/grips.npz"
+    _GR = __import__("numpy").load(_GRP) if os.path.exists(_GRP) else None
+    _kg = int(os.environ.get("QA_CLASS", "59"))
+    _ch = (_kg / 59.0) ** 0.16
+    _cw = ((_kg / 59.0) / _ch) ** 0.5
+
+
+def muscle_hole(side, shape):
+    """The bar point of `shape` on `side`, rest pose, rig-local Roblox."""
+    wr = _HS[side + "_0"]["wr"]                                    # (Roblox)
+    hb = _SH["Shape_%s_%s_H" % (shape, side)]                       # (Blender, k = 1)
+    if _GR is not None and ("Shape_%s_%s_H0" % (shape, side)) in _GR.files:
+        # (2026-12-06: the grips fitted to the bar, build_muscle_grips_01.py: this body's blend of the four keys)
+        a, c = max(0.0, min(1.0, _ARMS)), max(0.0, min(1.0, (_kg - 59) / 61.0))
+        ww = ((1 - a) * (1 - c), a * (1 - c), (1 - a) * c, a * c)
+        hb = sum(_GR["Shape_%s_%s_H%d" % (shape, side, i)] * ww[i] for i in range(4))
+    h = Vector((-hb[0], hb[2], hb[1]))
+    w = Vector(wr)
+    p = w + (h - w) * _K
+    # (2026-12-06: the hand grows evenly with the class about its wrist joint, MuscleBody.handScale)
+    wj = Vector((-1.24188 if side == "Left" else 1.24188, 2.64485, 0.0))
+    u = (_cw * _cw * _ch) ** (1.0 / 3.0)
+    return Vector((wj.x * _cw, wj.y * _ch, wj.z * _cw)) + (p - wj) * u
+
+
 def grip_at(b, world, side):
+    if MUSCLE and ("Shape_%s_%s_H" % (GRIP_SHAPE, side)) in _SH.files:
+        return at(b, world, side + "Hand", muscle_hole(side, GRIP_SHAPE))
     if not USE_GRIP_POINT:
         return hand_centre(b, world, side)
     size = HAND_SIZE.get(b, 1.22)
@@ -425,6 +526,8 @@ def set_hands(b, fist, t=None):
         for sd, sh, t0, t1 in SHAPE_SPANS:
             if sd == side and t is not None and t0 <= t < t1:
                 shape = sh
+        if MUSCLE and shape is None:
+            shape = "Fist"                    # (the muscle body's own hand is its fist)
         bpy.data.objects["%s_%sHand" % (b, side)].hide_render = shape is not None
         for s in ("Fist", "Grip", "SquatGrip", "BenchGrip", "Point", "ThumbsUp"):
             o = bpy.data.objects.get("%s_%s%s" % (b, s, side))
@@ -722,12 +825,16 @@ def place(view):
 
 def shoot(path, text, view):
     direction, spread = VIEW[view]
+    if os.environ.get("QA_VIEW_DIR"):          # (tests: any camera direction, "x,y,z" from the target, Blender)
+        direction = tuple(float(v) for v in os.environ["QA_VIEW_DIR"].split(","))
     n = len(BUILDS) - 1
     target = Vector((n * GAP / 2, 0, 2.3)) if spread == "x" else Vector((0, -n * GAP * 1.05 / 2 - 0.7, 2.3))
     scale = n * GAP + 5.4
     if os.environ.get("QA_VIEW_SCALE"):
         scale = float(os.environ["QA_VIEW_SCALE"])
         target.z = float(os.environ.get("QA_VIEW_Z", "2.9"))
+        target.x = float(os.environ.get("QA_VIEW_X", str(target.x)))
+        target.y = float(os.environ.get("QA_VIEW_Y", str(target.y)))
     floor.hide_render = view == "below"
     if FOCUS_AT:                                   # (close-up: QA_FOCUS)
         target, scale = FOCUS_AT[0], float(os.environ.get("QA_FOCUS_SCALE", "1.4"))
@@ -879,6 +986,29 @@ KEYS = ["arm_in_body", "arm_in_outfit", "upper_in_head", "bar_in_body", "hand_to
 report = ["# %s quality numbers (anim_qa.py, %s)\n" % (ANIM, ", ".join(BUILDS)),
           "Studs and degrees. Every keyframe was measured; the moments below are the pictured ones, then the worst "
           "over the whole animation. Numbers flag problems; only the pictures say whether it looks right.\n"]
+# SEQUENCE (2026-12-06, tests): QA_SEQUENCE="<clip>@<held from>-<held to>@<from>-<to>;..." renders the clips one after
+# another (same folder, the first view of QA_VIEWS) as numbered frames in <out>/seq at QA_SEQ_FPS, then stops: a whole
+# lift as a video (the user: walk up, grip, under the bar, unrack, step out, squat, walk back, rack).
+if os.environ.get("QA_SEQUENCE"):
+    _fps = float(os.environ.get("QA_SEQ_FPS", "12"))
+    _seq = os.path.join(OUT, "seq")
+    os.makedirs(_seq, exist_ok=True)
+    _n = 0
+    for _clip in os.environ["QA_SEQUENCE"].split(";"):
+        _name, _held, _span = _clip.split("@")
+        ANIM = _name
+        HELD = tuple(float(v) for v in _held.split("-"))
+        _t0, _t1 = (float(v) for v in _span.split("-"))
+        _t = _t0
+        while _t <= _t1 + 1e-6:
+            pose_all(FOLDERS[0][1], _t, VIEWS[0])
+            shoot(os.path.join(_seq, "frame_%04d.png" % _n), "%s  t %.2f" % (_name, _t), VIEWS[0])
+            _n += 1
+            _t += 1.0 / _fps
+    for b in BUILDS:
+        G["rest_rig"](rigs[b])
+    print("[AnimQA] SEQUENCE %d frames -> %s" % (_n, _seq))
+    raise SystemExit(0)
 moments = None
 for tag, folder in FOLDERS:
     rows = all_numbers(folder)

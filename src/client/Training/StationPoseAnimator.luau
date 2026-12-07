@@ -90,6 +90,24 @@ local function benchGrip(character: Model, hand: BasePart, side: number): Vector
 	return part.CFrame:PointToWorldSpace(Vector3.new(side * hole.X, hole.Y, hole.Z) * size)
 end
 
+--[[
+	Where a LIVE MUSCLE BODY's hand holds the bar (2026-12-06): the bar point of its grip shape for this lift (MuscleBody
+	builds each shape with its BarPoint attribute, in the shape's own frame; the shape is welded to the hand, so it moves
+	with it even while hidden). Nil when the body has no such shape (a cartoon body).
+]]
+local function muscleGrip(character: Model, lift: string, sideName: string): Vector3?
+	if character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
+		return nil
+	end
+	local shapes = character:FindFirstChild(HandShapeConfig.FolderName)
+	local part = shapes and shapes:FindFirstChild(HandShapeConfig.gripFor(lift) .. "_" .. sideName)
+	local point = part and part:GetAttribute("BarPoint")
+	if part == nil or not part:IsA("BasePart") or typeof(point) ~= "Vector3" then
+		return nil
+	end
+	return part.CFrame:PointToWorldSpace(point)
+end
+
 local StationPoseAnimator = {}
 
 local POSE_ATTRIBUTE = "StationPose"
@@ -308,6 +326,12 @@ local function followHands(character: Model, rack: Instance?, lift: string, acti
 			then (benchGrip(character, leftHand, 1) + benchGrip(character, rightHand, -1)) / 2
 			else (leftHand.Position + rightHand.Position) / 2
 		local mid = barSpot(character, lift, handsMid)
+		-- (the live muscle body: its lifts are solved for its own class, the hands locked on the bar: the bar sits in
+		-- its grip shapes' bar points)
+		local left, right = muscleGrip(character, lift, "Left"), muscleGrip(character, lift, "Right")
+		if left and right then
+			mid = (left + right) / 2
+		end
 		local inHands = CFrame.new(mid) * rack:GetPivot().Rotation
 		if state.wasHeld == false and state.shown then
 			state.grabFrom, state.grabAt = state.shown, os.clock()

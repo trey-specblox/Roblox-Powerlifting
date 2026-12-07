@@ -893,6 +893,13 @@ function PlayerDataService.onBodyweightChanged(listener: (Player, ProfileOperati
 	table.insert(bodyweightListeners, listener)
 end
 
+-- Called after training raised one of a player's Competition Numbers (the live muscle body grows with them:
+-- BodyRefreshService). Listeners get the player and the lift.
+local strengthListeners: { (Player, string) -> () } = {}
+function PlayerDataService.onCompetitionNumberChanged(listener: (Player, string) -> ())
+	table.insert(strengthListeners, listener)
+end
+
 --[[
 	Sets the player's weight goal (GAME_DESIGN §38.3): BodyweightConfig.Maintain or a weight class label, already
 	type-checked by the caller (PlayerStatsService, from the STATS screen's request). See ProfileOperations.setWeightGoal.
@@ -942,6 +949,9 @@ function PlayerDataService.awardTrainingProgression(
 	-- The gain display (GAME_DESIGN §40.1): what this award really added.
 	if result.outcome == "Awarded" and result.deltaCN > 0 then
 		GainNews.send(player, "Training", { GainNews.strength(lift, result.deltaCN) })
+		for _, listener in ipairs(strengthListeners) do
+			task.spawn(listener, player, lift)
+		end
 	end
 
 	-- Gaining or losing weight toward the lifter's goal (GAME_DESIGN §38.3): only with EV this award really granted.

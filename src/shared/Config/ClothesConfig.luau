@@ -145,11 +145,15 @@ ClothesConfig.HeadScale = 1.0
 -- in the live game; in Studio the workspace attribute MuscleBodyAttribute (true) turns it on, and MuscleStatsAttribute
 -- (a Vector3: squat, deadlift, bench, each 0..1) picks the levels for a test. A lift's level is its Competition Number
 -- over the class's Progression Reference (LifterBuild.liftProximity) divided by MuscleFullAtPP, capped at 1.
--- Still to do before it can go live: the lift animations on its taller skeleton, clothes and gear fitted to it (none
--- are put on it yet), the hand shapes, a refresh when the numbers change.
+-- Its size comes from the weight class (user 2026-12-06 "Taller + wider", GAME_DESIGN §38.2: 59 kg x1, 120 kg x1.12
+-- tall and x1.35 wide; MuscleBody.classSize); in Studio MuscleClassAttribute (a number: 59, 66 ... 120) picks one.
+-- The character carries MuscleClassAttribute too. Its hands are fists; the hand shapes come with the body.
+-- Still to do before it can go live: the lift animations re-made on its skeleton for every class (in progress), clothes
+-- and gear fitted to it (none are put on it yet), the equipment sizes.
 ClothesConfig.MuscleLiveEnabled = false
 ClothesConfig.MuscleBodyAttribute = "LifterMuscleBody"
 ClothesConfig.MuscleStatsAttribute = "LifterMuscleStats"
+ClothesConfig.MuscleClassAttribute = "LifterMuscleClass"
 ClothesConfig.MuscleFullAtPP = 1.0
 
 -- Folder in the character holding the clothes (rebuilt whenever the outfit or the gear toggle changes).

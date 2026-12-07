@@ -213,7 +213,7 @@ WALKS.update({
                "shoulder_turn": 8.0, "arm_swing": 18.0, "arm_raise": 20.0, "elbow": 38.0, "neck": 14.0,
                "arms": _war_cry},
 })
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-16, QA upper_in_head FAIL on the big builds: Muscular 0.12-0.13, BigBuff 0.18-0.19; their wider
     # shoulders and thicker upper arms met the head with the arm 150-155 degrees up beside it) the raised arms a little
     # less high and a touch forward, still held up for the crowd: ArmUp 150 -> 136-140 up, RaiseRoof's pushes 155 -> 140
@@ -566,13 +566,13 @@ class Hype:
     def __init__(self, length, body, left, right=None, neck=None, wobble=None, contact=False, palms=None):
         self.length, self.body, self.left_keys, self.right_keys = length, body, left, right
         self.neck, self.wobble = neck, wobble
-        self.contact = contact and S.RIG == "torso"     # (hands stop at the skin: S.contact_out)
+        self.contact = contact and S.MODERN     # (hands stop at the skin: S.contact_out)
         # palms (torso rig): authored CONTACT, the hand flat on the body (References/Character Animation Quality.md):
         # {"spot": the left hand's spot near the body (root frame; the right mirrors), "fingers": the left fingers'
         # direction laid onto the skin, "weight": [(t, 0..1)] how far into the contact}. At weight > 0 the hand goes
         # to the posed middle build's skin there (a hand's half-thickness off it) turned palm-to-skin, the arm and
         # wrist solved exactly (S.lock_hand), easing in and out with the weight.
-        self.palms = palms if S.RIG == "torso" else None
+        self.palms = palms if S.MODERN else None
         # hands (torso rig): the hands' TURN without skin contact (claps: palms facing each other), set after
         # creation: {"palm": left palm direction, "fingers": left fingers direction (root frame; the right mirrors),
         # "weight": [(t, 0..1)]}; the arm and wrist are solved for it (S.lock_hand), elbows kept off the body
@@ -627,7 +627,7 @@ class Hype:
     outfit_claps = None         # [(t, 0..1)]: at 1 the outfit push keeps no sideways part (claps keep meeting)
 
     def _solve(self):
-        if not (self.outfit and S.RIG == "torso"):
+        if not (self.outfit and S.MODERN):
             self.push = None
             return self._solve_pass(None)
         n = int(math.ceil(self.length / self.STEP)) + 1
@@ -723,7 +723,7 @@ class Hype:
             w = self._palm_weight(t)
             if w > 0:
                 a_left, a_right, wrist = self._palm_solve(body, left, right, a_left, a_right, w)
-            if self.hands and S.RIG == "torso":
+            if self.hands and S.MODERN:
                 specs = self.hands if isinstance(self.hands, list) else [self.hands]
                 if self.hands_mix:
                     # (cross-faded: every spec with its weight, _mix_turn blends them)
@@ -985,7 +985,7 @@ BELT = Hype(3.0,
             [(0.0, HANG_HAND), (0.45, BELT_SIDE), (0.8, BELT_FRONT), (1.05, BELT_TUG), (1.2, BELT_FRONT),
              (1.4, BELT_TUG), (1.6, BELT_FRONT), (1.85, APART), (2.0, CLAP), (2.2, CLAP), (2.6, HANG_HAND),
              (3.0, HANG_HAND)])
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, QA arm_in_body FAIL: palms-up fingers poking into the Fat belly on the belt, the "clap" wrists
     # crossing in front of the chest) the hands lie ON the belt: palms turned in against it, fingers down, a touch
     # further forward (Fat's belly is the deepest), and the clap is open palms meeting in front of the chest (user
@@ -1018,7 +1018,7 @@ FLEX_HYPE = Hype(3.2,
                   (3.2, HANG_HAND)],
                  wobble=lambda t: Vector((0, shake(t, 0.75, 1.8, 0.05, 11.0), 0)) +
                  Vector((0.12 * F.tremble(t, 2.15, 2.9, 1.0, 5.0), 0.1 * F.tremble(t, 2.15, 2.9, 1.0, 5.0), 0)))
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, user rules §5.0.1 and 6: the flex was arms up and BACK, elbows a stud behind the shoulders) the open
     # double biceps of the celebrations (celebration_animations._DB_OPEN): upper arms out level, forearms straight up,
     # each fist 0.85 out and 1.44 up from its shoulder joint, the elbows held out to the sides (the elbow hint
@@ -1058,7 +1058,7 @@ CHEST_SLAP = Hype(3.2,
                          # (the palms stay turned to the chest between the two slaps, as people do; in over 0.2 s)
                          "weight": [(0.0, 0.0), (0.28, 0.0), (0.5, 1.0), (0.58, 1.0), (0.66, 0.65), (0.8, 1.0),
                                     (0.88, 1.0), (1.12, 0.0), (3.2, 0.0)]})
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, the approved move; QA: a 207 degree turn in 0.35 s) between the two slaps the elbow flapped up over
     # the shoulder and back down while the hand stayed on the chest (lock_hand's search hopping between an elbow-up and
     # an elbow-down shape). The same slaps, solved exactly with the elbow held out to the side at chest height and the
@@ -1086,7 +1086,7 @@ def neck_roll(t):
     return rz(16.0 * edge * math.sin(angle)) @ rx(14.0 * edge * (math.cos(angle) - 1) * 0.5 - 6.0 * edge)
 
 
-if S.RIG == "torso":
+if S.MODERN:
     # (torso rig, 2026-11-13, the user's flagged move) the claps really MEET (the block body's clap left the hands a
     # full stud apart: palms together now, a little further out in front of the chest), the arms start up for them a
     # little earlier, and the pointing arm swings straight down over 0.4 s in its natural shape (a 0.2 s drop from a twisted
@@ -1168,7 +1168,7 @@ OC_APART = SHOULDER_NOW + Vector((0.5, 2.05, -0.4))
 OC_ELBOWS = [(0.0, EL_HANG), (0.15, EL_HANG), (0.55, EL_OUT), (1.1, EL_OUT), (1.4, EL_UNDER), (2.1, EL_UNDER),
              (2.6, EL_HANG), (3.0, EL_HANG)]
 CLAP_HANDS = {"palm": Vector((1.0, 0.0, 0.0)), "fingers": Vector((0.0, 1.0, -0.3)), "wrist_only": True}
-if S.RIG == "torso":
+if S.MODERN:
     OVERHEAD_CLAP = Hype(3.0, OVERHEAD_CLAP.body,
                          [(0.0, HANG_HAND), (0.55, HIGH_WIDE), (0.8, OC_APART), (0.9, OC_CLAP), (1.05, OC_CLAP),
                           (1.4, FLING), (2.1, FLING), (2.6, HANG_HAND), (3.0, HANG_HAND)],
@@ -1197,7 +1197,7 @@ WINGS_V = Hype(3.2,
                [(0.0, HANG_HAND), (0.5, WING), (1.25, WING), (1.6, V_UP), (2.5, V_UP), (2.95, HANG_HAND),
                 (3.2, HANG_HAND)],
                wobble=lambda t: Vector((0, shake(t, 0.55, 1.2, 0.03, 6.0) + shake(t, 1.65, 2.5, 0.05, 10.0), 0)))
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15: the arms dropped from the V to the hips along a straight line past the shoulders, the elbows folding
     # up behind the body and the arms turning 220 degrees in 0.35 s, QA elbow_back and pop FAIL) the arms swing round
     # their shoulders, nearly straight: up the sides into the wings, up into the V, and back down the sides
@@ -1219,7 +1219,7 @@ TRAP_SLAP = Hype(3.0,
                  [(0.0, HANG_HAND), (0.35, TRAP_OFF), (0.5, TRAP), (0.65, TRAP_OFF), (0.8, TRAP), (1.15, APART),
                   (1.4, CLAP), (1.6, CLAP), (2.0, ROAR), (2.5, ROAR), (3.0, HANG_HAND)],
                  wobble=lambda t: Vector((shake(t, 2.0, 2.5, 0.06, 10.0), 0, 0)))
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, the user-approved move: only its start changed) the hands come up to the traps IN FRONT, the elbows
     # down then forward (straight up past the shoulders they folded the elbows behind the body, 0.89, and flipped
     # forward: QA elbow_back FAIL and a 225 degree turn in 0.35 s)
@@ -1235,7 +1235,7 @@ CROWD_LIFT = Hype(3.2,
                          (1.05, mirror(LOW_FRONT)), (1.5, mirror(HIGH_FRONT)), (1.75, mirror(LOW_FRONT)),
                          (2.05, POINT), (2.7, POINT),
                          (3.2, mirror(HANG_HAND))])
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, QA FAIL: the arms turned 210 degrees in 0.35 s on the lifts, a forearm in the Muscular belly on the
     # way down) each lift swings round the shoulder with the elbows out (palms up, as a crowd lift is), the point
     # with the elbow under the arm (thumb up)
@@ -1276,7 +1276,7 @@ CHALK_RITUAL = Hype(3.4,
                            (0.85, mirror(FLING)), (1.1, mirror(CROSS) + Vector((0, -0.25, -0.15))),
                            (1.35, mirror(HIGH_WIDE)), (1.65, mirror(OVER)), (1.8, mirror(OVER)), (2.1, mirror(FLING)),
                            (2.6, mirror(FLING)), (3.1, mirror(HANG_HAND)), (3.4, mirror(HANG_HAND))])
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, QA FAIL: arms spinning 267 degrees in 0.35 s, a 1,785 deg/s pop, the upper arms through the head at
     # the overhead clap, forearms in the Fat belly at the X) the same ritual, re-timed inside its 3.4 s so each big
     # swing gets its time: two quicker thigh slaps, the arms out to the sides, the X swing across the chest (in front of
@@ -1308,7 +1308,7 @@ if S.RIG == "torso":
     CHALK_RITUAL.hands = [CHALK_RITUAL.hands,
                           dict(FLING_PALMS_UP, weight=[(0.0, 0.0), (1.95, 0.0), (2.15, 1.0), (2.6, 1.0), (3.1, 0.0),
                                                        (3.4, 0.0)])]
-if S.RIG == "torso":
+if S.MODERN:
     # (torso rig, 2026-11-13, the user's flagged move) each big arm swing goes round the shoulder on the arm's arc: the
     # explosion from swung back to up-and-out and the lowering snapped (~1,800 degrees a second) along straight lines
     # that cut inside the arms' reach
@@ -1339,7 +1339,7 @@ WAR_CROUCH = Hype(3.6,
                   _wc_hands,
                   wobble=lambda t: Vector((shake(t, 0.55, 1.4, 0.04, 12.0) + shake(t, 1.75, 2.8, 0.06, 10.0),
                                            shake(t, 1.75, 2.8, 0.05, 8.0), 0)))
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15) the arms solved with their elbows told where to point: back (natural) while swung back, turning out
     # to the sides as the arms sweep up past them (the free solve bent them backward on the way up)
     WAR_CROUCH.elbows = [(0.0, EL_HANG), (1.4, EL_HANG), (1.7, EL_OUT), (2.8, EL_OUT), (3.25, EL_HANG), (3.6, EL_HANG)]
@@ -1348,7 +1348,7 @@ if S.RIG == "torso":
     # the hands face the crowd (palms forward, thumbs toward the head, elbow creases up: the arms simply raised from
     # palms-forward), and they stay turned the same way into and out of it; left as it was
 
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-16, rule §5.0.17) hands and forearms kept outside the worn outfit on every build (Hype.outfit)
     for _h in (BELT, FLEX_HYPE, CHEST_SLAP, NECK_ROLL, OVERHEAD_CLAP, WINGS_V, TRAP_SLAP, CROWD_LIFT, CHALK_RITUAL,
                WAR_CROUCH):
@@ -1371,7 +1371,7 @@ GAME_FACE = Hype(1.5,
                  [(0.0, STAND), (1.5, STAND)],
                  [(0.0, HANG_HAND), (0.2, APART), (0.32, CLAP), (0.44, NEAR), (0.56, CLAP), (0.78, BELT_FRONT),
                   (0.9, BELT_TUG), (1.02, BELT_FRONT), (1.5, HANG_HAND)])
-if S.RIG == "torso":
+if S.MODERN:
     # (2026-11-15, QA arm_in_body FAIL; the claps left the hands a stud apart) the two claps are open palms meeting in
     # front of the chest and the taps land ON the belt, as in Hype_Belt (palms in, a touch forward of the Fat belly);
     # the clap times stay (EntranceConfig.QuickTouch.clapSeconds 0.32, 0.56)
@@ -1386,7 +1386,7 @@ if S.RIG == "torso":
                                                 (1.5, 0.0)]),
                        dict(BELT_HANDS, weight=[(0.0, 0.0), (0.67, 0.0), (0.78, 1.0), (1.05, 1.0), (1.25, 0.0),
                                                 (1.5, 0.0)])]
-if S.RIG == "torso":
+if S.MODERN:
     GAME_FACE.outfit = True          # (2026-11-16, rule §5.0.17: the claps and belt taps on the clothes, not in them)
     GAME_FACE.outfit_margin = 0.06
     GAME_FACE.outfit_claps = [(0.0, 0.0), (0.15, 0.0), (0.28, 1.0), (0.57, 1.0), (0.67, 0.0), (1.5, 0.0)]

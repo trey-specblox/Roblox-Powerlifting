@@ -62,9 +62,19 @@ BENCH_HANG = dict(HANG, **{"raise": HANG["raise"] + 6.0})
 BAR_SQUAT = Vector((0, S.BAR_REST_SQUAT_Y, -0.28))
 BAR_BENCH = Vector((0, S.BAR_REST_BENCH_Y, -0.28))
 PAD_TOP, PAD_END_Z = 1.2, -3.4
-DL_BAR = Vector((0, 1.0, -4.2))
+DL_BAR = Vector((0, S.FLOOR_BAR_Y, -4.2))       # (v2: the floor bar 1.15 up, S.FLOOR_BAR_Y; 1.0 on the other rigs)
 # Where each setup starts (the walk's end, MeetLiftAnimation.approachFor) and ends (the lift's spot).
 SQUAT_APPROACH_Z, SQUAT_FINAL_Z = -1.2, -1.6
+# (v2, 2026-12-06) a deeper chest stands that much further back from the rack's bar when walking up and gripping it.
+# Measured chest fronts (UpperTorso, rest): 59 kg 0.55 plain / 0.81 every-stat-max, 120 kg 0.74 / 1.09 = (0.55 + 0.26 x
+# stats) x class width. At -1.2 the 120 kg max chest already reached through the bar, and the forearms went 0.27-0.41
+# into the chest while reaching for it. Standing back 0.65 of the extra depth (SQ_BACK_K): the full amount left the
+# 120 kg max's hands 0.12 short of the bar (its arms are only x1.12 longer, its chest x1.35 deeper), 0.8 still 0.04
+# short with the upper arm in the head; 0.65: hands on the bar (0.017), forearms off the chest (<= 0.13). The game's
+# approach spot (MeetLiftAnimation SETUP_APPROACH_Z) must move back the same SQ_CHEST_BACK when it plays these set-ups.
+SQ_CHEST_BACK = (float(os.environ.get("SQ_BACK_K", "0.0")) * ((0.55 + 0.26 * S.MUSCLE_STATS) * S._LH["CLASS_WIDTH"] - 0.55)
+                 if S.RIG == "v2" else 0.0)
+SQUAT_APPROACH_Z -= SQ_CHEST_BACK
 BENCH_APPROACH_Z = -4.6
 DL_STAND_Z = -4.8
 FINAL = {
@@ -105,6 +115,14 @@ def root_at(pos, yaw_deg):
 def yaw_of(m):
     f = m.to_3x3() @ Vector((0, 0, -1))
     return math.degrees(math.atan2(-f.x, -f.z))
+
+
+def _blend_tf(a, b, u):
+    """One joint transform a -> b by u: rotation slerped, translation lerped."""
+    q = a.to_quaternion().slerp(b.to_quaternion(), u)
+    m = q.to_matrix().to_4x4()
+    m.translation = a.to_translation().lerp(b.to_translation(), u)
+    return m
 
 
 def blend_pose(a, b, u):
@@ -274,6 +292,7 @@ class Setup:
         self.arm_step_limit = arm_step_limit
         self.twist_cap = twist_cap         # (degrees, solve_arm) how far the upper arms may turn about their length
         self.frames, self.bars, self.worst, self.virtual = None, None, 0.0, None
+        self.rolls = {}
 
     def _solve(self):
         final = FINAL[self.lift]
@@ -290,12 +309,65 @@ class Setup:
             gripped = {}
             for side in ("Left", "Right"):
                 target = targets.get(side)
+                if isinstance(target, tuple) and target[0] == "v2hold":
+                    hold = S.squat_lock_arms()
+                    tfs = {j: hold[side + j] for j in ("Shoulder", "Elbow", "Wrist")}
+                    pose.update({side + j: m for j, m in tfs.items()})
+                    arms_now[side] = dict(S._SQUAT_LOCK[side + "_angles"])
+                    continue
+                if isinstance(target, tuple) and target[0] == "v2reach":
+                    g_angles, g_wrist = self._v2_grip(side)
+                    u = target[1]
+                    a = {k: HANG[k] + (g_angles[k] - HANG[k]) * u for k in S.ARM_KEYS}
+                    sh, el = S._arm_tf(side, a)
+                    pose[side + "Shoulder"], pose[side + "Elbow"] = sh, el
+                    pose[side + "Wrist"] = Quaternion().slerp(g_wrist.to_quaternion(), u).to_matrix().to_4x4()
+                    arms_now[side] = a
+                    continue
                 if isinstance(target, tuple) and target[0] == "lock":
                     # (torso rig) the hand locked onto the bar by its whole frame (S.lock_hand): Grip hole on the bar
-                    _tag, point, rot = target
-                    a, tfs, miss = S.lock_hand(ut, side, point, rot, arms_now[side], Vector((0, -1, 0)),
+                    _tag, point, rot = target[:3]
+                    # (v2) a 4th item = the shoulder joint's slide (S.SQUAT_RETRACT: shoulders pulled back under the bar)
+                    shift = target[3] if len(target) > 3 else None
+                    if len(target) > 4 and target[4] in ("roll", "duck") and SQ_ROLL_MAX > 0:
+                        # (v2, 2026-12-06: with the hands in at the shoulders (grip 1.15) and the palm-under turn the
+                        #  elbows ran out of bend mid-duck and the hands slid 0.27 off the bar: while ducking, the hand
+                        #  may roll on the bar up to 45 deg, keeping the roll that leaves it ON the bar, changing it slowly)
+                        axis = (root.to_3x3() @ Vector((1, 0, 0))).normalized()
+                        prev_roll = self.rolls.get(side, 0.0)
+                        best = None
+                        for roll in sorted({max(-SQ_ROLL_MAX, min(SQ_ROLL_MAX, prev_roll + d))
+                                            for d in (-SQ_ROLL_STEP, -SQ_ROLL_STEP / 2, 0, SQ_ROLL_STEP / 2, SQ_ROLL_STEP)}
+                                           | {prev_roll}):
+                            r2 = Matrix.Rotation(math.radians(roll), 3, axis) @ rot
+                            a2, tfs2, miss2 = S.lock_hand(ut, side, point, r2, arms_now[side], Vector((0, -1, 0)),
+                                                          root.to_3x3() @ Vector((0, 0, 1)),
+                                                          offset=S.squat_grip_from_wrist(side), shoulder_shift=shift,
+                                                          miss_weight=SQ_LOCK_MISS_W, first_step=8,
+                                                          elbow_max=SQ_DUCK_ELBOW_MAX)
+                            sc = 40.0 * miss2 + 0.002 * abs(roll)
+                            if best is None or sc < best[0]:
+                                best = (sc, roll, r2)
+                        self.rolls[side] = best[1]
+                        rot = best[2]
+                    elif len(target) > 4:
+                        self.rolls[side] = self.rolls.get(side, 0.0) * 0.85      # (rolls back to the hold's turn)
+                        rot = Matrix.Rotation(math.radians(self.rolls[side]), 3,
+                                              (root.to_3x3() @ Vector((1, 0, 0))).normalized()) @ rot
+                    duck_max = SQ_DUCK_ELBOW_MAX if (len(target) > 4 and target[4] in ("roll", "duck")) else None
+                    small = S.RIG == "v2" and self.lift == "Squat" and SQ_HAND_FOLLOWS
+                    # (v2, 2026-12-07: the right arm took another path (elbow up beside the head) while the left's went
+                    #  out to the side: the set-up is symmetric, so the right arm starts from the left's answer this
+                    #  frame - the same angles are its mirror image - and stays in the same shape: arms always even)
+                    mirror = small and side == "Right"
+                    a, tfs, miss = S.lock_hand(ut, side, point, rot,
+                                               arms_now["Left"] if mirror else arms_now[side], Vector((0, -1, 0)),
                                                root.to_3x3() @ Vector((0, 0, 1)),
-                                               offset=S.squat_grip_from_wrist(side) if self.lift == "Squat" else None)
+                                               offset=S.squat_grip_from_wrist(side) if self.lift == "Squat" else None,
+                                               shoulder_shift=shift, miss_weight=SQ_LOCK_MISS_W, elbow_max=duck_max,
+                                               first_step=(1 if mirror else 4) if small else 16,
+                                               elbow_goal=_sq_elbow_goal(ut, side, point, t) if (small and SQ_ELBOW_FIRST) else None,
+                                               elbow_goal_w=SQ_ELBOW_GOAL_W)
                     if self.lift == "Squat":
                         # (2026-11-14) frame by frame the solve could stay stuck in an arm shape that bent the wrist
                         # back ~130 degrees for the whole walk-out: each frame also tries a start nudged at most 6
@@ -305,15 +377,50 @@ class Setup:
                         nudged = {k: prev[k] + max(-6.0, min(6.0, hold[k] - prev[k])) for k in S.ARM_KEYS}
                         b = S.lock_hand(ut, side, point, rot, nudged, Vector((0, -1, 0)),
                                         root.to_3x3() @ Vector((0, 0, 1)), offset=S.squat_grip_from_wrist(side),
-                                        first_step=4)
+                                        first_step=4, shoulder_shift=shift, miss_weight=SQ_LOCK_MISS_W,
+                                        elbow_max=duck_max,
+                                        elbow_goal=_sq_elbow_goal(ut, side, point, t) if (small and SQ_ELBOW_FIRST) else None,
+                                               elbow_goal_w=SQ_ELBOW_GOAL_W)
 
                         def score(a2, tfs2, miss2):
-                            return (20.0 * miss2 + 3.0 * max(0.0, math.radians(S.wrist_bend(tfs2[side + "Wrist"]) - 30.0))
+                            return (SQ_SCORE_MISS_W * miss2
+                                    + 3.0 * max(0.0, math.radians(S.wrist_bend(tfs2[side + "Wrist"]) - 30.0))
                                     + 0.01 * sum(abs(a2[k] - prev[k]) for k in S.ARM_KEYS))
-                        if score(*b) < score(a, tfs, miss):
+                        if score(*b) < score(a, tfs, miss) and not mirror:
                             a, tfs, miss = b
+                        if S.RIG == "v2" and not small:
+                            # (v2, 2026-12-06: the left arm alone got stuck in a shape that let its hand slide 0.11-0.15
+                            #  off the J-cup bar through the duck while the right held on: also try the other arm's shape,
+                            #  mirrored (the same angles), and keep it if the hand stays on the bar)
+                            other = arms_now["Right" if side == "Left" else "Left"]
+                            c2 = S.lock_hand(ut, side, point, rot, dict(other), Vector((0, -1, 0)),
+                                             root.to_3x3() @ Vector((0, 0, 1)), offset=S.squat_grip_from_wrist(side),
+                                             first_step=8, shoulder_shift=shift, miss_weight=SQ_LOCK_MISS_W)
+                            if score(*c2) < score(a, tfs, miss):
+                                a, tfs, miss = c2
                     self.worst = max(self.worst, miss)
+                    if os.environ.get("SQ_DEBUG_ARM") and 0.9 < t < 3.2:
+                        el = (ut.inverted() @ (root @ Vector((0, 0, 0)))) if False else None
+                        _sh, _el = arm_tf(side, a)
+                        _, _, _c0, _c1 = S.JOINTS[side + "Shoulder"]
+                        _up = T(_c0) @ _sh @ T(_c1).inverted()
+                        _, _, _e0, _e1 = S.JOINTS[side + "Elbow"]
+                        _elb = _up @ Vector(_e0) - Vector(_c0)
+                        _lo = _up @ T(_e0) @ _el @ T(_e1).inverted()
+                        _wr = _lo @ Vector(S.JOINTS[side + "Wrist"][2]) - Vector(_c0)
+                        if not hasattr(self, "_printed_hold"):
+                            self._printed_hold = True
+                            _hg = ut.inverted() @ _sq_elbow_goal(ut, side) - Vector(_c0)
+                            print("HOLD elbow from shoulder (torso) x %.2f y %.2f z %.2f" % (_hg.x, _hg.y, _hg.z))
+                        print("ARM " + side[0] + " t %.2f raise %.0f swing %.0f twist %.0f elbow %.0f miss %.3f | elbow from shoulder (torso) x %.2f y %.2f z %.2f | wrist x %.2f y %.2f z %.2f" % (t, a["raise"], a["swing"], a["twist"], a["elbow"], miss, _elb.x, _elb.y, _elb.z, _wr.x, _wr.y, _wr.z))
+                    if os.environ.get("SQ_DEBUG_MISS") and miss > 0.02:
+                        print("MISS t %.2f %s %.3f elbow %.0f" % (t, side, miss, a["elbow"]))
                     arms_now[side] = dict(a)
+                    if len(target) > 4 and target[4] == "duck" and t > SQ_UNDER_AT - SQ_HOLD_BLEND:
+                        # (v2: the last moments of the duck ease into the squat's hold, so it arrives without a pop)
+                        hold = S.squat_lock_arms()
+                        w = smooth((t - (SQ_UNDER_AT - SQ_HOLD_BLEND)) / SQ_HOLD_BLEND)
+                        tfs = {k: _blend_tf(v, hold[k], w) for k, v in tfs.items()}
                     pose.update(tfs)
                     continue
                 grip = None
@@ -361,6 +468,41 @@ class Setup:
             self.bars.append(bar)
             self.virtual.append(root)
 
+    def _v2_grip(self, side):
+        """(v2) this arm's angles and wrist turn gripping the J-cup bar when the reach ends (cached)."""
+        if not hasattr(self, "_grip_cache"):
+            self._grip_cache = {}
+        if side not in self._grip_cache:
+            tg = SQ_UNRACK_GRIP_T
+            root, pose, _feet, targets, _bar = self.body(tg)
+            _lt, ut = upper_frames(root, dict(pose))
+            tgt = targets[side]
+            point, rot = tgt[1], tgt[2]
+            best = None
+            # (v2, 2026-12-07: the grip is found from the squat hold's own arm shape, in small steps, so it is the same
+            #  arm shape (elbow pointing the same way) the hold has: no flip between the grab and the hold)
+            starts = [dict(S._SQUAT_LOCK[side + "_angles"]), dict(HANG)] + S._SQUAT_STARTS[::4]
+            if side == "Right" and SQ_ELBOW_FIRST:
+                starts = [dict(self._v2_grip("Left")[0])]          # (the left's grip, mirrored: arms even)
+            for st in starts:
+                a, tfs, miss = S.lock_hand(ut, side, point, rot, st, Vector((0, -1, 0)),
+                                           root.to_3x3() @ Vector((0, 0, 1)), offset=S.squat_grip_from_wrist(side),
+                                           miss_weight=SQ_LOCK_MISS_W, first_step=1 if (side == "Right" and SQ_ELBOW_FIRST) else 16,
+                                           elbow_goal=_sq_elbow_goal(ut, side, point, tg) if SQ_ELBOW_FIRST else None,
+                                           elbow_goal_w=SQ_ELBOW_GOAL_W)
+                bend = S.wrist_bend(tfs[side + "Wrist"])
+                score = 40.0 * miss + 0.01 * bend + 0.002 * sum(abs(a[k] - S._SQUAT_LOCK[side + "_angles"][k])
+                                                               for k in S.ARM_KEYS)
+                if SQ_ELBOW_FIRST:          # (v2: the grip whose elbow is nearest the hold's, down at the side)
+                    _, _, _c0s, _c1s = S.JOINTS[side + "Shoulder"]
+                    _, _, _c0e, _ = S.JOINTS[side + "Elbow"]
+                    el_w = ut @ ((T(_c0s) @ tfs[side + "Shoulder"] @ T(_c1s).inverted()) @ Vector(_c0e))
+                    score += SQ_ELBOW_GOAL_W * (el_w - _sq_elbow_goal(ut, side)).length
+                if best is None or score < best[0]:
+                    best = (score, a, tfs[side + "Wrist"])
+            self._grip_cache[side] = (best[1], best[2])
+        return self._grip_cache[side]
+
     def pose(self, t):
         if self.frames is None:
             self._solve()
@@ -378,18 +520,18 @@ class Setup:
         if bar is None or not bar[1]:
             return (bar[0] if bar else None), False
         w = self.world(t)
-        if S.RIG == "torso":                         # (the bar sits in the Grip holes, not between the hand centres)
+        if S.MODERN:                         # (the bar sits in the Grip holes, not between the hand centres)
             gp = S.squat_grip_point if self.lift == "Squat" else S.grip_point      # (squat: the palm heel)
             return (gp(w, "Left") + gp(w, "Right")) / 2, True
         return S.hands_mid(w), True
 
 
 # ---------------------------------------------------------------- squat
-SQ = {"grip": S.SQUAT_GRIP_X if S.RIG == "torso" else 1.55, "toes": S.SQUAT_TOES_OUT}
+SQ = {"grip": S.SQUAT_GRIP_X if S.MODERN else 1.55, "toes": S.SQUAT_TOES_OUT}
 # The bar on the upper back, in the upper torso's frame (where the rep's hands hold it; torso rig: the placed bar,
 # S.SQUAT_BAR_REST, that the hands lock onto).
 _w0 = S.forward_kinematics(T((0, STAND_Y, 0)), S.squat_pose(0.0))
-if S.RIG == "torso":
+if S.MODERN:
     BACK_BAR = S.forward_kinematics(T((0, STAND_Y, 0)), {})["UpperTorso"].inverted() @ S.SQUAT_BAR_REST
 else:
     BACK_BAR = _w0["UpperTorso"].inverted() @ S.hands_mid(_w0)
@@ -418,10 +560,50 @@ SQ_UNDER = _under_root()
 # block and taller rigs) to duck the head under it the same way.
 DUCK_EXTRA = max(0.0, (S.up_floor(4.0) - BAR_SQUAT.y) - (4.0 - 3.665))
 DUCK_DIP = tuple(d + DUCK_EXTRA for d in (3.0 - 2.824, 3.0 - 2.653, 3.0 - 2.813))
-SQ_DUCK = {"grip_z": -1.05, "t1": 1.458, "y1": STAND_Y - DUCK_DIP[0], "lean1": 0.0, "neck1": 10.0,
+SQ_DUCK = {"grip_z": -1.05 - SQ_CHEST_BACK,"t1": 1.458, "y1": STAND_Y - DUCK_DIP[0], "lean1": 0.0, "neck1": 10.0,
            "t2": 1.759, "y2": STAND_Y - DUCK_DIP[1], "z2": -0.563, "lean2": -22.0, "neck2": -25.5,
            "t3": 2.285, "y3": STAND_Y - DUCK_DIP[2], "lean3": -22.0}
 SQ_UNDER_AT = 2.6
+if S.RIG == "v2":
+    # (v2, 2026-12-06: at the duck's deepest point (t3) both arms were fully straight and still 0.15 short of the J-cup
+    #  bar with the grips fitted to the thicker bar: the duck there is shallower and leans less, by SQ_DUCK3_UP / _LEAN)
+    SQ_DUCK["y3"] += float(os.environ.get("SQ_DUCK3_UP", "0.12"))
+    SQ_DUCK["lean3"] += float(os.environ.get("SQ_DUCK3_LEAN", "6.0"))
+    # (and with the hands brought in to the shoulders (grip 1.15) the elbows were fully bent and still 0.27 short of the
+    #  bar mid-duck (t2): the body stays SQ_DUCK2_BACK further from the bar there and leans SQ_DUCK2_LEAN less)
+    # (2026-12-06, the hands in at the shoulders slipped 0.27 off the bar mid-duck: the shoulders pass under the bar a
+    #  little lower and further back (0.3 / 0.3, the same light knee bend: 0.6 deeper fixed it too but was a deep squat,
+    #  ruled out), the hand rolls on the bar up to SQ_ROLL_MAX and the elbow may bend to SQ_DUCK_ELBOW_MAX there:
+    #  59 kg plain 0.27 -> 0.00, 120 kg plain -> 0.04)
+    _plain = 1.0 - S.MUSCLE_STATS              # (only the narrow-gripping plain bodies need it; max bodies grip wider)
+    SQ_DUCK["z2"] -= float(os.environ.get("SQ_DUCK2_BACK", "0.3")) * _plain
+    SQ_DUCK["lean2"] += float(os.environ.get("SQ_DUCK2_LEAN", "0.0")) * _plain
+    # (2026-12-07, user: on the heavier bodies "the duck under is gone and the character just phasing through the bar":
+    #  the deeper duck was for the plain bodies only; the every-stat-max bodies passed with the head's middle 0.62-0.69
+    #  ABOVE the bar (the bar through the neck). Every body ducks the same: the head's middle passes level with the bar)
+    _duck_k = float(os.environ.get("SQ_DUCK_ALL", "1.0"))
+    _dk = (_plain + (1.0 - _plain) * _duck_k) * S._LH["CLASS_HEIGHT"] ** float(os.environ.get("SQ_DUCK_H_POW", "1.0"))
+    SQ_DUCK["y2"] -= float(os.environ.get("SQ_DUCK2_DOWN", "0.7")) * _dk   # (deeper as the shoulders pass under)
+    SQ_DUCK["y1"] -= float(os.environ.get("SQ_DUCK1_DOWN", "0.4")) * _dk
+    SQ_DUCK["lean1"] += float(os.environ.get("SQ_DUCK1_LEAN", "0.0"))
+    SQ_DUCK["lean3"] += float(os.environ.get("SQ_DUCK3_LEAN2", "0.0"))
+# (v2) halfway up the reach the hand is turned fingers-forward (from hanging, fingers down, to the bar, fingers over),
+# so the forearm points straight ahead from an elbow at the waist: on the widest bodies that ran it 0.23-0.41 into the
+# torso's sides. The hands' path bows out by SQ_REACH_WIDE x the chest's extra depth (SQ_CHEST_BACK) at its middle.
+SQ_REACH_WIDE = float(os.environ.get("SQ_REACH_WIDE", "0.5"))
+# (v2, 2026-12-06: with the grips fitted to the thicker bar the hands slid 0.11 on the J-cup bar through the duck, the
+#  solve trading the bar for a straighter wrist; the hands stay on the bar first. Other rigs: 20, unchanged)
+SQ_LOCK_MISS_W = float(os.environ.get("SQ_LOCK_MISS_W", "80" if S.RIG == "v2" else "20"))
+SQ_SCORE_MISS_W = 60.0 if S.RIG == "v2" else 20.0
+# (v2: the most the hand rolls on the bar while ducking, degrees, and how fast per frame step: 90 / 15 for the plain
+#  bodies' narrow grip, 45 / 6 for the max bodies, which hold on fine with less and slipped 0.13 with more)
+# (2026-12-06, user: "the arms do a whole 360 to grab the bar": the big fast roll is gone; only a small, slow one
+#  during the duck, on the plain bodies' narrow grip)
+SQ_ROLL_MAX = float(os.environ.get("SQ_ROLL_MAX", "0"))      # (off: the rack's own hand turn does it, SQ_RACK_TURN)
+SQ_ROLL_STEP = float(os.environ.get("SQ_ROLL_STEP", "4"))
+SQ_DUCK_ELBOW_MAX = float(os.environ.get("SQ_DUCK_ELBOW_MAX", "158"))   # (v2: the elbow may bend this far while ducking)
+SQ_HOLD_BLEND = 0.25            # (v2: seconds the duck eases into the squat's hold before the bar is on the back)
+SQ_UNRACK_GRIP_T = 1.2          # (v2: when the reach ends and the hands are on the J-cup bar)
 
 
 def _squat_body(t):
@@ -476,7 +658,7 @@ def _squat_body(t):
     grip = Vector((SQ["grip"], 0, 0))
     targets = {}
     reach = smooth((t - 0.45) / 0.75)
-    if S.RIG == "torso":
+    if S.MODERN:
         # (torso rig) both hands LOCK onto the bar (S.lock_hand): in the J-cups the hand keeps the turn it will have
         # on the back once under it (the bar doesn't turn), then rides the back with the torso
         for side, sign in (("Left", 1), ("Right", -1)):
@@ -487,12 +669,56 @@ def _squat_body(t):
                 point, rot = ut @ (BACK_BAR + grip * sign * -1), ut.to_3x3() @ _sq_hand_torso(side)
             else:
                 point, rot = bar + grip * sign, _sq_hand_rack(side)
+                if S.RIG == "v2" and SQ_HAND_FOLLOWS:
+                    # (v2, 2026-12-07, user: "his elbows are doing a fucking 180, going through itself". Real lifters
+                    #  (Sheffield brWUtR69PFc 45.0-45.8, IPF Worlds 59 kg c5oY-m6ypNk 7.6-9.0, watched frame by frame):
+                    #  elbows bent and pulled back and down from the grab, the arm keeping that shape against the body
+                    #  while the body ducks forward under the bar; the bar only rolls in the palm. So the hand keeps the
+                    #  hold's turn in the CURRENT torso's frame (it used to stay fixed to the rack while the torso
+                    #  pitched forward and back, and the arm had to flip through itself to keep up))
+                    rot = ut.to_3x3() @ _sq_hand_torso(side)
+                    if SQ_ELBOW_FIRST:
+                        rot = _sq_rolled(ut, root, side, point, rot, t)
+                if S.RIG == "v2" and SQ_RACK_ABS is not None and t > SQ_TURN_FROM:
+                    # (v2: from the palm-forward rack grip the wrist turns on the bar as the lifter steps under, the
+                    #  elbows swinging from down to back as the shoulders pass beneath the bar (SQ_PASS_TURN at
+                    #  SQ_PASS_AT: there the hands are closest to the shoulders), then into the squat's hold)
+                    S.squat_lock_arms()
+                    turn = keyed([(SQ_TURN_FROM, SQ_RACK_ABS), (SQ_PASS_AT, SQ_PASS_TURN),
+                                  (max(SQ_PASS_AT, SQ_PASS_END), SQ_PASS_TURN2), (SQ_DUCK["t3"], S._SQUAT_LOCK[side + "_turn"])], t)
+                    rot = _sq_hand_rack(side, turn)
+                    w_turn = smooth((t - SQ_DUCK["t3"]) / (SQ_UNDER_AT - SQ_DUCK["t3"]))
+                    if w_turn > 0:
+                        hold_rot = ut.to_3x3() @ _sq_hand_torso(side)
+                        rot = rot.to_quaternion().slerp(hold_rot.to_quaternion(), w_turn).to_matrix()
             if reach < 1:
                 hang_centre, hang_upper = hand_world(ut, side, HANG)
                 hang_rot = hang_upper.to_3x3() @ arm_tf(side, HANG)[1].to_3x3()          # (the hanging hand's turn)
                 hang_grip = hang_centre + hang_rot @ (S.squat_grip_from_wrist(side) + Vector(S.JOINTS[side + "Wrist"][3]))
                 point = hang_grip.lerp(point, reach)
+                if SQ_CHEST_BACK:               # (v2: the path bows out to the hand's side, clear of the wide torso)
+                    point = point + root.to_3x3() @ Vector((-sign * SQ_REACH_WIDE * SQ_CHEST_BACK * math.sin(math.pi * reach), 0, 0))
                 rot = hang_rot.to_quaternion().slerp(rot.to_quaternion(), reach).to_matrix()
+            # (v2, 2026-12-06 "Shoulders pull back") the shoulders squeeze back as the lifter gets under the bar and stay
+            # back through the unrack and walk-out, as in the rep's hold (S.SQUAT_RETRACT; 0 = plain bodies, other rigs)
+            squeeze = smooth((t - SQ_DUCK["t3"]) / (SQ_UNDER_AT - SQ_DUCK["t3"])) if S.SQUAT_RETRACT else 0.0
+            if S.RIG == "v2":
+                # (v2, 2026-12-06, user: "the arms do a whole 360 to grab the bar ... why would the player walk out, then
+                #  fix the elbow thing ... is this even the same position"): reaching, the arm moves smoothly from
+                #  hanging to its grip (joint angles, no per-frame re-solve to spin through); in the J-cups and the duck
+                #  the hand stays locked on the bar; once the bar is on the back (SQ_UNDER_AT) the arms are EXACTLY the
+                #  squat's own hold (S.squat_lock_arms), the same position through the unrack, walk-out and the squat
+                if reach < 1:
+                    targets[side] = ("v2reach", reach)
+                elif t >= SQ_UNDER_AT:
+                    targets[side] = ("v2hold",)
+                else:
+                    targets[side] = ("lock", point, rot,
+                                     Vector((0.0, 0.0, S.SQUAT_RETRACT * squeeze)) if squeeze > 0 else None, "duck")
+                continue
+            if squeeze > 0:
+                targets[side] = ("lock", point, rot, Vector((0.0, 0.0, S.SQUAT_RETRACT * squeeze)))
+                continue
             targets[side] = ("lock", point, rot)
         return root, pose, feet, targets, (bar, held)
     for side, sign in (("Left", 1), ("Right", -1)):
@@ -507,16 +733,82 @@ def _squat_body(t):
     return root, pose, feet, targets, (bar, held)
 
 
+def _sq_elbow_goal(ut, side, point=None, t=None):
+    """(v2) where the squat hold has this elbow, carried with the current torso (world). With the bar point and the
+    time: at the grab the elbow straight under the hand, forearm upright (Sheffield brWUtR69PFc 45.0-45.2), easing
+    into the hold's elbow from SQ_TURN_FROM to the bar on the back."""
+    hold = S.squat_lock_arms()
+    _, _, c0s, c1s = S.JOINTS[side + "Shoulder"]
+    _, _, c0e, c1e = S.JOINTS[side + "Elbow"]
+    goal = ut @ ((T(c0s) @ hold[side + "Shoulder"] @ T(c1s).inverted()) @ Vector(c0e))
+    if point is None or t is None or not SQ_GOAL_UNDER:
+        return goal
+    fore = (Vector(c1e) - Vector(S.JOINTS[side + "Wrist"][2])).length    # (the forearm: elbow joint to wrist joint)
+    under = point - Vector((0, fore, 0))
+    w = smooth((t - SQ_TURN_FROM) / (SQ_UNDER_AT - SQ_TURN_FROM))
+    return under.lerp(goal, w)
+
+
+def _sq_rolled(ut, root, side, point, rot, t=None):
+    """(v2, 2026-12-07) the hand rolled on the bar so its length lines up with the forearm coming from the elbow's goal
+    (_sq_elbow_goal: under the hand at the grab, then the hold's elbow, out to the side and low) (Sheffield
+    brWUtR69PFc 45.0-45.8: elbows stay down and out through the duck; the bar rolls in the palm). Without it the hand's
+    turn was fixed and dragged the elbow in front of the chest at the grab, up beside the head mid-duck and round
+    into the hold: the "180 through itself"."""
+    elbow_w = _sq_elbow_goal(ut, side, point, t)
+    axis = (root.to_3x3() @ Vector((1, 0, 0))).normalized()
+    want = point - elbow_w                                  # elbow -> hand: the hand's length points on along it
+    have = rot @ Vector((0, -1, 0))
+    pw = (want - axis * want.dot(axis)).normalized()
+    ph = (have - axis * have.dot(axis)).normalized()
+    ang = math.atan2(ph.cross(pw).dot(axis), ph.dot(pw))
+    return Matrix.Rotation(ang, 3, axis) @ rot
+
+
 def _sq_hand_torso(side):
     """(torso rig) the hand's turn on the back, in the upper torso's frame (the rep's: palms forward, fingers over)."""
     return S.squat_hand_frame(side)          # (the palm-heel grip's turn, chosen with the elbows back: S.squat_lock_arms)
 
 
-def _sq_hand_rack(side):
+def _sq_hand_rack(side, turn=None):
     """... and in the rack's frame while the bar is in the J-cups: the same turn as once under the bar (SQ_UNDER)."""
     probe = T(SQ_UNDER) @ FACE
     _, ut = upper_frames(probe, {"Root": rx(SQ_UNDER_LEAN)})
+    if S.RIG == "v2" and SQ_RACK_ABS is not None:
+        # (v2, 2026-12-06, user on the grab frame "in what way is this realistic": the hands were narrow on the racked bar
+        #  with the forearms folded in front of the chest, elbows tucked down like a press. As the approved walk-up does,
+        #  the racked bar is gripped palm forward, fingers up over it (squat_turn_frame 0 = SQ_RACK_ABS), forearms
+        #  straight up from elbows below the bar; the hands turn into the squat's hold as the bar meets the back)
+        probe0 = T(SQ_UNDER) @ FACE
+        _, ut0 = upper_frames(probe0, {"Root": rx(0.0)})
+        return ut0.to_3x3() @ S.squat_turn_frame(side, SQ_RACK_ABS if turn is None else turn)
+    if S.RIG == "v2" and SQ_RACK_TURN:
+        # (v2, 2026-12-06: in the J-cups the hand holds the bar SQ_RACK_TURN degrees round from the squat's palm-under
+        #  turn (palm more forward, as lifters grip a racked bar); it settles into the squat's hold as the bar meets the
+        #  back. Holding the palm-under turn through the duck folded the narrow-gripping arms past their bend: the hands
+        #  slid off the bar)
+        S.squat_lock_arms()
+        return ut.to_3x3() @ S.squat_turn_frame(side, S._SQUAT_LOCK[side + "_turn"] + SQ_RACK_TURN)
     return ut.to_3x3() @ _sq_hand_torso(side)
+
+
+SQ_HAND_FOLLOWS = os.environ.get("SQ_HAND_FOLLOWS", "1") == "1"
+SQ_ELBOW_FIRST = os.environ.get("SQ_ELBOW_FIRST", "1") == "1"
+SQ_GOAL_UNDER = os.environ.get("SQ_GOAL_UNDER", "0") == "1"
+SQ_ELBOW_GOAL_W = float(os.environ.get("SQ_ELBOW_GOAL_W", "3.0"))
+SQ_ELBOW_Z_K = float(os.environ.get("SQ_ELBOW_Z_K", "1.0"))
+SQ_TURN_FROM = float(os.environ.get("SQ_TURN_FROM", "1.3"))   # (v2: when the hands start turning from the rack grip)
+SQ_PASS_AT = float(os.environ.get("SQ_PASS_AT", "1.62"))
+SQ_PASS_TURN = float(os.environ.get("SQ_PASS_TURN", "60"))
+SQ_PASS_END = float(os.environ.get("SQ_PASS_END", "1.92"))
+SQ_PASS_TURN2 = float(os.environ.get("SQ_PASS_TURN2", "75"))
+# (2026-12-06, user: "what frame in that powerlifting competition did the lifter ... do a 360 with its elbow": real
+#  lifters (Meet Study 5.1) put both hands on, elbows bent and pulled BACK and up, and duck under; the hand never turns
+#  on the bar and the elbows never flip. Off: the racked bar is held with the hold's own turn from the grab on)
+SQ_RACK_ABS = float(os.environ["SQ_RACK_ABS"]) if os.environ.get("SQ_RACK_ABS", "off") != "off" else None
+SQ_RACK_TURN = float(os.environ.get("SQ_RACK_TURN", "0"))
+# (75 on the plain bodies: 59 kg 0.27 -> 0.00 slip, 120 kg -> 0.035, no roll needed; 90 flipped an arm; the max bodies
+#  grip wider and hold on with the squat's own turn)
 
 
 SQUAT = Setup("Squat", SQ_LENGTH, _squat_body)
@@ -531,7 +823,7 @@ BENCH_LOCK_BAR = S.hands_mid(_wb)
 # the rep does) each hand's hole from the bar's centre, and the hand's turn, in the rep's lockout: the set-up grips the
 # bar exactly so
 BENCH_GRIP_OFF = {}
-if S.RIG == "torso":
+if S.MODERN:
     BENCH_LOCK_BAR = (S.bench_hole_point(_wb, "Left") + S.bench_hole_point(_wb, "Right")) / 2
     for _s in ("Left", "Right"):
         BENCH_GRIP_OFF[_s] = S.bench_hole_point(_wb, _s) - BENCH_LOCK_BAR
@@ -714,10 +1006,15 @@ def _deadlift_body(t):
         grip = DL_BAR + Vector((1.5 * sign, 0, 0))
         hang = hand_world(ut, side, hanging)[0]
         v = smooth((t - (at - 0.45)) / 0.45)
-        if S.RIG == "torso":
+        if S.MODERN:
             # (torso rig) the MIXED GRIP: the hand turns as it reaches (left palm forward, right palm back) and goes
             # where the bar lands in its fingers (S.grip_point), not with its centre on the bar
             grip = grip - _dl_grip_offsets()[side]
+            if S.RIG == "v2":
+                # (v2, 2026-12-06) exactly where the rep's set has this hand: the class-sized floor bar and the rep's own
+                # grip (its hands land at +-1.64-1.70 on the 120 kg body, not the 1.5 here), so the set-up meets the rep
+                # with the hand already on the bar (it was 0.09-0.2 off, then slid onto it in the last 0.5 s)
+                grip = _dl_rep_hand(side)
             pose.update({side + "Wrist": S.mixed_grip_wrists(max(0.0, v))[side + "Wrist"]})
         targets[side] = dict(hanging) if v <= 0 else hang.lerp(grip, v)
     return root, pose, feet, targets, (DL_BAR, False)
@@ -733,6 +1030,12 @@ def _dl_grip_offsets():
         for side in ("Left", "Right"):
             _DL_GRIP[side] = S.grip_point(w, side) - w[side + "Hand"].to_translation()
     return _DL_GRIP
+
+
+def _dl_rep_hand(side):
+    """(v2) this hand's centre (rack-local) in the rep's starting pose (the set position)."""
+    w = S.forward_kinematics(FINAL["Deadlift"], REP_POSE["Deadlift"](REP_AT["Deadlift"]))
+    return w[side + "Hand"].to_translation()
 
 
 DEADLIFT = Setup("Deadlift", DL_LENGTH, _deadlift_body, blend_s=0.5)
@@ -777,6 +1080,23 @@ def checks():
                 bar_jump = max(bar_jump, (bar - prev).length)
             prev = bar
             t += 0.05
+        if name == "Squat" and os.environ.get("SQ_DEBUG_HEAD"):
+            # (debug) as the head passes the bar: how high the head's top and middle are above the bar's centre
+            best = None
+            tt = 1.0
+            while tt <= 2.8:
+                w = setup.world(tt)
+                bar, held = setup.bar_at(tt)
+                if bar is not None and not held:
+                    hc = w["Head"].to_translation()
+                    sx, sy, sz = S.SIZES["Head"]
+                    top = max((w["Head"] @ Vector((x * sx / 2, y * sy / 2, z * sz / 2))).y
+                              for x in (-1, 1) for y in (-1, 1) for z in (-1, 1))
+                    gap = abs(hc.z - bar.z)
+                    if best is None or gap < best[0]:
+                        best = (gap, tt, top - bar.y, hc.y - bar.y, sy)
+                tt += 0.025
+            print("HEADPASS t %.2f head top above bar %.2f, head middle above bar %.2f (head %.2f tall)" % best[1:])
         rep = S.forward_kinematics(FINAL[name], REP_POSE[name](REP_AT[name]))
         end = setup.world(setup.length)
         seam = max((rep[p].to_translation() - end[p].to_translation()).length for p in rep)

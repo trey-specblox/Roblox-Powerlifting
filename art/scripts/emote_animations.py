@@ -148,7 +148,7 @@ emote("DoubleBiceps", 3.0, [
     K(3.0),
 ], layers=[C.tremble(0.55, 2.15, amp=0.04, hz=8.0, chest=1.0)])
 
-if R.S.RIG == "torso":
+if R.S.MODERN:
     # (torso rig, 2026-11-13) ALTERNATING CROSS-BODY trap slaps: with the x1.5 arms a hand can't fold onto the top of its
     # own shoulder (it stopped by the head: "touching the face cheek instead of the trap", user), so each hand slaps the
     # OTHER trap in turn; the palm lands flat on top of the trap.
