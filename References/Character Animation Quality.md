@@ -137,6 +137,8 @@ fingers. The Grip (bar at the finger base) stays for the deadlift. Its hole is 0
 much lower (BENCH_HOLE_SHIFT, same straight-armed hold; aiming the old height flipped an arm) and the touch folds the
 elbow ~118 degrees (was 124). The set-up's twist cap is 64 (the low-palm grip pushed the unrack to 78 at 72). QA a
 bench close-up with QA_BAR=bar QA_HELD=0,3.0 QA_FOCUS=Left (BENCH_OLD_GRIP=1 draws the old Grip for a "before").
+Muscle body (v2, user 2026-12-07): its fitted BenchGrip read as "a bunch of bunched up fingers" (a closed ring, no clear thumb), so the muscle bench holds the bar in the approved deadlift Grip (station_animations BENCH_SHAPE_V2); the cartoon bodies keep the BenchGrip.
+Same day, that Grip's thumb: flattened FROM THE SIDE ONLY (thin_grip_thumb_01.py, run by muscle_grip_points_01.py): seen from the deadlift's three-quarter angle its whole side read as "that wide area of skin"; its front width was right (an even thinning was rejected). When the user marks a shape on one view, change it only in the direction that view shows.
 Future, not built: in a bench shirt the arms stay out in front from sitting down until the grip.
 
 ### 3.2 Contact

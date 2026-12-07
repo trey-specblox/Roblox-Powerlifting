@@ -173,6 +173,11 @@ def main(shapes_in, out):
             # the palm's outward normal (hand space -y) in the final frame, Blender axes: for "palm under the bar"
             pn = C @ np.array((0.0, -1.0, 0.0))
             d[key + "_PN"] = pn / np.linalg.norm(pn)
+    # (2026-12-07, user approved: the Grip's thumb flattened from the side only, thin_grip_thumb_01.py)
+    if os.environ.get("GRIP_THUMB_FLAT", "1") == "1":
+        _TG = {"__name__": "thin_grip_thumb_lib"}
+        exec(open(os.path.join(SCRIPTS, "thin_grip_thumb_01.py"), encoding="utf-8").read(), _TG)
+        _TG["thin_grip_thumb"](d, EBM)
     np.savez(out, **d)
     print("[GripPoints] wrote", out)
 

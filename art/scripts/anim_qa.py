@@ -259,14 +259,20 @@ if os.environ.get("QA_RACK"):
         _dst.objects = list(_src.objects)
     _M = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, -1.6), (0, 0, 0, 1)))
     _cup_dz = BAR_REST.y - (3.59 + (0.10 if V2_GEAR else 0.07))     # (the model's liner bottom + the bar's radius)
+    _bench_rack = bool(os.environ.get("QA_BASE") and os.environ.get("QA_REST"))
+    if _bench_rack:
+        # (tests, 2026-12-07: the bench on a based rig: the rack in the set-up's own world (rack-local Roblox = (-x, z, y)
+        #  of the model), the bench shown, the J-cups at the resting bar's height QA_REST)
+        _M = Matrix(((-1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
+        _cup_dz = float(os.environ["QA_REST"].split(",")[1]) - (3.59 + (0.10 if V2_GEAR else 0.07))
     for _o in _dst.objects:
-        if _o is None or _o.type != "MESH" or _o.name.startswith("Bench_"):
+        if _o is None or _o.type != "MESH" or (_o.name.startswith("Bench_") and not _bench_rack):
             continue
         coll.objects.link(_o)
         _mw = _o.matrix_basis.copy()        # (appended, not evaluated yet: matrix_world would read as the origin)
         if _o.name.startswith("JCup"):
             _mw = Matrix.Translation((0, 0, _cup_dz)) @ _mw
-        _o.matrix_world = rigs[BUILDS[0]].matrix_world @ TO_B @ _M @ _mw
+        _o.matrix_world = (TO_B.to_4x4() @ _M @ _mw) if _bench_rack else (rigs[BUILDS[0]].matrix_world @ TO_B @ _M @ _mw)
 
 
 def place_bar(b, centre_b, shown, view):
@@ -388,6 +394,11 @@ def bar_centre(b, world, t):
         return None
     if HELD and HELD[0] <= t < HELD[1]:
         return (grip_at(b, world, "Left") + grip_at(b, world, "Right")) / 2      # (the game: grip attachments, Phase 4)
+    if QA_BASE and os.environ.get("QA_REST"):
+        # (tests: the resting bar at a spot in the set-up's world, e.g. the bench J-cups, on a based rig)
+        y, z, hrp = QA_BASE
+        base_r = Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Translation((0, -hrp, 0))
+        return base_r.inverted() @ Vector([float(v) for v in os.environ["QA_REST"].split(",")])
     return BAR_REST - Vector((0, 0, body_shift(b)))      # (the bar stays put when a body is shifted)
 
 
@@ -512,6 +523,8 @@ if "Squat" in ANIM and bpy.data.objects.get("%s_SquatGripLeft" % BUILDS[0]) and 
     GRIP_SHAPE = "SquatGrip"            # (the squat's thumbless palm-heel grip, 2026-11-14; QA_OLD_SQUAT_HAND=1: the Grip)
 if "Bench" in ANIM and bpy.data.objects.get("%s_BenchGripLeft" % BUILDS[0]) and os.environ.get("BENCH_OLD_GRIP") != "1":
     GRIP_SHAPE = "BenchGrip"            # (the bench's full grip, bar low in the palm, 2026-11-30)
+    if MUSCLE and os.environ.get("BENCH_SHAPE_V2", "Grip") != "BenchGrip":
+        GRIP_SHAPE = "Grip"             # (the muscle bench holds the bar in the deadlift hand, user 2026-12-07)
 HOLE_DOWN = {"SquatGrip": 0.13, "BenchGrip": 0.205}     # (HandShapeConfig.HoleDown; the Grip and the fist: 0.34)
 
 
@@ -816,11 +829,22 @@ VIEW = {  # direction from the target to the camera (Blender: the lifters face -
     "inside": ((1.0, 0.0, 0.06), "y"), "top": ((0.05, -0.3, 1.0), "x"), "below": ((0.05, -0.4, -1.0), "x")}
 
 
+# (tests, 2026-12-07) QA_BASE="y,z,hrp_y": the bench's lying base as the game places the root part (setup_animations
+# FINAL["Bench"] = T(0, y, z) @ rx(90)); the rig's rest root part stands at hrp_y. Default: standing, unchanged.
+QA_BASE = [float(v) for v in os.environ["QA_BASE"].split(",")] if os.environ.get("QA_BASE") else None
+
+
 def place(view):
     spread = VIEW[view][1]
+    base = Matrix.Identity(4)
+    if QA_BASE:
+        y, z, hrp = QA_BASE
+        tb = TO_B.to_4x4()
+        base_r = Matrix.Translation((0, y, z)) @ Matrix.Rotation(math.radians(90), 4, "X") @ Matrix.Translation((0, -hrp, 0))
+        base = tb @ base_r @ tb.inverted()
     for i, b in enumerate(BUILDS):
         rigs[b].matrix_world = Matrix.Translation(Vector((i * GAP, 0, 0) if spread == "x" else (0, -i * GAP * 1.05, 0))
-                                                  + TO_B.to_3x3() @ Vector((0, 0, body_shift(b))))
+                                                  + TO_B.to_3x3() @ Vector((0, 0, body_shift(b)))) @ base
 
 
 def shoot(path, text, view):
@@ -861,6 +885,10 @@ def pose_all(folder, t, view):
         G["pose_rig"](rigs[b], frames)
         world = frames_of(b, frames)
         bar = bar_centre(b, world, t)
+        if os.environ.get("QA_SEQ_GRIPS") == "1" and bar is not None:     # (tests: where each hand holds the bar)
+            _gl, _gr = grip_at(b, world, "Left"), grip_at(b, world, "Right")
+            print("GRIPS %s t %.3f L %s R %s bar %s" % (ANIM, t, tuple(round(v, 3) for v in _gl),
+                                                         tuple(round(v, 3) for v in _gr), tuple(round(v, 3) for v in bar)))
         set_hands(b, {s: gripping(b, world, s, bar) for s in ("Left", "Right")}, t)
         place_bar(b, to_blender(b, bar) if bar is not None else None, bar is not None, view)
         if FOCUS and b == BUILDS[0]:
@@ -1002,6 +1030,10 @@ if os.environ.get("QA_SEQUENCE"):
         _t = _t0
         while _t <= _t1 + 1e-6:
             pose_all(FOLDERS[0][1], _t, VIEWS[0])
+            if os.environ.get("QA_SEQ_GRIPS") == "1":
+                _n += 1
+                _t += 1.0 / _fps
+                continue
             shoot(os.path.join(_seq, "frame_%04d.png" % _n), "%s  t %.2f" % (_name, _t), VIEWS[0])
             _n += 1
             _t += 1.0 / _fps

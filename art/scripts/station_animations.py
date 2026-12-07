@@ -1013,6 +1013,8 @@ BENCH_GRIP_X = float(os.environ.get("BENCH_GRIP_X", "2.2"))
 BENCH_ELBOW_DEPTH = float(os.environ.get("BENCH_ELBOW_DEPTH", "1.0"))
 BENCH_SQUARE = float(os.environ.get("BENCH_SQUARE", "0.5"))      # (cost of the forearm leaning out, seen from the feet)
 BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))
+BENCH_REACH_LOCK_V2 = os.environ.get("BENCH_REACH_LOCK_V2", "1") == "1"   # (v2: lockout inside the arms' reach)
+BENCH_REACH_MARGIN_V2 = float(os.environ.get("BENCH_REACH_MARGIN_V2", "0.03"))   # (that far inside the straight reach)
 BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay near the last step on the walk up)          # (pull of the elbow toward its tucked spot at the touch)
 # (v2, 2026-12-06) the touch sits on THIS body's chest: a deeper chest (0.55 plain 59 kg .. 1.09 every-stat-max 120 kg,
 # (0.55 + 0.26 x stats) x class width) takes the bar that much higher; at 0.70 everywhere the bar sank 0.38 into the
@@ -1049,10 +1051,16 @@ BENCH_HOLE_DOWN = 0.34 if os.environ.get("BENCH_OLD_GRIP") == "1" else 0.205
 BENCH_GRIP_POINT = Vector((0.135 * 1.22 + 0.07, -(BENCH_HOLE_DOWN * 1.22 - 0.125), 0.0))
 
 
+# (v2, user 2026-12-07: the muscle body's BenchGrip "just look like a bunch of bunched up fingers" - picked "Use deadlift
+#  hand") the muscle bench holds the bar in the approved deadlift hand, the Grip, at its own bar point; the hand's shape
+#  is untouched. BENCH_SHAPE_V2=BenchGrip for the old look.
+BENCH_SHAPE_V2 = os.environ.get("BENCH_SHAPE_V2", "Grip")
+
+
 def bench_grip_from_wrist(side):
     """The BenchGrip hole's centre from the wrist joint, in the hand part's frame."""
     if RIG == "v2":
-        return muscle_grip_local("BenchGrip", side) - Vector(JOINTS[side + "Wrist"][3])
+        return muscle_grip_local(BENCH_SHAPE_V2, side) - Vector(JOINTS[side + "Wrist"][3])
     return Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
                    BENCH_GRIP_POINT.y - JOINTS[side + "Wrist"][3][1], 0.0))
 
@@ -1060,7 +1068,7 @@ def bench_grip_from_wrist(side):
 def bench_hole_point(w, side):
     """Where this hand's BenchGrip hole is (the bar's centre), root part's frame, for a posed hand (torso rig)."""
     if RIG == "v2":
-        return w[side + "Hand"] @ muscle_grip_local("BenchGrip", side)
+        return w[side + "Hand"] @ muscle_grip_local(BENCH_SHAPE_V2, side)
     return w[side + "Hand"] @ Vector((BENCH_GRIP_POINT.x if side == "Left" else -BENCH_GRIP_POINT.x,
                                       BENCH_GRIP_POINT.y, 0.0))
 
@@ -1213,6 +1221,28 @@ def _bench_grip_table(body, steps):
             touch = (a, c)
     table = [touch[0]]
     elbow_touch = joint_point(forward_kinematics(Matrix.Identity(4), dict(body, **arms(touch[0]))), "LeftElbow")
+    lockout = BENCH_GRIP_LOCKOUT
+    if RIG == "v2" and BENCH_REACH_LOCK_V2:
+        # (v2, 2026-12-07, user: the 59 kg's hands "slide into a different position of the bar instead of grabbing the
+        #  same spot": its straight arms can't reach the lockout spot 2.2 out, so the nearest reach pulled the hands in
+        #  along the bar to 1.84 at the top and out to 2.19 at the chest. The lockout spot comes toward the shoulder
+        #  (same 2.2 out, only up/down and head/feet change) until the straight arms reach it: one spot on the bar all rep)
+        shoulder = joint_point(forward_kinematics(Matrix.Identity(4), dict(body, **arms(touch[0]))), "LeftShoulder")
+        start = dict(BENCH_LOCKOUT_ANGLES)
+        for _ in range(4):
+            a0, _c = solve(lockout, start, lambda w, angles: 0.0)
+            g0 = bench_grip_of(forward_kinematics(Matrix.Identity(4), dict(body, **arms(a0))), "Left")
+            miss = (g0 - lockout).length
+            print("BENCH LOCKOUT REACH target %s reached %s miss %.3f" % (tuple(round(v, 3) for v in lockout),
+                                                                         tuple(round(v, 3) for v in g0), miss))
+            if miss < 0.01:
+                break
+            reach = (g0 - shoulder).length - BENCH_REACH_MARGIN_V2
+            dx = lockout.x - shoulder.x
+            yz = Vector((0.0, lockout.y - shoulder.y, lockout.z - shoulder.z))
+            k = math.sqrt(max(0.0, reach * reach - dx * dx)) / max(1e-6, yz.length)
+            lockout = Vector((lockout.x, shoulder.y + yz.y * k, shoulder.z + yz.z * k))
+            start = a0
     for i in range(steps - 1, -1, -1):
         u = smooth(i / steps)
 
@@ -1228,7 +1258,7 @@ def _bench_grip_table(body, steps):
                 #  flipped the shoulder 220 degrees in one frame: stay near the step before)
                 c += BENCH_KEEP_V2 * sum(abs(angles[k] - prev[k]) for k in ARM_KEYS)
             return c
-        a, _ = solve(BENCH_GRIP_LOCKOUT.lerp(BENCH_GRIP_CHEST, u), table[-1], follow, (8, 4, 2, 1, 0.5, 0.25))
+        a, _ = solve(lockout.lerp(BENCH_GRIP_CHEST, u), table[-1], follow, (8, 4, 2, 1, 0.5, 0.25))
         table.append(a)
     table.reverse()
     return table

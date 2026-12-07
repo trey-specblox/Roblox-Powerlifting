@@ -440,7 +440,29 @@ class Setup:
                     # its own the arm could settle in another shape (twist 17 against the left's 56 holding the bar)
                     a = dict(gripped["Left"])
                     miss = (hand_world(ut, side, a, grip)[0] - target).length
-                    self.worst = max(self.worst, miss)
+                    if not (S.RIG == "v2" and self.lift == "Bench" and BENCH_REACH_ANGLES
+                            and BENCH_REACH[0] < t < BENCH_REACH[1]):     # (v2 reach: an arc, no bar in the hand yet)
+                        self.worst = max(self.worst, miss)
+                elif (S.RIG == "v2" and self.lift == "Bench" and BENCH_REACH_ANGLES
+                      and BENCH_REACH[0] < t < BENCH_REACH[1] and side in getattr(self, "_bench_a0", {})):
+                    # (v2, 2026-12-07: the reach from beside the hips up to the bar lagged up to 0.97 behind the bar,
+                    #  the arm held to 6 deg a step; now the arm moves straight from its shape beside the hips to its
+                    #  grip on the bar (solved once, from that shape, so it stays the same arm shape): no lag, no snap)
+                    a0 = self._bench_a0[side]
+                    if not hasattr(self, "_bench_g"):
+                        self._bench_g = {}
+                    if side not in self._bench_g:
+                        r2, p2, _f2, tg2, _b2 = self.body(BENCH_REACH[1])
+                        _l2, u2 = upper_frames(r2, dict(p2))
+                        _tag, pt2, inw2, mix2 = tg2[side]
+                        self._bench_g[side] = solve_arm(u2, side, pt2, a0, r2.to_3x3() @ Vector((0, -1, 0.3)).normalized(),
+                                                        self.twist_cap, grip=(inw2, mix2))[0]
+                    g = self._bench_g[side]
+                    w = smooth((t - BENCH_REACH[0]) / (BENCH_REACH[1] - BENCH_REACH[0]))
+                    a = {k: a0[k] + (g[k] - a0[k]) * w for k in a0}
+                    miss = (hand_world(ut, side, a, grip)[0] - target).length
+                    if os.environ.get("SETUP_DEBUG_MISS") and miss > 0.03:
+                        print("RMISS %s t %.2f %s %.3f (reach, aim moving)" % (self.lift, t, side, miss))
                 else:
                     a, miss = solve_arm(ut, side, target, arms_now[side],
                                         root.to_3x3() @ Vector((0, -1, 0.3)).normalized(), self.twist_cap,
@@ -449,7 +471,13 @@ class Setup:
                         lim, prev = self.arm_step_limit, arms_now[side]
                         a = {k: prev[k] + max(-lim, min(lim, a[k] - prev[k])) for k in a}
                         miss = (hand_world(ut, side, a, grip)[0] - target).length
+                    if S.RIG == "v2" and self.lift == "Bench" and t <= BENCH_REACH[0]:
+                        if not hasattr(self, "_bench_a0"):
+                            self._bench_a0 = {}
+                        self._bench_a0[side] = dict(a)
                     self.worst = max(self.worst, miss)
+                    if os.environ.get("SETUP_DEBUG_MISS") and miss > 0.03:
+                        print("GMISS %s t %.2f %s %.3f elbow %.0f twist %.0f" % (self.lift, t, side, miss, a["elbow"], a["twist"]))
                 arms_now[side] = dict(a)
                 sh, el = arm_tf(side, a)
                 pose[side + "Shoulder"], pose[side + "Elbow"] = sh, el
@@ -909,6 +937,12 @@ def _bench_body(t):
     else:
         u = smooth((t - BENCH_UNRACK) / 0.9)
         top = Vector((0, max(BAR_BENCH.y, BENCH_LOCK_BAR.y) + 0.18, BAR_BENCH.z))
+        if S.RIG == "v2":
+            # (v2, 2026-12-07: 0.18 over the lockout was out of reach for the muscle body's shorter arms: the elbows locked
+            #  straight and the hands came 0.15 off the bar. The bar comes out of the cups and over the shoulders at
+            #  arm's length, as the hand-off does: its path stays inside the straight arms' reach)
+            top = Vector((0, max(BAR_BENCH.y, BENCH_LOCK_BAR.y) + BENCH_TOP_UP_V2,
+                          BAR_BENCH.z + (BENCH_LOCK_BAR.z - BAR_BENCH.z) * BENCH_TOP_Z_V2))
         bar = (BAR_BENCH * (1 - u) ** 2 + top * 2 * u * (1 - u) + BENCH_LOCK_BAR * u * u)
         held = True
     left_dir = FINAL["Bench"].to_3x3() @ Vector((-1, 0, 0))
@@ -959,7 +993,13 @@ def _bench_body(t):
 #  is now capped at 72 deg; the arms below it are solved exactly as before.)
 # (2026-11-30, the BenchGrip: the bar low in the palm made the unrack turn the arms up to 78 degrees at 72; 64 keeps
 #  them at the old ~64 peak, the shirt still whole; what-if: BENCH_TWIST_CAP=...)
-BENCH_TWIST_CAP = float(os.environ.get("BENCH_TWIST_CAP", "64.0"))
+BENCH_TWIST_CAP = float(os.environ.get("BENCH_TWIST_CAP", "90.0" if S.RIG == "v2" else "64.0"))
+# (v2, 2026-12-07: 64 held the muscle body's shorter arms 0.12 short of the bar while taking it out of the J-cups; at 90
+#  they reach it (their twist peaks ~46, inside the old limit))
+BENCH_TOP_UP_V2 = float(os.environ.get("BENCH_TOP_UP_V2", "-0.1"))
+BENCH_TOP_Z_V2 = float(os.environ.get("BENCH_TOP_Z_V2", "0.5"))
+BENCH_REACH_ANGLES = os.environ.get("BENCH_REACH_ANGLES", "1") == "1"
+BENCH_REACH = (4.3, 4.95)
 BENCH = Setup("Bench", BENCH_LENGTH, _bench_body, blend_s=0.35, arm_step_limit=6.0, twist_cap=BENCH_TWIST_CAP)
 
 
