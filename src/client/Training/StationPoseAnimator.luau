@@ -57,9 +57,10 @@ local function barSpot(character: Model, lift: string, handsMid: Vector3): Vecto
 	if lift == "Squat" then
 		-- ON the upper back, at the body's own bar spot (user 2026-11-15: "there is a huge gap inbetween the bar and the
 		-- lifter"): a fixed height and the build's back depth, centred, never the hands' height.
-		return upper.CFrame:PointToWorldSpace(Vector3.new(0, StationAnimationConfig.SquatBarOnBackY, body.squatBarRest))
+		return upper.CFrame:PointToWorldSpace(Vector3.new(0, StationAnimationConfig.SquatBarOnBackY,
+			body.squatBarRest + ClothesConfig.BarThicker))
 	end
-	local z = math.min(inTorso.Z, -body.benchBarClear)
+	local z = math.min(inTorso.Z, -(body.benchBarClear + ClothesConfig.BarThicker))
 	return upper.CFrame:PointToWorldSpace(Vector3.new(inTorso.X, inTorso.Y, z))
 end
 
@@ -100,12 +101,73 @@ local function muscleGrip(character: Model, lift: string, sideName: string): Vec
 		return nil
 	end
 	local shapes = character:FindFirstChild(HandShapeConfig.FolderName)
-	local part = shapes and shapes:FindFirstChild(HandShapeConfig.gripFor(lift) .. "_" .. sideName)
+	local part = shapes and shapes:FindFirstChild(HandShapeConfig.gripFor(lift, true) .. "_" .. sideName)
 	local point = part and part:GetAttribute("BarPoint")
 	if part == nil or not part:IsA("BasePart") or typeof(point) ~= "Vector3" then
 		return nil
 	end
 	return part.CFrame:PointToWorldSpace(point)
+end
+
+--[[
+	THE LIVE MUSCLE BODY'S OWN REP, STUDIO PROOF ONLY (2026-12-08, user: "You can start with the deadlift"). The muscle
+	body stands on its own skeleton and its lifts are solved for each body (art/scripts/station_animations.py with
+	LIFTER_RIG=v2); none of them is uploaded yet, so the published game has no ids for them. In a Studio play test this
+	plays them from KeyframeSequences instead (KeyframeSequenceProvider, Studio only, as CrateOpening's preview does):
+	ReplicatedStorage.Shared.MuscleLiftAnimsTest.<kg>_<plain|max>.Station_<Lift>, a TEMPORARY Rojo folder that exists
+	only while a test is set up (src/shared/MuscleLiftAnimsTest; it must never be in a published place). The set of the
+	nearest solved class is used, "max" when the body's three levels average a half or more. Without the folder, outside
+	Studio, or on a cartoon body this returns nil and everything is as before.
+]]
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
+local MUSCLE_TEST_FOLDER = "MuscleLiftAnimsTest"
+local muscleTestAnimations: { [string]: Animation } = {}
+local muscleTestIds: { [string]: boolean } = {}
+
+local function muscleTestAnimation(character: Model, lift: string): Animation?
+	if not RunService:IsStudio() or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
+		return nil
+	end
+	local shared = ReplicatedStorage:FindFirstChild("Shared")
+	local folder = shared and shared:FindFirstChild(MUSCLE_TEST_FOLDER)
+	if folder == nil then
+		return nil
+	end
+	local kg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)
+	local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+	local wantKg: number = if typeof(kg) == "number" then kg else 59
+	local trained = typeof(levels) == "Vector3" and (levels.X + levels.Y + levels.Z) / 3 >= 0.5
+	local suffix = if trained then "_max" else "_plain"
+	local best: Instance? = nil
+	local bestGap = math.huge
+	for _, set in ipairs(folder:GetChildren()) do
+		local setKg = tonumber(string.match(set.Name, "^(%d+)" .. suffix .. "$"))
+		if setKg and math.abs(setKg - wantKg) < bestGap and set:FindFirstChild("Station_" .. lift) then
+			best, bestGap = set, math.abs(setKg - wantKg)
+		end
+	end
+	local sequence = best and best:FindFirstChild("Station_" .. lift)
+	if best == nil or sequence == nil or not sequence:IsA("KeyframeSequence") then
+		return nil
+	end
+	local key = best.Name .. "/" .. lift
+	local cached: Animation? = muscleTestAnimations[key]
+	if cached then
+		return cached
+	end
+	local ok, id = pcall(function()
+		return KeyframeSequenceProvider:RegisterKeyframeSequence(sequence)
+	end)
+	if not ok or typeof(id) ~= "string" or id == "" then
+		return nil
+	end
+	local animation = Instance.new("Animation")
+	animation.Name = "StationMuscle" .. lift
+	animation.AnimationId = id
+	muscleTestAnimations[key] = animation
+	muscleTestIds[id] = true
+	print(string.format("[StationPoseAnimator] muscle body test rep: %s (Studio only)", key))
+	return animation
 end
 
 local StationPoseAnimator = {}
@@ -181,7 +243,8 @@ local function applyOwnPose(character: Model)
 	end
 	currentLift = lift
 	local animator = r15Animator(character)
-	local animation = animationFor(lift)
+	-- (a live muscle body in a Studio test plays its own solved rep, when the test folder is there)
+	local animation = muscleTestAnimation(character, lift) or animationFor(lift)
 	if animator == nil or animation == nil then
 		return
 	end
@@ -300,7 +363,9 @@ local function holdingBar(character: Model, lift: string): boolean?
 		return nil
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		if track.Animation and table.find(ids, track.Animation.AnimationId) then
+		-- (or a muscle body's own test rep, registered on this client in a Studio play test: the same bar windows)
+		local animation = track.Animation
+		if animation and (table.find(ids, animation.AnimationId) or muscleTestIds[animation.AnimationId]) then
 			return StationAnimationConfig.isBarHeld(lift, track.TimePosition)
 		end
 	end
@@ -352,6 +417,9 @@ local function followHands(character: Model, rack: Instance?, lift: string, acti
 	end
 	state.wasHeld = held
 	HandShapeAnimator.setGrip(character, held == true)
+	-- (the deadlift on the live muscle body, user 2026-12-08: "going down with open hands, then gripping the bar": its
+	-- resting hand is a fist, so while it is at the deadlift and not holding the bar its hands are open)
+	HandShapeAnimator.setReaching(character, lift == "Deadlift" and held ~= true)
 	state.moved = true
 	active[barbell] = true
 end

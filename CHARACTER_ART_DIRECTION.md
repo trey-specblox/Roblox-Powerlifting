@@ -1381,3 +1381,13 @@ only a small knob shows from below when the arm lifts; the chest stays a closed,
 - **Still to do for the game:** gear and clothes refitted to the new shoulders (the old gear sits wrong in the checks),
   export of the new pieces (each upper arm now carries its inner side and knob), config values, upload (ask first),
   Studio test.
+
+### 14.x Muscle body hands: size changes tried and TURNED DOWN (2026-12-08) [the original hands stay]
+
+- The muscle body keeps the approved cartoon hands as they are (the Fist as the hand, the swap shapes), at the sizes
+  the game already gives them. Do not propose another hand size change.
+- Tried on 2026-12-08 and turned down by the user: slimmer grip fingers (not possible: they are already as thin as the
+  open hand's over the bar); the whole hand x1.28 ("i dont thicker hands"); a palm 0.09 hand units longer, built into
+  the game data and re-fitted on all eight class bodies, then: "Nah what we had original was better ... just revert
+  back to normal". Reverted the same day; the game data equals the last commit.
+- Still true: the 0.20 bar is thicker than the ring of the grip hand's fingers on small bodies and runs through them.

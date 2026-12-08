@@ -2969,6 +2969,14 @@
    "ids": {
     "model": "rbxassetid://79186020606673"
    }
+  },
+  "Barbell_02": {
+   "about": "Barbell_02: the thicker detailed power bar with the CENTRAL competition plates and collar, 2026-12-08 (user: 'Upload the new bar and plates'). 12 parts: Bar_Shaft (knurl texture set), Bar_Sleeves, Bar_EndCaps, Bar_EndCapLogos, Collar_Lock, Plate_25 / 20 / 15 / 10 / 5 / 2_5 / 1_25 (one shared plate atlas). art/scripts/build_barbell_02.py + plates_02.py, art/blender/Barbell_02.blend, CHECK PASSED, 15,392 triangles in all. 1 Blender unit = 1 stud, the bar along X.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\Barbell_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://134080593883815"
+   }
   }
  },
  "images": {

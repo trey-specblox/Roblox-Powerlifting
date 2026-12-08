@@ -60,10 +60,12 @@ HandShapeConfig.Holes = {
 -- the attribute is cleared. An animation's own hand timeline and a lift's grip still come first.
 HandShapeConfig.HeldAttributes = { Left = "HandHeldLeft", Right = "HandHeldRight" } :: { [string]: string }
 
-function HandShapeConfig.gripFor(lift: any): string
+-- `muscle`: the live muscle body. Its bench holds the bar in the Grip (user 2026-12-07: its BenchGrip read as "a bunch
+-- of bunched up fingers"; its bench animation is solved for the Grip's bar point).
+function HandShapeConfig.gripFor(lift: any, muscle: boolean?): string
 	if lift == "Squat" then
 		return HandShapeConfig.SquatGrip
-	elseif lift == "Bench" then
+	elseif lift == "Bench" and not muscle then
 		return HandShapeConfig.BenchGrip
 	end
 	return HandShapeConfig.Grip

@@ -205,10 +205,19 @@ class Steps:
 
 
 # ---------------------------------------------------------------- arms (each hand on its own target)
+# (v2, 2026-12-08) A THICK BODY'S SHOULDER JOINTS SLIDE OUT in the deadlift (S.DL_SHOULDER_OUT, round its chest and
+# lats): the walk-up carries the same slide, eased in over its first DL_SLIDE_IN seconds, so its arms are solved from
+# where the shoulders really are and it meets the rep without a jump. 0 for every other lift, body and rig.
+_SH_OUT = 0.0
+DL_SLIDE_IN = 1.0
+
+
 def arm_tf(side, a):
     if side == "Left":
-        return rz(-a["raise"]) @ rx(a["swing"]) @ ry(a["twist"]), rx(a["elbow"])
-    return rz(a["raise"]) @ rx(a["swing"]) @ ry(-a["twist"]), rx(a["elbow"])
+        sh = rz(-a["raise"]) @ rx(a["swing"]) @ ry(a["twist"])
+        return (T((-_SH_OUT, 0, 0)) @ sh if _SH_OUT else sh), rx(a["elbow"])
+    sh = rz(a["raise"]) @ rx(a["swing"]) @ ry(-a["twist"])
+    return (T((_SH_OUT, 0, 0)) @ sh if _SH_OUT else sh), rx(a["elbow"])
 
 
 def hand_world(ut, side, a, grip=None):
@@ -302,6 +311,8 @@ class Setup:
         for i in range(int(round(self.length / STEP)) + 1):
             t = i * STEP
             root, pose, feet, targets, bar = self.body(t)
+            global _SH_OUT
+            _SH_OUT = S.DL_SHOULDER_OUT * smooth(t / DL_SLIDE_IN) if self.lift == "Deadlift" else 0.0
             pose = dict(pose)
             lt, ut = upper_frames(root, pose)
             for side, (ankle, rot, knee) in feet.items():
@@ -1041,7 +1052,7 @@ def _deadlift_body(t):
     targets = {}
     # (2026-11-16, clothes count as the body, rule 17: hanging straight down, the open left hand sank 0.08 into Skinny's
     #  loose singlet shorts while he stood tall; DL_HANG_OUT degrees out from the sides keeps the hands on the outside)
-    hanging = {"raise": DL_HANG_OUT, "swing": -(torso + tall), "twist": 0.0, "elbow": 0.0}
+    hanging = {"raise": DL_HANG_OUT + S.DL_ARM_OUT_BODY, "swing": -(torso + tall), "twist": 0.0, "elbow": 0.0}   # (+ a thick v2 body's wider arms)
     for side, sign, at in (("Right", -1, 2.45), ("Left", 1, 2.65)):
         grip = DL_BAR + Vector((1.5 * sign, 0, 0))
         hang = hand_world(ut, side, hanging)[0]

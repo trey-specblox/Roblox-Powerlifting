@@ -382,6 +382,13 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 		local q = part.triOff + t * 6
 		em:AddTriangle(ids[buffer.readu16(buf, q) + 1], ids[buffer.readu16(buf, q + 2) + 1], ids[buffer.readu16(buf, q + 4) + 1])
 	end
+	-- SKIN COLOUR (2026-12-08, user: "the torso is a different shade then arms ... the shade of skin a player picks for
+	-- their avatar is what is displayed"): Roblox paints a humanoid's body parts from one shared colour sheet, each part
+	-- reading its own patch of it. A new point reads the patch's very corner (0, 0), where the neighbouring patches bleed
+	-- in: the torso came out paler than the arms and the left leg took the head's colour. Every point now reads the
+	-- MIDDLE of its part's patch, which is exactly the part's own Color.
+	local uvIds = em:GetUVs()
+	em:BatchSetValues(uvIds, table.create(#uvIds, Vector2.new(0.5, 0.5)))
 	-- the body's own shading (welded across the seams in Blender; recalculated per piece it drew lines at the seams)
 	for i = 1, part.nv do
 		local n = N[i]

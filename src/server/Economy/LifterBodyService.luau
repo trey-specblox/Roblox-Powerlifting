@@ -572,6 +572,8 @@ function swapBody(character: Model, build: string, label: string, muscle: Muscle
 		if own and own:IsA("Attachment") then
 			place(own, joint.inChild * t.scale)
 		end
+		-- The avatar's own skin shade (its head's colour) on every part: the shade the player picked is what shows. (The
+		-- live muscle body's pieces read their own Color exactly since 2026-12-08: MuscleBody.buildPiece, "SKIN COLOUR".)
 		new.Color = skin
 		new.Anchored = false
 		new.CanCollide = (old :: BasePart).CanCollide

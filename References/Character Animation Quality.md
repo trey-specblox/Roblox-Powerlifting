@@ -116,6 +116,7 @@ Muscle body (v2, user 2026-12-07 "Yes, fix it"): the bar comes forward round the
 (station_animations DL_THIGH_PUSH: its real leg and hip points, the bar's surface 0.012 in front of them at every height); one
 straight path put it 0.12-0.30 inside every body at the lockout. Check with anim_qa QA_BAR_GAP=1 ("[LEGGAP]", never below 0).
 APPROVED on the lockout sheet of all eight class bodies (user 2026-12-07: "Looks right"). Blender pictures and posed engine bodies only.
+Muscle body hands (2026-12-08): a longer palm was built, re-fitted and then REVERTED at the user's word ("what we had original was better"); the original hands stay. anim_qa draws the muscle body's hand swaps in the body's colour (it shows the body's own Skinny_ hand objects, not the key data).
 **Squat:** bar across the upper back on the traps/rear delts (high or low bar, chosen once and kept), resting ON the
 surface (contact, not separation, not sinking more than a cloth's thickness); hands just outside the shoulders,
 wrists straight, elbows under/behind the bar; the duck-under is approach, back under the bar, hands set, bar seated,
@@ -672,6 +673,9 @@ over, and over, and over again"):
    biggest builds: squat animations allow elbow_back 0.97, elbow_back_raised 0.62 and arm_in_body 0.32 on the bigger
    builds - BigBuff's elbows in the hold, and the duck's forearm folding into its own thick upper arm. Never change the
    hold to clear them.)
+   (2026-12-08, muscle bodies only: the elbow-fold zone not counted as arm_in_body is the body's own forearm radius at the
+   elbow +10%, never under 0.45: that forearm ends in a ball inside the upper arm by design, and a straight 120 kg arm read
+   0.46-0.70 standing still. Everything further from the elbow still counts.)
 15. **What the player sees in Roblox is the test.** Blender QA pictures prove the animation file; the game's own
    systems (hand swaps, bar attach and rack/unrack, walk speed, facing) must be read in code and checked against
    these rules too, before saying something is done. Never claim it works in game without a Studio test.

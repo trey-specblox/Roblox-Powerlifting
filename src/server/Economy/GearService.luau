@@ -31,6 +31,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
+local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
@@ -178,7 +179,12 @@ local function dress(player: Player)
 	local worn = if PlayerDataService.getGearOn(player) == false then {} else saved
 	local made
 	local build = character:GetAttribute("LifterBodyBuild")
-	if LifterBodyService.hasBody(character) and typeof(build) == "string" then
+	local muscle = character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true
+	if muscle then
+		-- (2026-12-08) The live muscle body wears no gear yet: the build's gear is shaped for the cartoon body and was
+		-- welded onto the muscle parts with the cartoon body's rest places (as its clothes are skipped, LifterBodyService).
+		made = WornGearFit.dress(character, {}, {})
+	elseif LifterBodyService.hasBody(character) and typeof(build) == "string" then
 		-- A cartoon body wears its build's refitted gear (the block-body pieces float off it).
 		local model = if next(worn) then cartoonGear(build) else nil
 		local rest = LifterBodyService.restFor(build)
@@ -191,7 +197,7 @@ local function dress(player: Player)
 		local loaded = if next(worn) then loadPieces() else nil
 		made = WornGearFit.dress(character, worn, loaded or {})
 	end
-	holdArms(character, worn.BenchShirt ~= nil)
+	holdArms(character, worn.BenchShirt ~= nil and not muscle)   -- (no shirt shows on the muscle body: arms free)
 	LifterBodyService.dressOutfit(player, character, worn)
 	if made > 0 then
 		log("%s dressed: %d pieces", player.Name, made)

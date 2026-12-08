@@ -153,6 +153,10 @@ ClothesConfig.HeadScale = 1.0
 -- Still to do before it can go live: the lift animations re-made on its skeleton for every class (in progress), clothes
 -- and gear fitted to it (none are put on it yet), the equipment sizes.
 ClothesConfig.MuscleLiveEnabled = false
+-- (2026-12-08, user: "The new bar and plates replace the old bar and plates entirely") Barbell_02's shaft is 0.10 in
+-- radius, Barbell_01's was 0.07. The cartoon bodies' bar spots below (squatBarRest, benchBarClear) were measured for
+-- the thinner bar: the client moves the bar this much further off the back and the chest (StationPoseAnimator.barSpot).
+ClothesConfig.BarThicker = 0.03
 ClothesConfig.MuscleBodyAttribute = "LifterMuscleBody"
 ClothesConfig.MuscleStatsAttribute = "LifterMuscleStats"
 ClothesConfig.MuscleClassAttribute = "LifterMuscleClass"

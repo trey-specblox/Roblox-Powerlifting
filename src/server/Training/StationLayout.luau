@@ -63,8 +63,9 @@ local LAYOUTS: { [string]: Layout } = {
 		-- 3.315: the longer arms lock out higher, 3.47).
 		tallSquatJCupRaise = 0.525,
 		tallBenchJCupDrop = -0.35,
-		-- J-cup seat at z 3.595 + bar shaft radius 0.07; seat centre 0.28 in front of the posts
-		barRest = Vector3.new(0, 3.665, -0.28),
+		-- J-cup seat at z 3.595 + bar shaft radius 0.10 (Barbell_02, 2026-12-08; Barbell_01's 0.07 gave 3.665); seat
+		-- centre 0.28 in front of the posts
+		barRest = Vector3.new(0, 3.695, -0.28),
 		-- the rack's clearance check keeps the floor 4.2 studs in front of the posts free
 		deadliftBarZ = -4.2,
 		benchPadTop = 1.2,

@@ -30,6 +30,7 @@
 	The lifter's position is StationPoses' job.
 ]]
 
+local InsertService = game:GetService("InsertService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -52,12 +53,101 @@ local BLOCK_DIAMETER = 1.7
 local BLOCK_PLATE_THICKNESS = 0.18
 local BLOCK_COLOUR = Color3.fromRGB(32, 32, 34)
 
+--[[
+	BARBELL_02 (user 2026-12-06 "make the bar thicker ... like an actual weight bar", plates approved the same day;
+	2026-12-08 "Upload the new bar and plates", then "The new bar and plates replace the old bar and plates entirely",
+	"Yes everywhere"): the detailed power bar with the CENTRAL competition plates, uploaded as one group Model asset
+	(art/materials/materials.json models.Barbell_02, from art/blender/Barbell_02.blend). It is THE game's bar now, for
+	every lifter and rack. Its shaft is 0.10 thick (Barbell_01: 0.07): the bar rests and the cartoon bodies' bar
+	clearances are moved out by that 0.03 (StationLayout.barRest, ClothesConfig.BarThicker).
+
+	The asset is loaded once, when the server starts, and made into the template ServerStorage.BarbellTemplates.
+	Barbell_02 (its 12 mesh parts straight under one Model with the shaft as its pivot, anchored, with the looks of the
+	four untextured parts; the shaft and the plates carry their own texture sets). Racks built before it arrived are
+	rebuilt with it then. Only if it cannot be loaded do racks keep Barbell_01 (the fallback, still in the place). The
+	part names are Barbell_01's, plus Bar_EndCaps and Bar_EndCapLogos (FIXED_EXTRA below).
+]]
+local BARBELL_02_TEMPLATE = "Barbell_02"
+local BARBELL_02_ASSET_ID = 134080593883815
+local BARBELL_02_LOOKS: { [string]: { any } } = {
+	Bar_Sleeves = { Enum.Material.Metal, Color3.fromRGB(222, 224, 228) },
+	Collar_Lock = { Enum.Material.Metal, Color3.fromRGB(222, 224, 228) },
+	Bar_EndCaps = { Enum.Material.SmoothPlastic, Color3.fromRGB(24, 24, 27) },
+	Bar_EndCapLogos = { Enum.Material.SmoothPlastic, Color3.fromRGB(238, 238, 238) },
+}
+-- Parts of the bar itself a template may have besides Bar_Shaft and Bar_Sleeves.
+local FIXED_EXTRA = { "Bar_EndCaps", "Bar_EndCapLogos" }
+local barbell02Asked = false
+-- What each rack was last shown as (to show it again when the bar's template arrives), and the look it last got.
+local shown: { [Instance]: { lift: string?, noRack: boolean? } } = {}
+local lastLook: { [Instance]: string } = {}
+
+local function barbell02(): Instance?
+	local folder = ServerStorage:FindFirstChild(BARBELL_FOLDER)
+	if folder == nil then
+		return nil
+	end
+	local made = folder:FindFirstChild(BARBELL_02_TEMPLATE)
+	if made then
+		return made
+	end
+	if not barbell02Asked then
+		barbell02Asked = true
+		task.spawn(function()
+			local ok, loaded = pcall(function()
+				return InsertService:LoadAsset(BARBELL_02_ASSET_ID)
+			end)
+			if not ok or typeof(loaded) ~= "Instance" then
+				warn("[StationVisuals] Barbell_02 could not be loaded; racks keep Barbell_01: " .. tostring(loaded))
+				return
+			end
+			local template = Instance.new("Model")
+			template.Name = BARBELL_02_TEMPLATE
+			for _, part in ipairs(loaded:GetDescendants()) do
+				if part:IsA("MeshPart") then
+					part.Anchored = true
+					part.CanCollide = false
+					part.CanTouch = false
+					part.CanQuery = false
+					local look = BARBELL_02_LOOKS[part.Name]
+					if look then
+						part.Material = look[1]
+						part.Color = look[2]
+					end
+					part.Parent = template
+				end
+			end
+			loaded:Destroy()
+			if template:FindFirstChild("Bar_Shaft") == nil or template:FindFirstChild("Bar_Sleeves") == nil then
+				warn("[StationVisuals] Barbell_02 arrived without its bar parts; racks keep Barbell_01")
+				template:Destroy()
+				return
+			end
+			template.PrimaryPart = template:FindFirstChild("Bar_Shaft") :: BasePart     -- (its pivot: the bar's middle)
+			template.Parent = folder
+			-- the racks built with the fallback while it loaded get the real bar now
+			for rack, info in pairs(shown) do
+				lastLook[rack] = nil
+				StationVisuals.show(rack, info.lift, info.noRack)
+			end
+		end)
+	end
+	return nil
+end
+
+-- The template a rack's bar is built from now: Barbell_02, or Barbell_01 until it has arrived (or if it never does).
+local function wantedTemplate(): Instance?
+	local folder = ServerStorage:FindFirstChild(BARBELL_FOLDER)
+	return barbell02() or (folder and folder:FindFirstChild(BARBELL_TEMPLATE))
+end
+
 type Barbell = {
 	model: Model,
 	template: Instance,
 	shaft: BasePart,
-	-- Each part with its place relative to the bar's centre. The first two are the bar itself, the rest its load.
+	-- Each part with its place relative to the bar's centre. The first `fixed` are the bar itself, the rest its load.
 	parts: { { part: BasePart, offset: CFrame } },
+	fixed: number,
 	-- The weight it is loaded with, what it weighs lying down, and where it is now (nil until first placed).
 	kg: number,
 	restRadius: number,
@@ -75,8 +165,7 @@ type Barbell = {
 ]]
 -- Each moving part's modelled (squat-hole) CFrame, remembered the first time the rack is shown.
 local baseCFrames: { [BasePart]: CFrame } = {}
--- The look each rack last got, so repeated sign refreshes change nothing.
-local lastLook: { [Instance]: string } = {}
+-- (lastLook, the look each rack last got so repeated sign refreshes change nothing, is declared with Barbell_02 above)
 local barbells: { [Instance]: Barbell } = {}
 -- The parts of a rack hidden for a meet's deadlift, and how each looked before.
 local hiddenParts: { [BasePart]: { transparency: number, castShadow: boolean, canCollide: boolean } } = {}
@@ -90,6 +179,7 @@ local function forgetWhenDestroyed(rack: Model)
 	watchedRacks[rack] = true
 	rack.Destroying:Connect(function()
 		watchedRacks[rack] = nil
+		shown[rack] = nil
 		lastLook[rack] = nil
 		barbells[rack] = nil
 		for part in pairs(baseCFrames) do
@@ -142,19 +232,26 @@ local function setLoad(barbell: Barbell, load: BarLoad.Load)
 	end
 	barbell.kg = load.kg
 	barbell.restRadius = load.restRadius
-	for index = #barbell.parts, 3, -1 do
+	for index = #barbell.parts, barbell.fixed + 1, -1 do
 		barbell.parts[index].part:Destroy()
 		barbell.parts[index] = nil
 	end
 	local template = barbell.template
+	-- (Barbell_02's plates have a lettered face, toward -X in the mesh: the ones on the +X sleeve turn round, so both
+	-- ends show their faces outward. Barbell_01's plates are the same both ways.)
+	local faced = template.Name == BARBELL_02_TEMPLATE
 	for _, side in ipairs({ 1, -1 }) do
 		local x = BarLoad.SleeveStart
+		local turn = if faced and side == 1 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
 		for _, plate in ipairs(load.plates) do
 			local source = template:FindFirstChild(plate.part)
 			if source and source:IsA("BasePart") then
 				local width = plate.thickness * load.squeeze
-				addToBar(barbell, source, CFrame.new(side * (x + width / 2), 0, 0),
-					Vector3.new(width, plate.diameter, plate.diameter))
+				-- (Barbell_02's plates keep their own modelled diameter: squeezing one to BarLoad's number would shrink
+				-- its bore under the thicker sleeve and warp its lettering. They differ by at most 0.1 across.)
+				local diameter = if faced then source.Size.Y else plate.diameter
+				addToBar(barbell, source, CFrame.new(side * (x + width / 2), 0, 0) * turn,
+					Vector3.new(width, diameter, diameter))
 				x += width
 			else
 				warn("[StationVisuals] barbell template has no part " .. plate.part .. "; skipped")
@@ -163,7 +260,8 @@ local function setLoad(barbell: Barbell, load: BarLoad.Load)
 		local collar = template:FindFirstChild("Collar_Lock")
 		if load.collar and collar and collar:IsA("BasePart") then
 			-- The collar's round part is on the bar's line; its lever makes the mesh's middle sit a little above that.
-			local scale = BarLoad.CollarScale
+			-- (Barbell_02's collar is modelled for its thicker sleeve: full size; Barbell_01's was scaled down)
+			local scale = if faced then 1 else BarLoad.CollarScale
 			local lift = barbell.shaft.CFrame:ToObjectSpace(collar.CFrame).Y * scale
 			addToBar(barbell, collar, CFrame.new(side * (x + collar.Size.X / 2), lift, 0),
 				Vector3.new(collar.Size.X, collar.Size.Y * scale, collar.Size.Z * scale))
@@ -208,6 +306,13 @@ local function placeBlocks(rack: Model, barbell: Barbell)
 			local plate = source:Clone()
 			decorate(plate)
 			plate.Name = "BarBlock"
+			-- (a textured plate, Barbell_02: the stack is plain dark rubber, so its texture set comes off)
+			for _, child in ipairs(plate:GetChildren()) do
+				if child:IsA("SurfaceAppearance") then
+					child:Destroy()
+				end
+			end
+			plate.Material = Enum.Material.SmoothPlastic
 			plate.Color = BLOCK_COLOUR
 			plate.CastShadow = false
 			plate.Size = Vector3.new(thickness, BLOCK_DIAMETER, BLOCK_DIAMETER)
@@ -225,8 +330,7 @@ end
 	rack then simply has no bar.
 ]]
 local function buildBarbell(rack: Model): Barbell?
-	local folder = ServerStorage:FindFirstChild(BARBELL_FOLDER)
-	local template = folder and folder:FindFirstChild(BARBELL_TEMPLATE)
+	local template = wantedTemplate()
 	local shaft = template and template:FindFirstChild("Bar_Shaft")
 	local sleeves = template and template:FindFirstChild("Bar_Sleeves")
 	if template == nil or shaft == nil or sleeves == nil or not shaft:IsA("BasePart") or not sleeves:IsA("BasePart") then
@@ -240,12 +344,20 @@ local function buildBarbell(rack: Model): Barbell?
 
 	local model = Instance.new("Model")
 	model.Name = BARBELL_MODEL_NAME
-	local barbell: Barbell = { model = model, template = template :: Instance, shaft = shaft, parts = {}, kg = 0,
+	local barbell: Barbell = { model = model, template = template :: Instance, shaft = shaft, parts = {}, fixed = 2, kg = 0,
 		restRadius = BarLoad.FullPlateRadius, frame = nil, floorZ = nil }
 
 	-- The bar, placed relative to the shaft's centre (the template's bar lies along its X).
 	addToBar(barbell, shaft, CFrame.identity)
 	addToBar(barbell, sleeves, shaft.CFrame:ToObjectSpace(sleeves.CFrame))
+	for _, name in ipairs(FIXED_EXTRA) do
+		local extra = (template :: Instance):FindFirstChild(name)
+		if extra and extra:IsA("BasePart") then
+			addToBar(barbell, extra, shaft.CFrame:ToObjectSpace(extra.CFrame))
+			barbell.parts[#barbell.parts].part.CastShadow = false     -- (tiny, inside the sleeve ends)
+			barbell.fixed += 1
+		end
+	end
 	setLoad(barbell, BarLoad.forKg(idleKg(rack)))
 
 	model.Parent = rack
@@ -308,11 +420,15 @@ function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: b
 		return
 	end
 
-	local look = lift or "Free"
+	-- (the bar's template is part of the look: a rack built with Barbell_01 gets Barbell_02 once the muscle body is on
+	-- and that template has arrived, and goes back when it is off)
+	local template = wantedTemplate()
+	local look = (lift or "Free") .. "|" .. (if template then template.Name else "")
 	if lastLook[rack] == look then
 		return
 	end
 	lastLook[rack] = look
+	shown[rack] = { lift = lift, noRack = noRackForDeadlift }
 	forgetWhenDestroyed(rack)
 
 	-- First, so that coming back from it the bench below still gets the look of the new lift.
@@ -343,6 +459,17 @@ function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: b
 	end
 
 	local barbell: Barbell? = barbells[rack]
+	if barbell ~= nil and template ~= nil and barbell.template ~= template then
+		-- another bar now: the old one goes, the new one is built with the same load
+		local kg = barbell.kg
+		barbell.model:Destroy()
+		barbells[rack] = nil
+		barbell = buildBarbell(rack)
+		if barbell ~= nil then
+			barbells[rack] = barbell
+			setLoad(barbell, BarLoad.forKg(kg))
+		end
+	end
 	if barbell == nil then
 		barbell = buildBarbell(rack)
 		if barbell ~= nil then
@@ -381,5 +508,8 @@ function StationVisuals.loadBar(rack: Instance, kg: number)
 		end
 	end
 end
+
+-- The game's bar is asked for as soon as the server starts, so it is there before the first rack is built.
+barbell02()
 
 return StationVisuals

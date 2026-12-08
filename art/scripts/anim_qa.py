@@ -62,7 +62,7 @@ if V2_GEAR:
     _qa_h = (int(os.environ.get("QA_CLASS", "59")) / 59.0) ** 0.16      # (QA_CLASS: a weight class, GAME_DESIGN 38.2)
     if int(os.environ.get("QA_CLASS", "59")) < 59:      # (the 53 kg starter: x kg / 59 in every direction, 2026-12-07)
         _qa_h = max(int(os.environ.get("QA_CLASS", "59")), 53) / 59.0
-    BAR_REST = Vector((0, 4.25 * _qa_h - 0.11, -1.32)) if "Squat" in ANIM else Vector((0, 1.15, -0.6))
+    BAR_REST = Vector((0, 4.25 * _qa_h - 0.11, -1.32)) if "Squat" in ANIM else Vector((0, 1.0, -0.6))   # (2026-12-08: the game's bar lies 1.0 up on every body; was 1.15)
 
 # WHAT-IF ONLY: QA_ARM_STRETCH=1.25 makes every upper and lower arm that much longer IN MEMORY (bones and skin below the
 # shoulder joint; hands keep their size) to preview a proportion change on the real bodies. Never saved.
@@ -216,7 +216,7 @@ PLATE_X = 3.42 if GAME_BAR else 2.35
 for b in BUILDS:
     shaft = cylinder(b + "_QABar", 0.10 if V2_GEAR else 0.07, 6.5 if GAME_BAR else 5.0, (0.6, 0.61, 0.65, 1),
                      24 if V2_GEAR else 16)   # (else cut short; v2: the thicker Barbell_02 shaft, 2026-12-06)
-    plates = [cylinder("%s_QAPlate%d" % (b, i), 1.15 if V2_GEAR else 1.0, 0.22, (0.75, 0.12, 0.1, 1), 40) for i in range(2)]
+    plates = [cylinder("%s_QAPlate%d" % (b, i), 1.0, 0.22, (0.75, 0.12, 0.1, 1), 40) for i in range(2)]
     marks = [cylinder("%s_QAMark%d" % (b, i), 0.13, 0.05, (0.85, 0.15, 0.1, 1), 16) for i in range(2)]
     bars[b] = (shaft, plates, marks)
 floor = cylinder("QAFloor", 60, 0.02, (0.34, 0.35, 0.38, 1), 8)
@@ -236,7 +236,7 @@ if os.environ.get("QA_BARBELL"):
             continue
         coll.objects.link(_o)
         if _o.name.startswith("Plate_25"):
-            _ps = 1.15 if V2_GEAR else 1.0
+            _ps = 1.0      # (2026-12-08: the game's plates are 1.0 in radius on every body; v2 drew them x1.15)
             _x = _o.matrix_basis.to_translation().x
             _o.parent = _root
             _o.matrix_parent_inverse = Matrix.Identity(4)
@@ -351,7 +351,8 @@ MUSCLE = os.environ.get("QA_MUSCLE") == "1"
 if MUSCLE:
     import json as _json
     _HS = _json.load(open(r"D:/ClaudeScratch/anims_v2/handshapes.json"))
-    _SH = __import__("numpy").load(r"D:/ClaudeScratch/keys_v3/shapes.npz")
+    # (QA_SHAPES_FILE: another shapes file, e.g. the hands before a change, for a "before" row)
+    _SH = __import__("numpy").load(os.environ.get("QA_SHAPES_FILE") or r"D:/ClaudeScratch/keys_v3/shapes.npz")
     _ARMS = float(os.environ.get("QA_ARMS", "0"))
     _kg = int(os.environ.get("QA_CLASS", "59"))
     # (2026-12-07, THICKNESS BY CLASS, MuscleBody: the fist grows x1.20 on the lean 59 kg body, x1.62 on the big 120 kg
@@ -532,6 +533,16 @@ if "Bench" in ANIM and bpy.data.objects.get("%s_BenchGripLeft" % BUILDS[0]) and 
     GRIP_SHAPE = "BenchGrip"            # (the bench's full grip, bar low in the palm, 2026-11-30)
     if MUSCLE and os.environ.get("BENCH_SHAPE_V2", "Grip") != "BenchGrip":
         GRIP_SHAPE = "Grip"             # (the muscle bench holds the bar in the deadlift hand, user 2026-12-07)
+if MUSCLE:
+    # (user 2026-12-08: "make sure the hands and body are the same skin color": the muscle body's hand swaps are drawn
+    #  in the body's own colour in the check pictures too, as its fists already are)
+    _body = bpy.data.objects.get("%s_UpperTorso" % BUILDS[0])
+    if _body is not None and _body.data.materials:
+        for _o in bpy.data.objects:
+            if (_o.type == "MESH" and _o.name.startswith(BUILDS[0] + "_") and _o.data.materials
+                    and _o.data.materials[0] is not None and _o.data.materials[0].name == "CartoonSkin"):
+                _o.data.materials.clear()
+                _o.data.materials.append(_body.data.materials[0])
 HOLE_DOWN = {"SquatGrip": 0.13, "BenchGrip": 0.205}     # (HandShapeConfig.HoleDown; the Grip and the fist: 0.34)
 
 
@@ -696,7 +707,23 @@ def mesh_numbers(b, world, bar_r):
         tree, _r = surface(rest)
         _t, pts = surface([part(b, side + "LowerArm"), visible_hand(b, side)])
         elbow = to_blender(b, at(b, world, side + "LowerArm", J[b][side + "LowerArm"]))
-        worst = max(worst, inside_depth(pts[::2], tree, lambda q, e=elbow: (q - e).length < 0.45))   # (elbow fold)
+        fold = 0.45
+        if MUSCLE:
+            # (2026-12-08) the elbow fold on the muscle body: its forearm ends in a ball that sits INSIDE the upper arm's
+            # end by design (export_body_morph elbow_cap), and any two thick limbs overlap within about one limb radius
+            # of their joint when it bends. 0.45 is the cartoon arm's radius; a 120 kg every-stat-max forearm is 0.83
+            # thick there, so even standing with straight arms it read 0.46-0.70 "inside the body". The skipped zone
+            # is this body's own forearm radius at the elbow (+10%), never less than 0.45; beyond it everything counts.
+            wrist = to_blender(b, at(b, world, side + "Hand", J[b][side + "Hand"]))
+            ax = wrist - elbow
+            length = ax.length
+            if length > 1e-6:
+                ax = ax / length
+                _fa, fpts = surface([part(b, side + "LowerArm")])
+                near = [(q - elbow) - ax * (q - elbow).dot(ax) for q in fpts if abs((q - elbow).dot(ax)) <= 0.1 * length]
+                if near:
+                    fold = max(fold, 1.1 * max(v.length for v in near))
+        worst = max(worst, inside_depth(pts[::2], tree, lambda q, e=elbow, f=fold: (q - e).length < f))   # (elbow fold)
     out["arm_in_body"] = worst
     out["arm_in_outfit"] = arm_in_outfit(b, world)
     up = 0.0

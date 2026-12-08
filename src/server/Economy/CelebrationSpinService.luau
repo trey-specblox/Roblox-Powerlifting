@@ -358,7 +358,9 @@ local function shareBarbell()
 		return
 	end
 	local templates = ServerStorage:FindFirstChild("BarbellTemplates")
-	local template = templates and templates:FindFirstChild("Barbell_01")
+	-- (2026-12-08: Barbell_02 is the game's bar; StationVisuals loads it when the server starts. This runs in its own
+	-- thread, so it waits a while for it and only then falls back to Barbell_01.)
+	local template = templates and (templates:WaitForChild("Barbell_02", 20) or templates:FindFirstChild("Barbell_01"))
 	if template == nil or not template:IsA("Model") then
 		warn("[CelebrationSpinService] no barbell template: the spin card's fails play without a bar")
 		return
@@ -383,8 +385,8 @@ local function shareBarbell()
 		made.CanTouch = false
 		made.Parent = model
 	end
-	for _, name in ipairs({ "Bar_Shaft", "Bar_Sleeves" }) do
-		copy(name, false)
+	for _, name in ipairs({ "Bar_Shaft", "Bar_Sleeves", "Bar_EndCaps", "Bar_EndCapLogos" }) do
+		copy(name, false)     -- (the last two are Barbell_02's own; a template without them skips them)
 	end
 	for _, name in ipairs({ "Plate_25", "Plate_20", "Collar_Lock" }) do
 		copy(name, false)

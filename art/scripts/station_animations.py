@@ -1319,8 +1319,29 @@ DEADLIFT_BAR = Vector((-1.5, 1.0 - HRP_STAND_Y, -0.6))      # left hand centre o
 # v2 (the live muscle body, user 2026-12-06 "Earlier plan"): plates x1.15, the floor bar's centre 1.15 up (the 2026-12-04
 # sweep: hips 0.63 over the knees, back 43 degrees; 1.3+ turns into a stiff-legged pull)
 FLOOR_BAR_Y = 1.15 if RIG == "v2" else 1.0
+# (2026-12-08, user after the Studio video: "going down with open hands, then gripping the bar, then sets up then the bar
+#  moves") the v2 deadlift was solved for a bar 1.15 above the floor (bigger plates were planned for the bigger
+#  skeleton), but the game's plates are 1.0 in radius on every body (BarLoad.FullPlateRadius; Barbell_02 kept the plate
+#  sizes), so the bar lay 0.15 under the hands and slid up into them as they closed. The hands now go down to where the
+#  bar really lies and it stays still until the pull. FLOOR_BAR_V2=1.15: the old height.
+if RIG == "v2":
+    FLOOR_BAR_Y = float(os.environ.get("FLOOR_BAR_V2", "1.0"))
 DEADLIFT_BAR = Vector((-1.5 * _LH["CLASS_WIDTH"], FLOOR_BAR_Y - HRP_STAND_Y, -0.6))   # (the grip wider with the class)
 DEADLIFT_TOES_OUT = 10.0
+
+# (v2, 2026-12-08, user: "Let's start with all of those": the 120 kg every-stat-max body's arms pressed into its own
+#  lats through the whole deadlift) A THICK BODY'S ARMS HANG WIDER. The arms hung straight down from the shoulders, so
+#  the forearms of the big 120 kg body sat 0.15 inside its lats standing and 0.35 at the set position (probe: "arm
+#  inside UpperTorso"; the lean and the untrained bodies 0.00). A big lifter's arms are pushed out by his back and he
+#  grips the bar wider: both arms are raised DL_ARM_OUT_BIG degrees out from the sides on the big every-stat-max
+#  body, in every deadlift pose (set-up, pull, lockout, the walk-up's grip), nothing on the lean or untrained ones.
+#  Measured on the 120 kg every-stat-max body (forearm and hand inside the torso, worst moment = the set position):
+#  the angle alone helps slowly (0 deg 0.355, 8 deg 0.293, 16 deg 0.235: the forearm also lies on the outer chest), so
+#  the shoulder joints also slide out DL_SHOULDER_OUT_BIG x class width (as SQUAT_RETRACT slides them back in the
+#  squat): 8 deg + 0.25 leaves 0.073 (limit 0.15), 0 standing; the delts still overlap the torso (no gap, pictures).
+DL_ARM_OUT_BODY = body_dim(0.0, 0.0, float(os.environ.get("DL_ARM_OUT_BIG", "8"))) if RIG == "v2" else 0.0
+DL_SHOULDER_OUT = (body_dim(0.0, 0.0, float(os.environ.get("DL_SHOULDER_OUT_BIG", "0.25"))) * _LH["CLASS_WIDTH"]) if RIG == "v2" else 0.0
+
 
 def _deadlift_body(torso, thigh, shin, swing=None, forward=None, grip=0.0, swing_right=None, arm_out=0.0):
     """swing: arms' forward angle relative to the torso; default hangs them straight down.
@@ -1330,9 +1351,13 @@ def _deadlift_body(torso, thigh, shin, swing=None, forward=None, grip=0.0, swing
     arm_out (opt-in, default 0 = unchanged): both arms raised that many degrees out from the sides."""
     pose = {"Root": rx(torso), "Neck": rx(-torso * 0.45)}
     pose.update(legs(torso, thigh, shin, 0.0, DEADLIFT_TOES_OUT))
+    arm_out = arm_out + DL_ARM_OUT_BODY        # (v2: a thick body's arms hang wider, round its lats; 0 elsewhere)
     pose.update(arms({"raise": arm_out, "swing": -torso if swing is None else swing, "twist": 0.0, "elbow": 0.0}))
     if swing_right is not None:
         pose["RightShoulder"] = rz(arm_out) @ rx(swing_right) if arm_out else rx(swing_right)
+    if DL_SHOULDER_OUT:                        # (v2: a thick body's shoulder joints slide out round its chest and lats)
+        pose["LeftShoulder"] = T((-DL_SHOULDER_OUT, 0, 0)) @ pose["LeftShoulder"]
+        pose["RightShoulder"] = T((DL_SHOULDER_OUT, 0, 0)) @ pose["RightShoulder"]
     if grip:
         pose.update(mixed_grip_wrists(grip))
     pose = plant_feet(pose)
@@ -1546,7 +1571,39 @@ def _dl_bar_z(pts, grip):
     return DEADLIFT_BAR.z + (z - DEADLIFT_BAR.z) * smooth(max(0.0, min(1.0, (grip.y - DEADLIFT_BAR.y) / DL_PUSH_RAMP)))
 
 
+# (v2, 2026-12-08) THE HANDS STAY ON ONE SPOT OF THE BAR (user 2026-12-07, on the bench: the arms "slide into a different
+# position of the bar instead of grabbing the same spot continuously"; found in the Studio play test of the deadlift:
+# the hands were 4.62 apart at the floor and 5.19 at the lockout on the 120 kg body, 0.29 along the bar each). The arms'
+# angle out from the sides was a fixed number (5 degrees more at the lockout, for the cartoon body's shorts), and an arm
+# raised out swings its hand sideways as it swings forward. Now, while the bar is held, the angle is whatever keeps the
+# left hand's bar point exactly as far from the middle as at the set position (DL_KEEP_X=0: the old fixed angle).
+DL_KEEP_X = RIG == "v2" and os.environ.get("DL_KEEP_X", "1") == "1"
+_DL_SET_X = None
+
+
 def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
+    """(v2) the bar path pose with the hands kept on their spot of the bar: see _deadlift_on_bar_path_at."""
+    global _DL_SET_X
+    if not DL_KEEP_X:
+        return _deadlift_on_bar_path_at(torso, thigh, shin, arm_out)
+
+    def left_x(pose):
+        return abs(grip_point(forward_kinematics(Matrix.Identity(4), pose), "Left").x)
+    if _DL_SET_X is None:
+        _DL_SET_X = left_x(_deadlift_on_bar_path_at(*list(_dl_fit()[:3]), 0.0))      # (the set position's own grip)
+    lo, hi = -DL_ARM_OUT_BODY - 6.0, 24.0             # (the extra angle out; more = the hands further apart)
+    pose = None
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        pose = _deadlift_on_bar_path_at(torso, thigh, shin, mid)
+        if left_x(pose) < _DL_SET_X:
+            lo = mid
+        else:
+            hi = mid
+    return pose
+
+
+def _deadlift_on_bar_path_at(torso, thigh, shin, arm_out=0.0):
     """While the bar is held: straight arms swung just enough to keep the hands (the
     bar) on a vertical path DEADLIFT_BAR.z in front of the feet, so the bar slides up
     the front of the shins and thighs instead of passing through them (bisection).

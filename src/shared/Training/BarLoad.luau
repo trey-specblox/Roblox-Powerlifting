@@ -33,8 +33,10 @@ BarLoad.CollarScale = 0.82
 BarLoad.FullPlateRadius = 1
 
 -- The radius of the collar's round part, and of the bar's own inner flange (what a bare bar lies on).
-local COLLAR_RADIUS = 0.2
-local BAR_RADIUS = 0.17
+-- (2026-12-08, Barbell_02 is the game's bar: its collar is 0.489 across at full size, its inner flange 0.23 in radius;
+-- Barbell_01's were 0.2 and 0.17.)
+local COLLAR_RADIUS = 0.245
+local BAR_RADIUS = 0.23
 
 export type Plate = { part: string, kg: number, diameter: number, thickness: number }
 
