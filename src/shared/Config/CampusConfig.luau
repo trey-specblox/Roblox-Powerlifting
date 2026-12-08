@@ -44,12 +44,16 @@ CampusConfig.Ring = {
 
 -- The buildings round the ring, by angle (the dressing keeps clear of them). The State arena, Nationals, W Chews and the
 -- Local meet are placed by their own configs to these spots (their doors at districtFront, facing the middle).
+-- 2026-12-07 (user: "Have every building Fit in their designated triangle area ... if the building is too big, it can
+-- slip into the open area zone ... i just want the buildings to be big like the plaza or gym"; plan approved "Yes,
+-- build it"): each building is its approved model scaled up evenly and brought forward into its paved wedge; `front`
+-- is its front-most point's distance from the middle (was districtFront 235 for all). Its own config holds its scale.
 CampusConfig.Districts = {
-	{ name = "WChews", angle = -90, width = 81, depth = 44 },
-	{ name = "Nationals", angle = -135, width = 180, depth = 85 },
+	{ name = "WChews", angle = -90, width = 140, depth = 78, front = 200 }, -- x1.7 (was 81 x 44)
+	{ name = "Nationals", angle = -135, width = 186, depth = 92, front = 235 }, -- x1.08 about its door (was 180 x 85)
 	{ name = "TravelTerminal", angle = 180, width = 110, depth = 60, future = true }, -- built with the first Worlds map
-	{ name = "StateArena", angle = 135, width = 112, depth = 112 },
-	{ name = "LocalMeet", angle = 90, width = 64, depth = 58 },
+	{ name = "StateArena", angle = 135, width = 142, depth = 142, front = 190 }, -- x1.25 (was 112 x 112)
+	{ name = "LocalMeet", angle = 90, width = 138, depth = 142, front = 190 }, -- x2.25 (was 64 x 58)
 }
 
 -- The buildings' footprints (rough boxes, kept clear by the dressing) and their doors.
@@ -114,7 +118,7 @@ CampusConfig.StrongmanBeach = {
 		{ item = "Tyre", across = -40, out = -14, yaw = 70, colourway = 1 },
 		{ item = "StrongLog", across = -16, out = -30, yaw = 90, colourway = 1 },
 		{ item = "StrongLog", across = -14, out = -22, yaw = 90, colourway = 2 },
-		{ item = "Yoke", across = 46, out = -24, yaw = 0, colourway = 1 },
+		{ item = "Yoke", across = 36, out = -18, yaw = 0, colourway = 1 }, -- (was 46, -24: the event lane is there now)
 		{ item = "FarmerHandle", across = 22, out = 14, yaw = 0, colourway = 1 },
 		{ item = "FarmerHandle", across = 26, out = 14, yaw = 0, colourway = 1 },
 		{ item = "AtlasStand", across = -48, out = 18, yaw = 0, colourway = 1 },
@@ -178,10 +182,10 @@ CampusConfig.GymFront = {
 CampusConfig.Destinations = {
 	{ text = "ELITE PREP GYM", x = 0, z = -37 },
 	{ text = "COMMUNITY CENTER", x = 0, z = -174 },
-	{ text = "W CHEWS", x = -235, z = -215 },
-	{ text = "LOCAL MEET", x = 235, z = -215 },
+	{ text = "W CHEWS", x = -200, z = -215 }, -- (the bigger buildings' doors, 2026-12-07)
+	{ text = "LOCAL MEET", x = 190, z = -215 },
 	{ text = "NATIONALS", x = -166, z = -381 },
-	{ text = "STATE ARENA", x = 166, z = -381 },
+	{ text = "STATE ARENA", x = 134, z = -349 },
 	{ text = "STRONGMAN BEACH", x = -305, z = 41 },
 }
 CampusConfig.Fingerposts = { -- by the ring's outer edge: angle, radius
@@ -215,6 +219,11 @@ CampusConfig.ChampionsWalk = {
 	-- The podium tops in the podium's own space (x along its width, from its middle; height above its bottom).
 	tops = { { x = 0, h = 2.25 }, { x = -3.4, h = 1.75 }, { x = 3.4, h = 1.35 } }, -- 1st, 2nd, 3rd
 	trophyFit = 2.4,
+	-- The 2nd and 3rd trophies since the number 1 dances between them (user 2026-12-08): 1.9 big and 0.5 toward the
+	-- outer end of their steps (inner edge 2.95 from the dancer's middle, top 1.4 and 1.0 above the dancer's feet; the
+	-- dancer reaches 1.7 sideways below 2 studs up and 3.3 above: measured, ChampionStatue).
+	sideTrophy = { fit = 1.9, out = 0.5 },
+	championHeight = 6.0, -- a taller avatar is scaled down to this
 	-- What the boards say until the saved-leaderboards job (the class's label is their header).
 	comingSoon = { "Top lifters in this class:", "coming soon" },
 	-- The loaded barbell floating over every board (user 2026-12-03: "Make the barbell float, and give it vfx"): its
@@ -222,6 +231,14 @@ CampusConfig.ChampionsWalk = {
 	-- longer"), turning `turn` radians a second and bobbing
 	-- `bob` studs on each screen (client PodiumFloatSpin) when the camera is within `range` studs.
 	barbell = { lift = 15.0, turn = 0.6, bob = 0.3, range = 170 },
+	-- Over the MOST ROBUX SPENT board the barbell is a big golden Robux symbol that shoots little Robux (user
+	-- 2026-12-08: "have the barbell be replaced with a big robux symbol that has robux vfx"; RobuxSymbol_01,
+	-- RobuxSymbolEffect): floated like the barbell; every `burstEvery` seconds a volley of `burstCount` Robux, and
+	-- `stream` a second between volleys. `texture` is the little Robux picture: our own picture of the gold symbol
+	-- (RobuxCoin_256, art/images/RobuxSymbol, uploaded 2026-12-08; the Robux mark that ships with Roblox was only the
+	-- stand-in before the upload: a phone or console may not carry that file).
+	robux = { lift = 15.4, turn = 0.9, bob = 0.3, range = 170, burstEvery = 2.4, burstCount = 14, stream = 4,
+		texture = "rbxassetid://102410254782480" },
 }
 
 return CampusConfig

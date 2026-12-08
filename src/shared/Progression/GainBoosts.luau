@@ -7,7 +7,11 @@
 	Boosts ADD TOGETHER (a steak's +50% and, later, a booster's +30% = +80%), so several at once can't multiply into
 	runaway gains.
 
-	Today there are two boosts: the steak meal (a TRAINING boost) and the meet meal (a MEET boost, version 34), both
+	(2026-12-07) The rare strongman's Stat Gain Booster (`boosts.booster`, version 40) raises BOTH training and meet gains,
+	never more than RareStrongmanConfig.CapPercent; the Titan Pass (`boosts.titan`, a Robux game pass) adds its percent
+	to both, forever.
+
+	Before that there were two boosts: the steak meal (a TRAINING boost) and the meet meal (a MEET boost, version 34), both
 	KitchenConfig. The strongman NPC's boosters and stat-gain gear add their own entries to the save's `boosts` record
 	and to the sums below.
 
@@ -15,12 +19,27 @@
 	in the training awards; the client uses the same numbers to show the boost timer.
 ]]
 
+local RareStrongmanConfig = require(script.Parent.Parent:WaitForChild("Config"):WaitForChild("RareStrongmanConfig"))
+
 local GainBoosts = {}
 
 export type Boost = { percent: number, endsAt: number }
 
 local function isFiniteNumber(value: any): boolean
 	return typeof(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge
+end
+
+-- The booster and Titan Pass part, shared by training and meets (a fraction).
+local function everyGain(boosts: any, nowUnix: number): number
+	local total = 0
+	local booster = GainBoosts.active(boosts.booster, nowUnix)
+	if booster then
+		total += math.min(booster.percent, RareStrongmanConfig.CapPercent) / 100
+	end
+	if boosts.titan == true then
+		total += RareStrongmanConfig.TitanPass.percent / 100
+	end
+	return total
 end
 
 -- An active boost from a saved entry, or nil when it is missing, broken or over.
@@ -48,7 +67,7 @@ function GainBoosts.trainingBonus(boosts: any, nowUnix: number): number
 	if steak then
 		total += steak.percent / 100
 	end
-	return total
+	return total + everyGain(boosts, nowUnix)
 end
 
 --[[
@@ -64,7 +83,7 @@ function GainBoosts.meetBonus(boosts: any, nowUnix: number): number
 	if meal then
 		total += meal.percent / 100
 	end
-	return total
+	return total + everyGain(boosts, nowUnix)
 end
 
 return GainBoosts

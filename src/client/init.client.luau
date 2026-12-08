@@ -113,6 +113,12 @@ CardioMachineAnimator.start()
 local CardioRhythmController = require(WorldFolder:WaitForChild("CardioRhythmController"))
 CardioRhythmController.start()
 
+-- The Hercules Hold (GAME_DESIGN §45): every rig's columns and chains move here; the holder's checks and timer.
+require(WorldFolder:WaitForChild("HerculesHoldRigs")).start()
+task.spawn(require(WorldFolder:WaitForChild("HerculesHoldController")).start)
+-- The rare strongman's news, his talk and his duffel-bag shop (GAME_DESIGN §45).
+task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
+
 -- While the game holds you in place (meets, Mock Meets, practice), you stand instead of hanging in a fall. Visual only.
 require(WorldFolder:WaitForChild("LockedStance")).start()
 

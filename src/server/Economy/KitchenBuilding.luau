@@ -25,7 +25,8 @@
 	21 shared meshes), all decor (no collision, no touch, small pieces cast no shadow); about 165 hidden collision blocks
 	(60 for walls and big furniture, 104 for the chairs, plants, host stand and button stand); the back room's furniture
 	(35 more copies of 14 meshes, about 11,600 triangles) with 20 more blocks, its wheel and the cow (KitchenBackRoom).
-	The building in the square: 20 parts, 2,988 triangles, 19 hidden collision blocks.
+	The building in the square: 20 parts, 2,988 triangles, 19 hidden collision blocks (scaled x1.7 since 2026-12-07,
+	KitchenConfig.EntranceScale: the same meshes, so no more triangles).
 ]]
 
 local Players = game:GetService("Players")
@@ -271,17 +272,24 @@ function KitchenBuilding.start()
 	local outside = Instance.new("Folder")
 	outside.Name = "KitchenEntrance"
 	outside.Parent = Workspace
+	-- (2026-12-07, KitchenConfig.EntranceScale): the building and its collision blocks are put together at their approved
+	-- size at EntranceOrigin in this model, then scaled evenly about their front-middle on the ground and moved to
+	-- KitchenConfig.EntranceFront. The Enter point, the Leave spot and the floating name are placed after that.
+	local building = Instance.new("Model")
+	building.Name = "WChewsBuilding"
+	local scale = KitchenConfig.EntranceScale
+	local up = Vector3.new(0, 3, 0) -- (a lifter's root above the ground they stand on: not scaled)
 	-- W Chews' building (WChewsFront_01, from the user's photo; user 2026-11-21: "update the shell, so it goes with the
 	-- inside and reference photos", "Upload the new building"). It replaced the cream cottage (KitchenHouse).
 	local house = RoomProps.propCopy("WChewsFront", 1)
 	local found = house and house:FindFirstChild("WChewsFront_Door", true)
 	local door: BasePart? = if found and found:IsA("BasePart") then found else nil
-	-- In front of the doors, facing out (the building's front is its -Z, turned toward the gym). Without the model:
-	-- a spot in front of the entrance point, so the Enter prompt still works.
-	local front = KitchenConfig.EntranceOrigin.LookVector
-	local away = KitchenConfig.EntranceOrigin.Position + front * 20
-	local outsideAt = CFrame.lookAt(away + Vector3.new(0, 3, 0), away + front * 14 + Vector3.new(0, 3, 0))
-	local enterAt = CFrame.new(away + Vector3.new(0, 3, 0))
+	-- In front of the doors, facing out (the building's front faces the ring's middle). Without the model: a spot in
+	-- front of the entrance point, so the Enter prompt still works.
+	local front = KitchenConfig.EntranceFront.LookVector
+	local away = KitchenConfig.EntranceFront.Position + front * 4
+	local outsideAt = CFrame.lookAt(away + up, away + front * 14 + up)
+	local enterAt = CFrame.new(KitchenConfig.EntranceFront.Position + up)
 	if house and door then
 		house.Name = "WChewsFront"
 		house:PivotTo(KitchenConfig.EntranceOrigin)
@@ -293,7 +301,7 @@ function KitchenBuilding.start()
 				piece.CastShadow = false
 			end
 		end
-		house.Parent = outside
+		house.Parent = building
 		-- A point of the MODEL's own space (art/scripts/build_wchews_front_01.py: x across, y front to back with the
 		-- front at -y, z up) in the world, measured from the door leaves, whose middle is the model's (0, -14.92, 6.825).
 		-- A Blender point (x, y, z) lands at (-x, z, y) here, as every model's does (KitchenConfig.planSpot).
@@ -303,7 +311,7 @@ function KitchenBuilding.start()
 		end
 		-- Collision (the meshes are decor): a block from the ground up between two corners of the model's space.
 		local function wall(name: string, x0: number, x1: number, y0: number, y1: number, height: number)
-			collider(outside, name, Vector3.new(math.abs(x1 - x0), height, math.abs(y1 - y0)),
+			collider(building, name, Vector3.new(math.abs(x1 - x0), height, math.abs(y1 - y0)),
 				spot((x0 + x1) / 2, (y0 + y1) / 2, height / 2))
 		end
 		wall("FrontLeftWing", -39.8, -9.6, -11, 15, 27)
@@ -315,7 +323,7 @@ function KitchenBuilding.start()
 		-- The terrace's glass balustrade (a lifter can jump up there from the planter: the deck is 5 up, the handrail
 		-- 7.55) and its two tables: a block from `low` to `high` above the ground.
 		local function raised(name: string, x0: number, x1: number, y0: number, y1: number, low: number, high: number)
-			collider(outside, name, Vector3.new(math.abs(x1 - x0), high - low, math.abs(y1 - y0)),
+			collider(building, name, Vector3.new(math.abs(x1 - x0), high - low, math.abs(y1 - y0)),
 				spot((x0 + x1) / 2, (y0 + y1) / 2, (low + high) / 2))
 		end
 		raised("TerraceRailFront", 25.2, 40, -15.05, -14.75, 5, 7.6)
@@ -331,19 +339,35 @@ function KitchenBuilding.start()
 		for _, x in ipairs({ -15, -7, 7, 15 }) do
 			wall("FrontRail", x - 0.15, x + 0.15, -28, -18.4, 4.8)
 		end
+		-- THE BIGGER BUILDING (2026-12-07): scaled evenly about its front-middle on the ground (the front steps' and
+		-- rails' front edge, wherever the model's bounds say it is) and moved to KitchenConfig.EntranceFront.
+		building.WorldPivot = KitchenConfig.EntranceOrigin
+		local bounds, extent = building:GetBoundingBox() -- (turned as the pivot: its -Z is the building's front)
+		local middle = KitchenConfig.EntranceOrigin:PointToObjectSpace(bounds.Position)
+		local frontMiddle = KitchenConfig.EntranceOrigin * CFrame.new(middle.X, 0, middle.Z - extent.Z / 2)
+		building.WorldPivot = frontMiddle
+		building:ScaleTo(scale)
+		building:PivotTo(KitchenConfig.EntranceFront)
+		-- A point worked out at the approved size (spot), where it is now that the building is scaled and moved.
+		local function placed(at: CFrame): CFrame
+			local relative = frontMiddle:ToObjectSpace(at)
+			return KitchenConfig.EntranceFront * CFrame.new(relative.Position * scale) * relative.Rotation
+		end
 		-- Its name floats over the roof in the game's style, like the gym's and the meets' (user 2026-11-21: "i told
 		-- you not to have just boring squares for signs, and to do the floating name UI thing"). The restaurant is
 		-- W Chews (user 2026-11-21). Each player's own cook time floats on top of it (KitchenSignTimer, client).
+		-- (Sized with the building: 40 x 16 studs, 6 over the roof, at the old size.)
 		local box, size = house:GetBoundingBox()
 		local sign = StyledScreen.floatAbove(outside, box.Position, box.Position.Y + size.Y / 2, "W CHEWS",
-			{ "Steaks for a training boost" }, "star", 40, 16, 6, 260)
+			{ "Steaks for a training boost" }, "star", 40 * scale, 16 * scale, 6 * scale, KitchenConfig.SignMaxDistance)
 		sign.gui.Parent.Name = "KitchenSignAnchor"
-		-- On the landing (1.6 up), in front of the doors.
-		outsideAt = CFrame.lookAt(spot(0, -18.5, 4.6).Position, spot(0, -40, 4.6).Position)
-		enterAt = spot(0, -16.5, 4.6)
+		-- On the landing (1.6 up at the old size), in front of the doors; a lifter's root 3 over it at any size.
+		outsideAt = placed(CFrame.lookAt(spot(0, -18.5, 1.6).Position, spot(0, -40, 1.6).Position)) + up
+		enterAt = placed(spot(0, -16.5, 1.6)) + up
 	else
 		warn("[KitchenBuilding] W Chews' building didn't load; the Enter prompt stands in the square without it")
 	end
+	building.Parent = outside
 	outsideSpot = outsideAt
 	local enter = point(outside, "KitchenDoor", enterAt)
 	prompt(enter, "Enter", function(player)
@@ -359,8 +383,8 @@ function KitchenBuilding.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastMove[player] = nil
 	end)
-	print(string.format("[KitchenBuilding] entrance at %s, hall shell %s, %d lights", tostring(KitchenConfig.EntranceOrigin.Position),
-		tostring(shell ~= nil), lights))
+	print(string.format("[KitchenBuilding] entrance front at %s (x%.2f), hall shell %s, %d lights",
+		tostring(KitchenConfig.EntranceFront.Position), scale, tostring(shell ~= nil), lights))
 end
 
 -- In front of the entrance house's door (for anything that sends a lifter out of the Kitchen), or nil before start.

@@ -27,6 +27,8 @@ export type Destination = {
 	face: Vector3?,
 	tag: string?,
 	venue: boolean?,
+	-- Not a tile in the TELEPORT menu: only a news WATCH / GO button sends players there.
+	hidden: boolean?,
 }
 
 -- The menu's sections, in order.
@@ -43,6 +45,9 @@ TeleportConfig.Destinations = {
 	{ id = "LocalMeet", label = "LOCAL MEET", group = "MAIN AREAS", venue = true },
 	-- The Kitchen's pan hall (GAME_DESIGN §40.7): KitchenBuilding tags its arrival spot.
 	{ id = "Kitchen", label = "KITCHEN", group = "MAIN AREAS", tag = "KitchenArrive" },
+	-- The strongman beach, in front of the rare strongman's rig (GAME_DESIGN §45): only the "he's here" news's GO
+	-- button, so the menu keeps its few main areas (user 2026-10-30). RareStrongman tags the spot.
+	{ id = "StrongmanBeach", label = "STRONGMAN BEACH", group = "MAIN AREAS", tag = "StrongmanArrive", hidden = true },
 } :: { Destination }
 
 -- Seconds between two teleports of one player.

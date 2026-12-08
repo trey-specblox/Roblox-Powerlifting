@@ -92,6 +92,11 @@ local nationalsStarter: (() -> (boolean, string))? = nil
 function AdminService.setNationalsStarter(starter: () -> (boolean, string))
 	nationalsStarter = starter
 end
+-- SPAWN STRONGMAN's work (GAME_DESIGN §45), handed over by RareStrongman when it starts (it requires this module).
+local strongmanSpawner: (() -> (boolean, string))? = nil
+function AdminService.setStrongmanSpawner(spawner: () -> (boolean, string))
+	strongmanSpawner = spawner
+end
 -- TEST LIFT-OFF SCENE's work (Studio only), handed over by NationalsService the same way.
 local nationalsLiftOffTester: ((player: Player) -> (boolean, string))? = nil
 function AdminService.setNationalsLiftOffTester(tester: (player: Player) -> (boolean, string))
@@ -231,6 +236,14 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 			return false, "Nationals isn't running in this server."
 		end
 		return nationalsStarter()
+	end,
+	-- SPAWN STRONGMAN (GAME_DESIGN §45): the rare strongman comes to the beach now (for testing; he still leaves after
+	-- his 10 minutes, with his usual stock).
+	SpawnStrongman = function(_player: Player, _value: any): (boolean, string)
+		if strongmanSpawner == nil then
+			return false, "The rare strongman isn't running in this server."
+		end
+		return strongmanSpawner()
 	end,
 	-- TEST LIFT-OFF SCENE (Studio only): signs this player up, starts Nationals now, and plays the lift-off's judge right
 	-- after the weigh-in (NationalsService.adminTestLiftOff), to look at the cinematic without tying a whole meet.

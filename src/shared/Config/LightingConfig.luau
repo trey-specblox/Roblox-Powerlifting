@@ -19,73 +19,113 @@
 	Before 2026-12-02: ClockTime 14 (the place file), latitude 0, Brightness 1.6, ExposureCompensation -0.25,
 	Ambient 0.33, OutdoorAmbient 0.42, EnvironmentSpecularScale 0.25, Bloom 0.3/14/2.6, Atmosphere Density 0.18.
 
+	2026-12-07: THE USER'S OWN SKY AND SETTINGS. The user changed the sky and some settings in Studio by hand (Edit
+	mode), and Play kept putting the old values back over them. The values below were read from the place's Lighting in
+	Studio (execute_luau, 2026-12-07) and copied here exactly, so code and the place agree. The user's grade is the
+	place's own effect "ColorCorrection" (the old "CampusGrade" is no longer made). The 2026-12-02 values are kept in
+	LightingConfig.Previous for going back.
+
 	Each value is the Lighting property (or the effect's) of the same name. Scenes that change the light for a
 	while (StateArenaLights, NationalsHallLights, the cinemas) save these values and put them back.
 ]]
 
 local LightingConfig = {}
 
+-- The user's values (read from Studio's Lighting, 2026-12-07).
 LightingConfig.Lighting = {
-	ClockTime = 17.18,
-	GeographicLatitude = -12, -- with ClockTime: the sun 10 degrees up from the west-south-west, as in the sky's picture
-	Brightness = 2.4,
-	ExposureCompensation = -0.1,
-	Ambient = Color3.fromRGB(84, 80, 78), -- the shade indoors: a touch warm, never black
-	OutdoorAmbient = Color3.fromRGB(128, 112, 100), -- the shade outside, warm like the evening sky
+	ClockTime = 14,
+	GeographicLatitude = 0,
+	Brightness = 2,
+	ExposureCompensation = 0,
+	Ambient = Color3.new(0.882353, 0.666667, 0.941176),
+	OutdoorAmbient = Color3.new(0.376471, 0.298039, 0.419608),
+	ColorShift_Top = Color3.new(0.921569, 0.882353, 0.635294),
+	ColorShift_Bottom = Color3.new(0, 0, 0),
 	EnvironmentDiffuseScale = 1,
-	EnvironmentSpecularScale = 1,
+	EnvironmentSpecularScale = 0.3,
 	ShadowSoftness = 0.2,
 	GlobalShadows = true,
+	FogColor = Color3.new(0.752941, 0.752941, 0.752941),
+	FogStart = 0,
+	FogEnd = 100000,
 }
 
--- The glow round bright things: only the lamps, screens and the sun.
+-- Lighting settings a script may not be allowed to set in a live game; tried one by one, skipped if refused.
+LightingConfig.LightingOptional = {
+	LightingStyle = Enum.LightingStyle.Soft,
+	PrioritizeLightingQuality = true,
+}
+
 LightingConfig.Bloom = {
-	Intensity = 0.3,
-	Size = 18,
-	Threshold = 2.5, -- (2.2 made W Chews' chandelier glow too much, Studio 2026-12-02)
+	Enabled = true,
+	Intensity = 1,
+	Size = 24,
+	Threshold = 2,
 }
 
--- A warm haze that thickens with distance: far things fade and the campus feels big.
 LightingConfig.Atmosphere = {
 	Density = 0.3,
-	Offset = 0.12,
-	Color = Color3.fromRGB(230, 196, 160),
-	Decay = Color3.fromRGB(150, 110, 90),
-	Glare = 0.35,
-	Haze = 1.4,
+	Offset = 0.25,
+	Color = Color3.new(0.780392, 0.780392, 0.780392),
+	Decay = Color3.new(0.415686, 0.439216, 0.490196),
+	Glare = 0,
+	Haze = 0,
 }
 
--- The beams coming off the sun: faint.
 LightingConfig.SunRays = {
-	Intensity = 0.06,
-	Spread = 0.5,
+	Enabled = true,
+	Intensity = 0.01,
+	Spread = 0.1,
 }
 
--- A light film grade: a bit more contrast, a touch warm.
+-- The user's grade: the place's own effect called "ColorCorrection".
 LightingConfig.ColorCorrection = {
-	Name = "CampusGrade",
-	Brightness = 0,
-	Contrast = 0.08,
-	Saturation = 0.06,
-	TintColor = Color3.fromRGB(255, 245, 232),
+	Name = "ColorCorrection",
+	Enabled = true,
+	Brightness = -0.05,
+	Contrast = -0.1,
+	Saturation = -0.2,
+	TintColor = Color3.new(1, 1, 1),
 }
+
+-- The user's sky (2026-12-07).
+LightingConfig.Sky = {
+	SkyboxBk = "rbxassetid://13107325341",
+	SkyboxDn = "rbxassetid://13107329809",
+	SkyboxFt = "rbxassetid://13107334845",
+	SkyboxLf = "rbxassetid://13107337703",
+	SkyboxRt = "rbxassetid://13107340396",
+	SkyboxUp = "rbxassetid://13107344387",
+	StarCount = 3000,
+	SunAngularSize = 21,
+	MoonAngularSize = 11,
+	SunTextureId = "rbxasset://sky/sun.jpg",
+	MoonTextureId = "rbxasset://sky/moon.jpg",
+} :: { [string]: any }?
 
 --[[
-	Our own sky: Poly Haven evening_road_01_puresky (CC0), cut by art/scripts/make_skybox.py and turned so its painted
-	sun (9.9 degrees up) is where the light comes from (ClockTime 17.18 at latitude -12). Roblox draws sky faces
-	mirrored left-right and turns the top one (tested in Studio 2026-12-02): the four sides are uploaded mirrored
-	(Sky_EveningRoad_*_M), the top as made turned 90 degrees clockwise (Sky_EveningRoad_Up_rot270), the bottom one plain
-	colour (hidden by the ground). Roblox's own sun and moon discs are hidden: the painted sun is the sun.
+	The 2026-12-02 campus look (before the user's own sky), for going back: Poly Haven evening_road_01_puresky (CC0),
+	cut by art/scripts/make_skybox.py and turned so its painted sun is where the light comes from; Roblox's sun and
+	moon hidden; grade "CampusGrade".
 ]]
-LightingConfig.Sky = {
-	SkyboxFt = "rbxassetid://113138911751356",
-	SkyboxBk = "rbxassetid://129777693776272",
-	SkyboxLf = "rbxassetid://89369142194128",
-	SkyboxRt = "rbxassetid://88950351766642",
-	SkyboxUp = "rbxassetid://118871196601036",
-	SkyboxDn = "rbxassetid://87869336461194",
-	CelestialBodiesShown = false,
-	StarCount = 0,
-} :: { [string]: any }?
+LightingConfig.Previous = {
+	Lighting = {
+		ClockTime = 17.18, GeographicLatitude = -12, Brightness = 2.4, ExposureCompensation = -0.1,
+		Ambient = Color3.fromRGB(84, 80, 78), OutdoorAmbient = Color3.fromRGB(128, 112, 100),
+		EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1, ShadowSoftness = 0.2, GlobalShadows = true,
+	},
+	Bloom = { Intensity = 0.3, Size = 18, Threshold = 2.5 },
+	Atmosphere = { Density = 0.3, Offset = 0.12, Color = Color3.fromRGB(230, 196, 160),
+		Decay = Color3.fromRGB(150, 110, 90), Glare = 0.35, Haze = 1.4 },
+	SunRays = { Intensity = 0.06, Spread = 0.5 },
+	ColorCorrection = { Name = "CampusGrade", Brightness = 0, Contrast = 0.08, Saturation = 0.06,
+		TintColor = Color3.fromRGB(255, 245, 232) },
+	Sky = {
+		SkyboxFt = "rbxassetid://113138911751356", SkyboxBk = "rbxassetid://129777693776272",
+		SkyboxLf = "rbxassetid://89369142194128", SkyboxRt = "rbxassetid://88950351766642",
+		SkyboxUp = "rbxassetid://118871196601036", SkyboxDn = "rbxassetid://87869336461194",
+		CelestialBodiesShown = false, StarCount = 0,
+	},
+}
 
 return LightingConfig

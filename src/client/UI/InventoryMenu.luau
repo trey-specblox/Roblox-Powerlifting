@@ -35,6 +35,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
 local KitchenConfig = require(ConfigFolder:WaitForChild("KitchenConfig"))
+local RareStrongmanConfig = require(ConfigFolder:WaitForChild("RareStrongmanConfig"))
 local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
@@ -72,7 +73,7 @@ local CONFIRM_SECONDS = 3
 local FOOD_COLOUR = Color3.fromRGB(255, 150, 90)
 local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 226), Color3.fromRGB(214, 138, 74) }
 -- (CRATES in MISC's place, user 2026-11-29: bought crates wait here to be opened; MISC held nothing)
-local CATEGORIES = { "ALL", "GEAR", "CRATES", "FOOD", "TROPHIES", "CLOTHES" }
+local CATEGORIES = { "ALL", "GEAR", "CRATES", "FOOD", "BOOSTS", "TROPHIES", "CLOTHES" }
 -- The crate tiles' picture: the gear crate render (the battle pass's uploaded one; art/ui/battlepass/icon_gear_crate.png).
 local CRATE_PICTURE = "rbxassetid://83647025798504"
 -- The equipment figure (art/scripts/draw_inventory_body_01.py; uploaded, art/ui/hudbar/hud_bar_icons.json).
@@ -366,6 +367,22 @@ function InventoryMenu.start()
 				Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.92), Parent = parent })
 		elseif entry.item and entry.item.type == "Food" then
 			modelPreview(parent, if entry.item.food == "Meal" then "MeetMeal" else "BigSteak")
+		elseif entry.item and entry.item.type == "Booster" then
+			local spec = RareStrongmanConfig.booster(entry.item.booster)
+			local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55),
+				Size = UDim2.fromScale(0.8, 0.6), BackgroundColor3 = entry.colour, BackgroundTransparency = 0.55, BorderSizePixel = 0,
+				Parent = parent })
+			UIFancy.corner(glow, UDim.new(0.5, 0))
+			if spec and spec.icon ~= "" then
+				make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = spec.icon, ScaleType = Enum.ScaleType.Fit,
+					Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.92), Parent = parent })
+			else
+				local label = UIStyle.text(parent, "Percent", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), SIZES.heading, entry.colour,
+					UIStyle.heading())
+				label.Text = if spec then "+" .. spec.percent .. "%" else "BOOST"
+				label.TextXAlignment = Enum.TextXAlignment.Center
+				label.TextScaled = true
+			end
 		elseif entry.item and (entry.item.type == "Trophy" or entry.item.type == "Medal") then
 			local viewport = awardPreview(parent, entry.item.type, entry.colour)
 			if viewport == nil then
@@ -417,6 +434,14 @@ function InventoryMenu.start()
 				if crate then
 					table.insert(list, { key = "item:" .. id, category = "CRATES", name = crate.name,
 						colour = crate.colour:Lerp(Color3.new(1, 1, 1), 0.45), qty = item.qty, item = item, itemId = id, rank = 4000 })
+				end
+			elseif item.type == "Booster" then
+				-- the rare strongman's Stat Gain Boosters (GAME_DESIGN §45)
+				local spec = RareStrongmanConfig.booster(item.booster)
+				if spec then
+					table.insert(list, { key = "item:" .. id, category = "BOOSTS", name = string.format("%s  %d MIN", spec.name,
+						item.minutes or 0), colour = spec.colour, qty = item.qty, item = item, itemId = id,
+						rank = 2500 + spec.percent + (item.minutes or 0) / 100 })
 				end
 			elseif item.type == "Medal" or item.type == "Trophy" then
 				local place = item.place or 3
@@ -521,6 +546,11 @@ function InventoryMenu.start()
 					if answer.kind == "Meal" then "MEETS" else "TRAINING", if typeof(left) == "number" then KitchenConfig.clockText(left) else ""),
 					if answer.kind == "Meal" then "MEAL EATEN!" else "STEAK EATEN!")
 				say("Eaten! The boost is on.", true)
+			elseif answer.outcome == "Boosted" and typeof(answer.percent) == "number" then
+				BoostBar.celebrate(string.format("+%d%% EVERY STAT GAIN", answer.percent), "EXPERIMENT ON!")
+				say("The experiment is working! Every stat gain is raised.", true)
+			elseif answer.outcome == "BiggerRunning" then
+				say("A bigger flask is already working. Drink this one when it ends.", false)
 			else
 				say("That didn't go through. Try again.", false)
 			end
@@ -565,7 +595,7 @@ function InventoryMenu.start()
 		end
 		primary.Visible, secondary.Visible = false, false
 		primaryAction, secondaryAction = nil, nil
-		holdButton.Visible = entry ~= nil and not (entry.item and entry.item.type == "Crate")
+		holdButton.Visible = entry ~= nil and not (entry.item and (entry.item.type == "Crate" or entry.item.type == "Booster"))
 		holdKey = if entry then entry.key else nil
 		if entry then
 			local holding = player:GetAttribute("HeldItem") == entry.key
@@ -664,6 +694,17 @@ function InventoryMenu.start()
 			descBody.Text ..= " The same food again adds its hours (up to 24)."
 			primary.Visible = true
 			primary.Text, primary.BackgroundColor3 = "EAT", Color3.fromRGB(120, 230, 90)
+			primaryAction = function()
+				eat(entry.itemId :: string)
+			end
+		elseif entry.item and entry.item.type == "Booster" and entry.itemId then
+			local spec = RareStrongmanConfig.booster(entry.item.booster)
+			descSub.Text = string.format("+%d%% EVERY STAT GAIN  ·  %d MIN", if spec then spec.percent else 0,
+				entry.item.minutes or 0)
+			descBody.Text = "From the rare strongman's bag. Drink it and every stat you gain (training and meets) grows more "
+				.. "while it runs. One at a time: the same size adds its time, a bigger one replaces a smaller."
+			primary.Visible = true
+			primary.Text, primary.BackgroundColor3 = "DRINK", Color3.fromRGB(255, 196, 60)
 			primaryAction = function()
 				eat(entry.itemId :: string)
 			end
@@ -837,6 +878,7 @@ function InventoryMenu.start()
 		noneLabel.Visible = shown == 0
 		if shown == 0 then
 			noneLabel.Text = if category == "FOOD" then "No food yet. Cook some at W Chews, then ask the chef for it."
+				elseif category == "BOOSTS" then "No experiments yet. The rare strongman sells them on the beach, when he shows up."
 				elseif category == "TROPHIES" then "No medals or trophies yet. Finish top 3 at a meet."
 				elseif category == "GEAR" then "No gear yet. Open a crate at the Shop."
 				else "Nothing here yet. Gear from crates, food from W Chews and your medals all land here."

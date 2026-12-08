@@ -124,6 +124,9 @@ local function sayInChat(text: string)
 	end)
 end
 
+-- (start's own `show`, kept for withButton)
+local buttonShow: ((string, number, string?, string?, number?, boolean?) -> any)? = nil
+
 function GymRecordAnnouncer.start()
 	if started then
 		return
@@ -347,6 +350,7 @@ function GymRecordAnnouncer.start()
 		waitingNote = nil
 	end
 
+	buttonShow = show
 	brokenRemote.OnClientEvent:Connect(function(news: GymRecordRemotes.Announcement)
 		if typeof(news) ~= "table" or typeof(news.records) ~= "table" or #news.records == 0 then
 			return
@@ -416,6 +420,15 @@ function GymRecordAnnouncer.start()
 			levelText(news.records[1].level), recordsText(news.records), news.classLabel, place),
 			ATTEMPT_SECONDS, watch, nil, news.hall)
 	end)
+end
+
+-- A notice with a button that teleports (`watch` = a TeleportConfig id, `buttonText` e.g. "GO"): the rare strongman's
+-- arrival (GAME_DESIGN §45). Does nothing before `start`.
+function GymRecordAnnouncer.withButton(text: string, seconds: number, watch: string, buttonText: string)
+	local show = buttonShow
+	if show and typeof(text) == "string" and text ~= "" then
+		show(text, seconds, watch, buttonText, nil)
+	end
 end
 
 -- A plain notice at the top of the screen (see the header). Safe to call before `start`: the latest one waits.

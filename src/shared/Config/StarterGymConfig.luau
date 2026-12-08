@@ -813,12 +813,22 @@ StarterGymConfig.PropAssets = {
 	-- re-upload it": ClassBoard 14.0 tall; r1 104111438086460) (campus stage 4a, user "Yes, upload it"): the Champions Walk's
 	-- ChampPodium (top-3 podium), ClassBoard (leaderboard), FloatBarbell (the golden barbell floating over each board),
 	-- SinglePodium (MOST ROBUX SPENT). art/scripts/build_champions_walk_01.py, CHECK PASSED, 2,374 triangles.
+	{ id = 79186020606673 }, -- RobuxSymbol_01 (2026-12-08, user "Yes upload"): RobuxSymbol, the big golden Robux symbol
+	-- that floats over the MOST ROBUX SPENT board in the barbell's place (Ring, Core, Web).
+	-- art/scripts/build_robux_symbol_01.py, CHECK PASSED, 856 triangles.
 	{ id = 124845641144589 }, -- GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
 	-- outside plus real windows (panels open + clear GymSkin_Window over the café and the coach's office). _01 was:
 	-- Elite Prep Gym's new outside (campus plan v4 stage 2, user 2026-12-03:
 	-- "Yes, upload it"): GymSkin (walls, glazed gables), GymEntry (portal, canopy, stone fins with ELITE / PREP), GymRoof
 	-- (standing seam, skylight glass, ridge lantern, fascia). Placed by src/server/World/GymExterior.luau.
 	-- art/scripts/build_gym_exterior_01.py (writes _02), CHECK PASSED, 8,042 triangles (_01: 7,922).
+	{ id = 131345446827770 }, -- HerculesHold_01 (2026-12-07, user "Yes, upload them"; GAME_DESIGN 45): the strongman beach's
+	-- Hercules Hold: HerculesPillar (hinged stone column), HerculesBase (34 x 10 stage, mat, sandbags), HerculesHandle,
+	-- HerculesChain (stretched by the game), HerculesChainPile, HerculesChalk, HerculesSpot. Placed by HerculesHold.luau.
+	-- art/scripts/build_hercules_hold_01.py, CHECK PASSED, 7,608 triangles.
+	{ id = 109833209867192 }, -- StrongmanBeach_01 (2026-12-07, user "Yes, upload them"; GAME_DESIGN 45): 40 strongman
+	-- beach items (implements, competition props, beach filler; see the colourways). Placed by StrongmanBeach.luau.
+	-- art/scripts/build_strongman_beach_01.py, CHECK PASSED, 36,396 triangles.
 } :: { PropAsset }
 
 -- The colours a prop piece can take (material SmoothPlastic unless named here).
@@ -1014,6 +1024,10 @@ StarterGymConfig.PropPaints = {
 	-- metal roofs and window frames, a pale polished floor, light wood ceilings and darker trusses, cyan screen glows.
 	CcRender = { color = Color3.fromRGB(238, 234, 226) },
 	CcStone = { color = Color3.fromRGB(196, 188, 172), material = Enum.Material.Concrete },
+	-- The Hercules Hold (HerculesHold_01): pale marble columns; the rare NPC's rig in dark veined stone.
+	HhMarble = { color = Color3.fromRGB(226, 218, 200), material = Enum.Material.Marble },
+	HhMarbleDark = { color = Color3.fromRGB(70, 66, 74), material = Enum.Material.Marble },
+	HhChalk = { color = Color3.fromRGB(246, 246, 242), material = Enum.Material.Sand },
 	CcTimber = { color = Color3.fromRGB(178, 120, 74), material = Enum.Material.Wood },
 	CcRoof = { color = Color3.fromRGB(56, 60, 68), material = Enum.Material.Metal },
 	CcFrame = { color = Color3.fromRGB(38, 42, 48), material = Enum.Material.Metal },
@@ -2004,6 +2018,246 @@ StarterGymConfig.PropColourways = {
 		Bar = "CwGold", PlatesBig = "CwGoldDeep", PlatesMid = "CwGold", PlatesSmall = "CwGoldDeep", Collars = "CwGold",
 	} },
 	SinglePodium = { { Base = "CcGranite", Step = "CcStone", Band = "Terracotta", Brass = "CcBrass" } },
+	-- The big Robux symbol over the MOST ROBUX SPENT board (RobuxSymbol_01, art/scripts/build_robux_symbol_01.py).
+	RobuxSymbol = { { Ring = "CwGold", Core = "CwGold", Web = "CwGoldDeep" } },
+	-- The Hercules Hold (HerculesHold_01; HerculesHold.luau). Colourway 2 = the rare NPC's bigger rig (user 2026-12-07:
+	-- "maybe it has more indicators that its special ... chalk on the floor, or chains ... bigger and has the spotlight").
+	HerculesPillar = { { Stone = "HhMarble", Eye = "Silver", Bracket = "Charcoal" },
+		{ Stone = "HhMarbleDark", Eye = "CcBrass", Bracket = "CcBrass" } },
+	HerculesBase = { { Deck = "Oak", Steel = "Charcoal", Mat = "Black", Sandbags = "Kraft" },
+		{ Deck = "Coffee", Steel = "CcBrass", Mat = "Black", Sandbags = "Forest" } },
+	HerculesHandle = { { Steel = "Silver", Grip = "Black" }, { Steel = "CcBrass", Grip = "Black" } },
+	HerculesChain = { { Steel = "Silver" }, { Steel = "CcBrass" } },
+	HerculesChainPile = { { Steel = "Silver" }, { Steel = "CcBrass" } },
+	HerculesChalk = { { Chalk = "HhChalk" } },
+	HerculesSpot = { { Stand = "Black", Head = "Black", Lamp = "GlowWhite" } },
+	-- The strongman beach filler (StrongmanBeach_01, art/scripts/build_strongman_beach_01.py; StrongmanBeach.luau).
+	-- Every item in several colourways (props in many colours, never only red and black).
+	AxleBar = {
+		{ Shaft = "Silver", Collars = "Black", Sleeves = "Silver", Caps = "Black" },
+		{ Shaft = "Charcoal", Collars = "Orange", Sleeves = "Silver", Caps = "Orange" },
+		{ Shaft = "Silver", Collars = "Teal", Sleeves = "Silver", Caps = "Teal" },
+	},
+	AxlePlate = {
+		{ Rubber = "Black", Hub = "Silver", Text = "White" },
+		{ Rubber = "Blue", Hub = "Silver", Text = "White" },
+		{ Rubber = "Yellow", Hub = "Silver", Text = "Black" },
+		{ Rubber = "Green", Hub = "Silver", Text = "Black" },
+		{ Rubber = "Red", Hub = "Silver", Text = "White" },
+	},
+	Keg = {
+		{ Body = "KitStainless", Chimes = "KitStainless", Valve = "Charcoal", Band = "Teal", Text = "White" },
+		{ Body = "KitStainless", Chimes = "KitStainless", Valve = "Charcoal", Band = "Orange", Text = "Black" },
+		{ Body = "KitStainless", Chimes = "KitStainless", Valve = "Charcoal", Band = "Purple", Text = "White" },
+		{ Body = "Slate", Chimes = "KitStainless", Valve = "Black", Band = "Yellow", Text = "Black" },
+	},
+	SandbagSmall = {
+		{ Body = "KitBurlap", Strap = "Black", Text = "Black" },
+		{ Body = "Forest", Strap = "Black", Text = "White" },
+		{ Body = "Coral", Strap = "Charcoal", Text = "White" },
+		{ Body = "Sky", Strap = "Navy", Text = "Navy" },
+	},
+	SandbagLarge = {
+		{ Body = "Terracotta", Seam = "Chocolate", Text = "White" },
+		{ Body = "KitBurlap", Seam = "Chocolate", Text = "Black" },
+		{ Body = "Navy", Seam = "Black", Text = "Yellow" },
+		{ Body = "Sage", Seam = "Charcoal", Text = "Black" },
+	},
+	DuckWalk = {
+		{ Frame = "Charcoal", Handle = "Black", Horns = "Silver", Plates = "Black" },
+		{ Frame = "Orange", Handle = "Black", Horns = "Silver", Plates = "Charcoal" },
+		{ Frame = "Purple", Handle = "Black", Horns = "Silver", Plates = "Black" },
+	},
+	BigTyre = {
+		{ Rubber = "Black", Text = "Yellow" },
+		{ Rubber = "Black", Text = "White" },
+		{ Rubber = "Charcoal", Text = "Orange" },
+	},
+	Sled = {
+		{ Base = "Charcoal", Post = "Orange", Grip = "Black", Horn = "Silver", Ring = "Silver" },
+		{ Base = "Black", Post = "Yellow", Grip = "Black", Horn = "Silver", Ring = "Silver" },
+		{ Base = "Navy", Post = "LightGrey", Grip = "Black", Horn = "Silver", Ring = "Silver" },
+	},
+	FrameCarry = {
+		{ Frame = "Black", Handles = "Silver" },
+		{ Frame = "Red", Handles = "Silver" },
+		{ Frame = "Teal", Handles = "Black" },
+	},
+	SilverDollarFrame = {
+		{ Frame = "Navy", Saddles = "Yellow", Bar = "Silver", Sleeves = "Silver", Collars = "Black" },
+		{ Frame = "Black", Saddles = "Red", Bar = "Silver", Sleeves = "Silver", Collars = "Black" },
+		{ Frame = "Forest", Saddles = "Cream", Bar = "Silver", Sleeves = "Silver", Collars = "Black" },
+	},
+	PullHarness = {
+		{ Belt = "Black", Pad = "Red", Straps = "Charcoal", Ring = "Silver", Rope = "KitRope" },
+		{ Belt = "Navy", Pad = "Yellow", Straps = "Navy", Ring = "Silver", Rope = "KitRope" },
+		{ Belt = "Black", Pad = "Teal", Straps = "Black", Ring = "Silver", Rope = "Cream" },
+	},
+	LoadingPlatform = {
+		{ Base = "Navy", Top = "Charcoal", Fascia = "Yellow", Text = "Navy", Bumpers = "Black" },
+		{ Base = "Oak", Top = "Black", Fascia = "Teal", Text = "White", Bumpers = "Black" },
+		{ Base = "Charcoal", Top = "MatGrey", Fascia = "Orange", Text = "Black", Bumpers = "Black" },
+	},
+	Cone = {
+		{ Base = "Black", Body = "Orange", Band = "White" },
+		{ Base = "Black", Body = "Yellow", Band = "Black" },
+		{ Base = "Charcoal", Body = "Lime", Band = "White" },
+	},
+	LaneMarker = {
+		{ Strip = "Charcoal", Dashes = "Yellow" },
+		{ Strip = "White", Dashes = "Blue" },
+		{ Strip = "Navy", Dashes = "White" },
+	},
+	DistanceMarker = {
+		{ Boards = "White", Hinge = "Charcoal", Screen = "SuiteDark" },
+		{ Boards = "Yellow", Hinge = "Black", Screen = "SuiteDark" },
+		{ Boards = "Orange", Hinge = "Black", Screen = "SuiteDark" },
+	},
+	Barrier = {
+		{ Frame = "Silver", Bars = "Silver", Feet = "Charcoal", Panel = "Navy", Text = "Yellow" },
+		{ Frame = "Silver", Bars = "Silver", Feet = "Charcoal", Panel = "Yellow", Text = "Navy" },
+		{ Frame = "White", Bars = "White", Feet = "Charcoal", Panel = "Teal", Text = "White" },
+		{ Frame = "Orange", Bars = "Orange", Feet = "Black", Panel = "Charcoal", Text = "Orange" },
+	},
+	TimerDisplay = {
+		{ Base = "Black", Stand = "Silver", Box = "Navy", Screen = "SuiteDark" },
+		{ Base = "Charcoal", Stand = "Silver", Box = "Black", Screen = "SuiteDark" },
+		{ Base = "Charcoal", Stand = "Black", Box = "Orange", Screen = "SuiteDark" },
+	},
+	MegaphoneTable = {
+		{ Top = "White", Legs = "Charcoal", Horn = "White", Handle = "Red" },
+		{ Top = "Charcoal", Legs = "Silver", Horn = "Yellow", Handle = "Black" },
+		{ Top = "Sky", Legs = "Charcoal", Horn = "White", Handle = "Navy" },
+	},
+	AwardsTable = {
+		{ Cloth = "Navy", Runner = "Yellow", Bases = "Black", TrophyGold = "CwGold", TrophySilver = "Silver", TrophyBronze = "Bronze" },
+		{ Cloth = "White", Runner = "Teal", Bases = "Chocolate", TrophyGold = "CwGold", TrophySilver = "Silver", TrophyBronze = "Bronze" },
+		{ Cloth = "Charcoal", Runner = "Orange", Bases = "Black", TrophyGold = "CwGold", TrophySilver = "Silver", TrophyBronze = "Bronze" },
+	},
+	StartFinishSign = {
+		{ Posts = "Silver", Bases = "Orange", Banner = "Navy", Screen = "SuiteDark" },
+		{ Posts = "White", Bases = "Blue", Banner = "Yellow", Screen = "SuiteDark" },
+		{ Posts = "Charcoal", Bases = "Teal", Banner = "White", Screen = "SuiteDark" },
+	},
+	JudgeStand = {
+		{ Deck = "Oak", Frame = "Charcoal", Steps = "Oak", Rail = "Silver", Skirt = "Teal", Chair = "Black" },
+		{ Deck = "Charcoal", Frame = "White", Steps = "Charcoal", Rail = "Silver", Skirt = "Navy", Chair = "Red" },
+		{ Deck = "WcMaple", Frame = "Navy", Steps = "WcMaple", Rail = "Silver", Skirt = "Yellow", Chair = "Navy" },
+	},
+	Scoreboard = {
+		{ Posts = "Charcoal", Cabinet = "Navy", Screen = "SuiteDark", Cap = "Yellow", Text = "Navy" },
+		{ Posts = "Silver", Cabinet = "Black", Screen = "SuiteDark", Cap = "Teal", Text = "White" },
+		{ Posts = "White", Cabinet = "Charcoal", Screen = "SuiteDark", Cap = "Orange", Text = "Black" },
+	},
+	EventBoard = {
+		{ Legs = "Oak", Board = "White", Ledge = "Oak", Screen = "SuiteDark" },
+		{ Legs = "Black", Board = "Yellow", Ledge = "Black", Screen = "SuiteDark" },
+		{ Legs = "Chocolate", Board = "Cream", Ledge = "Chocolate", Screen = "SuiteDark" },
+	},
+	SponsorBanner = {
+		{ Fence = "Silver", Feet = "Charcoal", Banner = "Yellow", Screen = "SuiteDark" },
+		{ Fence = "Silver", Feet = "Black", Banner = "Navy", Screen = "SuiteDark" },
+		{ Fence = "Silver", Feet = "Charcoal", Banner = "Teal", Screen = "SuiteDark" },
+		{ Fence = "Silver", Feet = "Black", Banner = "White", Screen = "SuiteDark" },
+	},
+	StrongmanArch = {
+		{ Truss = "Silver", Base = "Charcoal", Banner = "Navy", Screen = "SuiteDark", SideBanners = "Yellow", Text = "Navy" },
+		{ Truss = "Black", Base = "Charcoal", Banner = "Orange", Screen = "SuiteDark", SideBanners = "Charcoal", Text = "Orange" },
+		{ Truss = "Silver", Base = "Charcoal", Banner = "Teal", Screen = "SuiteDark", SideBanners = "White", Text = "Teal" },
+	},
+	BeachFlag = {
+		{ Pole = "Silver", Base = "Charcoal", Flag = "Teal", Text = "White" },
+		{ Pole = "Silver", Base = "Charcoal", Flag = "Yellow", Text = "Navy" },
+		{ Pole = "Silver", Base = "Charcoal", Flag = "Coral", Text = "White" },
+		{ Pole = "Silver", Base = "Charcoal", Flag = "Navy", Text = "Yellow" },
+	},
+	CanopyTent = {
+		{ Frame = "Silver", Roof = "Teal", Valance = "Teal", Text = "White" },
+		{ Frame = "Silver", Roof = "White", Valance = "Navy", Text = "White" },
+		{ Frame = "Charcoal", Roof = "Yellow", Valance = "Yellow", Text = "Navy" },
+		{ Frame = "Silver", Roof = "Coral", Valance = "White", Text = "Coral" },
+	},
+	LightPole = {
+		{ Base = "Yellow", Wheels = "Black", Legs = "Charcoal", Mast = "Silver", Head = "Charcoal", Lamp = "GlowWhite" },
+		{ Base = "Orange", Wheels = "Black", Legs = "Charcoal", Mast = "Silver", Head = "Charcoal", Lamp = "GlowWhite" },
+		{ Base = "White", Wheels = "Black", Legs = "Charcoal", Mast = "Silver", Head = "Black", Lamp = "WarmGlow" },
+	},
+	FirstAidTent = {
+		{ Walls = "White", Roof = "White", Cross = "Red", Door = "LightGrey", Poles = "Silver" },
+		{ Walls = "Cream", Roof = "White", Cross = "Red", Door = "White", Poles = "Silver" },
+	},
+	PortableRestroom = {
+		{ Shell = "Sky", Base = "Charcoal", Roof = "White", Door = "Blue", Vent = "Charcoal", Latch = "Red" },
+		{ Shell = "Forest", Base = "Charcoal", Roof = "Cream", Door = "Forest", Vent = "Charcoal", Latch = "Red" },
+		{ Shell = "Orange", Base = "Charcoal", Roof = "White", Door = "Orange", Vent = "Charcoal", Latch = "Red" },
+	},
+	FoldingTable = {
+		{ Top = "White", Legs = "Charcoal" },
+		{ Top = "LightGrey", Legs = "Black" },
+		{ Top = "Oak", Legs = "Charcoal" },
+		{ Top = "Sky", Legs = "Silver" },
+	},
+	FoldingChair = {
+		{ Seat = "Navy", Frame = "Silver" },
+		{ Seat = "Teal", Frame = "Charcoal" },
+		{ Seat = "Coral", Frame = "Silver" },
+		{ Seat = "Charcoal", Frame = "Black" },
+		{ Seat = "White", Frame = "Silver" },
+	},
+	Speaker = {
+		{ Stand = "Black", Cabinet = "Charcoal", Grille = "Black", Handle = "Black" },
+		{ Stand = "Black", Cabinet = "Navy", Grille = "Charcoal", Handle = "Black" },
+		{ Stand = "Silver", Cabinet = "White", Grille = "Charcoal", Handle = "Charcoal" },
+	},
+	Generator = {
+		{ Body = "Yellow", Frame = "Black", Wheels = "Black", Panel = "Charcoal", Controls = "Red" },
+		{ Body = "Orange", Frame = "Black", Wheels = "Black", Panel = "Charcoal", Controls = "Black" },
+		{ Body = "Forest", Frame = "Charcoal", Wheels = "Black", Panel = "Black", Controls = "Yellow" },
+	},
+	RopePost = {
+		{ Base = "Charcoal", Pole = "Silver", Cap = "Silver", Rope = "KitRope" },
+		{ Base = "Black", Pole = "Brass", Cap = "Brass", Rope = "Navy" },
+		{ Base = "Charcoal", Pole = "White", Cap = "White", Rope = "Red" },
+		{ Base = "Charcoal", Pole = "Silver", Cap = "Silver", Rope = "Teal" },
+	},
+	StorageBin = {
+		{ Body = "Charcoal", Lid = "Yellow", Clips = "Black" },
+		{ Body = "Blue", Lid = "Blue", Clips = "Yellow" },
+		{ Body = "Forest", Lid = "Charcoal", Clips = "Orange" },
+		{ Body = "LightGrey", Lid = "Red", Clips = "Charcoal" },
+	},
+	TrashBin = {
+		{ Body = "Forest", Band = "Sage", Lid = "Charcoal", Flap = "Black" },
+		{ Body = "Charcoal", Band = "Yellow", Lid = "Black", Flap = "Black" },
+		{ Body = "Terracotta", Band = "Cream", Lid = "Charcoal", Flap = "Black" },
+	},
+	RecycleBin = {
+		{ Body = "Blue", Lid = "Navy", Slot = "Black", Band = "White", Symbol = "White" },
+		{ Body = "Green", Lid = "Forest", Slot = "Black", Band = "White", Symbol = "White" },
+		{ Body = "Sky", Lid = "Blue", Slot = "Black", Band = "Navy", Symbol = "Navy" },
+	},
+	CoolerStation = {
+		{ Top = "White", Legs = "Charcoal", CoolerA = "Red", CoolerB = "Blue", Lids = "White", Jug = "Orange", Spigot = "White" },
+		{ Top = "Oak", Legs = "Charcoal", CoolerA = "Teal", CoolerB = "Yellow", Lids = "White", Jug = "Green", Spigot = "White" },
+		{ Top = "LightGrey", Legs = "Black", CoolerA = "Navy", CoolerB = "Coral", Lids = "White", Jug = "Orange", Spigot = "Black" },
+	},
+	BoardwalkPlank = {
+		{ Planks = "CcTimber", Joists = "Chocolate" },
+		{ Planks = "Kraft", Joists = "Chocolate" },
+		{ Planks = "WcMaple", Joists = "Chocolate" },
+		{ Planks = "Granite", Joists = "Charcoal" },
+	},
+	UtilityCart = {
+		{ Body = "White", Seat = "Charcoal", Bed = "Charcoal", Roof = "Teal", Posts = "Black", Wheels = "Black", Hubs = "Silver", Lights = "GlowWhite" },
+		{ Body = "Forest", Seat = "Cream", Bed = "Black", Roof = "Cream", Posts = "Black", Wheels = "Black", Hubs = "Silver", Lights = "GlowWhite" },
+		{ Body = "Red", Seat = "Black", Bed = "Charcoal", Roof = "White", Posts = "Black", Wheels = "Black", Hubs = "Silver", Lights = "WarmGlow" },
+		{ Body = "Sky", Seat = "White", Bed = "Navy", Roof = "White", Posts = "Charcoal", Wheels = "Black", Hubs = "Silver", Lights = "GlowWhite" },
+	},
+	Trailer = {
+		{ Body = "White", Trim = "Silver", Doors = "White", Wheels = "Black", Hubs = "Silver", Tongue = "Charcoal", Lights = "RedGlow", Text = "Navy" },
+		{ Body = "Navy", Trim = "Silver", Doors = "Navy", Wheels = "Black", Hubs = "Silver", Tongue = "Charcoal", Lights = "RedGlow", Text = "Yellow" },
+		{ Body = "Charcoal", Trim = "Silver", Doors = "Charcoal", Wheels = "Black", Hubs = "Silver", Tongue = "Black", Lights = "RedGlow", Text = "Orange" },
+	},
 	-- The gym's new outside (GymExterior). The skylights and the ridge lantern stay see-through (Glass).
 	GymSkin = { {
 		Plinth = "GePlinth", Panels = "GePanel", Glass = "GeGlass", Window = "GeWindowGlass", Led = "GeLed", Fins = "GeFin",

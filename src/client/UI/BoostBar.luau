@@ -136,7 +136,7 @@ function BoostBar.start()
 	holder.Name = "Chips"
 	holder.AnchorPoint = Vector2.new(1, 1)
 	holder.Position = UDim2.new(1, -14, 1, -columnLift)
-	holder.Size = UDim2.fromOffset(CHIP_WIDTH, CHIP_HEIGHT * 4 + 30)
+	holder.Size = UDim2.fromOffset(CHIP_WIDTH, CHIP_HEIGHT * 5 + 40) -- (ready, steak, meal, booster, luck)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
 	local layout = Instance.new("UIListLayout")
@@ -246,6 +246,9 @@ function BoostBar.start()
 		"STEAK BOOST")
 	local mealChip, mealGain, mealClock, mealDrain = boostChip("MeetMeal", 3, MEAL_TOP, MEAL_BOTTOM,
 		Color3.fromRGB(110, 170, 255), "MEET MEAL BOOST")
+	-- The rare strongman's Stat Gain Booster (GAME_DESIGN §45): every stat gain, training and meets.
+	local boosterChip, boosterGain, boosterClock, boosterDrain = boostChip("Booster", 4, Color3.fromRGB(255, 204, 70),
+		Color3.fromRGB(226, 128, 24), Color3.fromRGB(255, 190, 60), "EXPERIMENT")
 	-- Luck from the mafia boss cow's wheel (GAME_DESIGN §40.7): read from this player's attributes, which the server
 	-- keeps current (LuckService).
 	local luckChip, luckText, luckClock, luckDrain = boostChip("Luck", 9, LUCK_TOP, LUCK_BOTTOM, Color3.fromRGB(190, 130, 255),
@@ -301,6 +304,16 @@ function BoostBar.start()
 			mealChip.Visible = true
 		else
 			mealChip.Visible = false
+		end
+		local boosterLeft = if current and typeof(current.boosterLeft) == "number" then math.max(0, current.boosterLeft - since)
+			else 0
+		if current and typeof(current.boosterPercent) == "number" and current.boosterPercent > 0 and boosterLeft > 0 then
+			boosterGain.Text = KitchenConfig.percentText(current.boosterPercent)
+			boosterClock.Text = KitchenConfig.clockText(boosterLeft)
+			boosterDrain.Size = UDim2.fromScale(math.clamp(boosterLeft / 3600, 0.02, 1), 1)
+			boosterChip.Visible = true
+		else
+			boosterChip.Visible = false
 		end
 		local meal = current ~= nil and current.kind == "Meal"
 		local cooking = steaks >= 1 and readyIn > 0

@@ -15,7 +15,8 @@
 	    Center's own style: the class as its header)
 	  - over every board (all 9) a loaded barbell floating, slowly turning and bobbing (client PodiumFloatSpin, the
 	    PodiumFloat tag), with gold sparkles along the bar, rising embers and a warm glow (user 2026-12-03: "Make the
-	    barbell float, and give it vfx")
+	    barbell float, and give it vfx"); over the MOST ROBUX SPENT board it is a big golden Robux symbol that
+	    shoots little Robux instead (user 2026-12-08; floatRobux, RobuxSymbolEffect)
 	  - on each podium's three tops a champion's trophy (gold, silver, bronze) until the saved-leaderboards job puts
 	    the class's top lifters' characters there
 	  - hidden collision for all of it.
@@ -28,6 +29,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -35,7 +37,9 @@ local CampusConfig = require(ConfigFolder:WaitForChild("CampusConfig"))
 local WeightClassConfig = require(ConfigFolder:WaitForChild("WeightClassConfig"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
 local StyledScreen = require(script.Parent:WaitForChild("StyledScreen")) -- (faceToward)
-local CentreStyle = require(script.Parent:WaitForChild("CentreStyle"))
+local LeaderboardScreen = require(script.Parent:WaitForChild("LeaderboardScreen"))
+local RobuxSymbolEffect = require(script.Parent:WaitForChild("RobuxSymbolEffect"))
+local ChampionStatue = require(script.Parent:WaitForChild("ChampionStatue"))
 local Trophies = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("Trophies"))
 
 local ChampionsWalk = {}
@@ -45,6 +49,8 @@ local SPARKLES = "rbxasset://textures/particles/sparkles_main.dds"
 local EMBERS = "rbxasset://textures/particles/fire_sparks_main.dds"
 
 local blocks = 0
+-- Each board's number 1 spot, by the board's header ("MOST ROBUX SPENT", "59 KG", ...): setChampion().
+local champions: { [string]: ChampionStatue.Spot } = {}
 
 local function block(parent: Instance, name: string, cf: CFrame, size: Vector3, round: boolean?)
 	local part = Instance.new("Part")
@@ -78,10 +84,10 @@ local function placeItem(parent: Instance, item: string, at: Vector3, face: Vect
 end
 
 -- A champion's trophy standing on `top` (a point), facing `face`.
-local function trophyOn(parent: Instance, kind: number, top: Vector3, face: Vector3, fit: number)
+local function trophyOn(parent: Instance, kind: number, top: Vector3, face: Vector3, fit: number): Model?
 	local model = Trophies.copy(kind)
 	if model == nil then
-		return
+		return nil
 	end
 	model.Name = "PodiumTrophy"
 	for _, part in ipairs(model:GetDescendants()) do
@@ -104,6 +110,23 @@ local function trophyOn(parent: Instance, kind: number, top: Vector3, face: Vect
 	local at = top + Vector3.new(0, fitted.Y / 2 + 0.02, 0)
 	model:PivotTo(CFrame.lookAt(at, at + face)) -- (like every prop, a trophy's front is its -Z: it faces the walk)
 	model.Parent = parent
+	return model
+end
+
+--[[
+	A board's number 1 spot on its podium's first place (ChampionStatue): the player's own character, dancing, in
+	place of the gold trophy, which comes back whenever nobody is shown.
+]]
+local function championSpot(parent: Instance, key: string, feet: CFrame, dance: number, trophy: Model?)
+	champions[key] = ChampionStatue.spot(parent, "Champion", feet, {
+		dance = dance,
+		maxHeight = CampusConfig.ChampionsWalk.championHeight,
+		onShown = function(shown: boolean)
+			if trophy then
+				trophy.Parent = if shown then nil else parent
+			end
+		end,
+	})
 end
 
 -- The loaded barbell floating over the board at `boardCf` (its foot), along the board, with its shine. `phase` puts the
@@ -115,6 +138,11 @@ local function floatBarbell(parent: Instance, boardCf: CFrame, phase: number): M
 		return nil
 	end
 	barbell.Name = "FloatingBarbell"
+	-- (ONE WHOLE, user 2026-12-07 "Barbells are scattered, fix that": the map streams parts in a few at a time, and each
+	-- screen turns the barbell itself (PodiumFloatSpin). A piece that arrived after the turning had begun kept the
+	-- angle it arrived at, so the plates and collars hung off the bar by up to a stud. Atomic sends the five pieces
+	-- together, so they are always turned as one)
+	barbell.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	barbell:PivotTo(boardCf * CFrame.new(0, cfg.lift, 0))
 	local bar: BasePart? = nil
 	for _, part in ipairs(barbell:GetDescendants()) do
@@ -185,6 +213,48 @@ local function floatBarbell(parent: Instance, boardCf: CFrame, phase: number): M
 	return barbell
 end
 
+-- The big golden Robux symbol floating over the MOST ROBUX SPENT board in the barbell's place, shooting little Robux
+-- (RobuxSymbolEffect). Nil when its model has not loaded: the caller floats the barbell there instead.
+local function floatRobux(parent: Instance, boardCf: CFrame): Model?
+	local cfg = CampusConfig.ChampionsWalk.robux
+	local symbol = RoomProps.propCopy("RobuxSymbol", 1)
+	if symbol == nil then
+		return nil
+	end
+	symbol.Name = "FloatingRobux"
+	symbol.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- (one whole, like the barbells)
+	symbol:PivotTo(boardCf * CFrame.new(0, cfg.lift, 0))
+	RobuxSymbolEffect.dress(symbol, cfg)
+	-- It turns round its middle, like a coin on its edge.
+	local box = symbol:GetBoundingBox()
+	symbol.WorldPivot = box
+	symbol:SetAttribute("BaseCFrame", box)
+	symbol:SetAttribute("FloatTurn", cfg.turn)
+	symbol:SetAttribute("FloatBob", cfg.bob)
+	symbol:SetAttribute("FloatRange", cfg.range)
+	symbol:SetAttribute("FloatPhase", 0)
+	CollectionService:AddTag(symbol, FLOAT_TAG)
+	symbol.Parent = parent
+	return symbol
+end
+
+--[[
+	A board's screen until the saved-leaderboards job fills it: the game's one leaderboard look (LeaderboardScreen; user
+	2026-12-07 on the Hercules Hold board: "Yes, looks good, Do the same thing for every Leaderboard") with its heading,
+	what it will list (`lines[1]`) and "coming soon" (`lines[2]`), every place an open spot. These boards wore the
+	Community Centre's own cream sign style until then.
+]]
+local function boardScreen(screen: BasePart, face: Enum.NormalId, header: string, lines: { string })
+	local what = string.gsub(lines[1] or "", ":%s*$", "")
+	LeaderboardScreen.build(screen, face, {
+		title = header,
+		subtitle = string.upper(what),
+		footer = string.upper(lines[2] or ""),
+		rows = 10,
+		mark = "star",
+	})
+end
+
 function ChampionsWalk.build(): string
 	local cfg = CampusConfig.ChampionsWalk
 	local existing = Workspace:FindFirstChild("ChampionsWalk")
@@ -214,7 +284,8 @@ function ChampionsWalk.build(): string
 	note(single, "SinglePodium")
 	block(solid, "SinglePodiumBase", scf0 * CFrame.new(0, 0.15, 0), Vector3.new(4.8, 0.3, 4.8))
 	block(solid, "SinglePodiumStep", scf0 * CFrame.new(0, c.top / 2, 0), Vector3.new(3.4, c.top, 3.4))
-	trophyOn(folder, 1, (scf0 * CFrame.new(0, c.top, 0)).Position, north, cfg.trophyFit)
+	local ctrophy = trophyOn(folder, 1, (scf0 * CFrame.new(0, c.top, 0)).Position, north, cfg.trophyFit)
+	championSpot(folder, c.header, scf0 * CFrame.new(0, c.top, 0), 1, ctrophy)
 	local cboard, ccf = placeItem(folder, "ClassBoard", c.board, north)
 	note(cboard, "ClassBoard")
 	block(solid, "BoardPostA", ccf * CFrame.new(4.7, 7, 0), Vector3.new(1, 14, 1))
@@ -222,11 +293,14 @@ function ChampionsWalk.build(): string
 	block(solid, "BoardPanel", ccf * CFrame.new(0, 8.15, 0), Vector3.new(8.4, 11.3, 0.6))
 	local boards = 0
 	local cscreen = cboard and cboard:FindFirstChild("ClassBoard_Screen", true)
+	if cboard then
+		LeaderboardScreen.dressBoard(cboard)
+	end
 	if cscreen and cscreen:IsA("BasePart") then
-		CentreStyle.screen(cscreen, StyledScreen.faceToward(cscreen, north), c.header, c.lines, 30)
+		boardScreen(cscreen, StyledScreen.faceToward(cscreen, north), c.header, c.lines)
 		boards += 1
 	end
-	note(floatBarbell(folder, ccf, 0), "FloatBarbell")
+	note(floatRobux(folder, ccf) or floatBarbell(folder, ccf, 0), "FloatBarbell")
 
 	-- The stations: the classes light to heavy, the left side (x < 0) first, from the ring to the door.
 	local classes = WeightClassConfig.Classes
@@ -245,7 +319,17 @@ function ChampionsWalk.build(): string
 			-- (Blender's +x is the model's -X once imported: the 2nd place, at Blender x -3.4, is at local X +3.4)
 			local local_ = Vector3.new(-top.x, 0, 0)
 			block(solid, "PodiumStep", pcf * CFrame.new(local_ + Vector3.new(0, top.h / 2, 0)), Vector3.new(3, top.h, 3))
-			trophyOn(folder, place, (pcf * CFrame.new(local_ + Vector3.new(0, top.h, 0))).Position, toWalk, cfg.trophyFit)
+			if place == 1 then
+				local topCf = pcf * CFrame.new(local_ + Vector3.new(0, top.h, 0))
+				local trophy = trophyOn(folder, place, topCf.Position, toWalk, cfg.trophyFit)
+				championSpot(folder, string.upper(class.label), topCf, index % 3 + 1, trophy)
+			else
+				-- (ROOM FOR THE DANCER, user 2026-12-08: "they might need space in between the podium": the 2nd and 3rd
+				-- trophies are smaller and stand at the outer end of their steps, so the dancing number 1's arms, which
+				-- reach 3.3 studs sideways from hip height up, pass over them with room to spare: ChampionStatue)
+				local out = -math.sign(top.x) * cfg.sideTrophy.out
+				trophyOn(folder, place, (pcf * CFrame.new(local_ + Vector3.new(out, top.h, 0))).Position, toWalk, cfg.sideTrophy.fit)
+			end
 		end
 		local board, bcf = placeItem(folder, "ClassBoard", Vector3.new(side * cfg.boardX, cfg.ground, z), toWalk)
 		note(board, "ClassBoard")
@@ -253,17 +337,46 @@ function ChampionsWalk.build(): string
 		block(solid, "BoardPostB", bcf * CFrame.new(-4.7, 7, 0), Vector3.new(1, 14, 1))
 		block(solid, "BoardPanel", bcf * CFrame.new(0, 8.15, 0), Vector3.new(8.4, 11.3, 0.6))
 		local screen = board and board:FindFirstChild("ClassBoard_Screen", true)
+		if board then
+			LeaderboardScreen.dressBoard(board)
+		end
 		if screen and screen:IsA("BasePart") then
-			CentreStyle.screen(screen, StyledScreen.faceToward(screen, toWalk), string.upper(class.label),
-				cfg.comingSoon, 30)
+			boardScreen(screen, StyledScreen.faceToward(screen, toWalk), string.upper(class.label), cfg.comingSoon)
 			screens += 1
 		end
 		note(floatBarbell(folder, bcf, index * 0.7), "FloatBarbell")
 	end
 
 	folder.Parent = Workspace
+
+	-- STUDIO TEST SWITCH (never in the live game): Workspace attribute ChampionPreviewUserId = a player's id puts that
+	-- player on every podium, so the walk can be looked at before the class rankings are saved; 0 takes them off.
+	if RunService:IsStudio() then
+		local function preview()
+			local id = Workspace:GetAttribute("ChampionPreviewUserId")
+			for _, spot in pairs(champions) do
+				spot.set(if typeof(id) == "number" then id else nil)
+			end
+		end
+		Workspace:GetAttributeChangedSignal("ChampionPreviewUserId"):Connect(preview)
+		preview()
+	end
 	return string.format("%d pieces placed%s, %d boards, %d hidden blocks", placed,
 		if #missing > 0 then " (NOT LOADED: " .. table.concat(missing, ", ") .. ")" else "", screens, blocks)
+end
+
+--[[
+	Shows `userId` (a real player's id; nil or 0 for nobody) as the dancing number 1 of the board whose header is
+	`board` ("MOST ROBUX SPENT", "59 KG", ...). For the saved-leaderboards job: call it with the first entry each time
+	a class's ranking changes. Returns false when there is no such board.
+]]
+function ChampionsWalk.setChampion(board: string, userId: number?): boolean
+	local spot = champions[board]
+	if spot == nil then
+		return false
+	end
+	spot.set(userId)
+	return true
 end
 
 return ChampionsWalk

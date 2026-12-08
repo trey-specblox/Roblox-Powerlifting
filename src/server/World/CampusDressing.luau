@@ -110,7 +110,8 @@ local function inDistrictBuilding(x: number, z: number, margin: number): boolean
 			local t = Vector3.new(u.Z, 0, -u.X)
 			local v = Vector3.new(x, 0, z) - C
 			local along, across = v:Dot(u), v:Dot(t)
-			if along >= R.districtFront - margin and along <= R.districtFront + dist.depth + margin
+			local front = dist.front or R.districtFront -- (each building's own front since the 2026-12-07 resize)
+			if along >= front - margin and along <= front + dist.depth + margin
 				and math.abs(across) <= dist.width / 2 + margin then
 				return true
 			end

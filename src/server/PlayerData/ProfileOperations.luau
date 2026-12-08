@@ -62,6 +62,7 @@ local KitchenConfig = require(ConfigFolder:WaitForChild("KitchenConfig"))
 local LuckConfig = require(ConfigFolder:WaitForChild("LuckConfig"))
 local RankConfig = require(ConfigFolder:WaitForChild("RankConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
+local RareStrongmanConfig = require(ConfigFolder:WaitForChild("RareStrongmanConfig"))
 
 local ProgressionFolder = Shared:WaitForChild("Progression")
 local CompetitionNumberReward = require(ProgressionFolder:WaitForChild("CompetitionNumberReward"))
@@ -2638,6 +2639,10 @@ function ProfileOperations.getKitchen(data: ProfileData, nowUnix: number): Kitch
 		view.mealLeft = meal.endsAt - nowUnix
 		view.mealCount = if isFiniteNumber(boosts.meal.meals) then boosts.meal.meals else 0
 	end
+	-- (version 40) the strongman's booster, for the boost chips
+	local booster = GainBoosts.active(boosts.booster, nowUnix);
+	(view :: any).boosterPercent = if booster then booster.percent else 0;
+	(view :: any).boosterLeft = if booster then booster.endsAt - nowUnix else 0
 	return view
 end
 
@@ -3809,7 +3814,7 @@ end
 export type Item = { type: string, qty: number, food: string?, count: number?, hours: number?, level: string?, place: number?,
 	crate: string? }
 export type CollectOutcome = "Collected" | "NotReady" | "Empty" | "Full" | "Rejected"
-export type UseOutcome = "Eaten" | "NotFood" | "Missing" | "Rejected"
+export type UseOutcome = "Eaten" | "Boosted" | "BiggerRunning" | "NotFood" | "Missing" | "Rejected"
 
 -- How many different item stacks an inventory holds (a safety limit).
 local MAX_ITEM_STACKS = 200
@@ -3824,7 +3829,7 @@ end
 
 local function sameItem(a: any, b: any): boolean
 	return a.type == b.type and a.food == b.food and a.count == b.count and a.hours == b.hours and a.level == b.level
-		and a.place == b.place and a.crate == b.crate
+		and a.place == b.place and a.crate == b.crate and a.booster == b.booster and a.minutes == b.minutes
 end
 
 -- Adds one of `record` (stacking onto an identical item). Returns its id, or nil when full or broken.
@@ -3883,6 +3888,7 @@ end
 
 -- Uses (eats) one of item `id`: a food's boost starts (KitchenConfig, the cook-timer rules). Returns the outcome, the
 -- boost's percent and the food kind. Nothing is written unless "Eaten".
+local applyBooster: (boosts: any, size: string, minutes: number, nowUnix: number) -> (string?, number?) -- (below)
 function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: number): (UseOutcome, number?, string?)
 	local _, items = itemsOf(data)
 	local boosts = (data :: any).boosts
@@ -3893,6 +3899,19 @@ function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: numbe
 	local item = items[id]
 	if typeof(item) ~= "table" or not isFiniteNumber(item.qty) or item.qty < 1 then
 		return "Missing", nil, nil
+	end
+	if item.type == "Booster" then
+		local outcome, percent = applyBooster(boosts, item.booster, item.minutes, nowUnix)
+		if outcome == nil then
+			return "Rejected", nil, nil
+		elseif outcome == "BiggerRunning" then
+			return "BiggerRunning", percent, "Booster"
+		end
+		item.qty -= 1
+		if item.qty < 1 then
+			items[id] = nil
+		end
+		return "Boosted", percent, "Booster"
 	end
 	if item.type ~= "Food" or not KitchenConfig.isKind(item.food) or not KitchenConfig.isSteakCount(item.count) then
 		return "NotFood", nil, nil
@@ -3906,6 +3925,63 @@ function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: numbe
 		items[id] = nil
 	end
 	return "Eaten", percent, item.food
+end
+
+--[[
+	STAT GAIN BOOSTERS (GAME_DESIGN §45, the rare strongman). Buying takes the coins and puts the boosters into the
+	inventory unused ({ type = "Booster", booster = size, minutes = n }; the same size and length stack), so players can
+	bulk buy and use them later (and trade them once trading exists). Using one starts it: ONE booster runs at a time;
+	the same size adds its minutes (never past MaxStackMinutes from now); a bigger one replaces a smaller; a smaller one
+	is refused while a bigger one runs ("BiggerRunning", nothing used up). SERVER-ONLY callers (RareStrongman): the
+	price, the stock and the strongman's presence are checked there; this checks the coins and the item itself.
+]]
+export type BuyBoostersOutcome = "Bought" | "NotEnough" | "Full" | "Rejected"
+
+-- Takes `price` coins (the total for all `qty`) and adds `qty` boosters of `size` lasting `minutes`. Returns the
+-- outcome, the item's id and the balance. Nothing is written unless "Bought".
+function ProfileOperations.buyBoosters(data: ProfileData, size: string, minutes: number, qty: number, price: number)
+	: (BuyBoostersOutcome, string?, number?)
+	local wallet = walletOf(data)
+	local inventory, items = itemsOf(data)
+	if wallet == nil or inventory == nil or RareStrongmanConfig.booster(size) == nil
+		or not RareStrongmanConfig.isDuration(minutes) or not isFiniteNumber(qty) or qty < 1 or qty ~= math.floor(qty)
+		or qty > RareStrongmanConfig.MaxPerPurchase or not isWholeCoins(price) then
+		return "Rejected", nil, nil
+	end
+	if wallet.coins < price then
+		return "NotEnough", nil, wallet.coins
+	end
+	local id = addItem(data, { type = "Booster", booster = size, minutes = minutes })
+	if id == nil then
+		return "Full", nil, wallet.coins
+	end
+	local item = items[id]
+	item.qty += qty - 1 -- (addItem added one)
+	wallet.coins -= price
+	wallet.spentTotal += price
+	return "Bought", id, wallet.coins
+end
+
+-- Starts a booster on `boosts` (the rules above). Returns "Boosted" with its percent, or "BiggerRunning" / nil.
+function applyBooster(boosts: any, size: string, minutes: number, nowUnix: number): (string?, number?)
+	local spec = RareStrongmanConfig.booster(size)
+	if spec == nil or not RareStrongmanConfig.isDuration(minutes) then
+		return nil, nil
+	end
+	if typeof(boosts.booster) ~= "table" then
+		boosts.booster = { percent = 0, endsAt = 0, size = "" }
+	end
+	local entry = boosts.booster
+	local now = math.floor(nowUnix)
+	local running = GainBoosts.active(entry, nowUnix)
+	if running and running.percent > spec.percent + 1e-6 then
+		return "BiggerRunning", running.percent
+	end
+	local from = if running and math.abs(running.percent - spec.percent) < 1e-6 then running.endsAt else now
+	entry.percent = spec.percent
+	entry.endsAt = math.min(from + minutes * 60, now + RareStrongmanConfig.MaxStackMinutes * 60)
+	entry.size = size
+	return "Boosted", spec.percent
 end
 
 -- Gives one medal or trophy (Stage 4, the meet's result decides it). Returns its id or nil.

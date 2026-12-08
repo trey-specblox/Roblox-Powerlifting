@@ -658,12 +658,15 @@ function SkillCheckUI.run(challenge: any, report: PressReporter)
 
 	current.headline.Text = challenge.displayName
 	current.keyCap.Visible = current.instructionText ~= ""
-	current.detail.Text = string.format(
-		"%.1f kg  -  %.0f%%  -  difficulty %.0f",
-		challenge.attemptWeightKg,
-		challenge.intensityPercent,
-		challenge.baseDifficulty
-	)
+	-- (a challenge may bring its own line: the Hercules Hold has no kilograms)
+	current.detail.Text = if typeof(challenge.detailText) == "string"
+		then challenge.detailText
+		else string.format(
+			"%.1f kg  -  %.0f%%  -  difficulty %.0f",
+			challenge.attemptWeightKg,
+			challenge.intensityPercent,
+			challenge.baseDifficulty
+		)
 	current.verdict.Text = ""
 	placeClosing(current, START_RADIUS)
 	showState(current, stateForAngle(0), true)
@@ -762,6 +765,17 @@ function SkillCheckUI.showVerdict(verdictText: string, passed: boolean)
 		does not: a phase UI cannot know when the next phase needs the screen. The
 		controller sequencing the attempt calls hide().
 	]]
+end
+
+--[[
+	Replaces the line under the key cap (the attempt line) while a check runs: the Hercules Hold shows its running time
+	there, so nothing has to sit over the panel.
+]]
+function SkillCheckUI.setDetail(text: string)
+	local current = visuals
+	if current ~= nil and not activeFinished then
+		current.detail.Text = text
+	end
 end
 
 --[[

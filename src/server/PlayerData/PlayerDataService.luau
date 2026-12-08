@@ -596,6 +596,23 @@ function PlayerDataService.useItem(player: Player, id: string): (ProfileOperatio
 	return outcome, percent, kind
 end
 
+-- THE RARE STRONGMAN (GAME_DESIGN §45): buys `qty` Stat Gain Boosters for `price` coins (RareStrongman checked the
+-- price, the stock and that he is here). Fires coinsChanged like every coin change. Returns the outcome and balance.
+function PlayerDataService.buyBoosters(player: Player, size: string, minutes: number, qty: number, price: number)
+	: (ProfileOperations.BuyBoostersOutcome?, number?)
+	local data = activeData(player, "buyBoosters")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome: ProfileOperations.BuyBoostersOutcome, _, balance = ProfileOperations.buyBoosters(data, size, minutes, qty, price)
+	if outcome == "Bought" then
+		print(string.format("[PlayerDataService] %s bought %d %s booster(s), %d min, for %d coins: %d left", player.Name, qty,
+			size, minutes, price, balance :: number))
+		coinsChanged(player, -price, balance :: number, "Stat Gain Boosters")
+	end
+	return outcome, balance
+end
+
 -- ADMIN / MEETS: gives a medal or trophy (Stage 4). Returns its id.
 function PlayerDataService.addAward(player: Player, kind: string, level: string, place: number): string?
 	local data = activeData(player, "addAward")

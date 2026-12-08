@@ -129,9 +129,16 @@ function TeleportMenu.start()
 		end
 	end
 
-	local count = #TeleportConfig.Destinations
+	-- (hidden places are only for news buttons)
+	local shown = {}
+	for _, destination in ipairs(TeleportConfig.Destinations) do
+		if not destination.hidden then
+			table.insert(shown, destination)
+		end
+	end
+	local count = #shown
 	local startX = (PANEL_WIDTH - (count * TILE_W + (count - 1) * TILE_GAP)) / 2
-	for index, destination in ipairs(TeleportConfig.Destinations) do
+	for index, destination in ipairs(shown) do
 		local button = Instance.new("TextButton")
 		button.Name = destination.id
 		button.Text = ""

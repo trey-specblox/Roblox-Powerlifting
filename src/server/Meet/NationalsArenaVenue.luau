@@ -20,7 +20,9 @@
 	coordinates: a Blender point (x, y, z) is the Roblox point (-x, z, y) in the building's or the hall's frame, and a
 	Blender turn about Z is the same turn about Roblox's Y. Each template's pivot is the bottom centre of its bounds (the
 	BOUNDS lines the build script prints), so a copy whose item frame goes at F has its pivot at F * blenderToRoblox(bottom
-	centre). Collision is hidden solid blocks; every model piece is decor.
+	centre). Collision is hidden solid blocks; every model piece is decor. The building (not the hall) is then scaled evenly
+	about its door by NationalsConfig.BuildingScale (user 2026-12-07: the campus buildings bigger), so its numbers below
+	are at scale 1.
 
 	PERFORMANCE: the building is about 4,600 triangles (every server, near the gym). The hall about 165,000, all reused
 	meshes, far from the gym (streamed in only near it): the crowd and stands are most of it. 13 spotlights and 3 working
@@ -177,6 +179,13 @@ end
 -- The Roblox CFrame of a Blender-frame spot (x, y, z) turned `turnDeg` about the vertical, inside `origin`.
 local function at(origin: CFrame, x: number, y: number, z: number, turnDeg: number?): CFrame
 	return origin * CFrame.new(toRoblox(Vector3.new(x, y, z))) * CFrame.Angles(0, math.rad(turnDeg or 0), 0)
+end
+
+-- Where `frame` ends up when everything is scaled by `scale` about `pivot` (as Model:ScaleTo moves its parts): for the
+-- spots kept as CFrames rather than parts (the building's landing spot, its floating name).
+local function scaledAbout(pivot: CFrame, frame: CFrame, scale: number): CFrame
+	local relative = pivot:ToObjectSpace(frame)
+	return pivot * CFrame.new(relative.Position * scale) * relative.Rotation
 end
 
 -- A world direction from a Blender-frame direction inside `origin`.
@@ -360,6 +369,17 @@ local function buildBuilding(origin: CFrame): (Model, CFrame, BasePart?)
 	local doorPoint = marker(model, "DoorPoint", at(origin, 0, -PORCH_D - 2.5, 2.3), Vector3.new(3, 4, 3))
 	doorPoint:AddTag(NationalsConfig.EntranceTag)
 	model:SetAttribute("Porch", porch ~= nil)
+	-- The whole outside scaled evenly about the door on the ground, which stays put (NationalsConfig.BuildingScale, user
+	-- 2026-12-07). ScaleTo scales every part (meshes, hidden blocks, the door point) and keeps the pivot where it is; the
+	-- landing spot is a CFrame, so it is moved the same way by hand. (No lights or GUIs here yet: the floating name is
+	-- made after this, at the scaled size, in build.)
+	local scale = NationalsConfig.BuildingScale or 1
+	if scale ~= 1 then
+		local pivot = at(origin, 0, -NationalsConfig.BuildingDoorStuds, 0)
+		model.WorldPivot = pivot
+		model:ScaleTo(scale)
+		outside = scaledAbout(pivot, outside, scale)
+	end
 	return model, outside, doorPoint
 end
 
@@ -973,10 +993,14 @@ function NationalsArenaVenue.build(): Venue?
 	-- floating text UI with the same names and timers", "make it float on top the building and make the text bigger",
 	-- "put it higher and put it in the middle"): NATIONALS, NATIONAL CHAMPIONSHIP, and the time to the next one
 	-- (NationalsService writes the lines).
+	-- (Its spot, size and gap follow the building's scale, NationalsConfig.BuildingScale; the top is measured after it.)
 	local _, buildingSize = building:GetBoundingBox()
 	local buildingTop = building:GetBoundingBox().Position.Y + buildingSize.Y / 2
-	local sign = StyledScreen.floatAbove(building, at(buildingOrigin, 0, DEPTH / 2, 0).Position, buildingTop,
-		NationalsConfig.EventTitle, { "National Championship", "" }, "bar", 56, 22, 12, 1200)
+	local scale = NationalsConfig.BuildingScale or 1
+	local signOver = scaledAbout(at(buildingOrigin, 0, -NationalsConfig.BuildingDoorStuds, 0),
+		at(buildingOrigin, 0, DEPTH / 2, 0), scale).Position
+	local sign = StyledScreen.floatAbove(building, signOver, buildingTop,
+		NationalsConfig.EventTitle, { "National Championship", "" }, "bar", 56 * scale, 22 * scale, 12 * scale, 1200)
 	venue = {
 		building = building,
 		hall = hall,
@@ -1111,8 +1135,8 @@ function NationalsArenaVenue.build(): Venue?
 		end
 	end)
 
-	print(string.format("[NationalsArenaVenue] built: the building at %s, the hall at %s, %d platforms, %d warm-up racks",
-		tostring(NationalsConfig.BuildingOrigin), tostring(NationalsConfig.HallOrigin), #stages, #hallWarmUpRacks))
+	print(string.format("[NationalsArenaVenue] built: the building's door at %s (x%.2f), the hall at %s, %d platforms, %d warm-up racks",
+		tostring(NationalsConfig.BuildingDoor), scale, tostring(NationalsConfig.HallOrigin), #stages, #hallWarmUpRacks))
 	return venue
 end
 

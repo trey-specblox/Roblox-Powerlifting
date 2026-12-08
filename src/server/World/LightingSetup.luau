@@ -5,7 +5,7 @@
 
 	Applies LightingConfig to the Lighting service when the server starts
 	(the clients get it by replication). Creates the Bloom, Atmosphere, SunRays,
-	colour grade (CampusGrade) and Sky if the place does not have them, so the look does not depend on
+	colour grade (LightingConfig.ColorCorrection.Name) and Sky if the place does not have them, so the look does not depend on
 	the place file. Changes nothing else in Lighting.
 ]]
 
@@ -28,7 +28,13 @@ end
 
 local function apply(target: Instance, values: { [string]: any })
 	for property, value in pairs(values) do
-		(target :: any)[property] = value
+		-- (one refused property, e.g. a setting a live server may not change, must not stop the rest)
+		local ok, err = pcall(function()
+			(target :: any)[property] = value
+		end)
+		if not ok then
+			warn(string.format("[LightingSetup] %s.%s not set: %s", target.Name, property, tostring(err)))
+		end
 	end
 end
 
@@ -46,6 +52,14 @@ end
 
 function LightingSetup.apply()
 	apply(Lighting, LightingConfig.Lighting)
+	local optional = (LightingConfig :: any).LightingOptional
+	if optional then
+		for property, value in pairs(optional) do
+			pcall(function()
+				(Lighting :: any)[property] = value
+			end)
+		end
+	end
 	apply(effect("BloomEffect"), LightingConfig.Bloom)
 	apply(effect("Atmosphere"), LightingConfig.Atmosphere)
 	apply(effect("SunRaysEffect"), LightingConfig.SunRays)

@@ -52,6 +52,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
+local CampusConfig = require(ConfigFolder:WaitForChild("CampusConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
@@ -169,14 +170,19 @@ local CROWD_COLOURWAYS = 4
 -- The warm-up room's racks, in a row along its far wall, facing the hall.
 local WARMUP_RACK_Z = 66
 -- The entrance building. It is built facing -Z at a staging spot (ENTRANCE_X, ENTRANCE_FRONT_Z: its blocks are boxes
--- along the map's axes there), then the whole finished model is turned round its front wall's middle onto
--- ENTRANCE_DOOR, facing ENTRANCE_FACING. Campus master plan v4 (2026-12-03, user: "Approve plan v4";
--- CampusConfig.Ring): on the ring round the Community Center's park, east, facing the park's middle.
--- (Plan v2: x 170..234, z -95..-37 facing -Z; plan v1: x 148..212, z -168..-110; before that beside the gym.)
+-- along the map's axes there), scaled up evenly round its front wall's middle by ENTRANCE_SCALE, then the whole
+-- finished model is turned round the middle of its FRONT-MOST point (the landing's front edge) onto ENTRANCE_FRONT,
+-- facing ENTRANCE_FACING. Campus plan 2026-12-07 (CampusConfig.Districts "LocalMeet"; LocalMeetConfig.Entrance*): on
+-- the ring round the Community Center's park, east, facing the park's middle, its landing 190 from the middle.
+-- (Plan v4, 2026-12-03: unscaled, its front wall's middle at 235, 0, -215; plan v2: x 170..234, z -95..-37 facing -Z;
+-- plan v1: x 148..212, z -168..-110; before that beside the gym.)
 local ENTRANCE_FRONT_Z = -82.8
 local ENTRANCE_X = 202
-local ENTRANCE_DOOR = Vector3.new(235, 0, -215)
-local ENTRANCE_FACING = Vector3.new(-1, 0, 0)
+local ENTRANCE_ANGLE = math.rad(LocalMeetConfig.EntranceAngleDegrees)
+local ENTRANCE_OUT = Vector3.new(math.sin(ENTRANCE_ANGLE), 0, math.cos(ENTRANCE_ANGLE)) -- from the ring's middle outward
+local ENTRANCE_FRONT = CampusConfig.Ring.centre * Vector3.new(1, 0, 1) + ENTRANCE_OUT * LocalMeetConfig.EntranceFrontStuds
+local ENTRANCE_FACING = -ENTRANCE_OUT
+local ENTRANCE_SCALE = LocalMeetConfig.EntranceScale
 
 local looks = StarterGymConfig.Looks
 local STAGE_LIGHT_BRIGHTNESS = 2.6
@@ -991,7 +997,9 @@ local entranceSign: StyledScreen.FloatingHandle? = nil
 	pitched gable roof and an entrance porch, user 2026-11-18: "expand the model/shell"),
 	on hidden solid blocks, with its floating sign, and returns the invisible point in
 	front of its doors (tagged LocalMeetConfig.EntranceTag), or nil when the model did
-	not load. Its front wall lines up with the gym's front.
+	not load. The whole outside is scaled up evenly by LocalMeetConfig.EntranceScale
+	(campus plan 2026-12-07) and stands with its front-most point (the landing)
+	LocalMeetConfig.EntranceFrontStuds from the campus ring's middle, facing it.
 ]]
 function LocalMeetVenue.buildEntrance(): BasePart?
 	local existing = Workspace:FindFirstChild(ENTRANCE_NAME)
@@ -1007,7 +1015,7 @@ function LocalMeetVenue.buildEntrance(): BasePart?
 	model.Name = ENTRANCE_NAME
 	hall.Name = "MeetHall"
 	hall.Parent = model
-	-- Place it facing -Z like the gym, then slide it so its front wall sits at the gym's front line.
+	-- Place it facing -Z at the staging spot, then slide it so its front wall sits at ENTRANCE_FRONT_Z.
 	hall:PivotTo(CFrame.new(ENTRANCE_X, 0, ENTRANCE_FRONT_Z))
 	local doors = hall:FindFirstChild("MeetHallBig_Doors", true) :: BasePart?
 	if doors == nil then
@@ -1032,24 +1040,41 @@ function LocalMeetVenue.buildEntrance(): BasePart?
 	solid("Landing_Solid", Vector3.new(ENTRANCE_X - PORCH2_W / 2 - 1.5, 0, doorZ - 6),
 		Vector3.new(ENTRANCE_X + PORCH2_W / 2 + 1.5, 0.3, doorZ + 0.1))
 
+	-- Scale the hall and its blocks up evenly round the front wall's middle on the ground (2026-12-07, user: "i just want
+	-- the buildings to be big like the plaza or gym"). Same meshes, so no new triangles. Only the hall and its blocks:
+	-- the sign and the door point are made after, at their own (player) sizes, so nothing needs scaling back.
+	model.WorldPivot = CFrame.new(ENTRANCE_X, 0, frontZ)
+	model:ScaleTo(ENTRANCE_SCALE)
+	local scale = ENTRANCE_SCALE
+	doorZ = doors.Position.Z -- (the doors moved out with the scaling; the front wall stayed at frontZ)
+	local landingTop = 0.3 * scale
+	-- The front-most point (the landing's front edge, or anything of the model further out), from the scaled model's
+	-- box (its pivot has no turn, so the box lies along the map's axes here).
+	local box, boxSize = model:GetBoundingBox()
+	local frontMostZ = box.Position.Z - boxSize.Z / 2
+
 	-- The sign: LOCAL MEET and every meet's timer stacked under it, as big floating text high over the MIDDLE of the
 	-- building, in the game's style (user 2026-11-18: "put it higher and put it in the middle, and put the timers for
 	-- the meets like nationals ... make the meet timer stack up"). LocalMeetService writes the timers every second.
-	entranceSign = StyledScreen.floatAbove(model, Vector3.new(ENTRANCE_X, 0, frontZ + HALL2_D / 2), HALL2_RIDGE + 1,
-		"LOCAL MEET", { "Meets against other players" }, "star", 56, 34, 14, 1200)
+	-- Over the scaled roof's ridge; its own size from LocalMeetConfig.EntranceSignScale.
+	local signScale = LocalMeetConfig.EntranceSignScale
+	entranceSign = StyledScreen.floatAbove(model, Vector3.new(ENTRANCE_X, 0, frontZ + HALL2_D * scale / 2),
+		(HALL2_RIDGE + 1) * scale, "LOCAL MEET", { "Meets against other players" }, "star", 56 * signScale, 34 * signScale,
+		14 * signScale, 1200)
 
-	-- The point in front of the doors that carries the "Go to the Local Meet" prompt.
-	local doorPoint = BuildParts.box(model, "DoorPoint", Vector3.new(ENTRANCE_X - 1.5, 0.3, doorZ - 4),
-		Vector3.new(ENTRANCE_X + 1.5, 4.3, doorZ - 1), looks.Glass)
+	-- The point in front of the doors that carries the "Go to the Local Meet" prompt: player-sized (the prompt's reach
+	-- and LocalMeetService's distance check are in player studs), standing on the scaled landing just before the doors.
+	local doorPoint = BuildParts.box(model, "DoorPoint", Vector3.new(ENTRANCE_X - 1.5, landingTop, doorZ - 4),
+		Vector3.new(ENTRANCE_X + 1.5, landingTop + 4, doorZ - 1), looks.Glass)
 	doorPoint.Transparency = 1
 	doorPoint.CanCollide = false
 	doorPoint.CanQuery = false
 	doorPoint.CastShadow = false
 	doorPoint:AddTag(LocalMeetConfig.EntranceTag)
-	-- Turn the whole building (hall, blocks, sign, door point) round its front wall's middle onto its spot.
+	-- Turn the whole building (hall, blocks, sign, door point) round the middle of its front-most point onto its spot.
 	local facing = ENTRANCE_FACING.Unit
-	model.WorldPivot = CFrame.new(ENTRANCE_X, 0, frontZ)
-	model:PivotTo(CFrame.new(ENTRANCE_DOOR) * CFrame.Angles(0, math.atan2(-facing.X, -facing.Z), 0))
+	model.WorldPivot = CFrame.new(ENTRANCE_X, 0, frontMostZ)
+	model:PivotTo(CFrame.new(ENTRANCE_FRONT) * CFrame.Angles(0, math.atan2(-facing.X, -facing.Z), 0))
 	model.Parent = Workspace
 	return doorPoint
 end

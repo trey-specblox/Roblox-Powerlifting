@@ -58,6 +58,7 @@ local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig"))
+local CampusConfig = require(ConfigFolder:WaitForChild("CampusConfig"))
 
 local ServerFolder = script.Parent.Parent
 local WorldFolder = ServerFolder:WaitForChild("World")
@@ -181,11 +182,17 @@ local NAME_SIGN_R, NAME_SIGN_Y = 145.2, 47.5
 local FLAG_AT = Vector3.new(0, 72, 42)
 -- The entrance building. Campus master plan v4 (2026-12-03, user: "Approve plan v4"; CampusConfig.Ring): on the ring
 -- round the Community Center's park, north-east, its brick front (the door) at ENTRANCE_DOOR facing the park's middle
--- along ENTRANCE_FACING. (Plan v2: x 202, gap 113 from the gym's front, facing +Z; before that x 180 / x 150.)
-local ENTRANCE_DOOR = Vector3.new(166.17, 0, -381.17)
-local ENTRANCE_FACING = Vector3.new(-0.7071, 0, 0.7071)
+-- along ENTRANCE_FACING. 2026-12-07: scaled up evenly by ENTRANCE_SCALE and brought forward to EntranceFrontStuds
+-- (StateArenaConfig; was 235, the door at 166.17, -381.17). (Plan v2: x 202, gap 113 from the gym's front, facing +Z;
+-- before that x 180 / x 150.)
+local ENTRANCE_ANGLE = math.rad(StateArenaConfig.EntranceAngleDegrees)
+local ENTRANCE_OUT = Vector3.new(math.sin(ENTRANCE_ANGLE), 0, math.cos(ENTRANCE_ANGLE)) -- from the ring's middle outward
+local ENTRANCE_DOOR = CampusConfig.Ring.centre * Vector3.new(1, 0, 1) + ENTRANCE_OUT * StateArenaConfig.EntranceFrontStuds
+local ENTRANCE_FACING = -ENTRANCE_OUT
+local ENTRANCE_SCALE = StateArenaConfig.EntranceScale
 -- The entrance building's floating sign (STATE ARENA and the next State meet's timer, written by LocalMeetService).
 local entranceSign: StyledScreen.FloatingHandle? = nil
+-- The building's round part's radius as modelled (before ENTRANCE_SCALE).
 local ENTRANCE_R = 55
 
 local looks = StarterGymConfig.Looks
@@ -899,12 +906,19 @@ function StateArenaVenue.buildEntrance(): BasePart?
 	building.Name = "ArenaEntrance"
 	building.Parent = model
 	-- The building's own frame: its middle at 0,0,0, the arches toward -Z, the brick front ENTRANCE_FRONT out.
-	-- Turned so that front faces ENTRANCE_FACING (its local -Z turned onto it), the front at ENTRANCE_DOOR.
-	local frontLocal = ENTRANCE_R * math.cos(1.5 * WEDGE) + 0.5
+	-- Scaled up evenly by S = ENTRANCE_SCALE about that middle, then turned so that front faces ENTRANCE_FACING (its
+	-- local -Z turned onto it), the front at ENTRANCE_DOOR. Every size and distance in the building's frame below is the
+	-- modelled one times S (the door point and the prompt stay player-sized).
+	local S = ENTRANCE_SCALE
+	local frontLocal = (ENTRANCE_R * math.cos(1.5 * WEDGE) + 0.5) * S
 	local facing = ENTRANCE_FACING.Unit
 	local turn = math.atan2(-facing.X, -facing.Z)
 	local here = CFrame.new(ENTRANCE_DOOR - facing * frontLocal) * CFrame.Angles(0, turn, 0)
-	building:PivotTo(here * building:GetPivot())
+	-- (ScaleTo scales about the model's pivot; moving the pivot S times as far from the frame's middle makes it a
+	-- scale about the middle.)
+	local pivot = building:GetPivot()
+	building:ScaleTo(building:GetScale() * S)
+	building:PivotTo(here * (CFrame.new(pivot.Position * S) * pivot.Rotation))
 	local sign = building:FindFirstChild("ArenaEntrance_SignScreen", true) :: BasePart?
 	if sign == nil then
 		model:Destroy()
@@ -918,12 +932,12 @@ function StateArenaVenue.buildEntrance(): BasePart?
 	end
 	for k = 0, WEDGES - 1 do
 		if k ~= 0 and k ~= 1 and k ~= WEDGES - 1 then
-			solid("Wall_" .. k, Vector3.new(chord(ENTRANCE_R), 24, 3),
-				CFrame.Angles(0, k * WEDGE, 0) * CFrame.new(0, 12, -(ENTRANCE_R - 1.5)))
+			solid("Wall_" .. k, Vector3.new(chord(ENTRANCE_R), 24, 3) * S,
+				CFrame.Angles(0, k * WEDGE, 0) * CFrame.new(0, 12 * S, -(ENTRANCE_R - 1.5) * S))
 		end
 	end
-	local frontHalf = ENTRANCE_R * math.sin(1.5 * WEDGE)
-	solid("Front_Solid", Vector3.new(2 * frontHalf, 24, 3), CFrame.new(0, 12, -frontLocal + 1.5))
+	local frontHalf = ENTRANCE_R * math.sin(1.5 * WEDGE) * S
+	solid("Front_Solid", Vector3.new(2 * frontHalf, 24 * S, 3 * S), CFrame.new(0, 12 * S, -frontLocal + 1.5 * S))
 
 	-- The sign: STATE ARENA and the next State meet's timer as big floating text high over the MIDDLE of the building,
 	-- in the game's style (user 2026-11-18: "make it float on top the building and make the text bigger, Same with ...
@@ -937,8 +951,9 @@ function StateArenaVenue.buildEntrance(): BasePart?
 	end
 	local _, buildingSize = building:GetBoundingBox()
 	entranceSign = StyledScreen.floatAbove(model, here.Position, building:GetBoundingBox().Position.Y + buildingSize.Y / 2,
-		-- (26 over its top: well above the Local meet's sign, which floats 126 studs behind it from the south.)
-		"STATE ARENA", { "State Championship", "" }, "chevron", 56, 22, 26, 1200)
+		-- (26 over its top as modelled, times S like the sign: well clear of the Local meet's sign, its neighbour round the
+		-- ring.)
+		"STATE ARENA", { "State Championship", "" }, "chevron", 56 * S, 22 * S, 26 * S, 1200)
 
 	-- The point in front of the middle doors that carries the "Go to the State arena" prompt.
 	local doorPoint = BuildParts.placed(model, "DoorPoint", Vector3.new(3, 4, 3), here * CFrame.new(0, 2.3, -frontLocal - 2.5),

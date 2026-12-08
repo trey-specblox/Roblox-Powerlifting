@@ -197,7 +197,29 @@ KitchenConfig.LandingSeconds = 2.5 -- the landing, steam and the steak in the pa
 -- the Community Center's park, west, its front (steps at x -235) facing the park's middle (+X); the model's middle is
 -- 22 behind its front. (Plan v2: (-132.5, 0, -73) facing -Z; plan v1: (-160, 0, -136) facing +X; before that
 -- (17, 0, -105) facing the gym.)
+-- (Since 2026-12-07 this is only where the building is put together, at its approved size, before it is scaled up and
+-- brought forward to EntranceFront below, front at x -200.)
 KitchenConfig.EntranceOrigin = CFrame.lookAt(Vector3.new(-257, 0, -215), Vector3.new(-256, 0, -215))
+--[[
+	THE BIGGER BUILDING (2026-12-07, user: "Have every building fit in their designated triangle area ... i just want the
+	buildings to be big like the plaza or gym"; CampusConfig.Districts' WChews row). The whole outside (the building's
+	model, its hidden collision blocks, the door's Enter point, the spot Leave puts you on and the floating name) is the
+	approved model scaled evenly by EntranceScale about its front-middle on the ground, then moved so that point is
+	EntranceFrontRadius from the ring's middle along EntranceAngle, still facing the middle. Same models: no new
+	triangles. About 136 wide, 73 deep, 46 high (was 80 x 43 x 27). The hall inside (HallOrigin) is not touched.
+]]
+KitchenConfig.EntranceScale = 1.7
+KitchenConfig.EntranceRingCentre = Vector3.new(0, 0, -215) -- (CampusConfig.Ring.centre: the Community Center's middle)
+KitchenConfig.EntranceAngle = -90 -- degrees round the ring from +Z turning toward +X (CampusConfig.Districts): west
+KitchenConfig.EntranceFrontRadius = 200 -- the front-most point (the front steps) from the ring's middle (was 235)
+local entranceOut = Vector3.new(math.sin(math.rad(KitchenConfig.EntranceAngle)), 0,
+	math.cos(math.rad(KitchenConfig.EntranceAngle)))
+local entranceFrontAt = KitchenConfig.EntranceRingCentre + entranceOut * KitchenConfig.EntranceFrontRadius
+-- The building's front-middle on the ground (about (-200, 0, -215)); its LookVector points out of its front (+X).
+KitchenConfig.EntranceFront = CFrame.lookAt(entranceFrontAt, entranceFrontAt - entranceOut)
+-- The floating name over the roof (and each player's cook timer over it, KitchenSignTimer): seen from this far (studs).
+-- (260 at the old size, scaled with the building.)
+KitchenConfig.SignMaxDistance = math.floor(260 * KitchenConfig.EntranceScale + 0.5)
 -- The hall shell's placement (its bounds' bottom middle, in the hall's space) and its exit door (hall space).
 -- (WChewsHall_02's bounds, the same as 01's: plan x -287..287, y -112..339, z -1..37.)
 KitchenConfig.HallShellAt = KitchenConfig.planSpot(0, 113.5, -1)

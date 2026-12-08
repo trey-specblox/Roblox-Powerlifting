@@ -26,6 +26,21 @@ LocalMeetConfig.EntranceTag = "LocalMeetEntrance"
 LocalMeetConfig.PromptHoldSeconds = 0.5
 LocalMeetConfig.PromptDistanceStuds = 8
 
+-- The entrance building on the campus (MeetHall_03's MeetHallBig with its porch and landing; the halls inside, at
+-- Origin, do not change). It stands on the campus ring (CampusConfig.Ring.centre) along EntranceAngleDegrees (the angle
+-- round the ring, as in CampusConfig.Districts: 90 = east, +X), its FRONT-MOST point (the landing in front of the
+-- doors) EntranceFrontStuds from the ring's middle, facing the middle. 2026-12-07 (user: "Have every building fit in
+-- their designated triangle area ... i just want the buildings to be big like the plaza or gym"; plan approved): the
+-- whole outside is the same model scaled up evenly by EntranceScale (the hall 60 x 44 -> 135 x 99, the ridge 33 -> 74)
+-- and brought forward (was: its front wall at 235, the landing at about 223). Same model: no new triangles.
+LocalMeetConfig.EntranceAngleDegrees = 90
+LocalMeetConfig.EntranceFrontStuds = 190
+LocalMeetConfig.EntranceScale = 2.25
+-- Its floating name (LOCAL MEET and every meet's timer) at this many times its old size (56 x 34 studs -> 70 x 42.5):
+-- about half the building's width, like the Community Center's name over its roof. Not the full EntranceScale: a
+-- 126-stud-wide sign would swamp the skyline.
+LocalMeetConfig.EntranceSignScale = 1.25
+
 -- The player attribute the server sets while a player is in the venue (true), and while they lift in a
 -- meet (their platform number). The client shows the venue screen and the meet screen from them.
 LocalMeetConfig.VenueAttribute = "LocalMeetVenue"

@@ -41,6 +41,14 @@ CardioRhythmService.start()
 local CardioRhythmLeaderboard = require(WorldFolder:WaitForChild("CardioRhythmLeaderboard"))
 CardioRhythmLeaderboard.start()
 
+-- The strongman beach's filler (GAME_DESIGN §45): implements, the event lane, the camp. Decor only.
+require(WorldFolder:WaitForChild("StrongmanBeach")).build()
+
+-- The Hercules Hold on the strongman beach (GAME_DESIGN §45): two rigs, the endless 105% checks, its saved board.
+require(WorldFolder:WaitForChild("HerculesHold")).start()
+-- The rare strongman (GAME_DESIGN §45): 5% each hour, holds his own rig, sells Stat Gain Boosters for coins.
+require(WorldFolder:WaitForChild("RareStrongman")).start()
+
 -- The Mock Meet: the check-in desk moves a player into their own private meet room and back.
 -- Part 1: no lifting yet, nothing saved.
 local MeetFolder = script:WaitForChild("Meet")

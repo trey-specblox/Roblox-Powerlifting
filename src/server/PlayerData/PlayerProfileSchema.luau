@@ -67,9 +67,10 @@ local PlayerProfileSchema = {}
 	whether the player has watched the chef scene once; version 33: the luck
 	wheel's multiplier, spins and game tries; version 34: meet meals; version
 	35: ranks and feat titles; version 36: the cook timer; version 37: inventory
-	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style).
+	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style; version
+	40: the rare strongman's stat gain boosters and the Titan Pass flag).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 39
+PlayerProfileSchema.CURRENT_VERSION = 40
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -554,6 +555,13 @@ export type Boosts = {
 	steak: { percent: number, endsAt: number, steaks: number },
 	-- (version 34) The meet meal: a MEET gain boost (the strength a finished meet gives). `meals` is its size.
 	meal: { percent: number, endsAt: number, meals: number },
+	-- (version 40, GAME_DESIGN §45) The rare strongman's Stat Gain Booster in use: raises EVERY stat gain (training and
+	-- meets). One at a time: the same size adds its time, a bigger one replaces a smaller (RareStrongmanConfig).
+	-- `size` is "Small" / "Big" / "Huge" ("" = none). Written only by ProfileOperations.useItem.
+	booster: { percent: number, endsAt: number, size: string },
+	-- (version 40) Whether the player owns the Titan Pass (a Robux game pass: +50% to every stat gain, forever). Set
+	-- only by the server after MarketplaceService says they own it; never from a client.
+	titan: boolean,
 }
 
 --[[
@@ -841,6 +849,8 @@ local template: ProfileData = {
 	boosts = {
 		steak = { percent = 0, endsAt = 0, steaks = 0 },
 		meal = { percent = 0, endsAt = 0, meals = 0 },
+		booster = { percent = 0, endsAt = 0, size = "" },
+		titan = false,
 	},
 	-- No luck from the wheel yet, the free spin unused, no spins won, no tries used.
 	luck = { multiplier = 1, endsAt = 0, freeDayKey = "", spins = 0, gameDayKey = "", gameTries = 0 },
@@ -2481,6 +2491,34 @@ migrations[38] = function(data: ProfileData)
 	end
 	if coaching.deadliftStyle ~= "Conventional" and coaching.deadliftStyle ~= "Sumo" then
 		coaching.deadliftStyle = "Conventional"
+	end
+end
+
+--[[
+	Version 39 -> 40: the rare strongman's Stat Gain Boosters (2026-12-07, GAME_DESIGN §45). Makes sure `boosts.booster`
+	(no booster running) and `boosts.titan` (false) exist. REPAIRS, NEVER OVERWRITES: a usable entry is kept; only a
+	missing or broken one is reset. Booster ITEMS live in inventory.items (version 37), so nothing else changes.
+	IDEMPOTENT.
+]]
+migrations[39] = function(data: ProfileData)
+	local boosts = (data :: any).boosts
+	if typeof(boosts) ~= "table" then
+		boosts = {
+			steak = { percent = 0, endsAt = 0, steaks = 0 },
+			meal = { percent = 0, endsAt = 0, meals = 0 },
+		};
+		(data :: any).boosts = boosts
+	end
+	local function usable(value: any): boolean
+		return typeof(value) == "number" and value == value and value >= 0 and value < math.huge
+	end
+	local booster = boosts.booster
+	if typeof(booster) ~= "table" or not usable(booster.percent) or not usable(booster.endsAt)
+		or typeof(booster.size) ~= "string" then
+		boosts.booster = { percent = 0, endsAt = 0, size = "" }
+	end
+	if typeof(boosts.titan) ~= "boolean" then
+		boosts.titan = false
 	end
 end
 

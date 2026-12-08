@@ -110,7 +110,18 @@ NationalsConfig.EventSub = "NATIONAL CHAMPIONSHIP"
 -- at (-166.17, -381.17) facing the park's middle. BuildingTurn: the building's turn in degrees (180 = door toward +Z,
 -- as it was; the door faces (-sin, -cos) of the turn). (Plan v2: (-211, 0, -160), turn 180; plan v1: (-179, 0, -255).)
 NationalsConfig.BuildingTurn = -135
-NationalsConfig.BuildingOrigin = Vector3.new(-166.17, 0, -381.17) - Vector3.new(0.7071, 0, 0.7071) * 15
+-- The door on the ground (the campus plan's point), and how far in front of the building's glass front it is (at scale 1).
+NationalsConfig.BuildingDoor = Vector3.new(-166.17, 0, -381.17)
+NationalsConfig.BuildingDoorStuds = 15
+-- The building's origin AT SCALE 1 (the glass front's middle); NationalsArenaVenue then scales the whole outside by
+-- BuildingScale about BuildingDoor, so the real glass front ends up BuildingDoorStuds * BuildingScale behind the door.
+NationalsConfig.BuildingOrigin = NationalsConfig.BuildingDoor - Vector3.new(0.7071, 0, 0.7071) * NationalsConfig.BuildingDoorStuds
+-- The OUTSIDE's size (user 2026-12-07: "Have every building fit in their designated triangle area ... i just want the
+-- buildings to be big like the plaza or gym"): every piece of the campus building (meshes, hidden blocks, porch,
+-- walkway, door point, floating name) scaled evenly by this about the door, which stays where it is. 1.08: 159 x 70
+-- (eave 22) becomes about 172 x 76 (eave about 24); it already nearly fills its wedge (CampusConfig.Ring). The hall
+-- inside (HallOrigin) is NOT scaled. 1 = the old size.
+NationalsConfig.BuildingScale = 1.08
 -- The hall, far from the gym like the State arena (0, 1000, 4000), the Local meet (-4000, 1000, 0) and the Mock Meet (+4000).
 NationalsConfig.HallOrigin = Vector3.new(0, 1000, -4000)
 -- The 4 platforms across the hall (the hall's own x, as the build script).

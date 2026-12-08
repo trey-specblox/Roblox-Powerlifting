@@ -7733,7 +7733,7 @@ longevity. These are the user's decisions; the numbers are **[TBD]** until each 
 | **Cooking: steaks** | The **training** gain boost. **Infinite stacking** stays (§25's table: 1 steak +1% ... 500 steaks +250%; more steaks cook longer into one bigger steak). The user's reasons: it trades real training for cooking, and steaks are bought **with coins only, never Robux**. Steaks let you gain **more**, not only faster |
 | **Cooking: meet meals** | The **meet** gain boost: raises the strength a completed meet gives. **Designed and built 2026-11-23: §40.7 "Meet meals"** |
 | **Monetization: cooking** | A Robux item that **skips the cooking time** (the steaks themselves stay coins only) |
-| **The strongman gym's rare NPC** | Not called steroids. A **rare NPC** spawns at the strongman gym and sells **stat gain boosters** (any stat gained is boosted). A **"TP" notification** to every player when it spawns (the user sees this as monetization). **Limited stock: only half the player count can buy one**. **Boosters cost coins** (user 2026-11-19: "NPC boosters will be for coins. Like The steroid guy") |
+| **The strongman gym's rare NPC** | Not called steroids. A **rare NPC** spawns at the strongman gym and sells **stat gain boosters** (any stat gained is boosted). A **"TP" notification** to every player when it spawns (the user sees this as monetization). **Limited stock: only half the player count can buy one**. **Boosters cost coins** (user 2026-11-19: "NPC boosters will be for coins. Like The steroid guy") **Designed and built 2026-12-07: §45.2-45.3 (Experiments 861-863)** |
 | **Daily quests** | Given by NPCs; **a huge stat gain**, so players come back daily and get stronger even without playing a lot. **Free** (user 2026-11-19). **They give strength (Competition Number) directly** (user 2026-11-19, "Strength directly", picking Claude's recommendation over a gain boost). **[CHANGES §34.2's frozen rule]** that CN comes only from training and meets, and §29.5's "daily quests award no CN": quests are now a third source. The amounts count inside the 2-month target |
 | **Coaches** (answers §22's open question) | The coach NPCs (the upstairs Coach room) **give the daily quests**, and players can **get coached** by them (user 2026-11-19): a **Squat Coach, Bench Coach and Deadlift Coach** each **make that lift's minigames easier**, and maybe **an all-round coach (squat, bench and deadlift) gives more gains**. Another source of stat gains, so it counts inside the 2-month target. **[TBD]:** how you get one (coins? quests? for how long?), how many at once, how much easier |
 | **Crates** | **Never bought with Robux** (user 2026-11-19), so Roblox's paid random item rule doesn't apply. Robux stays for convenience: the cook skip, the unboxing skip pass (§40.3). The user may look at monetizing **celebrations** later |
@@ -8810,6 +8810,34 @@ extremely out of place." Choices the user picked:
 - **Its own "warm civic" style** for the Community Center only (an exception to the one UI style): the floating name in
   cream letters with a terracotta ribbon and teal accents, its screens and boards in cream, terracotta, teal and dark
   brown with rounded corners and a soft warm glow (no navy, no slanted black tag).
+- **Leaderboards are the exception to that exception** (user 2026-12-07, on the Hercules Hold board: "its too
+  bland ... placement, photo of user, username, then number i want it like that, also styleize the leaderboard in a
+  way that our game is styled"; then "Do the same thing for every Leaderboard"; then "replace the box with with
+  like a barbell, and "59kg" in the middle"): every ranked board in the game (Hercules Hold, the nine Champions
+  Walk boards, the two treadmill boards) uses ONE leaderboard look, in the game's navy and yellow, not the Centre's
+  cream: a barbell across the top (red, blue and yellow plates at each end) with the board's name in the middle of
+  the bar, a small subtitle between two yellow lines, then one glossy bar per place with the placement number (gold,
+  silver, bronze for the top three), the player's round avatar picture, the username and the number in a dark pill;
+  empty places read OPEN SPOT; CENTRAL bottom right. The standing boards' frames are navy, dark steel and yellow.
+  The gym records wall stays a chalk table (it is a table of records, not a ranked list).
+- **A big Robux symbol over the MOST ROBUX SPENT board** (user 2026-12-08: "for the Roblox leaderboard have the
+  barbell be replaced with a big robux symbol that has robux vfx like the David bazooka item that shoots robux"):
+  the floating golden barbell over that one board is replaced by a big golden Robux symbol (a thick hexagon
+  medallion, 6 studs tall, made in Blender), turning like a coin on its edge and bobbing. Every few seconds it fires
+  a volley of little gold Robux up and out with a gold flash, and a thin stream of them flies between volleys; they
+  fade before they fall in front of the board's text. The eight class boards keep their barbells. The item the user
+  meant is Roblox's own "Davy Bazooka - Bazooka" back accessory, which periodically fires golden, flashing Robux:
+  only that idea is used (the flying Robux blink between deep and pale gold); nothing of the item is copied.
+- **Every leaderboard shows its number 1 as their own Roblox character, doing a basic dance** (user 2026-12-08: "I
+  want all the leaderboards to have the number 1 persons Roblox character to be shown, and I want them to have a
+  basic dance so they might need space in between the podium"). Champions Walk: on the podium's first place, in
+  place of the gold trophy (it returns when nobody is shown); the 2nd and 3rd trophies are smaller and stand at the
+  outer ends of their steps so the dancer's arms clear them. Hercules Hold: on a one-person podium beside the
+  board. The two treadmill boards in the Cardio room get NO character (user 2026-12-08, after seeing one there: "We
+  don't need a podium for the all Time run cardio"). The dances are Roblox's own three
+  "/e dance" animations; an avatar taller than 6 studs is scaled down to 6. DECIDED 2026-12-08: on the walk the
+  dancer stands in front of the board and hides the middle of the list from close up; offered taller boards, the
+  user chose "Keep them as is": the boards stay 14 studs tall.
 - **Stage 4a, THE CHAMPIONS WALK** (user 2026-12-03: "We need a leaderboard for every weight class, and a top 3
   podium of the users characters, for each weightclass ... the outside be where all the leaderboard and statues are? We
   can make the walk to the center a pathway, and the path has the leaderboards and statues"; plan approved:
@@ -8837,3 +8865,78 @@ extremely out of place." Choices the user picked:
 - **The Hall of Fame space now, its data later:** the Hall of Fame wall, portrait frames, plaques and leaderboard boards
   are built now (one board shows the live treadmill leaderboard); saved global leaderboards (State Champions, best
   totals) are their own job with their own plan for the user to approve.
+
+## 45. The strongman beach: Hercules Hold, the rare strongman, Experiments 861-863 (user, 2026-12-07)
+
+### 45.1 The Hercules Hold [BUILT 2026-12-07, Studio-tested]
+- **What it is** (user: "Add a Hercules Hold prop on the strongman beach ... When nobody is using it, the pillars lie
+  fallen down"): two hinged stone columns at the ends of a 34 x 10 stage (user picked "Stage under all of it" after
+  "deck too small" twice), chains from two thirds up each column to a handle in each fist, sandbags where they fall
+  (study: References/Hercules Hold Study.md, the Giants Live 2019 record watched in full).
+- **The game:** hold E on the stage; the columns swing up, then a very hard timing check, **always at 105%** (no
+  technique, so everyone gets the same check and the board is fair), followed by the next one **with no pause and no
+  "good lift" screen** (user: he saw that pause in the coach trial and does not want it here). The run lasts as long as
+  the player keeps hitting; the first miss drops the columns. **The longest time is the best run.**
+- **Reward: leaderboard only** (user picked "Leaderboard only"). A saved all-time board (best time per player) in the
+  Champions Walk board style beside the rig.
+- **Server decides everything:** it builds every check, judges every press and keeps the time.
+- **Sounds** (user picked these three): columns falling onto sandbags, chain rattle on grab, strain breathing.
+
+### 45.2 The rare strongman [BUILT 2026-12-07, Studio-tested; name "The Wandering Strongman" is a placeholder]
+- From the user's 2026-11-18/19 design (§40.1): sells stat gain boosters for **coins only**, a "TP" news line to
+  everyone when he spawns, limited stock. Added 2026-12-07: he **leaves after 10 minutes**; he spawns **doing the
+  Hercules Hold** on his own rig; walk up and he says **"Can't you see I'm busy?"**, you ask **"What's your secret?"**,
+  he says **"Check my bag, I'll sell you my secret"** and the shop opens as **a look inside his big duffel bag**.
+- **His rig faces the players' rig** across the sand (user: "Not side by side, But facing each other"): bigger (x1.25),
+  dark stone with brass, chalk on the mat, chain heaped by each column, two spotlights. Players can't use it.
+- **Rarity:** a **5% roll each hour** of a server's life (user: "Yes, 5% each hour", knowing it is about once every 20
+  hours per server). Admin panel: SPAWN STRONGMAN.
+- **Stock = half the players in the server when he arrives (at least 1) = the total number of boosters** he has,
+  any sizes (user picked this reading of "only half the player count can get it").
+- **Voice:** strained, mid-hold (user's pick), ElevenLabs.
+- **Not called steroids** or anything drug-like (Roblox rules); the user agreed.
+
+### 45.3 Experiments 861, 862 and 863 (the boosters) [BUILT 2026-12-07]
+- Names (user: "Lets name it Experiment 861", then "make it where its expierement 861, 862, 863"): **Experiment 861**
+  (small, a long glowing green science test tube, +15%), **Experiment 862** (medium glowing blue lab flask, +30%),
+  **Experiment 863** (large glowing gold flask with a crown, +50%). Each raises **every stat gain** (training and meets).
+- **The player picks how long** each lasts: 10 / 20 / 30 / 60 minutes, longer costs more (first prices, to tune:
+  861 750 / 1,500 / 2,250 / 4,500; 862 1,350 / 2,700 / 4,000 / 8,000; 863 3,000 / 6,000 / 9,000 / 18,000 coins).
+- **Bulk buying** (user: "Players can buy as much as they want ... bulk buy and resell them"): any number up to his
+  stock; they go into the inventory unused (INVENTORY > BOOSTS, DRINK). **Reselling waits for trading** (the Trading
+  Center, planned after release).
+- **One active at a time** (user picked "One active, time adds up"): the same size adds its time (at most 24 h from
+  now); a bigger one replaces a smaller; a smaller one waits while a bigger runs. Never more than +50% from these.
+- Gain boosts still ADD together (§40.2): steak/meal + experiment + Titan Pass.
+
+### 45.4 The Titan Pass [DECIDED, NOT BUILT: needs the game pass created]
+- User: "add a robux booster, like a Super Juicer and it +50% permanently I know its against my rules but i feel like so
+  much people will pay for it". Claude pushed back ("juicer" reads as a steroid user; pay-to-win; §40.1 said no Robux
+  gain boost); the user chose **"Build it as asked, new name"**: a Robux game pass, **+50% to every stat gain,
+  forever**, named **Titan Pass**. **This overrides §40.1's "No Robux 2.0x gain boost" for this one pass.** The save
+  already holds its flag (boosts.titan, version 40) and GainBoosts counts it; the game pass and the purchase prompt are
+  still to make.
+
+### 45.5 The beach filler [BUILT 2026-12-07]
+- 40 Blender props placed as areas (StrongmanBeachConfig): the STRONGMAN BEACH arch and banners at the way in, an event
+  lane, a loading race, a heavy corner, a camp (tents, first aid, trailer, restrooms) and a rope fence by the sea.
+- **Signs fit what they are** (user, 2026-12-07: "stop using that generic sign for everything ... its a banner why would
+  there be a box with another box"): printed banners show printed letters on the banner's colour, the scoreboard and
+  timer are LED, the event board is a whiteboard, distance markers are painted plates. The game's navy screen panel is
+  only for real screens.
+
+### 45.6 The sky [2026-12-07]
+- The user's own sky and lighting (set by hand in Studio) are now the game's (LightingConfig): ClockTime 14, their
+  skybox, bloom, atmosphere and colour grade. This replaces §44.1's late-afternoon look; the old values are kept in
+  LightingConfig.Previous.
+
+### 45.7 Bigger buildings [BUILT 2026-12-07, Studio-checked by eye; E doors not re-pressed]
+- User: "expand all of the buildings", then "Have every building Fit in their designated triangle area ... if the
+  building is too big, it can slip into the open area zone, you dont need to expand the island ... if the building is
+  bigger than its zone you can scale it down to fit, i just want the buildings to be big like the plaza or gym".
+  The insides (far away) are much bigger than any wedge (W Chews' hall is 574 x 451), so true 1:1 shells would need an
+  island twice the size; plan approved ("Yes, build it"): each approved outside scaled up evenly and brought forward
+  into its paved wedge, insides unchanged, E still enters the real inside.
+- Local Meet x2.25 (about 135 x 127, ridge ~74, front at r 190); W Chews x1.7 (about 136 x 73 x 46, front r 200);
+  State Arena x1.25 (about 138 round, front r 190); Nationals x1.08 about its door (about 172 x 76; already the widest,
+  coming forward would force it smaller). The Gym and the Community Center are walk-in and unchanged.

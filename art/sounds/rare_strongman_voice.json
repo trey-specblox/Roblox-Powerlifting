@@ -1,0 +1,8 @@
+{
+ "about": "The rare strongman's voice lines (GAME_DESIGN 45), made 2026-12-07 with ElevenLabs eleven_v4, voice 'Obsidian' (QjEdRoRdZC2i3ncmFpNy), delivery picked by the user: strained, mid-hold. Flow 'Rare strongman voice lines'. Audio files stay outside the repo (D:\ClaudeScratch\strongman_voice).",
+ "lines": {
+  "busy": {"prompt": "[strained, through gritted teeth, holding a crushing weight, annoyed] Can't you see I'm busy?!", "take": 1, "id": "rbxassetid://105530129999766"},
+  "bag": {"prompt": "[strained, out of breath, then quieter and sly] Check my bag... [grunts] I'll sell you my secret.", "take": 2, "id": "rbxassetid://108469323925516"},
+  "soldOut": {"prompt": "[strained, grunting under the weight] Bag's empty. Catch me next time.", "take": 1, "id": "rbxassetid://112841947141376"}
+ }
+}

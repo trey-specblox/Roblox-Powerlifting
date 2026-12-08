@@ -222,8 +222,10 @@ local function centre(parent: Instance)
 	box.Size = Vector3.new(p.x1 - p.x0, THICK, zEnd - p.z1)
 	box.CFrame = CFrame.new((p.x0 + p.x1) / 2, H.plaza - THICK / 2, (p.z1 + zEnd) / 2)
 	box.Anchored = true
-	local inside = disc(R.ringInner + 0.5, H.plaza)
-	inside.Size = Vector3.new(THICK + 0.4, (R.ringInner + 0.5) * 2, (R.ringInner + 0.5) * 2)
+	-- (exactly to the kerb's inner edge: it ran 0.5 under the kerb at the same height, and the two tops flickered as a
+	-- white sliver along the kerb by the Champions Walk, user's pictures 2026-12-07)
+	local inside = disc(R.ringInner, H.plaza)
+	inside.Size = Vector3.new(THICK + 0.4, R.ringInner * 2, R.ringInner * 2)
 	local plaza = cut("Plaza", "intersect", box, { inside })
 	if plaza and p.porch then
 		local q = p.porch
@@ -280,15 +282,18 @@ end
 -- Straight paths: the spokes (main, kerbed), the gym walks and side paths, the park links, the terminal path and the
 -- steps to the sand (minor). Each one's ends overlap what it meets (a higher surface covers a lower one's end).
 local function paths(parent: Instance)
-	local function path(name: string, a: Vector3, b: Vector3, width: number, top: number, look: Look?, kerbs: boolean?)
+	local function path(name: string, a: Vector3, b: Vector3, width: number, top: number, look: Look?, kerbs: boolean?,
+		endGap: number?)
 		finish(parent, name, strip(a, b, width, top), look or Looks.GroundPaving)
 		if kerbs then
-			-- (they stop 1.5 short of each end, clear of the kerbs of what the path meets)
+			-- (they stop 1.5 short of the start and `endGap` short of the end, clear of the kerbs and edges of what the
+			-- path meets; and each kerb stands 0.05 proud of the path's edge, so the kerb's side and the path's side are
+			-- never one flickering plane: FlickerAudit 2026-12-07)
 			local along = Vector3.new(b.X - a.X, 0, b.Z - a.Z).Unit
-			local side = Vector3.new(along.Z, 0, -along.X) * (width / 2 - G.kerbWidth / 2)
+			local side = Vector3.new(along.Z, 0, -along.X) * (width / 2 - G.kerbWidth / 2 + 0.05)
 			for _, k in ipairs({ -1, 1 }) do
-				finish(parent, name .. "_Kerb", strip(a + along * 1.5 + side * k, b - along * 1.5 + side * k, G.kerbWidth,
-					top + H.kerb), Looks.PathEdging)
+				finish(parent, name .. "_Kerb", strip(a + along * 1.5 + side * k, b - along * (endGap or 1.5) + side * k,
+					G.kerbWidth, top + H.kerb), Looks.PathEdging)
 			end
 		end
 	end

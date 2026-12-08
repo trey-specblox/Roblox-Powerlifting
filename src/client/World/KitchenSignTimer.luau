@@ -31,7 +31,8 @@ local C = UIStyle.Colours
 
 local KitchenSignTimer = {}
 
-local WIDTH, HEIGHT = 30, 5.5 -- studs
+-- (30 x 5.5 studs at the old size; sized with the building since 2026-12-07, KitchenConfig.EntranceScale)
+local WIDTH, HEIGHT = 30 * KitchenConfig.EntranceScale, 5.5 * KitchenConfig.EntranceScale -- studs
 local started = false
 
 function KitchenSignTimer.start()
@@ -48,10 +49,11 @@ function KitchenSignTimer.start()
 	gui.Name = "KitchenSignTimer"
 	gui.Adornee = anchor
 	gui.Size = UDim2.fromScale(WIDTH, HEIGHT)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, signHeight / 2 + HEIGHT / 2 + 2.5, 0) -- (+1 touched the name in Studio)
+	-- (+1 touched the name in Studio; 2.5 at the old size)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, signHeight / 2 + HEIGHT / 2 + 2.5 * KitchenConfig.EntranceScale, 0)
 	gui.LightInfluence = 0
 	gui.Brightness = 1.3
-	gui.MaxDistance = 260 -- (as the sign under it)
+	gui.MaxDistance = KitchenConfig.SignMaxDistance -- (as the sign under it)
 	gui.ResetOnSpawn = false
 	gui.Enabled = false
 

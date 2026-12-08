@@ -20,6 +20,16 @@ StateArenaConfig.EntranceTag = "StateArenaEntrance"
 StateArenaConfig.PromptHoldSeconds = 0.5
 StateArenaConfig.PromptDistanceStuds = 8
 
+-- The entrance building on the campus (the round brick building with the dome; the arena inside does not change). It
+-- stands on the campus ring (CampusConfig.Ring.centre) along EntranceAngleDegrees (the angle round the ring, as in
+-- CampusConfig.Districts), its brick front (the doors, its front-most point) EntranceFrontStuds from the ring's middle,
+-- facing the middle. 2026-12-07 (user: "Have every building fit in their designated triangle area ... i just want the
+-- buildings to be big like the plaza or gym"; plan approved): the whole outside is the same model scaled up evenly by
+-- EntranceScale (about 110 studs across -> about 138) and brought forward from 235 to 190. Same model: no new triangles.
+StateArenaConfig.EntranceAngleDegrees = 135
+StateArenaConfig.EntranceFrontStuds = 190
+StateArenaConfig.EntranceScale = 1.25
+
 -- Where the arena is built: far from the gym (about 2000 studs across round 0,0,0), the Local meet venue
 -- (-X 4000) and the Mock Meet rooms (+X 4000), high up, so nobody walks in by accident.
 StateArenaConfig.Origin = Vector3.new(0, 1000, 4000)

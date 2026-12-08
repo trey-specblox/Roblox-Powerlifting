@@ -1,0 +1,17 @@
+{
+ "about": "Hercules Hold sounds (GAME_DESIGN 45), made 2026-12-07 with ElevenLabs sound effects (eleven_text_to_sound_v2), flow 'Hercules Hold sounds'. Audio files stay outside the repo (D:\\ClaudeScratch\\hercules\\sounds). The user picked which sounds to make: \"Just the columns falling onto sandbags, chain rattle when you grab it, strain breathing.\"",
+ "sounds": {
+  "Hercules_Fall": {
+   "prompt": "Outdoor strongman show, Hercules Hold event: two huge heavy stone columns tip over and crash down at the same moment onto thick canvas sandbags on a wooden stage. One deep compact heavy thud with a soft sandy crunch and a short wooden stage knock, chains clinking as they land. Heavy, short, no echo, no music.",
+   "duration_seconds": 1.6, "prompt_influence": 0.75, "take": 2, "id": "rbxassetid://74603260758975"
+  },
+  "Hercules_Chain": {
+   "prompt": "Strongman event on a beach stage: a strongman grabs two heavy steel handles hanging on thick iron chains and pulls them tight. Heavy chain links rattle and clank, then snap taut with a metallic clink. Close, crisp, no voice, no music.",
+   "duration_seconds": 1.2, "prompt_influence": 0.75, "take": 2, "id": "rbxassetid://115509070185035"
+  },
+  "Hercules_Strain": {
+   "prompt": "A big strongman holding two heavy pillars apart in a Hercules Hold at a strongman competition: steady straining breathing through gritted teeth, short sharp exhales and low grunts of effort, holding on. Even rhythm, close microphone, no words, no crowd, no music.",
+   "duration_seconds": 4.0, "prompt_influence": 0.7, "loop": true, "take": 1, "id": "rbxassetid://81158327426974"
+  }
+ }
+}

@@ -2945,6 +2945,30 @@
    "ids": {
     "model": "rbxassetid://83158831975516"
    }
+  },
+  "HerculesHold_01": {
+   "about": "The Hercules Hold on the strongman beach, 2026-12-07 (GAME_DESIGN 45): HerculesPillar (hinged stone column, eye for the chain), HerculesBase (34 x 10 stage, boards, steel frame, hinge plates, mat, sandbags), HerculesHandle, HerculesChain (16 links, stretched by the game), HerculesChainPile, HerculesChalk, HerculesSpot (the rare NPC's rig). art/scripts/build_hercules_hold_01.py, CHECK PASSED, 7,608 triangles. User: \"Yes, upload them\".",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\HerculesHold_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://131345446827770"
+   }
+  },
+  "StrongmanBeach_01": {
+   "about": "Strongman beach filler, 2026-12-07 (GAME_DESIGN 45): 40 items - implements (AxleBar, AxlePlate, Keg, SandbagSmall/Large, DuckWalk, BigTyre, Sled, FrameCarry, SilverDollarFrame, PullHarness, LoadingPlatform), competition props (Cone, LaneMarker, DistanceMarker, Barrier, TimerDisplay, MegaphoneTable, AwardsTable, StartFinishSign, JudgeStand, Scoreboard, EventBoard, SponsorBanner, StrongmanArch, BeachFlag) and beach filler (CanopyTent, LightPole, FirstAidTent, PortableRestroom, FoldingTable, FoldingChair, Speaker, Generator, RopePost, StorageBin, TrashBin, RecycleBin, CoolerStation, BoardwalkPlank, UtilityCart, Trailer). art/scripts/build_strongman_beach_01.py, CHECK PASSED, 36,396 triangles. User: \"Yes, upload them\".",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\StrongmanBeach_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://109833209867192"
+   }
+  },
+  "RobuxSymbol_01": {
+   "about": "The big golden Robux symbol that floats over the Champions Walk's MOST ROBUX SPENT board in the barbell's place, 2026-12-08 (GAME_DESIGN 44.6; user: \"have the barbell be replaced with a big robux symbol that has robux vfx\"): RobuxSymbol (Ring, Core with the square hole through it, Web), 6.0 tall, 5.3 wide, 0.9 thick. art/scripts/build_robux_symbol_01.py, CHECK PASSED, 856 triangles. User: \"Yes upload\" 2026-12-08.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\RobuxSymbol_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://79186020606673"
+   }
   }
  },
  "images": {
@@ -3195,6 +3219,70 @@
    "ids": {
     "image": "rbxassetid://126558802310522"
    }
+  },
+  "DuffelBag_Background": {
+   "about": "The rare strongman's shop background: an original open gym duffel seen from above (GAME_DESIGN 45). art/scripts/build_duffel_shop_01.py. User: \"Yes upload all\" 2026-12-07.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\DuffelBag_Background.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://123622201694424"
+   }
+  },
+  "Booster_Small": {
+   "about": "Stat Gain Booster icon (Small), a CENTRAL supplement tub (GAME_DESIGN 45). art/scripts/build_duffel_shop_01.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Small.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://123342684576622"
+   }
+  },
+  "Booster_Big": {
+   "about": "Stat Gain Booster icon (Big), a CENTRAL supplement tub (GAME_DESIGN 45). art/scripts/build_duffel_shop_01.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Big.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://127574231942923"
+   }
+  },
+  "Booster_Huge": {
+   "about": "Stat Gain Booster icon (Huge), a CENTRAL supplement tub (GAME_DESIGN 45). art/scripts/build_duffel_shop_01.py.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Huge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://73368762169106"
+   }
+  },
+  "Booster_Small_Flask": {
+   "about": "EXPERIMENT 861, a long glowing green science test tube in a wooden stand (GAME_DESIGN 45; replaces the tub picture Booster_Small). art/scripts/build_duffel_shop_01.py. User: \"Yes, upload them\" 2026-12-07.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Small.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://97540157768861"
+   }
+  },
+  "Booster_Big_Flask": {
+   "about": "EXPERIMENT 862, a medium glowing blue lab flask (GAME_DESIGN 45; replaces the tub picture Booster_Big). art/scripts/build_duffel_shop_01.py. User: \"Yes, upload them\" 2026-12-07.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Big.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://133031927702644"
+   }
+  },
+  "Booster_Huge_Flask": {
+   "about": "EXPERIMENT 863, a large glowing gold lab flask with a crown (GAME_DESIGN 45; replaces the tub picture Booster_Huge). art/scripts/build_duffel_shop_01.py. User: \"Yes, upload them\" 2026-12-07.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\DuffelShop\\Booster_Huge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://101213177813676"
+   }
+  },
+  "RobuxCoin_256": {
+   "about": "The little flying Robux of the RobuxSymbol's volleys (RobuxSymbolEffect; CampusConfig.ChampionsWalk.robux.texture): RobuxSymbol_01 seen straight on, see-through background, 256 px. Rendered from art/blender/RobuxSymbol_01.blend. User: \"Yes upload\" 2026-12-08.",
+   "file": "D:\\Powerlifting Roblox\\art\\images\\RobuxSymbol\\RobuxCoin_256.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://102410254782480"
+   }
   }
  },
  "sounds": {
@@ -3276,6 +3364,54 @@
    "license": "own work",
    "ids": {
     "audio": "rbxassetid://77524292668778"
+   }
+  },
+  "Hercules_Fall": {
+   "about": "Hercules Hold: both columns fall onto the sandbags (ElevenLabs sound effect, 1.6 s, take 2; prompt in art/sounds/hercules_sounds.json). User: \"Yes, upload them\" 2026-12-07.",
+   "file": "D:\\ClaudeScratch\\hercules\\sounds\\fall_2.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://74603260758975"
+   }
+  },
+  "Hercules_Chain": {
+   "about": "Hercules Hold: chains rattle and go taut when the handles are grabbed (ElevenLabs, 1.2 s, take 2).",
+   "file": "D:\\ClaudeScratch\\hercules\\sounds\\chain_2.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://115509070185035"
+   }
+  },
+  "Hercules_Strain": {
+   "about": "Hercules Hold: straining breathing loop during the hold (ElevenLabs, 4.0 s loop, take 1).",
+   "file": "D:\\ClaudeScratch\\hercules\\sounds\\strain_1.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://81158327426974"
+   }
+  },
+  "Strongman_Busy": {
+   "about": "The rare strongman's line \"Can't you see I'm busy?!\" (ElevenLabs eleven_v4, voice Obsidian, strained mid-hold; art/sounds/rare_strongman_voice.json).",
+   "file": "D:\\ClaudeScratch\\strongman_voice\\busy_1.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://105530129999766"
+   }
+  },
+  "Strongman_Bag": {
+   "about": "The rare strongman's line \"Check my bag... I'll sell you my secret.\" (ElevenLabs eleven_v4, voice Obsidian, strained mid-hold; art/sounds/rare_strongman_voice.json).",
+   "file": "D:\\ClaudeScratch\\strongman_voice\\bag_2.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://108469323925516"
+   }
+  },
+  "Strongman_SoldOut": {
+   "about": "The rare strongman's line \"Bag's empty. Catch me next time.\" (ElevenLabs eleven_v4, voice Obsidian, strained mid-hold; art/sounds/rare_strongman_voice.json).",
+   "file": "D:\\ClaudeScratch\\strongman_voice\\soldout_1.wav",
+   "license": "ElevenLabs (paid plan)",
+   "ids": {
+    "audio": "rbxassetid://112841947141376"
    }
   }
  }

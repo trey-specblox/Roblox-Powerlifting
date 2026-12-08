@@ -505,6 +505,10 @@ function AdminPanel.start()
 	pageButton("SkipCooldowns", "SKIP COOLDOWNS", function()
 		ask("SkipCooldowns", { userId = targetUserId })
 	end)
+	-- The rare strongman on the beach now (GAME_DESIGN §45), for testing his shop.
+	pageButton("SpawnStrongman", "SPAWN STRONGMAN", function()
+		ask("SpawnStrongman", nil)
+	end)
 	-- The next rank (GAME_DESIGN §41), as if a meet had just given it.
 	pageButton("RankUp", "RANK UP", function()
 		ask("RankUp", { userId = targetUserId })
