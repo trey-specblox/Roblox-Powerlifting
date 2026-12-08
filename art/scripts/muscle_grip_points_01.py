@@ -49,6 +49,9 @@ SQUAT_CURL_APEX = {"Left": (1.2332, 2.3469), "Right": (-1.2332, 2.3469)}
 SQUAT_INTO = 0.012                                      # (how far the bar may touch into the hand's outline)
 OLD_HOLE = 0.062
 KEYS = [(0.0, 59), (1.0, 59), (0.0, 120), (1.0, 120)]   # (arms level, class kg)
+# (checks only: GRIP_KEYS="0,53;1,53;0.5,83" solves those bodies exactly instead, to compare with the game's blend)
+if os.environ.get("GRIP_KEYS"):
+    KEYS = [(float(a), float(b)) for a, b in (kv.split(",") for kv in os.environ["GRIP_KEYS"].split(";"))]
 FIT = r"D:/ClaudeScratch/anims_v2/grip/swap_fit.json"
 
 
@@ -96,9 +99,15 @@ def clearance(c, S):
 
 
 def class_size(kg):
-    m = max(kg, 59) / 59.0
+    if kg < 59:                                          # (the 53 kg starter: one factor in every direction)
+        return max(kg, 53) / 59.0, max(kg, 53) / 59.0
+    m = kg / 59.0
     h = m ** 0.16
     return math.sqrt(m / h), h
+
+
+def fist_grow(kg):
+    return float(os.environ.get("GRIP_FIST_GROW") or 0.20 + 0.42 * max(0.0, min(1.0, (kg - 59) / 61.0)))
 
 
 def main(shapes_in, out):
@@ -138,7 +147,9 @@ def main(shapes_in, out):
                 key, np.round(designed, 3), np.round(turn[1] - np.array(EBM["BAR_SHIFT"].get("%s_%s" % (shape, sd), (0, 0, 0))), 3)
                 if turn is not None else "-"))
             for i, (arms, kg) in enumerate(KEYS):
-                k = 1.0 + 0.62 * arms
+                # (2026-12-07, THICKNESS BY CLASS, MuscleBody: the fist grows x1.20 with the arms on the lean 59 kg body
+                #  and x1.62 on the big 120 kg one, so the every-stat-max 59 kg key is a x1.20 hand now, not x1.62)
+                k = 1.0 + fist_grow(kg) * arms
                 w, h = class_size(kg)
                 u = (w * w * h) ** (1.0 / 3.0)                # (the hands grow evenly with the class, 2026-12-06)
                 sy = np.linalg.norm(np.array((u, u, u)) * (C @ np.array((0.0, 1.0, 0.0)))) * k
@@ -166,7 +177,7 @@ def main(shapes_in, out):
                 if shape == "SquatGrip" and sd == "Left":
                     print("[GripPoints]   squat bar on the palm at z %.2f" % z)
                 if sd == "Left":
-                    print("[GripPoints]   arms %.0f class %d: bar radius %.3f hand units (hole %.3f): %s" % (
+                    print("[GripPoints]   arms %.1f class %d: bar radius %.3f hand units (hole %.3f): %s" % (
                         arms, kg, r_hand, OLD_HOLE, "fits, a gap toward the fingertips" if r_hand <= OLD_HOLE
                         else "wider than the hole by %.3f: the fingers' inner side meets the bar" % (r_hand - OLD_HOLE)))
             d[key + "_T"] = sh[key + "_T"]

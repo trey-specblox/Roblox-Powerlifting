@@ -33,6 +33,13 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 OUT = argv[0]
 STATS = dict(squat=float(argv[1]), deadlift=float(argv[2]), bench=float(argv[3]))
 STATS["arms"] = 0.5 * (STATS["bench"] + STATS["deadlift"])
+# BULK (2026-12-07, user: "a maxed out 59kg lifter should be 11.32% all around bigger then the beginner body but with the
+# same styles muscle", then "Total size"): how much the body's own thickness grows with the lifts. 1 = the big bodies built
+# so far (arms up to x2.25 thick). 0 = LEAN: the body keeps the beginner's thickness and the muscles are laid on it at
+# full strength, so total size is set by the weight class alone. PROTOTYPE switch: the game data is built with 1.
+BULK = float(os.environ.get("PIECES_BULK", "1.0"))
+FIST_K = float(os.environ.get("PIECES_FIST_K", "0.62"))   # PROTOTYPE: how much the fist grows with the arms (0.62 = the game today)
+SHOULDER_R = float(os.environ.get("PIECES_SHOULDER_R", "1.04"))   # PROTOTYPE: the shoulder ball's radius x the upper arm's (1.04 = today)
 SAVE = argv[4] if len(argv) > 4 else None
 B = "Skinny"
 rig = bpy.data.objects[B + "Rig"]
@@ -319,7 +326,7 @@ def profile(m, u, v, size=1.0):
 
 def build_piece(m, side, layer):
     """layer: dict target-name -> (verts, faces) of the pieces already built on it."""
-    size = STATS[m["stat"]]
+    size = STATS[m["stat"]] * BULK
     if size <= 0.001:
         return None
     sx = 1.0 if side == "Left" else -1.0
@@ -947,9 +954,9 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
         sh_f, r_f0 = shape_and_r(objs[1], 1.15, 1.35)
         fist = bpy.data.objects[B + "_Fist" + sd]
         fr = sorted(polar(fist.matrix_world @ v.co)[1] for v in fist.data.vertices)
-        r_fist = fr[int(len(fr) * 0.8)] * (1.0 + 0.62 * A_)      # (the fist is grown later by the same factor)
-        R_u = r_u0 * (1.0 + 1.25 * A_)      # (the game's big arms: thicker than the head at the top level)
-        R_f = r_f0 * (1.0 + 1.15 * A_)
+        r_fist = fr[int(len(fr) * 0.8)] * (1.0 + FIST_K * A_)      # (the fist is grown later by the same factor)
+        R_u = r_u0 * (1.0 + 1.25 * A_ * BULK)      # (the game's big arms: thicker than the head at the top level)
+        R_f = r_f0 * (1.0 + 1.15 * A_ * BULK)
         R_e = 0.5 * (R_u + R_f)       # (no narrowing at the elbow: 0.96 of the thinner made a pinch at the line)
         R_w = min(0.75 * R_f, 0.68 * r_fist)     # (the wrist sits INSIDE the fist: wider, its end showed as a disc)
         KN = [(0.0, R_u), (0.60, R_u), (0.95, R_e), (1.25, R_f), (1.80, R_w), (2.3, R_w)]
@@ -976,8 +983,8 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
         # the hand, and the parts are CUT into it: clean creases between parts of different sizes, every part's top
         # on the section's ball, rounded down into its creases like a pillow. Nothing can rise above the ball.
         FADE = ss(A_ / 0.35)                         # (an untrained arm is the plain arm)
-        R1, R2 = 1.08 * R_u, R_u
-        R3 = 0.90 * R_u                              # (the forearm's ball one size smaller, not a thin tube)
+        R1, R2 = ((1.04 + (SHOULDER_R - 1.04) * A_) * R_u, R_u) if os.environ.get("PIECES_ARM_STONES", "1") == "1" else (1.08 * R_u, R_u)
+        R3 = (0.95 if os.environ.get("PIECES_ARM_STONES", "1") == "1" else 0.90) * R_u                              # (the forearm's ball one size smaller, not a thin tube)
         W1, W2 = 0.92 * R2, 0.90 * R3                # the waists where two sections meet (gentle: no pinch)
         print("[Pieces] %s arm sections: R1 %.3f R2 %.3f R3 %.3f wrist %.3f (plain fore %.3f) L %.3f" % (sd, R1, R2, R3, R_w, R_f, L_), flush=True)
         def sec_prof(t):
@@ -995,6 +1002,31 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
                     x = (pk - t) / (pk - 0.95); return W2 + (R3 - W2) * (1 - x * x)
                 x = (t - pk) / (1.80 - pk); return R_w + (R3 - R_w) * 0.5 * (1 + math.cos(math.pi * x))   # (flat into the wrist: a steep end made a ring)
             return R_w
+        # STONES (2026-12-06, user on the three-section arm: "three piles of clay with a line directly separating each
+        # pile ... JUST COPY IT", with the numbered game screenshots 274/275: shoulder 1-3, upper arm 4-6, forearm 7-9).
+        # What the references show and the sections did not: there is NO groove round the arm between the rows; each
+        # numbered muscle is its own big ROUND mass, highest in its middle and curving down all the way to its edges, and
+        # a crease is only where one mass meets the next (so the line between two rows zigzags, and the arm's outline
+        # shows the bumps). So: the envelope gets smaller toward the hand WITHOUT waists, and the relief is the soft
+        # maximum of dome-shaped parts (every part's top touches the envelope), not a drop next to a crease.
+        STONES = os.environ.get("PIECES_ARM_STONES", "1") == "1"
+        ST_DEPTH = float(os.environ.get("PIECES_STONE_DEPTH", "0.32"))
+        ST_LIFT = 1.0 + 0.45 * ST_DEPTH          # (the parts' tops a little over the old size: the creases take some off)
+        def stone_prof(t):
+            if t <= 0.28:
+                return R1
+            if t <= 0.55:
+                return R1 + (R2 - R1) * ss((t - 0.28) / 0.27)
+            if t <= 0.88:
+                return R2
+            if t <= 1.12:
+                return R2 + (R3 - R2) * ss((t - 0.88) / 0.24)
+            pk, te = 1.22, 1.95                    # (thick until low on the forearm, the wrist just where the fist's top is)
+            if t < pk:
+                return R3
+            if t <= te:
+                x = (t - pk) / (te - pk); return R_w + (R3 - R_w) * 0.5 * (1 + math.cos(math.pi * x))
+            return R_w
         def env(t, ph):
             f = (ph + math.pi) / (2 * math.pi) * NB - 0.5; j0 = int(math.floor(f)); wf = f - j0
             su = sh_u[j0 % NB] * (1 - wf) + sh_u[(j0 + 1) % NB] * wf
@@ -1002,7 +1034,10 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             m = ss((t - 0.85) / 0.25)
             shp = su * (1 - m) + sf * m
             plain_r = prof(t) * shp
-            round_r = sec_prof(t) * (1.0 + 0.6 * (shp - 1.0))      # (the sections rounder than the plain arm)
+            if STONES:
+                round_r = stone_prof(t) * ST_LIFT * (1.0 + 0.6 * (shp - 1.0))
+            else:
+                round_r = sec_prof(t) * (1.0 + 0.6 * (shp - 1.0))      # (the sections rounder than the plain arm)
             return plain_r + (round_r - plain_r) * FADE
         # the parts of each section (name, section, centre t, centre angle, half size along t, half size round, deg);
         # different sizes, like the numbered parts in the references
@@ -1047,6 +1082,64 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             x = min(1.0, dp / wp)
             drop = 0.11 * r * fade_low * (1 - x) ** 2
             return -drop * FADE
+        # the numbered parts of the references, as round masses (name, centre t, centre angle, half size along t, half
+        # size round in deg). Rows overlap in t, so no line runs straight round the arm. Different sizes per part.
+        STONE_PARTS = [
+            # STACKED ROUND MASSES, copied from the user's numbered photos (274/275, 2026-12-07: "still nothing like the
+            # references"): 3 shoulder heads (the side one biggest), about 4-5 big balls round the upper arm, 3-4 blocks
+            # at the top of the forearm, the lower forearm smooth into the fist. Each part is a real ROUND BALL (a
+            # spherical cap that bulges out of the arm's outline), and where two meet the higher one wins, so the
+            # creases are deep and sharp like stones sitting on each other (soft dents on a tube read as "nothing").
+            # (name, centre t, centre angle, half length in t, half width in deg, height 0..1: the big ones stand highest)
+            # (rows SLANTED like the user's drawn lines: higher on the front of the arm, lower on the back; in each row
+            # one or two HUGE masses (the side deltoid "2", the outer upper arm "5", the triceps' long head "6") with
+            # small ones tucked between ("3", "6"/inner, "7"))
+            ("DeltSide", 0.18, 15, 0.52, 72, 1.00), ("DeltFront", 0.06, 108, 0.38, 50, 0.95),
+            ("DeltRear", 0.14, -80, 0.40, 52, 0.95), ("DeltInner", 0.02, 178, 0.32, 56, 0.80),
+            ("Biceps", 0.52, 118, 0.36, 48, 0.95), ("BicepsInner", 0.50, 168, 0.24, 34, 0.80),
+            ("Outer", 0.72, 40, 0.44, 58, 1.00), ("TricepsLateral", 0.58, -30, 0.30, 36, 0.90),
+            ("TricepsLong", 0.74, -105, 0.44, 58, 1.00),
+            ("Brachioradialis", 1.26, 58, 0.58, 58, 1.00), ("Flexors", 1.30, 158, 0.60, 60, 0.92),
+            ("Extensors", 1.34, -48, 0.58, 52, 0.95), ("Ulnaris", 1.38, -118, 0.52, 40, 0.85),
+        ]
+        ST_P = float(os.environ.get("PIECES_STONE_P", "14"))
+        ST_EXP = float(os.environ.get("PIECES_STONE_EXP", "1.0"))     # (the soft maximum's sharpness: high = crisp creases)
+        # WRINKLED DETAIL ON EACH MASS (user 2026-12-07, with the tan Power Lifters character: "his muscles are kind of
+        # wrinkled ... you can tell its making him look veiny and more like muscles"): each big mass is broken into
+        # 4-6 smaller lobes with flat-ish faces (cone-shaped, so neighbouring lobes meet in short creases and the
+        # surface reads faceted like the game's), only on the masses' tops; the big creases between masses stay.
+        # Same lobes on every key (fixed seed per part), so the live blend and the left/right mirror stay exact.
+        import random as _rnd
+        SUB = []
+        for _pi, (nm, tc, ac, st, sa, hh) in enumerate(STONE_PARTS):
+            _rg = _rnd.Random(1000 + _pi)
+            for _k in range(_rg.randint(6, 9)):
+                _u = _rg.uniform(-0.65, 0.65); _w = _rg.uniform(-0.65, 0.65)
+                SUB.append((tc + _u * st, ac + _w * sa, st * _rg.uniform(0.34, 0.50), sa * _rg.uniform(0.34, 0.50), _rg.uniform(0.85, 1.0)))
+        ST_SUB = float(os.environ.get("PIECES_STONE_SUB", "0.11"))
+        def sub_field(t, an):
+            acc = 0.0
+            for (tc, ac, st, sa, hh) in SUB:
+                n_ = math.hypot((t - tc) / st, adiff(an, ac) / sa)
+                if n_ < 1.0:
+                    acc += (hh * (1.0 - n_)) ** 16.0
+            return min(1.0, acc ** (1.0 / 16.0)) if acc > 0.0 else 0.0
+        def relief_stones(t, an, r):
+            acc = 0.0
+            for (nm, tc, ac, st, sa, hh) in STONE_PARTS:
+                q = 1.0 - ((t - tc) / st) ** 2 - (adiff(an, ac) / sa) ** 2
+                if q > 0.0:
+                    acc += (hh * q ** ST_EXP) ** ST_P              # (a round ball, curving all the way from its middle to its
+                                                                   # edge: a sqrt cap this flat came out as plateaus)
+            v = acc ** (1.0 / ST_P) if acc > 0.0 else 0.0
+            fl = 0.0 * t                             # (the blocks run down INTO the fist: stopping above it, the
+                                                                   # wrist popped back out as a band)
+            v = 1.0 - (1.0 - min(1.0, v)) * (1.0 - fl)
+            fade_end = 1.0   # (no fade at the wrist: lifting back to full width there poked a ring out of the fist top)
+            v2 = sub_field(t, an) if ST_SUB > 0.0 else 1.0
+            return -(ST_DEPTH * (1.0 - v) + ST_SUB * (1.0 - v2) * v) * r * FADE * fade_end
+        if STONES:
+            relief = relief_stones
         def relief_s(t, an, r):
             # averaged with close neighbours: every crease keeps a slightly ROUNDED bottom (a narrow cut drew slits)
             dT, dA = 0.02, 5.0
@@ -1226,6 +1319,394 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             o.data.update()
             if part == "upper":
                 print("[Pieces] %s shoulder dome points: %d" % (sd, DOMEN[0]), flush=True)
+        if CLEAN_ARMS:
+            if BLOBS:
+                # (the shoulder dome keeps the old shoulder's full size; the plain arm sinks under the pieces only
+                # below it, gradually; a plain arm (FADE 0): no inset at all)
+                _env_b = lambda tt, pp: env(tt, pp) * (1.0 - BLOB_BASE_IN * FADE * ss((tt - T_EQ) / 0.25))
+                _bi = BLOB_BASE_IN * FADE
+                # (user 2026-12-07 on v6: "the gap fill on top of the shoulder is flat": the game's deltoid is one
+                # ROUND ball over the top (refs 142, 145, 165, 166), so the dome's top rises with the muscle, highest
+                # in the middle and rolling down into the side pieces; a plain arm (FADE 0) keeps the old shoulder)
+                _lift = lambda th: 1.0 + BLOB_TOP_LIFT * FADE * (1.0 - cap_inset_w(th)) ** BLOB_TOP_EXP
+                # (v8, user on v7: "from a front view you can see how flat on top of the shoulder is": measured, the
+                # max shoulder reached 0.55 up but 0.85 out (a squashed ball). The top now follows a round ARC: an
+                # ellipse whose side is the muscle's outer size there and whose top is BLOB_ROUND of that, so the
+                # front outline is one curve from the neck side over the top and down the outside)
+                _ph8 = [math.radians(a_) for a_ in range(-180, 180, 10)]
+                _side = lambda ph: env(T_EQ, ph) * (1.0 + BLOB_H * FADE * BLOB_ROUND_SIDE)
+                _atop = BLOB_ROUND * sum(_side(p_) for p_ in _ph8) / len(_ph8)
+                def _round(th, ph, rb):
+                    a_s = _side(ph)
+                    e_ = 1.0 / math.sqrt((math.cos(th) / _atop) ** 2 + (math.sin(th) / a_s) ** 2)
+                    a_ = FADE * (1.0 - cap_inset_w(th)) ** BLOB_TOP_EXP
+                    return rb + (max(rb, e_) - rb) * a_
+                clean_arm_mesh(sd, objs, a0_, ax_, L_, e1, e2, _env_b, T_EQ, _mainlab_of(objs[0]), _env_b,
+                               lambda tt, an, rr: 0.0, anat, na=BLOB_BASE_NA, step=0.035,
+                               cap_lift=_lift if (BLOB_TOP_LIFT > 0 and BLOB_ROUND <= 0) else None,
+                               cap_round=_round if BLOB_ROUND > 0 else None)
+                add_blobs(sd, objs, a0_, ax_, L_, e1, e2, env, T_EQ, STONE_PARTS, FADE)
+            else:
+                clean_arm_mesh(sd, objs, a0_, ax_, L_, e1, e2, surface, T_EQ, _mainlab_of(objs[0]), env, relief_s, anat)
+    # CLEAN ARM MESH (2026-12-06, user: "three piles of clay with a line directly separating each pile", "the bodies
+    # should be cartoony, cartoony and smooth"): the arm skins were the generated body's uneven points pushed onto the
+    # shape and patched (folds, spikes, a shelf under the shoulder that no shape change could fix). Each arm piece is now
+    # REBUILT as an even grid of rings round the arm that lies exactly on the shape (surface(t, angle)): the upper arm =
+    # a shoulder cap (its outline taken from the sculpted shoulder just built, so it still meets the chest and traps the
+    # same way) + the tube down to the elbow, closed under the forearm; the forearm = a closed top inside the upper arm
+    # (export_body_morph's elbow_cap rounds it about the joint) + the tube down into the fist. The skins cross at the
+    # elbow exactly as before (the same tucks). The right arm is the exact mirror of the left. Both pieces are closed
+    # shells (they were before too: nothing is stitched to the torso).
+    CLEAN_ARMS = os.environ.get("PIECES_ARM_CLEAN", "1") == "1"
+    # MUSCLE PIECES ON A PLAIN ARM (2026-12-07, after studying all ~90 game screenshots: "still looks like neither
+    # references"): the game's muscles are each their OWN low-poly oval piece (flat facets that catch the light = the
+    # "wrinkled/veiny" look in the tan and orange close-ups), laid on a plain limb and overlapping, so the creases are
+    # simply where one piece goes into the next; long ovals along the arm, different sizes. So the arm skin is now
+    # PLAIN (the clean grid at a crease's depth, coarse) and every part of STONE_PARTS is a separate low-poly dome
+    # piece (UV sphere 14 x 9, the bottom half buried) in the same mesh, parented to the same bone. Far fewer triangles
+    # than the finely sculpted skin.
+    BLOBS = os.environ.get("PIECES_ARM_BLOBS", "1") == "1"
+    BLOB_BASE_IN = float(os.environ.get("PIECES_BLOB_BASE_IN", "0.10"))   # the plain arm this far under the muscles' tops
+    # (user 2026-12-07 on v5: "fill those gaps": pieces bigger so they always overlap, the plain arm higher so a spot
+    # where three pieces meet can't show a deep hole, the shoulder top solid like the old one)
+    BLOB_ST = float(os.environ.get("PIECES_BLOB_ST", "1.10"))
+    BLOB_SA = float(os.environ.get("PIECES_BLOB_SA", "1.15"))
+    BLOB_EXP = float(os.environ.get("PIECES_BLOB_EXP", "0.85"))   # (pillow: full top, steep sides, so neighbours meet high up at
+                                                                 # a steep angle and the crease is clean; meeting low near their
+                                                                 # thin edges, the crossing line came out jagged)
+    def cap_inset_w(th):
+        """How much of the inset the shoulder cap gets at angle th from the top: none at the top (the old solid
+        shoulder), all of it from 60 deg down."""
+        return ss((math.degrees(th) - 35.0) / 40.0)   # (the whole top is the old smooth shoulder: from 22 deg the pieces'
+                                                      # top edges stood up round it like the rim of a bowl)
+    BLOB_TOP_LIFT = float(os.environ.get("PIECES_BLOB_TOP_LIFT", "0.24"))   # the shoulder top's rise (x radius, full muscle)
+    BLOB_TOP_EXP = float(os.environ.get("PIECES_BLOB_TOP_EXP", "0.5"))
+    BLOB_ROUND = float(os.environ.get("PIECES_BLOB_ROUND", "0.88"))          # shoulder top height / its side width (0 = off)
+    BLOB_ROUND_SIDE = float(os.environ.get("PIECES_BLOB_ROUND_SIDE", "0.85"))
+    BLOB_ON_DOME = os.environ.get("PIECES_BLOB_ON_DOME", "1") == "1"
+    BLOB_DOME_SINK = float(os.environ.get("PIECES_BLOB_DOME_SINK", "0.05"))   # extra depth under the dome near its top
+    BLOB_H = float(os.environ.get("PIECES_BLOB_H", "0.24"))               # each piece's height over the plain arm (x env)
+    BLOB_BASE_NA = int(os.environ.get("PIECES_BLOB_BASE_NA", "36"))
+    BLOB_NU, BLOB_NV = int(os.environ.get("PIECES_BLOB_NU", "20")), int(os.environ.get("PIECES_BLOB_NV", "12"))
+    # MUSCLE PIECES ON THE TORSO AND LEGS TOO (2026-12-07, user after approving the arms: "Now rework the whole body
+    # using the same references"): the torso and leg skins become plain smooth shells (no carved creases) a little
+    # under the muscles' tops, and every muscle is its own low-poly dome piece laid on them (add_body_blobs below)
+    BODY_BLOBS = os.environ.get("PIECES_BODY_BLOBS", "1") == "1"
+    TORSO_BASE_IN = float(os.environ.get("PIECES_TORSO_BASE_IN", "0.045"))   # the torso shell this far (studs) under its old size
+    LEG_BASE_IN = float(os.environ.get("PIECES_LEG_BASE_IN", "0.045"))        # the leg shell this far (x radius) under its old size
+    BODY_H = float(os.environ.get("PIECES_BODY_H", "1.0"))                   # all torso/leg piece heights x this
+    BODY_EXP = float(os.environ.get("PIECES_BODY_EXP", "0.6"))
+    PIECE_START = {}
+    HIPS_HEM = [2.21]     # the hips' bottom edge at the front middle, measured by clean_lower_body (2.21 = the lean body)
+    CLEAN_DONE = {}
+    CLEAN_ARM_NAMES = {B + "_" + s_ + n_ for s_ in ("Left", "Right") for n_ in ("UpperArm", "LowerArm")}
+    NA_ = int(os.environ.get("PIECES_ARM_NA", "80"))   # (80 round: the wrinkle lobes need the finer grid)
+    def _mainlab_of(o):
+        bt = bmesh.new(); bt.from_mesh(o.data); bt.verts.ensure_lookup_table()
+        lab = [-1] * len(bt.verts); sizes = []
+        for v0 in bt.verts:
+            if lab[v0.index] >= 0:
+                continue
+            st = [v0]; lab[v0.index] = len(sizes); n_ = 1
+            while st:
+                x = st.pop()
+                for e in x.link_edges:
+                    y = e.other_vert(x)
+                    if lab[y.index] < 0:
+                        lab[y.index] = len(sizes); st.append(y); n_ += 1
+            sizes.append(n_)
+        bt.free()
+        mainl = max(range(len(sizes)), key=lambda i: sizes[i])
+        return [l == mainl for l in lab]
+    CLEAN_N = {}
+    def _write_shell(o, rows, poles, bone, nrows=None):
+        """rows: list of rings (world points, NA_ each), top to bottom; poles: (top point, bottom point); nrows: per row
+        the shading normals (world) or None (the mesh's own)."""
+        mwi = o.matrix_world.inverted()
+        bt = bmesh.new()
+        dl = bt.verts.layers.deform.verify()
+        gi = o.vertex_groups[bone].index
+        top = bt.verts.new(mwi @ poles[0]); vr = [[bt.verts.new(mwi @ p) for p in r] for r in rows]
+        bot = bt.verts.new(mwi @ poles[1])
+        n = len(rows[0])
+        for j in range(n):
+            bt.faces.new((top, vr[0][(j + 1) % n], vr[0][j]))
+            bt.faces.new((bot, vr[-1][j], vr[-1][(j + 1) % n]))
+        for i in range(len(vr) - 1):
+            for j in range(n):
+                bt.faces.new((vr[i][j], vr[i][(j + 1) % n], vr[i + 1][(j + 1) % n], vr[i + 1][j]))
+        for v in bt.verts:
+            v[dl][gi] = 1.0
+        bmesh.ops.recalc_face_normals(bt, faces=bt.faces[:])
+        bt.to_mesh(o.data); bt.free()
+        o.data.update()
+        if nrows is not None:
+            CLEAN_N[o.name] = [None] + [n_ for r_, nr_ in zip(rows, nrows) for n_ in (nr_ if nr_ is not None else [None] * len(r_))] + [None]
+        PRE[o.name] = [o.matrix_world @ v.co for v in o.data.vertices]
+        PREN[o.name] = [(o.matrix_world.to_3x3() @ v.normal).normalized() for v in o.data.vertices]
+        ELBN.pop(o.name, None)
+    def _append_island(o, pts_world, faces, bone):
+        mwi = o.matrix_world.inverted()
+        bt = bmesh.new(); bt.from_mesh(o.data); bt.verts.ensure_lookup_table()
+        dl = bt.verts.layers.deform.verify(); gi = o.vertex_groups[bone].index
+        nv0 = len(bt.verts)
+        vs = [bt.verts.new(mwi @ p) for p in pts_world]
+        for v in vs:
+            v[dl][gi] = 1.0
+        newf = [bt.faces.new([vs[i] for i in f]) for f in faces]
+        bmesh.ops.recalc_face_normals(bt, faces=newf)
+        bt.to_mesh(o.data); bt.free(); o.data.update()
+        PRE[o.name] = [o.matrix_world @ v.co for v in o.data.vertices]
+        PREN[o.name] = [(o.matrix_world.to_3x3() @ v.normal).normalized() for v in o.data.vertices]
+        if o.name in CLEAN_N:
+            CLEAN_N[o.name] = CLEAN_N[o.name] + [None] * len(pts_world)
+    BLOB_DONE = {}
+    DOME_R = {}
+    def dome_r(sd, th, ph):
+        """The shoulder dome's real radius (as built) at angle th from its top and angle ph round the arm."""
+        r_pole, R_, nc, na = DOME_R[sd]
+        f = th / (math.pi / 2) * nc - 1.0            # row k (1..nc) sits at th = 90 deg * k / nc
+        g = (ph + math.pi) / (2 * math.pi) * na - 0.5
+        j0 = int(math.floor(g)); wj = g - j0; j0 %= na; j1 = (j0 + 1) % na
+        def at(i):
+            return R_[i][j0] * (1 - wj) + R_[i][j1] * wj
+        if f < 0.0:
+            w = f + 1.0
+            return r_pole * (1 - w) + at(0) * w
+        i0 = min(nc - 1, int(math.floor(f))); i1 = min(nc - 1, i0 + 1); w = min(1.0, f - i0)
+        return at(i0) * (1 - w) + at(i1) * w
+    def add_blobs(sd, objs, a0_, ax_, L_, e1, e2, env, T_EQ, STONE_PARTS, FADE):
+        ua_o, fa_o = objs
+        if sd == "Right" and "Left" in BLOB_DONE:
+            for o, key, bone in ((ua_o, "ua", "RightUpperArm"), (fa_o, "fa", "RightLowerArm")):
+                for pts, faces in BLOB_DONE["Left"][key]:
+                    _append_island(o, [Vector((-p.x, p.y, p.z)) for p in pts], [list(reversed(f)) for f in faces], bone)
+            print("[Pieces] Right arm muscle pieces: mirror of the left", flush=True)
+            return
+        C_ = a0_ + ax_ * (L_ * T_EQ)
+        NU, NV = BLOB_NU, BLOB_NV
+        store = {"ua": [], "fa": []}
+        for (nm, tc, ac, st, sa, hh) in STONE_PARTS:
+            upper = tc < 0.95
+            st, sa = st * BLOB_ST, sa * BLOB_SA
+            ph_c = math.radians(ac)
+            # STACKING ORDER like stones (the game's pieces always have one clearly on top: two pieces at the same
+            # height overlapping drew a wandering, torn-looking crease): shoulder row on top, the upper-arm row under
+            # it, the forearm row under the upper arm at the elbow
+            layer = 1.0 if tc < 0.35 else (0.86 if tc < 0.95 else 0.80)
+            H = hh * layer * BLOB_H * FADE * env(min(max(tc, T_EQ), 1.9), ph_c)
+            SINK = 0.03 + 0.06 * (1.0 - FADE)      # (a plain arm keeps its pieces fully inside: no flicker on the skin)
+            def place(x, y, z):
+                t = tc + st * x
+                t = min(t, 1.04) if upper else max(t, 0.86)      # (past the elbow: stopping flat at it left a notch)
+                t = max(t, -0.45)
+                ph = math.radians(ac + sa * y)
+                dirr = e1 * math.cos(ph) + e2 * math.sin(ph)
+                if t >= T_EQ:
+                    Rb = env(t, ph) * (1.0 - BLOB_BASE_IN * FADE * ss((t - T_EQ) / 0.25))
+                    h = -SINK * Rb + (H + 0.03 * Rb * FADE) * max(z, 0.0) ** BLOB_EXP if z >= 0 else -SINK * Rb - 0.05 * Rb * (-z)
+                    return a0_ + ax_ * (L_ * t) + dirr * (Rb + h)
+                R0 = env(T_EQ, ph) * (1.0 - BLOB_BASE_IN * FADE)
+                c = max(-0.99, min(0.99, (T_EQ - t) * L_ / R0))
+                dn = (-ax_) * c + dirr * math.sqrt(1.0 - c * c)
+                wtop = cap_inset_w(math.acos(c))
+                R0 = env(T_EQ, ph)                                    # (on the full-size shoulder dome)
+                if BLOB_ON_DOME and sd in DOME_R:
+                    # (v7: the pieces sit ON the round dome as built and grow out of it gradually toward the side, so
+                    # the top is one smooth ball and the creases run down between the heads; sunk a fixed depth under
+                    # a flatter ball, their top edges came out of the dome as a ring round the top)
+                    D = dome_r(sd, math.acos(c), ph)
+                    sk = SINK + BLOB_DOME_SINK * (1.0 - wtop)
+                    Ht = H * wtop
+                    h = -sk * R0 + (Ht + 0.03 * R0 * FADE * wtop) * max(z, 0.0) ** BLOB_EXP if z >= 0 else -sk * R0 - 0.05 * R0 * (-z)
+                    return C_ + dn * (D + h)
+                # (near the top the pieces sink into the one smooth dome, like the old shoulder: standing on it, their
+                # top edges made a rim like a cup with a dip inside)
+                Ht = H * wtop
+                deep = 0.45 * (1.0 - wtop) * R0     # (near the top the whole piece goes deep inside: the old shoulder is flatter
+                                                    # on top than a ball, and pieces sitting just under a ball poked through it
+                                                    # as a thin ring)
+                h = (-SINK * R0 + (Ht + 0.03 * R0 * FADE * wtop) * max(z, 0.0) ** BLOB_EXP if z >= 0 else -SINK * R0 - 0.05 * R0 * (-z)) - deep
+                return C_ + dn * (R0 + h)
+            pts = [place(0.0, 0.0, 1.0)]
+            for iv in range(1, NV):
+                v = math.pi * iv / NV; zz = math.cos(v); sv = math.sin(v)
+                for iu in range(NU):
+                    u = 2 * math.pi * iu / NU
+                    pts.append(place(sv * math.cos(u), sv * math.sin(u), zz))
+            pts.append(place(0.0, 0.0, -1.0))
+            faces = []
+            for iu in range(NU):
+                faces.append([0, 1 + iu, 1 + (iu + 1) % NU])
+            for iv in range(NV - 2):
+                b0, b1 = 1 + iv * NU, 1 + (iv + 1) * NU
+                for iu in range(NU):
+                    faces.append([b0 + iu, b1 + iu, b1 + (iu + 1) % NU, b0 + (iu + 1) % NU])
+            last = len(pts) - 1; bl = 1 + (NV - 2) * NU
+            for iu in range(NU):
+                faces.append([last, bl + (iu + 1) % NU, bl + iu])
+            o, key, bone = (ua_o, "ua", sd + "UpperArm") if upper else (fa_o, "fa", sd + "LowerArm")
+            _append_island(o, pts, faces, bone)
+            store[key].append((pts, faces))
+        BLOB_DONE[sd] = store
+        print("[Pieces] %s arm muscle pieces: %d on the upper arm, %d on the forearm" % (sd, len(store["ua"]), len(store["fa"])), flush=True)
+    def clean_arm_mesh(sd, objs, a0_, ax_, L_, e1, e2, surface, T_EQ, main_mask, env, relief_s, anat, na=None, step=0.0185, cap_lift=None, cap_round=None):
+        ua_o, fa_o = objs
+        if sd == "Right" and "Left" in CLEAN_DONE:
+            # the exact mirror of the left arm (x -> -x), ring order reversed so the faces still point out
+            for o, key, bone in ((ua_o, "ua", "RightUpperArm"), (fa_o, "fa", "RightLowerArm")):
+                rows, poles, nrows = CLEAN_DONE["Left"][key]
+                mrows = [[Vector((-p.x, p.y, p.z)) for p in reversed(r)] for r in rows]
+                mn = [None if nr is None else [(Vector((-q.x, q.y, q.z)), w_) for (q, w_) in reversed(nr)] for nr in nrows]
+                _write_shell(o, mrows, tuple(Vector((-p.x, p.y, p.z)) for p in poles), bone, mn)
+            print("[Pieces] Right arm: clean mirror of the left", flush=True)
+            return
+        NA = na or NA_
+        PH = [-math.pi + (j + 0.5) * 2 * math.pi / NA for j in range(NA)]
+        def ring(t, off=0.0, scale=1.0):
+            c = a0_ + ax_ * (L_ * t)
+            return [c + (e1 * math.cos(ph) + e2 * math.sin(ph)) * max(0.02, (surface(t, ph) - off) * scale) for ph in PH]
+        def _P(tt, pp):
+            return a0_ + ax_ * (L_ * tt) + (e1 * math.cos(pp) + e2 * math.sin(pp)) * surface(tt, pp)
+        def nring(t, w=1.0):                       # the shape's own direction (the same on both skins at the elbow)
+            out = []
+            for ph in PH:
+                n_ = (_P(t, ph + 0.03) - _P(t, ph - 0.03)).cross(_P(t + 0.01, ph) - _P(t - 0.01, ph)).normalized()
+                rv_ = e1 * math.cos(ph) + e2 * math.sin(ph)
+                out.append((-n_ if n_.dot(rv_) < 0 else n_, w))
+            return out
+        # the shoulder cap: the sculpted shoulder's own outline round the ball centre C (max distance per direction),
+        # holes filled, smoothed (cartoony), joined to the tube's own shape at the ball's equator
+        C_ = a0_ + ax_ * (L_ * T_EQ)
+        NT = 30
+        cap = [[0.0] * NA for _ in range(NT)]
+        mw = ua_o.matrix_world
+        for vi, v in enumerate(ua_o.data.vertices):
+            if not main_mask[vi]:
+                continue
+            dv = mw @ v.co - C_; rho = dv.length
+            if rho < 1e-6:
+                continue
+            dn = dv / rho; up = -dn.dot(ax_)
+            if up <= 0.0:
+                continue
+            th = math.acos(min(1.0, up)); rr = dn + ax_ * up
+            ph = math.atan2(rr.dot(e2), rr.dot(e1)) if rr.length > 1e-6 else 0.0
+            i = min(NT - 1, int(th / (math.pi / 2) * NT)); j = int((ph + math.pi) / (2 * math.pi) * NA) % NA
+            cap[i][j] = max(cap[i][j], rho)
+        for _ in range(60):                       # (holes: the side inside the chest has no outer skin)
+            empty = [(i, j) for i in range(NT) for j in range(NA) if cap[i][j] <= 0.0]
+            if not empty:
+                break
+            for (i, j) in empty:
+                nb = [cap[i2][j2 % NA] for i2, j2 in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if 0 <= i2 < NT and cap[i2][j2 % NA] > 0]
+                if nb:
+                    cap[i][j] = sum(nb) / len(nb)
+        for _ in range(int(os.environ.get("PIECES_ARM_CAP_SMOOTH", "24"))):
+            cap = [[(4 * cap[i][j] + cap[max(0, i - 1)][j] + cap[min(NT - 1, i + 1)][j] + cap[i][(j - 1) % NA] + cap[i][(j + 1) % NA]) / 8.0
+                    for j in range(NA)] for i in range(NT)]
+        # (the sculpted shoulder is up to 10% narrower than the new arm at the ball's equator, which left a ledge under
+        # it: each direction is widened to meet the arm there, fading to nothing at the top, so the top still sits under
+        # the traps where it was)
+        _eq = [cap[NT - 1][j] for j in range(NA)]
+        _fac = [surface(T_EQ, ph) / max(1e-4, _eq[j]) for j, ph in enumerate(PH)]
+        for i in range(NT):
+            th_ = (i + 0.5) / NT * (math.pi / 2); w_ = math.sin(th_) ** 2
+            cap[i] = [cap[i][j] * (1.0 + (_fac[j] - 1.0) * w_) for j in range(NA)]
+        def capr(th, j):
+            f = th / (math.pi / 2) * NT - 0.5; i0 = max(0, min(NT - 1, int(math.floor(f)))); i1 = min(NT - 1, i0 + 1); w = max(0.0, min(1.0, f - i0))
+            return cap[i0][j] * (1 - w) + cap[i1][j] * w
+        rows = []
+        NCAP = 14
+        # (the ball with the shape's own creases, as the old dome had them; the sculpted outline only keeps the top from
+        # rising over the traps: as a SMOOTHED ratio, so there is no line where the limit takes over)
+        ANA, QQ = [], []
+        for k in range(1, NCAP + 1):
+            th = (math.pi / 2) * k / NCAP
+            a_r, q_r = [], []
+            for j, ph in enumerate(PH):
+                R0 = env(T_EQ, ph)
+                tt_ = T_EQ - (R0 * math.cos(th)) / L_
+                ana = R0 + relief_s(tt_, anat(ph), R0)
+                a_r.append(ana); q_r.append(min(1.0, capr(th, j) / max(1e-4, ana)))
+            ANA.append(a_r); QQ.append(q_r)
+        for _ in range(16):
+            QQ = [[(4 * QQ[i][j] + QQ[max(0, i - 1)][j] + QQ[min(NCAP - 1, i + 1)][j] + QQ[i][(j - 1) % NA] + QQ[i][(j + 1) % NA]) / 8.0
+                   for j in range(NA)] for i in range(NCAP)]
+        for k in range(1, NCAP + 1):              # the cap, from near the pole to the equator
+            th = (math.pi / 2) * k / NCAP
+            r_ = []
+            for j, ph in enumerate(PH):
+                dirr = e1 * math.cos(ph) + e2 * math.sin(ph)
+                dn = (-ax_) * math.cos(th) + dirr * math.sin(th)
+                wq = ss((th - math.radians(45)) / math.radians(45))   # (a long, gentle blend: a short one drew a faint band on the plain arm)
+                # (blend the RADIUS along the dome toward the arm's own size at the equator; blending toward one fixed
+                # point on the equator bunched these rows into a little ledge that showed as a line on the plain arm)
+                tube_pt = C_ + dn * surface(T_EQ, ph)
+                _rb = ANA[k - 1][j] * QQ[k - 1][j] * (cap_lift(th) if cap_lift else 1.0)
+                if cap_round:
+                    _rb = cap_round(th, ph, _rb)
+                cap_pt = C_ + dn * _rb
+                r_.append(cap_pt + (tube_pt - cap_pt) * wq)
+            rows.append(r_)
+        pole_top = C_ + (-ax_) * (sum(cap[0]) / NA * (cap_lift(0.0) if cap_lift else 1.0))
+        if cap_round:
+            pole_top = C_ + (-ax_) * (sum(cap_round(0.0, ph, cap[0][j]) for j, ph in enumerate(PH)) / NA)
+        DOME_R[sd] = ((pole_top - C_).length, [[(p - C_).length for p in r_] for r_ in rows[:NCAP]], NCAP, NA)
+        if os.environ.get("PIECES_DEBUG_DOME") == "1" and sd == "Left":
+            for jj in range(0, NA, NA // 8):
+                print("[Dome] ph %4.0f env %.3f pole %.3f | %s" % (math.degrees(PH[jj]), env(T_EQ, PH[jj]), (pole_top - C_).length,
+                      " ".join("%.3f" % (rows[k][jj] - C_).length for k in range(NCAP))), flush=True)
+            print("[Dome] C", tuple(round(x, 3) for x in C_), "ax", tuple(round(x, 3) for x in ax_), "e1", tuple(round(x, 3) for x in e1), "e2", tuple(round(x, 3) for x in e2), flush=True)
+        nrows = [None] * len(rows)
+        tt = T_EQ + 0.02
+        while tt < 0.935:                          # the tube to the elbow
+            rows.append(ring(tt)); nrows.append(nring(tt, ss((tt - 0.70) / 0.15)) if tt > 0.70 else None); tt += step
+        # (the end: just under the forearm where they cross at the elbow, then ROUNDED like the back of an elbow, as one
+        # smooth curve: a bent arm shows it behind the elbow, where a flat or stepped end drew rings and a ledge; on a
+        # straight arm it all sits inside the forearm)
+        T_S = 0.935
+        Rm_ = sum(surface(T_S, ph) for ph in PH) / NA
+        Dz_ = 0.62 * Rm_ / L_
+        def tuck_u(t):
+            return 0.006 * ss((t - 0.935) / 0.015) + 0.016 * ss((t - 0.95) / 0.03)
+        for k in range(0, 17):                     # (rows close together where it turns under: sparse, the turn drew a line)
+            be = (math.pi / 2) * (k / 17.0) ** 1.6
+            t_ = T_S + Dz_ * math.sin(be)
+            rr = []
+            for ph in PH:
+                a_ = surface(min(t_, 1.25), ph) - tuck_u(t_)
+                b_ = surface(T_S, ph) * math.cos(be)
+                hq = max(0.0, min(1.0, 0.5 + 0.5 * (b_ - a_) / 0.03))
+                rr.append(max(0.01, b_ * (1 - hq) + a_ * hq - 0.03 * hq * (1 - hq)))
+            rows.append([a0_ + ax_ * (L_ * t_) + (e1 * math.cos(ph) + e2 * math.sin(ph)) * rr[j] for j, ph in enumerate(PH)])
+            nrows.append(nring(t_, 1.0 - ss(k / 4.0)) if k <= 3 else None)
+        pole_bot = a0_ + ax_ * (L_ * (T_S + Dz_))
+        _write_shell(ua_o, rows, (pole_top, pole_bot), sd + "UpperArm", nrows)
+        ua_rows = (rows, (pole_top, pole_bot), nrows)
+        # the forearm: a closed top inside the upper arm, then the tube down into the fist
+        def tuck_f(t):
+            return 0.003 * ss((0.96 - t) / 0.02) + 0.032 * ss((0.92 - t) / 0.03)
+        T0 = 0.89
+        r_eq = [surface(T0, ph) - tuck_f(T0) for ph in PH]
+        h_ = 0.55 * (sum(r_eq) / NA) / L_
+        rows = []
+        for k in range(1, 7):
+            al = (math.pi / 2) * k / 6
+            c = a0_ + ax_ * (L_ * (T0 - h_ * math.cos(al)))
+            rows.append([c + (e1 * math.cos(ph) + e2 * math.sin(ph)) * (r_eq[j] * math.sin(al)) for j, ph in enumerate(PH)])
+        pole_ftop = a0_ + ax_ * (L_ * (T0 - h_))
+        nrows = [None] * len(rows)
+        tt = T0 + 0.0185
+        # (down INTO the fist and narrowing inside it: the fist's rounded top sits up in the forearm's end; a straight
+        # tube stopping there showed as a cuff over the fist)
+        while tt < 2.22:
+            rows.append(ring(tt, tuck_f(tt), 1.0 - 0.45 * ss((tt - 1.98) / 0.24))); nrows.append(nring(tt, 1.0 - ss((tt - 1.0) / 0.15)) if tt < 1.15 else None); tt += step
+        rows.append(ring(2.23, 0.0, 0.40)); rows.append(ring(2.24, 0.0, 0.2)); nrows += [None, None]
+        pole_fbot = a0_ + ax_ * (L_ * 2.245)
+        _write_shell(fa_o, rows, (pole_ftop, pole_fbot), sd + "LowerArm", nrows)
+        CLEAN_DONE[sd] = {"ua": ua_rows, "fa": (rows, (pole_ftop, pole_fbot), nrows)}
+        print("[Pieces] %s arm: clean meshes, upper %d points, forearm %d points" % (sd, len(ua_o.data.vertices), len(fa_o.data.vertices)), flush=True)
     DBG = {} if os.environ.get("PIECES_DEBUG") == "1" else None
     def unfold(sd):
         """Fold cleanup: faces of the arm's OUTER skin turned inside out (a point slid past its neighbours where the
@@ -1496,6 +1977,8 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
                     share = min(share, 0.9)
                 e_ = env(t, ph)
                 target = e_ + relief_s(t, anat(ph), e_) * FADEL
+                if BODY_BLOBS:                # (a plain shell under the muscle pieces: no carved creases)
+                    target = e_ * (1.0 - LEG_BASE_IN * FADEL * ss((t - 0.20) / 0.25))   # (not at the hip: the leg tops' flaps cover the hip seam, and shrunk they opened it in a deep squat)
                 if t < 0.40:                  # (near the hip never wider than the shape the hip meets: the thigh ball
                     _rc = (cur[vi] - h0 - ax_ * (cur[vi] - h0).dot(ax_)).length    # stuck out there as a bump)
                     _cap = min(target, _rc / max(share, 1e-3))
@@ -1707,6 +2190,8 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             e_ = env_at(th, C[g, 2])
             sp = base + dirv * e_
             tgt = sp - dirv * drop_s(sp)
+            if BODY_BLOBS:                    # (a plain shell under the muscle pieces: no carved creases)
+                tgt = sp - dirv * (TORSO_BASE_IN * ss(max(BN_, DL_) / 0.35) * ss((C[g, 2] - 2.55) / 0.35))   # (not at the hips, which the leg tops must keep covering)
             NEW[g] = C[g] + (tgt - C[g]) * w
         for oi, o in enumerate(objs):
             mwi = o.matrix_world.inverted()
@@ -1719,7 +2204,7 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
         sculpt_leg(sd)
         if os.environ.get("PIECES_LOBE_CAP", "0") == "1":
             lobe_cap(sd)
-        if os.environ.get("PIECES_UNFOLD", "1") == "1":
+        if os.environ.get("PIECES_UNFOLD", "1") == "1" and not CLEAN_ARMS:   # (clean arm grids have no folds)
             unfold(sd)
     sculpt_torso()
     # EVEN (user 2026-12-05: "the chest area is uneven, make sure everything is even from now on"): the generated body
@@ -1779,7 +2264,8 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
         _snap = {B + "_" + n: [bpy.data.objects[B + "_" + n].matrix_world @ v.co for v in bpy.data.objects[B + "_" + n].data.vertices]
                  for n in _sym_parts}
         for s_, d_, selfm in (("UpperTorso", "UpperTorso", True), ("LowerTorso", "LowerTorso", True),
-                              ("LeftUpperArm", "RightUpperArm", False), ("LeftLowerArm", "RightLowerArm", False),
+                              *((("LeftUpperArm", "RightUpperArm", False), ("LeftLowerArm", "RightLowerArm", False))
+                                if not CLEAN_ARMS else ()),     # (clean arms: the right is already the exact mirror)
                               ("LeftUpperLeg", "RightUpperLeg", False), ("LeftLowerLeg", "RightLowerLeg", False),
                               ("LeftFoot", "RightFoot", False)):
             S_, D_ = B + "_" + s_, B + "_" + d_
@@ -1821,6 +2307,613 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
         for n in _sym_parts:
             bpy.data.objects[B + "_" + n].data.update()
         print("[Pieces] EVEN: %d seam points kept together" % _welded, flush=True)
+    # ---------------------------------------------------------------- MUSCLE PIECES ON THE TORSO AND LEGS
+    # (2026-12-07, user: "Now rework the whole body using the same references"; the approved arm method.) What the
+    # references show (125, 127, 131, 141-145, 222-235, 243-251, 273-275): a pec is ONE big plate each side with a small
+    # upper part by the collarbone; the abs are blocks in two columns; small slanted pieces down the ribs; the back is
+    # a trap diamond on the spine with long slanted pieces running out to the shoulders, big lat wings under them and
+    # two columns down the lower back; the thigh is a few LONG pieces (outer sweep, middle, teardrop above the knee,
+    # two hamstrings), the calf two heads. Each is its own low-poly dome on the plain shell: a fan of rings from its
+    # top down to a rim sunk under the skin (open underneath: never seen, and half the triangles of a full ball).
+    # A piece's size follows the skin it sits on (its width is an angle round the body, its height a share of the
+    # radius there), so it grows with the body. On a plain body every piece is flat and sunk inside the skin; the
+    # point count is the same on every key. The right side is the exact mirror of the left.
+    def _append_dome(o, pts_world, faces, bone):
+        mwi = o.matrix_world.inverted()
+        bt = bmesh.new(); bt.from_mesh(o.data); bt.verts.ensure_lookup_table()
+        dl = bt.verts.layers.deform.verify()
+        vg = o.vertex_groups.get(bone) or o.vertex_groups.new(name=bone)
+        PIECE_START.setdefault(o.name, len(bt.verts))
+        vs = [bt.verts.new(mwi @ p) for p in pts_world]
+        for v in vs:
+            v[dl][vg.index] = 1.0
+        for f in faces:
+            nf = bt.faces.new([vs[i] for i in f]); nf.smooth = True
+        bt.to_mesh(o.data); bt.free(); o.data.update()
+    # name, stat, centre along (torso: height; leg: share of the thigh's length from the hip), centre angle round
+    # (torso: 0 front, 90 the side, 180 the back; leg: 0 outside, 90 front, 180 inside, -90 back), half length along
+    # (studs), half width round (degrees), slant (degrees: the long axis leans toward growing angles going up),
+    # height (x the radius there), rings (round, down)
+    BIG, MID, SMALL = (20, 6), (16, 5), (12, 4)
+    TORSO_PIECES = [
+        # ---- front (bench)
+        ("Pec", "bench", 3.84, 30, 0.40, 36, 0, 0.22, BIG),
+        ("PecUpper", "bench", 4.20, 38, 0.15, 27, -15, 0.14, MID),
+        ("Abs1", "bench", 3.36, 11.5, 0.15, 14, 0, 0.17, SMALL),
+        ("Abs2", "bench", 3.11, 11.5, 0.15, 14, 0, 0.17, SMALL),
+        ("Abs3", "bench", 2.87, 11.0, 0.14, 13.5, 0, 0.16, SMALL),
+        # (no fourth abs row: it lay on the HIPS part, below the waist seam, so it could never touch the row above it.
+        #  User 2026-12-07 on both builds: "two loose abs ... connected to the Abs or removed ... loose it looks really weird")
+        ("SerratusA", "bench", 3.47, 47, 0.085, 15, 30, 0.11, SMALL),
+        ("SerratusB", "bench", 3.33, 53, 0.085, 15, 30, 0.11, SMALL),
+        ("SerratusC", "bench", 3.19, 59, 0.085, 15, 30, 0.11, SMALL),
+        ("Oblique", "bench", 2.95, 50, 0.27, 25, 0, 0.14, MID),
+        # ---- back (deadlift)
+        ("TrapUpper", "deadlift", 4.55, 152, 0.24, 34, 0, 0.17, MID),
+        ("TrapMid", "deadlift", 3.92, 165, 0.46, 18, -6, 0.17, BIG),
+        ("TrapLow", "deadlift", 3.40, 171, 0.27, 13, 0, 0.13, SMALL),
+        ("Infraspinatus", "deadlift", 3.98, 140, 0.34, 17, -40, 0.16, MID),
+        ("Teres", "deadlift", 3.70, 128, 0.27, 13, -45, 0.14, SMALL),
+        ("Lats", "deadlift", 3.36, 127, 0.52, 34, -24, 0.24, BIG),
+        ("Flank", "deadlift", 2.95, 118, 0.22, 28, 0, 0.13, SMALL),
+        ("ErectorUpper", "deadlift", 3.02, 166, 0.40, 19, 0, 0.25, MID),
+        ("ErectorLower", "deadlift", 2.57, 166, 0.27, 15, 0, 0.17, MID),
+        # the glute: on the HIPS (they stay still when the thigh swings forward in a squat)
+        # (2026-12-07: bigger and squarer, down to the hips' bottom edge and in to the middle: at 0.21 x 24 degrees the two
+        #  read as eggs on a flat seat; refs 142, 235: two big round cheeks that fill the seat)
+        ("GluteMaximus", "squat", 2.47, 153, 0.25, 29, 0, 0.26, BIG),
+        # THE HIPS FILLED IN (user 2026-12-07 on both builds: "the hips they have no muscle so it's just nothing and it
+        # makes it look weird, look at the references"; refs 169 and 125: the abs carry on down into a V at the groin, a
+        # diagonal strap each side of it, muscle round the side and the back of the hip). All on the HIPS part; the top
+        # ends reach under the upper body's lowest pieces, so none is loose.
+        # (the lower abs END WELL ABOVE THE CROTCH: reaching 2.38, the pair hung between the thighs in a deep squat; the two
+        #  straps meet under them and close the V instead)
+        ("AbsLower", "bench", 2.67, 9.5, 0.17, 11, 5, 0.13, MID),
+        ("Inguinal", "bench", 2.58, 33.5, 0.32, 9.5, 47, 0.13, MID),
+        ("ObliqueLower", "bench", 2.66, 60, 0.15, 19, 0, 0.12, SMALL),
+        ("HipSide", "squat", 2.58, 95, 0.20, 24, 0, 0.15, MID),
+        ("GluteMedius", "squat", 2.70, 126, 0.13, 20, -25, 0.14, SMALL),
+    ]
+    LEG_PIECES = [
+        # ---- thigh
+        ("VastusLateralis", "squat", 0.50, 15, 0.50, 50, -6, 0.24, BIG),
+        ("RectusFemoris", "squat", 0.45, 82, 0.48, 36, 0, 0.26, BIG),
+        ("VastusMedialis", "squat", 0.72, 135, 0.32, 36, 10, 0.23, MID),
+        ("Adductors", "squat", 0.32, 170, 0.38, 40, 0, 0.17, MID),
+        ("BicepsFemoris", "squat", 0.56, -48, 0.46, 42, 0, 0.23, MID),
+        ("Semitendinosus", "squat", 0.55, -128, 0.46, 42, 0, 0.23, MID),
+        # ---- lower leg
+        ("GastrocMedial", "squat", 1.27, -130, 0.27, 44, 0, 0.28, MID),
+        ("GastrocLateral", "squat", 1.25, -52, 0.25, 42, 0, 0.26, MID),
+        ("Soleus", "squat", 1.60, -92, 0.20, 60, 0, 0.14, SMALL),
+        ("Tibialis", "squat", 1.36, 58, 0.34, 40, 0, 0.17, MID),
+        ("Peroneus", "squat", 1.42, 0, 0.30, 34, 0, 0.14, SMALL),
+    ]
+    PIECE_STIFF = {"ErectorLower": 0.5}
+    # blocky outlines (a rounded square, not an oval) for the plates and blocks of the references
+    PIECE_SQ = {"Pec": 3.5, "Abs1": 3.5, "Abs2": 3.5, "Abs3": 3.5, "AbsLower": 3.0, "GluteMaximus": 2.7, "TrapMid": 2.6, "Lats": 2.6,
+                "RectusFemoris": 2.4, "VastusLateralis": 2.4}
+    def add_body_blobs():
+        from mathutils.bvhtree import BVHTree as _BV
+        def _tree(names):
+            bt = bmesh.new()
+            for n in names:
+                o = bpy.data.objects[n]; mt = o.data.copy(); mt.transform(o.matrix_world)
+                bt.from_mesh(mt); bpy.data.meshes.remove(mt)
+            tr = _BV.FromBMesh(bt); bt.free()
+            return tr
+        FAR = 6.0
+        def _ray(tr, org, d):
+            hit = tr.ray_cast(org + d * FAR, -d)
+            if hit[0] is None:
+                return None
+            r = FAR - hit[3]
+            return r if r > 0.05 else None
+        ST_ = dict(STATS); ST_["both"] = max(STATS["bench"], STATS["deadlift"])
+        only = [x for x in os.environ.get("PIECES_BODY_ONLY", "").split(",") if x]
+        def dome(tr, frame, uscale, spec, clamp, edge=None):
+            nm, stat, u0, v0, hu, hv, slant, hh, (NU, NR) = spec
+            # PROTOTYPE (user 2026-12-07 on the lean 59 kg chest, next to the big body's: "add chest muscles ... Right now
+            # its just flat"): the chest pieces' height, roundness and squareness can be set apart from the rest
+            bexp = BODY_EXP
+            if nm == "Pec" and os.environ.get("PIECES_PEC_GEO"):     # "centre height, centre angle, half height (studs), half width (deg)"
+                u0, v0, hu, hv = (float(x) for x in os.environ["PIECES_PEC_GEO"].split(","))
+            if nm in ("Pec", "PecUpper"):
+                hh = hh * float(os.environ.get("PIECES_PEC_H", "1.0"))
+                bexp = float(os.environ.get("PIECES_PEC_EXP", str(BODY_EXP)))
+            sv = ST_[stat]
+            f = ss(sv / 0.35); g = f * (0.55 + 0.45 * sv)
+            if only and nm not in only:
+                f = g = 0.0
+            o0, d0 = frame(u0, v0)
+            R0 = _ray(tr, o0, d0)
+            lost = R0 is None
+            if lost:
+                print("[Pieces] WARNING: no skin under the piece %s: kept hidden" % nm, flush=True)
+                R0, f, g = 0.25, 0.0, 0.0
+            H = hh * BODY_H * g * R0
+            # (a piece that has not grown yet is smaller and well inside its own part: just under the skin, its edge
+            # showed where a joint bent the neighbouring part away from over it)
+            sink = (0.035 + 0.125 * (1.0 - f)) * R0 + (0.15 * R0 if lost else 0.0)
+            shr = 0.6 + 0.4 * f
+            hu = hu * shr
+            hvs = math.radians(hv) * R0 * shr          # the half width in studs, on this body
+            ca, sa = math.cos(math.radians(slant)), math.sin(math.radians(slant))
+            def place(x, y, z, rp):
+                du = x * hu * ca - y * hvs * sa
+                dv = x * hu * sa + y * hvs * ca
+                u = clamp(u0 + du / uscale); v = v0 + math.degrees(dv / R0)
+                org, d = frame(u, v)
+                R = _ray(tr, org, d)
+                # (near the upper body's ragged bottom edge the skin is not trusted: a piece's end followed its tears and
+                #  came out torn, with open notches and slivers on the hips. User 2026-12-07: the waist chips)
+                near = edge is not None and u < edge + 0.14
+                if R is None or abs(R - rp) > (0.05 if near else 0.35):   # (off the skin's edge, or onto another surface: its inner neighbour's size)
+                    R = rp
+                R = R + (R0 - R) * stiff * max(z, 0.0) ** 0.7   # (a stiff piece's TOP keeps its own round shape over the skin's steps; its rim stays on the skin)
+                h = -sink + (H + 0.03 * R0 * f) * max(z, 0.0) ** bexp
+                if edge is not None:                 # (and its end tucks in under the hips' top, like a pillow under a belt)
+                    h -= 0.06 * f * ss((edge + 0.08 - u) / 0.08)
+                return org + d * (R + h), R
+            nsq = PIECE_SQ.get(nm, 2.0)
+            if nm == "Pec" and os.environ.get("PIECES_PEC_SQ"):
+                nsq = float(os.environ["PIECES_PEC_SQ"])
+            stiff = PIECE_STIFF.get(nm, 0.0)
+            p0, _r = place(0.0, 0.0, 1.0, R0)
+            pts = [p0]; rprev = [R0] * NU
+            for ir in range(1, NR + 1):
+                a = 0.5 * math.pi * ir / NR; zz = math.cos(a) if ir < NR else 0.0; rho = math.sin(a)
+                for iu in range(NU):
+                    b = 2 * math.pi * iu / NU
+                    k_ = rho / (abs(math.cos(b)) ** nsq + abs(math.sin(b)) ** nsq) ** (1.0 / nsq)
+                    q, rprev[iu] = place(k_ * math.cos(b), k_ * math.sin(b), zz, rprev[iu])
+                    pts.append(q)
+            faces = [[0, 1 + iu, 1 + (iu + 1) % NU] for iu in range(NU)]
+            for ir in range(NR - 1):
+                b0, b1 = 1 + ir * NU, 1 + (ir + 1) * NU
+                for iu in range(NU):
+                    faces.append([b0 + iu, b1 + iu, b1 + (iu + 1) % NU, b0 + (iu + 1) % NU])
+            # (open underneath on purpose: a closed underside showed from inside the leg tops' flaps when a deep squat
+            # opened them; a piece lies on its OWN part's skin, so its rim never leaves it)
+            # faces point out (along the piece's own direction): checked on the first one, not guessed
+            n0 = (pts[1] - pts[0]).cross(pts[2] - pts[0])
+            if n0.dot(d0) < 0:
+                faces = [list(reversed(fc)) for fc in faces]
+            return pts, faces, (H, R0)
+        mirror = lambda pts: [Vector((-p.x, p.y, p.z)) for p in pts]
+        flip = lambda faces: [list(reversed(fc)) for fc in faces]
+        # ---- torso
+        ZCAP, RREF, WAIST = 4.05, 0.80, 2.76
+        def tframe(s, th):
+            a = math.radians(th); hd = Vector((math.sin(a), -math.cos(a), 0.0))
+            if s <= ZCAP:
+                return Vector((0.0, 0.0, s)), hd
+            el = min(math.radians(86.0), (s - ZCAP) / RREF)     # (over the shoulders: round a point, like a dome)
+            return Vector((0.0, 0.0, ZCAP)), (hd * math.cos(el) + Vector((0.0, 0.0, math.sin(el)))).normalized()
+        ut, lt = bpy.data.objects[B + "_UpperTorso"], bpy.data.objects[B + "_LowerTorso"]
+        ttree = {False: _tree([ut.name]), True: _tree([lt.name])}   # (each piece on its OWN part's skin)
+        log = []
+        made = {}
+        # (a big body's hips reach lower: the new hip pieces stretch down with them, or a bare strip was left under them)
+        _hk = min(1.35, max(1.0, ((2.84 - HIPS_HEM[0]) / 0.63) ** 1.6))
+        for spec in TORSO_PIECES:
+            if spec[0] in ("AbsLower", "Inguinal", "ObliqueLower", "HipSide", "GluteMedius"):
+                spec = spec[:2] + (2.84 - (2.84 - spec[2]) * _hk, spec[3], spec[4] * _hk) + spec[5:]
+            _cl = (lambda s_: max(2.24, min(s_, WAIST + 0.08))) if spec[2] < WAIST else (lambda s_: max(WAIST - 0.04, s_))
+            pts, faces, (H, R0) = dome(ttree[spec[2] < WAIST], tframe, 1.0, spec, _cl, None if spec[2] < WAIST else WAIST - 0.04)
+            made[spec[0]] = (pts, faces, spec[2] < WAIST)
+            log.append("%s %.2f/%.2f" % (spec[0], H, R0))
+        for nm, (pts, faces, low) in made.items():
+            o, bone = (lt, "LowerTorso") if low else (ut, "UpperTorso")
+            _append_dome(o, pts, faces, bone)
+            _append_dome(o, mirror(pts), flip(faces), bone)
+        print("[Pieces] torso muscle pieces (height/radius): " + ", ".join(log), flush=True)
+        # ---- legs (the left leg; the right is its mirror)
+        hb = rig.data.bones["LeftUpperLeg"]; lb = rig.data.bones["LeftLowerLeg"]
+        h0 = rig.matrix_world @ hb.head_local; L_ = (rig.matrix_world @ hb.tail_local - h0).length
+        ax_ = (rig.matrix_world @ lb.tail_local - h0).normalized()
+        e1 = ax_.cross(Vector((0, 1, 0))).normalized(); e2 = ax_.cross(e1)
+        def lframe(t, ph):
+            a = math.radians(ph)
+            return h0 + ax_ * (L_ * t), e1 * math.cos(a) + e2 * math.sin(a)
+        ltree = {True: _tree([B + "_LeftUpperLeg"]), False: _tree([B + "_LeftLowerLeg"])}
+        KNEE = 0.98
+        log = []
+        for spec in LEG_PIECES:
+            upper = spec[2] < KNEE
+            cl = (lambda t: max(0.04, min(t, 1.00))) if upper else (lambda t: max(1.0, min(t, 1.70)))   # (a piece stays on its own part: reaching far past a joint, its end swung off the body when the joint bent)
+            pts, faces, (H, R0) = dome(ltree[upper], lframe, L_, spec, cl)
+            part = "UpperLeg" if upper else "LowerLeg"
+            _append_dome(bpy.data.objects[B + "_Left" + part], pts, faces, "Left" + part)
+            _append_dome(bpy.data.objects[B + "_Right" + part], mirror(pts), flip(faces), "Right" + part)
+            log.append("%s %.2f/%.2f" % (spec[0], H, R0))
+        print("[Pieces] leg muscle pieces (height/radius): " + ", ".join(log), flush=True)
+    # ---------------------------------------------------------------- CLOSED LEGS AND HIPS (2026-12-07)
+    # User on the whole-body v1 pose pictures: "IS there no way to fix all of those insane holes? Like the knee caps
+    # just disappear and the butt look like it got exploded". Cause: the thigh, shin and hip parts were OPEN skins cut
+    # along ragged edges (the thigh's top a flap lying over the hips, the knee two open tube ends), and the game moves
+    # each part RIGIDLY, so a deep squat swung the flaps off the hips and opened the knee. Each part is now REBUILT as
+    # a clean CLOSED shell lying on the old skin's outer surface (found by rays), with a ROUND END CENTRED ON ITS JOINT
+    # (like the elbow): a ball turns into itself when the joint bends, so a bent knee shows a ball and a bent hip the
+    # thigh's ball under the hips. The hips' whole outline (what the thigh flaps drew) now belongs to the hip part,
+    # which stays still when the thighs move. The upper torso's open bottom gets a rounded plug.
+    CLEAN_LOWER = os.environ.get("PIECES_CLEAN_LOWER", "1") == "1"
+    CLEAN_LOWER_NAMES = set()
+    def clean_lower_body():
+        from mathutils.bvhtree import BVHTree as _BV
+        N_ = lambda n: B + "_" + n
+        def _tree(names):
+            bt = bmesh.new()
+            for n in names:
+                o = bpy.data.objects[n]; mt = o.data.copy(); mt.transform(o.matrix_world)
+                bt.from_mesh(mt); bpy.data.meshes.remove(mt)
+            bt.normal_update(); bt.faces.ensure_lookup_table()
+            return (_BV.FromBMesh(bt), bt)
+        from mathutils.interpolate import poly_3d_calc as _p3
+        FAR = 6.0
+        NH = {}                                       # the old skin's shading direction at the hits
+        NW = {}                                       # how far a point left the old skin (0..1): its shading turns to the grid's own
+        def _ray(tr, org, d, key=None):
+            hit = tr[0].ray_cast(org + d * FAR, -d)
+            if hit[0] is None:
+                return None
+            r = FAR - hit[3]
+            if r <= 0.03:
+                return None
+            if key is not None:
+                f = tr[1].faces[hit[2]]
+                ws = _p3([v.co for v in f.verts], hit[0])
+                n_ = sum((v.normal * w for v, w in zip(f.verts, ws)), Vector())
+                if n_.length > 1e-9 and n_.dot(d) > 0.2:
+                    NH[key] = n_.normalized()
+            return r
+        def _fill(G, wrap=True):
+            """Empty cells (a ray that met no skin) from their neighbours."""
+            ni, nj = len(G), len(G[0])
+            for _ in range(ni + nj):
+                todo = [(i, j) for i in range(ni) for j in range(nj) if G[i][j] is None]
+                if not todo:
+                    break
+                new = {}
+                for (i, j) in todo:
+                    nb_ = []
+                    for (a, b) in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)):
+                        if wrap:
+                            b %= nj
+                        if 0 <= a < ni and 0 <= b < nj and G[a][b] is not None:
+                            nb_.append(G[a][b])
+                    if nb_:
+                        new[(i, j)] = sum(nb_) / len(nb_)
+                for (i, j), v in new.items():
+                    G[i][j] = v
+            return [[0.3 if x is None else x for x in r] for r in G]
+        mean = lambda r: sum(r) / len(r)
+        up = Vector((0.0, 0.0, 1.0))
+        def grid_normals(P, out_of):
+            """The surface's own direction at every point of a ring grid P[i][j] (rings i, round j), from the grid itself
+            and never from the round ends beyond it: two parts laid on the same surface then shade alike where they
+            meet, so the join shows no line. out_of(i, j) = a direction pointing out there."""
+            ni, nj = len(P), len(P[0]); out = []
+            for i in range(ni):
+                a, b = max(0, i - 1), min(ni - 1, i + 1); row = []
+                for j in range(nj):
+                    n_ = (P[i][(j + 1) % nj] - P[i][j - 1]).cross(P[b][j] - P[a][j])
+                    if n_.length < 1e-12:
+                        n_ = out_of(i, j).copy()
+                    n_.normalize()
+                    row.append((-n_ if n_.dot(out_of(i, j)) < 0 else n_, 1.0))
+                out.append(row)
+            return out
+        def skin_normals(P, tag, out_of):
+            """Every grid point's shading direction: the OLD skin's own there (so the new skin shades exactly like the
+            old one and two parts on the same surface shade alike where they meet), else the grid's own."""
+            G = grid_normals(P, out_of)
+            out = []
+            for i in range(len(P)):
+                row = []
+                for j in range(len(P[0])):
+                    n_ = NH.get((tag, i, j)); w_ = NW.get((tag, i, j), 0.0)
+                    if n_ is None:
+                        n_ = G[i][j][0]
+                    elif w_ > 0.0:                    # (where the new skin bridges over a step in the old one)
+                        n_ = (n_ * (1.0 - w_) + G[i][j][0] * w_).normalized()
+                    row.append((n_, 1.0))
+                out.append(row)
+            return out
+        # ---- the old skins, read before anything is replaced
+        t_leg = _tree([N_("LeftUpperLeg"), N_("LeftLowerLeg")])
+        t_shin = _tree([N_("LeftLowerLeg")]); t_foot = _tree([N_("LeftFoot")])
+        t_pel = _tree([N_("UpperTorso"), N_("LowerTorso"), N_("LeftUpperLeg"), N_("RightUpperLeg")])
+        t_cro = _tree([N_("LowerTorso"), N_("LeftUpperLeg"), N_("RightUpperLeg")])
+        t_ut = _tree([N_("UpperTorso")])
+        hb = rig.data.bones["LeftUpperLeg"]; lb = rig.data.bones["LeftLowerLeg"]
+        Hj = rig.matrix_world @ hb.head_local; Kj = rig.matrix_world @ lb.head_local; Aj = rig.matrix_world @ lb.tail_local
+        L_ = (Kj - Hj).length; ax_ = (Aj - Hj).normalized()
+        e1 = ax_.cross(Vector((0, 1, 0))).normalized(); e2 = ax_.cross(e1)
+        NA = 32
+        PH = [-math.pi + (j + 0.5) * 2 * math.pi / NA for j in range(NA)]
+        dv = [e1 * math.cos(p) + e2 * math.sin(p) for p in PH]
+        axp = lambda t: Hj + ax_ * (L_ * t)
+        def ball(c, ring, rp, els, sgn):
+            """Rows of a round end about c: from the ring (radius per direction) to a pole of radius rp; sgn -1 = toward
+            the hip, +1 = toward the foot."""
+            rows = []
+            for el in els:
+                a = math.radians(el); w = math.sin(a) ** 2
+                rows.append([c + (dv[j] * math.cos(a) + ax_ * (sgn * math.sin(a))) * (ring[j] * (1 - w) + rp * w) for j in range(NA)])
+            return rows
+        # ---- thigh: hip ball + tube (a short sleeve past the knee, like the elbow) + knee ball
+        TS = [0.02 + i * (1.01 / 21) for i in range(22)]
+        Rt = [[_ray(t_leg, axp(t), d, ("th", i, j)) for j, d in enumerate(dv)] for i, t in enumerate(TS)]
+        MISS_T = [[x is None for x in r] for r in Rt]   # (where the old thigh had no skin of its own: its inner top)
+        Rt = _fill(Rt)
+        # (the thigh's rows are put together below, once the hips' outline is known)
+        # ---- shin: knee dome + tube + heel (its own old surface where it shows; inside the foot where the foot covers it)
+        TS2 = [1.0 + i * 0.045 for i in range(16)]
+        Rs = _fill([[_ray(t_leg, axp(t), d, ("sh", i, j)) for j, d in enumerate(dv)] for i, t in enumerate(TS2)])
+        # (FLUSH with the thigh's end, both on the old skin and shaded alike, so a straight knee shows no join)
+        ring_d = [0.93 * x for x in Rs[0]]
+        rb_d = 0.85 * mean(ring_d)
+        cap_ = 1.12 * mean(Rs[-1])
+        TS3 = [1.72, 1.77, 1.82, 1.87, 1.92, 1.96, 1.99, 2.012]
+        Rf = []
+        prev_ = list(Rs[-1])
+        for i3, t in enumerate(TS3):
+            row = []
+            for j, d in enumerate(dv):
+                rl, rf = _ray(t_shin, axp(t), d, ("tmp", 0, 0)), _ray(t_foot, axp(t), d)
+                if rl is not None and (rf is None or rl >= rf - 0.004) and ("tmp", 0, 0) in NH:
+                    NH[("sh", len(TS2) + i3, j)] = NH[("tmp", 0, 0)]
+                NH.pop(("tmp", 0, 0), None)
+                if t < 1.80:                           # (above the foot proper: the old outline, shin or foot tab)
+                    row.append(max(x for x in (rl, rf, 0.9 * prev_[j]) if x is not None))
+                elif rl is not None and (rf is None or rl >= rf - 0.004):
+                    row.append(rl)
+                elif rl is None and rf is None:
+                    row.append(prev_[j])              # (under the heel's rounded edge)
+                else:
+                    row.append(min(x for x in (rl, None if rf is None else 0.93 * rf, cap_) if x is not None))
+            Rf.append(row); prev_ = row
+        top_sh = ball(axp(1.0), ring_d, rb_d, (72, 54, 36, 18), -1)
+        tube_sh = ([[axp(t) + dv[j] * Rs[i][j] for j in range(NA)] for i, t in enumerate(TS2)]
+                   + [[axp(t) + dv[j] * Rf[i][j] for j in range(NA)] for i, t in enumerate(TS3)])
+        rows_sh = top_sh + tube_sh
+        nrm_sh = [None] * len(top_sh) + skin_normals(tube_sh, "sh", lambda i, j: dv[j])
+        poles_sh = (axp(1.0) - ax_ * rb_d, axp(2.02))
+        # ---- hips: a closed tub on the old outline (torso + the thighs' old flaps), even left to right
+        NP = 48
+        TH = [math.radians(-180.0 + (j + 0.5) * 360.0 / NP) for j in range(NP)]
+        hd = [Vector((math.sin(a), -math.cos(a), 0.0)) for a in TH]
+        ZT, ZB = 2.92, 2.30
+        ZS = [ZT - i * ((ZT - ZB) / 14) for i in range(15)] + [2.26, 2.22]   # (the last two: a hem over the thighs' tops)
+        # (the hem dips at the front and back middle, down between the thighs, as the old crotch did: level all round,
+        # its edge crossed the thighs' inner tops at the groin in notches)
+        # Its edge is put just BELOW the old groin seam, found from the thigh itself: every spot where the old thigh had no
+        # skin of its own (MISS_T) must lie under the hips, so that all of the thigh that shows is its own old skin
+        ZHEM = [2.22] * NP
+        for i, t in enumerate(TS):
+            if t > 0.40:
+                break
+            for j in range(NA):
+                if MISS_T[i][j]:
+                    q_ = axp(t) + dv[j] * Rt[i][j]
+                    for sg_ in (1.0, -1.0):          # (and its mirror on the other leg)
+                        fj = (math.degrees(math.atan2(sg_ * q_.x, -q_.y)) + 180.0) / (360.0 / NP) - 0.5
+                        for jj in (int(math.floor(fj)) - 1, int(math.floor(fj)), int(math.floor(fj)) + 1, int(math.floor(fj)) + 2):
+                            ZHEM[jj % NP] = min(ZHEM[jj % NP], q_.z - 0.03)
+        # (a SMOOTH dip: level across the front and the back, rising to the hip line at the sides, and never below the
+        # old crotch itself. Taken spot by spot the edge zigzagged and the groin crumpled; dipping below the crotch it
+        # hung between the legs like a cloth)
+        ZN = min(min(ZHEM), 2.20)
+        zcr = 2.30
+        while zcr > 1.90:                              # (the old crotch: the lowest height with skin at the front and back middle)
+            if any(t_cro[0].ray_cast(Vector((0.0, 0.0, zcr - 0.01)) + d_ * FAR, -d_)[0] is None for d_ in (Vector((0.0, -1.0, 0.0)), Vector((0.0, 1.0, 0.0)))):
+                break
+            zcr -= 0.01
+        # (never deeper than 2.10 and only near the middle: on a big body a deep, wide dip stayed behind as a flap under
+        # the glutes when the thighs swung forward in a squat)
+        zc0 = max(zcr + 0.02, min(ZN - 0.02, 2.12), 2.10)
+        ZHEM = [2.22 - (2.22 - zc0) * ss((abs(math.cos(TH[j])) - 0.55) / 0.35) for j in range(NP)]
+        HIPS_HEM[0] = zc0
+        print("[Pieces] hips' hem: %.2f at the middle (old crotch %.2f, lowest spot without thigh skin %.2f)" % (zc0, zcr, ZN), flush=True)
+        def zrow(i, j):
+            if i <= 14:
+                return ZS[i]
+            return ZB - (ZB - ZHEM[j]) * (0.5 if i == 15 else 1.0)
+        Rp = _fill([[_ray(t_pel, Vector((0.0, 0.0, zrow(i, j))), d, ("pe", i, j)) for j, d in enumerate(hd)] for i in range(len(ZS))])
+        Rp = [[0.5 * (r[j] + r[NP - 1 - j]) for j in range(NP)] for r in Rp]
+        for (tg, i, j) in [k for k in NH if k[0] == "pe"]:      # (the shading even left to right too)
+            a_, b_ = NH.get(("pe", i, j)), NH.get(("pe", i, NP - 1 - j))
+            if a_ is not None and b_ is not None and j < NP // 2:
+                m_ = (a_ + Vector((-b_.x, b_.y, b_.z))).normalized()
+                NH[("pe", i, j)] = m_; NH[("pe", i, NP - 1 - j)] = Vector((-m_.x, m_.y, m_.z))
+        # (the low rings bridge the gap between the thighs at the back and front: following it in, they were jagged there)
+        for i, z in enumerate(ZS):
+            if z <= 2.35:
+                for _ in range(4):
+                    r = Rp[i]
+                    Rp[i] = [max(r[j], 0.25 * r[j - 1] + 0.5 * r[j] + 0.25 * r[(j + 1) % NP]) for j in range(NP)]
+        # (the thighs' old flaps ended in ragged edges on the hips; the tub bridges over those steps instead of copying
+        # them, and where it does, it shades by its own shape)
+        _Rp0 = [list(r) for r in Rp]
+        for _ in range(int(os.environ.get("PIECES_HIP_BRIDGE", "3"))):
+            Rb_ = [[0.25 * r[j - 1] + 0.5 * r[j] + 0.25 * r[(j + 1) % NP] for j in range(NP)] for r in Rp]
+            Rb_ = [[0.25 * Rb_[max(0, i - 1)][j] + 0.5 * Rb_[i][j] + 0.25 * Rb_[min(len(Rb_) - 1, i + 1)][j] for j in range(NP)] for i in range(len(Rb_))]
+            Rp = [[max(Rp[i][j], Rb_[i][j]) if ZS[i] < 2.72 else Rp[i][j] for j in range(NP)] for i in range(len(Rp))]
+        for i in range(len(Rp)):
+            for j in range(NP):
+                if Rp[i][j] - _Rp0[i][j] > 0.0:
+                    NW[("pe", i, j)] = min(1.0, (Rp[i][j] - _Rp0[i][j]) / 0.012)
+        # (a hair OVER the upper torso's ragged bottom edge so it is covered, under its skin at the very top. Over the
+        # thighs' tops the hips lie FLUSH on the same old skin with the same shading (user 2026-12-07 on the hem standing a
+        # hair proud: "this new skin thing at the crotch area ... is there way to hide it better?"): proud, it read as a
+        # fold of skin on a skinny body)
+        def _pf(i, z):
+            if i == 0:
+                return 0.97
+            if i == len(ZS) - 1:                      # (the hem's edge dives just under the thighs' skin: no edge to see)
+                return 0.955
+            return 1.0 + 0.008 * ss((z - 2.62) / 0.08)
+        Rp = [[x * _pf(i, z) for x in r] for i, (r, z) in enumerate(zip(Rp, ZS))]
+        # (between the legs there is no thigh to dive under: there the hem keeps its size and rounds into the underside,
+        # or its edge showed as a little shelf across the crotch)
+        Rp[-1] = [Rp[-1][j] / 0.955 * (1.0 - 0.045 * ss((abs(math.sin(TH[j])) * Rp[-1][j] / 0.955 - 0.10) / 0.08)) for j in range(NP)]
+        # the thigh's top stays UNDER the hips' hem all round. (Its tube is a full round there, also on the inner side
+        # where the old leg had no skin of its own, and that side came out through the hem at the groin in notches)
+        def pel_R(z, th_deg):
+            """The hips' radius at height z in direction th (None below the hem there)."""
+            fj = (th_deg + 180.0) / (360.0 / NP) - 0.5; j0 = int(math.floor(fj)); wj = fj - j0
+            out = 0.0
+            for jj, w_ in ((j0 % NP, 1 - wj), ((j0 + 1) % NP, wj)):
+                zc_ = [zrow(i, jj) for i in range(len(ZS))]
+                if z < zc_[-1] - 0.004:
+                    return None
+                i0 = 0
+                while i0 < len(zc_) - 2 and z < zc_[i0 + 1]:
+                    i0 += 1
+                wi = min(1.0, max(0.0, (zc_[i0] - z) / max(1e-6, zc_[i0] - zc_[i0 + 1])))
+                out += w_ * (Rp[i0][jj] * (1 - wi) + Rp[i0 + 1][jj] * wi)
+            return out
+        def _under(q_):
+            lim = pel_R(q_.z, math.degrees(math.atan2(q_.x, -q_.y)))
+            return lim is None or math.hypot(q_.x, q_.y) <= 0.96 * lim
+        for i, t in enumerate(TS):
+            c_ = axp(t)
+            if c_.z < 2.0:
+                continue
+            for j in range(NA):
+                if not MISS_T[i][j]:                  # (its own old skin: left exactly where it was, flush with the hips)
+                    continue
+                lo_, hi_ = 0.04, Rt[i][j]
+                if _under(c_ + dv[j] * hi_):
+                    continue
+                for _ in range(14):
+                    m_ = 0.5 * (lo_ + hi_)
+                    if _under(c_ + dv[j] * m_):
+                        lo_ = m_
+                    else:
+                        hi_ = m_
+                Rt[i][j] = lo_
+                NH.pop(("th", i, j), None)
+        rb_h, rb_k = 0.92 * mean(Rt[0]), 0.90 * mean(Rt[-1])
+        _Rk = list(Rt[-1])
+        Rt[-1] = [0.97 * x for x in Rt[-1]]             # (the sleeve's end just under the shin's skin: no edge to see)
+        tube_th = [[axp(t) + dv[j] * Rt[i][j] for j in range(NA)] for i, t in enumerate(TS)]
+        # (the balls start well inside the tube's end: starting at its full size, a ball lay on the neighbouring part's
+        # skin and crossed it in a ragged line)
+        top_th = ball(axp(TS[0]), [0.92 * x for x in Rt[0]], 0.92 * rb_h, (75, 60, 45, 30, 15), -1)
+        bot_th = ball(axp(TS[-1]), [0.92 * x for x in _Rk], 0.92 * rb_k, (18, 36, 54, 72), 1)
+        rows_th = top_th + tube_th + bot_th
+        nrm_th = [None] * len(top_th) + skin_normals(tube_th, "th", lambda i, j: dv[j]) + [None] * len(bot_th)
+        poles_th = (axp(TS[0]) - ax_ * (0.92 * rb_h), axp(TS[-1]) + ax_ * (0.92 * rb_k))
+        tube_pe = [[Vector((0.0, 0.0, zrow(i, j))) + hd[j] * Rp[i][j] for j in range(NP)] for i in range(len(ZS))]
+        top_pe = []
+        for el in (60, 30):
+            a = math.radians(el)
+            top_pe.append([Vector((0.0, 0.0, ZT)) + hd[j] * (Rp[0][j] * math.cos(a)) + up * (0.10 * math.sin(a)) for j in range(NP)])
+        # the underside: a shallow bowl hung from the hem, well inside the thighs' tops (each thigh's own ball fills its
+        # socket, so the hips need no more underneath)
+        last_ = tube_pe[-1]
+        zc = min(q.z for q in last_) - 0.02
+        bot_pe = []
+        for el in (6, 15, 30, 45, 60, 75):
+            # (rounding in from the hem's edge: starting well inside it, the hem stood out as a thin brim when a thigh
+            # swung away from under it)
+            a = math.radians(el); k_ = (1.0 - 0.14 * ss(el / 30.0)) * math.cos(a)
+            # (rounded DOWN under each hip, inside the thigh's top, and shallow in the middle between the legs: flat all
+            # over, the hips ended in a shelf under the glutes when the thighs swung forward; deep in the middle, it hung
+            # between a skinny body's legs)
+            bot_pe.append([Vector((q.x * k_, q.y * k_, q.z + (zc - q.z) * math.sin(a)
+                                   - 0.30 * mean(Rt[0]) * ss((abs(math.sin(TH[j])) - 0.75) / 0.20) * (math.sin(3 * a) if el <= 60 else 0.0)))
+                           for j, q in enumerate(last_)])   # (only straight under each hip, as deep as the thigh is thick: wider or deeper, it showed between a skinny body's legs)
+        rows_pe = top_pe + tube_pe + bot_pe
+        nrm_pe = [None] * len(top_pe) + skin_normals(tube_pe, "pe", lambda i, j: hd[j]) + [None] * len(bot_pe)
+        poles_pe = (Vector((0.0, 0.0, ZT + 0.10)), Vector((0.0, 0.0, zc)))
+        # ---- the upper torso's plug: its open bottom closed by a rounded end that goes down inside the hips
+        ZR, HPL = 2.96, 0.52
+        Rr = [_ray(t_ut, Vector((0.0, 0.0, ZR)), d) for d in hd]
+        for tr_ in (t_leg, t_shin, t_foot, t_pel, t_cro, t_ut):
+            tr_[1].free()
+        Rr = _fill([Rr])[0]
+        Rr = [0.5 * (Rr[j] + Rr[NP - 1 - j]) for j in range(NP)]
+        ELS = (0, 20, 40, 60, 78)
+        plug = []
+        for el in ELS:
+            a = math.radians(el)
+            plug += [Vector((0.0, 0.0, ZR)) + hd[j] * (0.96 * Rr[j] * math.cos(a)) - up * (HPL * math.sin(a)) for j in range(NP)]
+        plug.append(Vector((0.0, 0.0, ZR - HPL)))
+        pf = []
+        for i in range(len(ELS) - 1):
+            for j in range(NP):
+                pf.append([i * NP + j, (i + 1) * NP + j, (i + 1) * NP + (j + 1) % NP, i * NP + (j + 1) % NP])
+        bl_ = (len(ELS) - 1) * NP
+        pf += [[len(plug) - 1, bl_ + (j + 1) % NP, bl_ + j] for j in range(NP)]
+        q0, q1, q2 = plug[pf[0][0]], plug[pf[0][1]], plug[pf[0][2]]
+        if (q1 - q0).cross(q2 - q0).dot((q0 + q1 + q2) / 3 - Vector((0.0, 0.0, ZR))) < 0:
+            pf = [list(reversed(f)) for f in pf]
+        # ---- write (the right leg = the exact mirror of the left)
+        mir = lambda rows: [[Vector((-p.x, p.y, p.z)) for p in reversed(r)] for r in rows]
+        mpo = lambda poles: tuple(Vector((-p.x, p.y, p.z)) for p in poles)
+        mnr = lambda nr: [None if r is None else [(Vector((-q.x, q.y, q.z)), w_) for (q, w_) in reversed(r)] for r in nr]
+        _write_shell(bpy.data.objects[N_("LeftUpperLeg")], rows_th, poles_th, "LeftUpperLeg", nrm_th)
+        _write_shell(bpy.data.objects[N_("RightUpperLeg")], mir(rows_th), mpo(poles_th), "RightUpperLeg", mnr(nrm_th))
+        _write_shell(bpy.data.objects[N_("LeftLowerLeg")], rows_sh, poles_sh, "LeftLowerLeg", nrm_sh)
+        _write_shell(bpy.data.objects[N_("RightLowerLeg")], mir(rows_sh), mpo(poles_sh), "RightLowerLeg", mnr(nrm_sh))
+        _write_shell(bpy.data.objects[N_("LowerTorso")], rows_pe, poles_pe, "LowerTorso", nrm_pe)
+        for n in ("LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LowerTorso"):
+            CLEAN_LOWER_NAMES.add(N_(n))              # (shaded by the surface's own direction, like the clean arms)
+            SYMMAP.pop(N_(n), None)                   # (the old skins' mirror pairs no longer apply)
+            for f in bpy.data.objects[N_(n)].data.polygons:
+                f.use_smooth = True
+        # (the upper torso's old bottom edge is cut in little steps; under the hips' top they stood a hair proud and showed
+        # as chips along the waist, user 2026-12-07. Its lowest band is tucked in under the hips)
+        _uo = bpy.data.objects[N_("UpperTorso")]
+        _mi = _uo.matrix_world.inverted()
+        for v in _uo.data.vertices:
+            pw = _uo.matrix_world @ v.co
+            if pw.z < 2.90:
+                k_ = 1.0 - 0.07 * ss((2.90 - pw.z) / 0.08)
+                v.co = _mi @ Vector((pw.x * k_, pw.y * k_, pw.z))
+        _append_dome(bpy.data.objects[N_("UpperTorso")], plug, pf, "UpperTorso")
+        # the feet: their open top (the ankle cut) closed with a flat lid, so a bent ankle shows a solid foot, not a rim
+        for sd in ("Left", "Right"):
+            fo = bpy.data.objects[N_(sd + "Foot")]
+            bt = bmesh.new(); bt.from_mesh(fo.data); bt.verts.ensure_lookup_table()
+            # (the foot's rim stood up round the ankle in tabs made to hide under the old shin skin; a bent ankle swung
+            # them out. They are tucked down and in, inside the shin's end)
+            sx_ = 1.0 if sd == "Left" else -1.0
+            ztab = axp(1.80).z
+            for v in bt.verts:
+                pw = fo.matrix_world @ v.co
+                hgt = pw.z - ztab
+                if hgt > 0.0:
+                    k_ = 1.0 - 0.45 * ss(hgt / 0.05)
+                    axx = sx_ * Hj.x
+                    pw = Vector((axx + (pw.x - axx) * k_, Hj.y + (pw.y - Hj.y) * k_, ztab + 0.4 * hgt))
+                    v.co = fo.matrix_world.inverted() @ pw
+            be = [e for e in bt.edges if e.is_boundary]
+            if be:
+                dl = bt.verts.layers.deform.verify()
+                rim = {v for e in be for v in e.verts}
+                cen = sum((v.co for v in rim), Vector()) / len(rim)
+                body_ = sum((v.co for v in bt.verts), Vector()) / len(bt.verts)
+                cen = cen + (body_ - cen) * 0.45        # (sunk toward the foot's middle: level with the rim, the lid stood out through the shin)
+                PIECE_START.setdefault(fo.name, len(bt.verts))
+                cv = bt.verts.new(cen)
+                vg = fo.vertex_groups.get(sd + "Foot")
+                if vg is not None:
+                    cv[dl][vg.index] = 1.0
+                for e in be:
+                    lp = e.link_loops[0]
+                    bt.faces.new((lp.link_loop_next.vert, lp.vert, cv)).smooth = True
+                bt.to_mesh(fo.data); fo.data.update()
+            bt.free()
+        print("[Pieces] closed legs and hips: thigh %d, shin %d, hips %d points; hip ball %.2f, knee ball %.2f, shin dome %.2f"
+              % (len(rows_th) * NA + 2, len(rows_sh) * NA + 2, len(rows_pe) * NP + 2, rb_h, rb_k, rb_d), flush=True)
+    if CLEAN_LOWER:
+        clean_lower_body()
+    if BODY_BLOBS:
+        add_body_blobs()
     if DBG:
         for _nm, _d in DBG.items():
             _me = bpy.data.objects[_nm].data
@@ -1896,6 +2989,12 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             if nf_.dot(own_n) < 0.5:
                 nf_ = own_n
             nw_ = (ns_ * w_ + nf_ * (1 - w_)).normalized()
+            if (CLEAN_ARMS and _nm in CLEAN_ARM_NAMES) or _nm in CLEAN_LOWER_NAMES:  # (clean grids: the shape's own direction, else the mesh's)
+                _cn = CLEAN_N.get(_nm)
+                _q = _cn[len(vn)] if _cn is not None and len(vn) < len(_cn) else None
+                nw_ = own_n if _q is None else (own_n * (1 - _q[1]) + _q[0] * _q[1]).normalized()
+            if len(vn) >= PIECE_START.get(_nm, 1 << 30):   # (torso/leg muscle pieces: their own shading)
+                nw_ = own_n
             if len(vn) in _eln:
                 _ne, _wz = _eln[len(vn)]
                 nw_ = (nw_ * (1 - _wz) + _ne * _wz).normalized()
@@ -1960,7 +3059,7 @@ if _os.environ.get("PIECES_FUSE", "0") == "1" and pieces:
         fused.append(fuse("Fused_%sLowerArmMuscles" % sd, [], sd + "LowerArm", by_bone.get(sd + "LowerArm", [])))
     print("[Pieces] fused into %d parts, %d triangles" % (len(fused), sum(sum(len(f_.vertices) - 2 for f_ in o.data.polygons) for o in fused)), flush=True)
 # fists grow with the arms (the game's fist is nearly as wide as the forearm)
-k = 1.0 + 0.62 * STATS["arms"]       # (2026-12-05: the sculpted forearm is thicker; 0.40 left a disc of wrist showing)       # (0.85 made a fist twice the forearm's width; the game's is about as wide)
+k = 1.0 + FIST_K * STATS["arms"]       # (2026-12-05: the sculpted forearm is thicker; 0.40 left a disc of wrist showing)       # (0.85 made a fist twice the forearm's width; the game's is about as wide)
 for s in ("Left", "Right"):
     bpy.data.objects[B + "_" + s + "Hand"].hide_render = True
     o = bpy.data.objects[B + "_Fist" + s]              # the game's lifters stand with blocky fists
@@ -1986,7 +3085,7 @@ for s in ("Left", "Right"):
 # arms out as the back and chest grow (the game's big lifters stand with their arms far out)
 bpy.context.view_layer.objects.active = rig
 bpy.ops.object.mode_set(mode="POSE")
-ang = math.radians(float(os.environ.get("PIECES_ARM_OUT", "-1")) if float(os.environ.get("PIECES_ARM_OUT", "-1")) >= 0 else 4 + 13 * max(STATS["deadlift"], STATS["bench"], STATS["arms"]))   # (22 pulled the shoulders away from the body)
+ang = math.radians(float(os.environ.get("PIECES_ARM_OUT", "-1")) if float(os.environ.get("PIECES_ARM_OUT", "-1")) >= 0 else 4 + 13 * (0.3 + 0.7 * BULK) * max(STATS["deadlift"], STATS["bench"], STATS["arms"]))   # (22 pulled the shoulders away from the body)
 for s, sg in (("Left", -1), ("Right", 1)):
     pb = rig.pose.bones[s + "UpperArm"]
     head = rig.data.bones[s + "UpperArm"].head_local
@@ -2023,7 +3122,8 @@ for name, d in (("front", (0, -1, 0.05)), ("side", (1, -0.05, 0.05)), ("back", (
     cam.location = tgt + Vector(d).normalized() * 30
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.render.filepath = "%s_%s.png" % (OUT, name)
-    bpy.ops.render.render(write_still=True)
+    if os.environ.get("PIECES_NO_RENDER") != "1":   # (skip the preview pictures: 2026-12-07 the GPU driver crashed every render)
+        bpy.ops.render.render(write_still=True)
 if SAVE:
     bpy.ops.wm.save_as_mainfile(filepath=SAVE)
 print("[Pieces] done", OUT, flush=True)

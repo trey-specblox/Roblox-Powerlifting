@@ -72,7 +72,7 @@ SQUAT_APPROACH_Z, SQUAT_FINAL_Z = -1.2, -1.6
 # 120 kg max's hands 0.12 short of the bar (its arms are only x1.12 longer, its chest x1.35 deeper), 0.8 still 0.04
 # short with the upper arm in the head; 0.65: hands on the bar (0.017), forearms off the chest (<= 0.13). The game's
 # approach spot (MeetLiftAnimation SETUP_APPROACH_Z) must move back the same SQ_CHEST_BACK when it plays these set-ups.
-SQ_CHEST_BACK = (float(os.environ.get("SQ_BACK_K", "0.0")) * ((0.55 + 0.26 * S.MUSCLE_STATS) * S._LH["CLASS_WIDTH"] - 0.55)
+SQ_CHEST_BACK = (float(os.environ.get("SQ_BACK_K", "0.0")) * (S.CHEST_FRONT * S._LH["CLASS_WIDTH"] - 0.55)
                  if S.RIG == "v2" else 0.0)
 SQUAT_APPROACH_Z -= SQ_CHEST_BACK
 BENCH_APPROACH_Z = -4.6

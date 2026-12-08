@@ -7278,6 +7278,34 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   animations that touch the floor bar are made per class by the same scripts (same moves, each class's own lengths);
   bigger lifters grip wider, never narrower.
 
+- **The 53 kg starter is the smallest body; a 59 kg lifter is bigger overall (user, 2026-12-07).** "The starter class is
+  53kg and the jump between 53-59 is 11.32% so a maxed out 59kg lifter should be 11.32% all around bigger then the beginner
+  body but with the same styles muscle and maxed out body", then "Total size", and on the approved maxed 59 kg body:
+  "make sure the 59kg lifter is wider, taller, bigger, etc then the 53kg lifter. the 59kg should just overall be bigger".
+  A first test used the chart's own formula from 53 kg (x1.017 tall, x1.046 wide): the user, "I dont really see a big
+  difference so lets make it, everything increases by the percentage i gave you ... the whole body all around should be
+  11.26% bigger" (the figure given earlier, and the real 59/53 step, is 11.32%). **DECIDED: between 53 kg and 59 kg the
+  whole body differs by x1.1132 in EVERY direction** (height, width and depth; +38% in total size), whatever the stats.
+  The steps above 59 kg keep the chart above (volume steps) unless the user says otherwise: every direction on every
+  step would make a 120 kg lifter 2.26 times the starter's height. **The 53 kg STARTER IS THE ONE THAT
+  CHANGES (user, 2026-12-07, "Yes, shrink the 53"):** the 59 kg lifter stays exactly today's size, so everything fitted to it
+  (animations, racks, benches, bar grips) stays; the 53 kg starter becomes 1 / 1.1132 = x0.898 of today's body in every
+  direction (the hands by the same factor). In the test body since 2026-12-07 (`MuscleBody.classSize`; not live): between
+  53 and 59 kg the body follows the lifter's own bodyweight (kg / 59), Claude's choice for the weights in between. The
+  53 kg starter still needs its own fitted lift animations and grips, like every other class.
+- **The maxed 59 kg look: LEAN AND MUSCULAR (user, 2026-12-07, "Yes approve").** The big body built first "looks right, not
+  for a 59kg lifter". A maxed 59 kg lifter keeps a slim frame with every muscle clearly raised on it: full round
+  shoulders, round pecs (two discs with a curved lower edge, like a real chest: user, "Make it circular like a real chest", then "a tad
+  bit flatter", approved "Yes, chest good"), abs joined down to the hips, muscle all round the hips, glutes that fill the seat; the muscles add about 13%
+  to the body's size. No muscle piece may sit loose on its own. **Thickness grows with the weight class (user, 2026-12-07, "Yes,
+  grow to 120"):** lean at 59 kg, a little thicker in each class, reaching today's big body at 120 kg (so a maxed 120 kg
+  lifter stays exactly as today, class size included). The amount per class follows the bodyweight between 59 and 120
+  ((kg - 59) / 61 of the way). The row of classes was shown and approved ("Yes, classes good"): against the maxed
+  59 kg body the maxed 66 kg is x1.19 in total size, 74 x1.46, 83 x1.84, 93 x2.35, 105 x3.12, 120 x4.35 (heights +2% to
+  +12%); the untrained 53 kg starter is 0.64 of it. Prototype only (`art/scripts/build_muscle_pieces_01.py`, switches
+  PIECES_BULK / PIECES_FIST_K / PIECES_SHOULDER_R); in the test body since 2026-12-07 as two sets of key shapes, lean and big, blended by class (`MuscleBody.thickness`). The fist's growth with the arms follows the thickness: x1.20 at max on the
+  lean 59 kg body, up to today's x1.62 at 120 kg (same decision).
+
 ### 38.3 Gaining and losing weight (approved, not designed in detail yet)
 
 - Today only the admin panel changes bodyweight. **A Bulk / Maintain / Cut setting** on the stats

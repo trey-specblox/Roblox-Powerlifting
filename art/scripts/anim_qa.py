@@ -60,6 +60,8 @@ BAR_REST = Vector((0, 4.19, -1.32)) if "Squat" in ANIM else Vector((0, 1.0, -0.6
 V2_GEAR = os.environ.get("QA_V2_GEAR") == "1"
 if V2_GEAR:
     _qa_h = (int(os.environ.get("QA_CLASS", "59")) / 59.0) ** 0.16      # (QA_CLASS: a weight class, GAME_DESIGN 38.2)
+    if int(os.environ.get("QA_CLASS", "59")) < 59:      # (the 53 kg starter: x kg / 59 in every direction, 2026-12-07)
+        _qa_h = max(int(os.environ.get("QA_CLASS", "59")), 53) / 59.0
     BAR_REST = Vector((0, 4.25 * _qa_h - 0.11, -1.32)) if "Squat" in ANIM else Vector((0, 1.15, -0.6))
 
 # WHAT-IF ONLY: QA_ARM_STRETCH=1.25 makes every upper and lower arm that much longer IN MEMORY (bones and skin below the
@@ -351,12 +353,17 @@ if MUSCLE:
     _HS = _json.load(open(r"D:/ClaudeScratch/anims_v2/handshapes.json"))
     _SH = __import__("numpy").load(r"D:/ClaudeScratch/keys_v3/shapes.npz")
     _ARMS = float(os.environ.get("QA_ARMS", "0"))
-    _K = 1.0 + 0.62 * _ARMS
-    _GRP = r"D:/ClaudeScratch/keys_v3/grips.npz"
+    _kg = int(os.environ.get("QA_CLASS", "59"))
+    # (2026-12-07, THICKNESS BY CLASS, MuscleBody: the fist grows x1.20 on the lean 59 kg body, x1.62 on the big 120 kg
+    #  one; QA_FIST_GROW=0.62 draws the old rule for a "before")
+    _K = 1.0 + float(os.environ.get("QA_FIST_GROW") or 0.20 + 0.42 * max(0.0, min(1.0, (_kg - 59) / 61.0))) * _ARMS
+    _GRP = os.environ.get("QA_GRIPS") or r"D:/ClaudeScratch/keys_v3/grips.npz"
     _GR = __import__("numpy").load(_GRP) if os.path.exists(_GRP) else None
     _kg = int(os.environ.get("QA_CLASS", "59"))
     _ch = (_kg / 59.0) ** 0.16
     _cw = ((_kg / 59.0) / _ch) ** 0.5
+    if _kg < 59:                                        # (the 53 kg starter: one factor, MuscleBody.classSize)
+        _ch = _cw = max(_kg, 53) / 59.0
 
 
 def muscle_hole(side, shape):
@@ -710,8 +717,18 @@ def mesh_numbers(b, world, bar_r):
             # (bench) the bar's surface to the nearest skin over the chest, so the game's push-out (barSpot: 0.07 of
             # fabric over the chest's front) can be judged: printed, not limited
             torso, _tt = surface([part(b, "UpperTorso"), part(b, "LowerTorso")])
-            gap = min(torso.find_nearest(p)[3] for p in shaft[24:49]) - 0.07
+            gap = min(torso.find_nearest(p)[3] for p in shaft[24:49]) - (0.10 if V2_GEAR else 0.07)   # (the bar's radius)
             print("[GAP] %s bar surface to chest skin %.3f" % (b, gap))
+            # (deadlift, 2026-12-07) the bar's surface against the legs and hips at this bar height: + = clear of them,
+            # - = that deep inside (the bar must slide up the shins and thighs, never through them); printed only
+            legs, _lt = surface([part(b, n) for n in ("LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg",
+                                                      "RightLowerLeg")])
+            clear = 9.0
+            for p_ in shaft:
+                loc, nrm, _i, d = legs.find_nearest(p_, 1.5)
+                if loc is not None:
+                    clear = min(clear, d if (p_ - loc).dot(nrm) >= 0 else -d)
+            print("[LEGGAP] %s bar height %.3f clearance %.3f" % (b, c.z, clear - (0.10 if V2_GEAR else 0.07)))
     else:
         out["bar_in_body"] = 0.0
     _f, fv = surface([part(b, "LeftFoot"), part(b, "RightFoot")])

@@ -112,6 +112,10 @@ roughly 30-50 degrees from vertical on these bodies; shoulders slightly in front
 arms straight and close to vertical (within about 10 degrees); the bar never moves before the grip.
 **Deadlift pull:** the bar travels straight up over the midfoot, along the shins and thighs; lockout with knees and
 hips straight, shoulders over or just behind the hips, arms straight, the bar against the thighs (not inside them).
+Muscle body (v2, user 2026-12-07 "Yes, fix it"): the bar comes forward round the knees and slides up THIS body's own thighs and hips
+(station_animations DL_THIGH_PUSH: its real leg and hip points, the bar's surface 0.012 in front of them at every height); one
+straight path put it 0.12-0.30 inside every body at the lockout. Check with anim_qa QA_BAR_GAP=1 ("[LEGGAP]", never below 0).
+APPROVED on the lockout sheet of all eight class bodies (user 2026-12-07: "Looks right"). Blender pictures and posed engine bodies only.
 **Squat:** bar across the upper back on the traps/rear delts (high or low bar, chosen once and kept), resting ON the
 surface (contact, not separation, not sinking more than a cloth's thickness); hands just outside the shoulders,
 wrists straight, elbows under/behind the bar; the duck-under is approach, back under the bar, hands set, bar seated,

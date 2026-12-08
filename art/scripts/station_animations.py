@@ -679,6 +679,19 @@ def palm_contact(pose, side, spot, fingers, w, start, below=0.25, facing=None):
 # back depth and shoulder width (Skinny back 0.39 ... Big and buff 0.72; delts 1.23 ... 2.03) is the game's per-build
 # hand IK (anim_qa.py QA_BUILD_IK previews it).
 SQUAT_BAR_REST = Vector((0.0, 4.30, 0.556 + 0.07 + 0.01))   # standing, from the floor (Roblox; +Z = behind): Fit's back
+
+
+def body_dim(plain, lean_max, big_max):
+    """(v2, 2026-12-07) a measurement of the muscle body being solved, at the 59 kg class size (the callers multiply by
+    the class width): `plain` on the untrained body; on the every-stat-max body `lean_max` at 59 kg and `big_max` at
+    120 kg, (kg - 59) / 61 of the way between (THICKNESS BY WEIGHT CLASS, MuscleBody.thickness; LIFTER_STATS runs from
+    plain to max). Measured on the installed key shapes (keys_v3_lean / keys_v3 g0_0_0 and g1_1_1, scratch
+    refit/measure.py; the same method gives the old constants on the old bodies)."""
+    st = float(os.environ.get("LIFTER_STATS", "0") or 0)
+    mx = lean_max + (big_max - lean_max) * _LH["CLASS_THICK"]
+    return plain + (mx - plain) * st
+
+
 if RIG == "v2":
     # (the live muscle body, 2026-12-06: its arms are x1.15 of the block arm (not x1.5), so at shoulder-blade height
     # (4.25) the elbows could only get 0.25 under and 0.10 behind the bar. Across the upper traps below the neck (4.42;
@@ -691,7 +704,11 @@ if RIG == "v2":
     # The back there: plain 0.58, every stat max 0.75 (MBD2 UpperTorso keys); LIFTER_STATS picks the body)
     _stats = float(os.environ.get("LIFTER_STATS", "0") or 0)
     SQUAT_BAR_REST = Vector((0.0, 4.25 * _LH["CLASS_HEIGHT"],
-                             (0.58 + (0.75 - 0.58) * _stats) * _LH["CLASS_WIDTH"] + 0.10 + 0.01))
+                             body_dim(0.58, 0.615, 0.853) * _LH["CLASS_WIDTH"] + 0.10 + 0.01))
+    # (2026-12-07, THICKNESS BY CLASS: the back under the bar in the hold is 0.58 plain, 0.615 on the lean every-stat-max
+    #  59 kg body and 0.853 on the big 120 kg one (the whole-body rework made it 0.1 deeper than the 0.755 this was
+    #  fitted to: the bar sank 0.10 into the 120 kg back). The furthest points at that height are 0.641 / 0.880; the
+    #  bar lies 0.026 nearer, measured with anim_qa QA_BAR_GAP: 0.01-0.02 off the skin on every body now)
     # (2026-12-06: + the thicker v2 bar's radius 0.10, was 0.07: its centre sits that much further off the back)
 # Grip width (2026-11-14, user: the 1.95 grip was "right up against the plates", "only bigger builds should be doing
 # that like 105kgs+"): a little outside the shoulders, Fit's outer delt (1.55) + 0.12. Per build (the game's per-build
@@ -707,7 +724,10 @@ if RIG == "v2":
     # (2026-12-06, user: "bring in the Forearm and hand a little closer, its so far out, the hand should be lined up with
     #  the shoulder": plain 1.38 -> 1.15 (just outside the shoulder), every-stat-max 1.75 -> 1.58 (the outside of its far
     #  bigger shoulders; 1.48 put the forearm 0.26 into the back again, 1.58 0.16))
-    SQUAT_GRIP_X = (float(os.environ.get("SQ_GRIP0", "1.15")) + (float(os.environ.get("SQ_GRIP1", "1.58")) - float(os.environ.get("SQ_GRIP0", "1.15"))) * float(os.environ.get("LIFTER_STATS", "0") or 0)) * _LH["CLASS_WIDTH"]
+    # (2026-12-07, THICKNESS BY CLASS: the same rule, a little outside the delts, on the bodies as they are now. Outer
+    #  delt at the bar: plain 1.11, lean every-stat-max 59 kg 1.33, big 120 kg 1.62 (was 1.43 before the rework))
+    SQUAT_GRIP_X = body_dim(float(os.environ.get("SQ_GRIP0", "1.15")), float(os.environ.get("SQ_GRIP_LEAN", "1.48")),
+                            float(os.environ.get("SQ_GRIP1", "1.78"))) * _LH["CLASS_WIDTH"]
 # The squat's thumbless grip (user 2026-11-14 "Bar in palm heel"; the wrist wraps cut into the hand at the Grip's 80
 # degrees): the "SquatGrip" swap hand, the bar in the HEEL of the palm (build_cartoon_hands_04.HEEL_C (0, -0.197,
 # -0.19) in hand space, at Fit's hand size), much closer to the wrist than the Grip hole, so the wrist can stay nearer
@@ -732,7 +752,9 @@ if RIG == "v2":
 # shape grows k = 1 + 0.62 x arms about MUSCLE_WR (0.20 up the forearm from the wrist), then the class size.
 # LIFTER_STATS (0 plain .. 1 every stat max) = the body a hold is solved for (k and its back depth).
 MUSCLE_STATS = float(os.environ.get("LIFTER_STATS", "0") or 0)
-MUSCLE_K = 1.0 + 0.62 * MUSCLE_STATS
+# (2026-12-07, THICKNESS BY CLASS: the fist grows x1.20 with the arms on the lean 59 kg body, x1.62 on the big 120 kg
+#  one, MuscleBody: k = 1 + (0.20 + 0.42 x thickness) x arms)
+MUSCLE_K = 1.0 + _LH["CLASS_FIST_GROW"] * MUSCLE_STATS
 MUSCLE_HAND_EVEN = (_LH["CLASS_WIDTH"] ** 2 * _LH["CLASS_HEIGHT"]) ** (1.0 / 3.0)   # (the hands' even class size)
 MUSCLE_WR = {"Left": Vector((-1.19108, 2.83829, 0.0)), "Right": Vector((1.19108, 2.83829, 0.0))}
 MUSCLE_WRIST = {"Left": Vector((-1.24188, 2.64485, 0.0)), "Right": Vector((1.24188, 2.64485, 0.0))}
@@ -759,7 +781,7 @@ if RIG == "v2" and os.path.exists(MUSCLE_GRIPS_FILE):
     import numpy as _np
     _G = _np.load(MUSCLE_GRIPS_FILE)
     _a = max(0.0, min(1.0, MUSCLE_STATS))
-    _c = max(0.0, min(1.0, (_LH["CLASS_KG"] - 59) / (120 - 59.0)))
+    _c = max(0.0, min(1.0, (_LH["CLASS_KG"] - 59) / (120 - 59.0)))   # (53..58 kg use the 59 kg keys, as the game)
     _w4 = ((1 - _a) * (1 - _c), _a * (1 - _c), (1 - _a) * _c, _a * _c)
     for _shape in ("Grip", "SquatGrip", "BenchGrip"):
         for _sd in ("Left", "Right"):
@@ -909,7 +931,10 @@ SQUAT_SLANT_BELOWS = (0.45, 0.7, 0.95)        # (lock_hand elbow-drop wishes tri
 # Measured (anims scratch grip/high/combos.sh, every-stat-max 59 / 120 kg): no slide left the forearm 0.06-0.2 inside
 # the back; 0.20 with the max grip at 1.75 (SQUAT_GRIP_X, was 1.55) takes it out completely and brings the elbows to
 # the back's line (59: -0.07, 120: -0.17). Still open: the forearm folds 0.30-0.37 into its own biceps at the elbow.
-SQUAT_RETRACT = float(os.environ.get("SQ_RETRACT", "0.20")) * MUSCLE_STATS * _LH["CLASS_WIDTH"]
+# (2026-12-07, THICKNESS BY CLASS: the lean every-stat-max 59 kg body's back and arms are far thinner, so it slides
+#  SQ_RETRACT_LEAN; the big 120 kg body keeps SQ_RETRACT)
+SQUAT_RETRACT = (body_dim(0.0, float(os.environ.get("SQ_RETRACT_LEAN", "0.07")), float(os.environ.get("SQ_RETRACT", "0.20")))
+                 * _LH["CLASS_WIDTH"]) if RIG == "v2" else 0.0
 
 
 def _squat_search_slant(ut, side, point, c0s, c1s, c0e, turns):
@@ -1019,7 +1044,11 @@ BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay nea
 # (v2, 2026-12-06) the touch sits on THIS body's chest: a deeper chest (0.55 plain 59 kg .. 1.09 every-stat-max 120 kg,
 # (0.55 + 0.26 x stats) x class width) takes the bar that much higher; at 0.70 everywhere the bar sank 0.38 into the
 # 120 kg max's chest and 0.11 into the 59 kg max's
-BENCH_CHEST_EXTRA = ((0.55 + 0.26 * MUSCLE_STATS) * _LH["CLASS_WIDTH"] - 0.55 + 0.03) if RIG == "v2" else 0.0
+# (2026-12-07, THICKNESS BY CLASS: the chest's front at the touch is 0.55 plain, 0.60 on the lean every-stat-max 59 kg
+#  body and 0.93 on the big 120 kg one (0.81 before the whole-body rework); with the old 0.81 the bar hung 0.2 over the
+#  lean chest and sank 0.12 into the big one)
+CHEST_FRONT = body_dim(0.55, 0.60, 0.93)
+BENCH_CHEST_EXTRA = (CHEST_FRONT * _LH["CLASS_WIDTH"] - 0.55 + 0.03) if RIG == "v2" else 0.0
 # (+ 0.03: the v2 bar is 0.10 thick, the touch was set for 0.07)
 BENCH_GRIP_CHEST = Vector((-BENCH_GRIP_X, up_body(float(os.environ.get("BENCH_TOUCH_UP", "0.40"))),
                            -float(os.environ.get("BENCH_TOUCH_DEPTH", "0.70")) - BENCH_CHEST_EXTRA))
@@ -1377,6 +1406,8 @@ def _right_swing_onto(torso, thigh, shin, swing, fwd, target_z=None, grip=1.0, a
 DEADLIFT_SHIN_CLEARANCE = 0.36    # the thickest shin's front (Fat 0.25, CartoonBodies_05) + bar radius 0.07 + a hair
 if RIG == "v2":
     DEADLIFT_SHIN_CLEARANCE = 0.30 * _LH["CLASS_WIDTH"] + 0.11    # (the Max muscle body's shin front 0.30 + the v2 bar 0.10 + 0.01)
+    # (2026-12-07, THICKNESS BY CLASS: this body's own shin front: plain 0.27, lean every-stat-max 0.21, big 0.32)
+    DEADLIFT_SHIN_CLEARANCE = body_dim(0.27, 0.21, 0.32) * _LH["CLASS_WIDTH"] + 0.11
 DEADLIFT_MIDFOOT = 0.12            # half way from heel to toe, ahead of the ankle (all six CartoonBodies_05 feet)
 if RIG == "v2":
     DEADLIFT_MIDFOOT = 0.195 * _LH["CLASS_WIDTH"]   # (the muscle body's feet: heel 0.22 behind, toe 0.61 ahead of the ankle)
@@ -1456,27 +1487,95 @@ def deadlift_forward():
     """How far the lifter stands closer to the floor bar than the root part (torso rig only; 0 elsewhere)."""
     return _dl_fit()[4] if MODERN else 0.0
 
+# ---- (v2, 2026-12-07, user: "Yes, fix it" on the heavy bodies' bar running through the thighs at the lockout) THE BAR
+# STAYS IN FRONT OF THIS BODY'S OWN LEGS AND HIPS. The bar's path was one straight line up, DEADLIFT_BAR.z in front of
+# the root part: right against the shins, but the thighs and hips stand further forward than the shins (the 120 kg
+# every-stat-max thigh 0.84 against a 0.43 shin), so higher up the bar's surface ran 0.12-0.19 inside the hips of every
+# body at the lockout and up to 0.30 inside the thighs of the 83-120 kg every-stat-max bodies (anim_qa QA_BAR_GAP
+# "[LEGGAP]"). Now the bar comes forward round the knees and slides up the thighs as a real bar does: at each moment
+# the solver takes this body's real thigh and hip points (the installed key shapes, the lean and the big set blended by
+# class as the game blends them, moved rigidly with their parts as the game moves them), finds the front-most point at
+# the bar's height between the hands and keeps the bar's surface DL_BAR_CLEAR in front of it. Nothing changes at the
+# floor (the push fades in over the first DL_PUSH_RAMP studs of the pull), so the set position and Setup_Deadlift stay
+# exactly as they were; only the straight arms swing a little further forward higher up. DL_THIGH_PUSH=0: the old path.
+DL_THIGH_PUSH = RIG == "v2" and os.environ.get("DL_THIGH_PUSH", "1") == "1"
+DL_BAR_CLEAR = float(os.environ.get("DL_BAR_CLEAR", "0.012"))
+DL_PUSH_RAMP = float(os.environ.get("DL_PUSH_RAMP", "0.25"))
+DL_BAND = float(os.environ.get("DL_BAND", "0.06"))          # (the bar's radius + this, above and below its centre)
+_DL_BODY = None
+
+
+def _dl_body():
+    """(v2) this body's hip and thigh points, each relative to its part's joint (Roblox axes, the class's size)."""
+    global _DL_BODY
+    if _DL_BODY is None:
+        _DL_BODY = []
+        key = "g%s_%s_%s.npz" % ((min(("0", "0.5", "1"), key=lambda v: abs(float(v) - MUSCLE_STATS)),) * 3)
+        big_f, lean_f = os.path.join(r"D:/ClaudeScratch/keys_v3", key), os.path.join(r"D:/ClaudeScratch/keys_v3_lean", key)
+        if DL_THIGH_PUSH and os.path.exists(big_f):
+            import numpy as np
+            big = np.load(big_f)
+            lean = np.load(lean_f) if os.path.exists(lean_f) else big
+            th = _LH["CLASS_THICK"]
+            size = np.array((_LH["CLASS_WIDTH"], _LH["CLASS_HEIGHT"], _LH["CLASS_WIDTH"]))
+            for part_, joint_ in (("LowerTorso", "Root"), ("LeftUpperLeg", "LeftHip"), ("RightUpperLeg", "RightHip")):
+                p = lean[part_ + "_P"] * (1.0 - th) + big[part_ + "_P"] * th - big["J_" + joint_]
+                _DL_BODY.append((part_, joint_, np.stack((-p[:, 0], p[:, 2], p[:, 1]), axis=1) * size))
+    return _DL_BODY
+
+
+def _dl_posed_points(w):
+    """Those points where the posed body `w` has them (root part's frame): rigid parts, as in the game."""
+    import numpy as np
+    out = []
+    for part_, joint_, rel in _dl_body():
+        r = np.array(w[part_].to_3x3())
+        out.append(rel @ r.T + np.array(joint_point(w, joint_)[:]))
+    return np.concatenate(out) if out else None
+
+
+def _dl_bar_z(pts, grip):
+    """Where the bar's centre may be (z; the lifter faces -Z) with the hand's bar point at `grip`: on the old straight
+    path, or in front of the legs and hips at that height if they reach further forward."""
+    if pts is None:
+        return DEADLIFT_BAR.z
+    near = pts[(abs(pts[:, 1] - grip.y) <= BAR_R_V2 + DL_BAND) & (abs(pts[:, 0]) <= abs(DEADLIFT_BAR.x))]
+    if not len(near):
+        return DEADLIFT_BAR.z
+    z = min(DEADLIFT_BAR.z, float(near[:, 2].min()) - BAR_R_V2 - DL_BAR_CLEAR)
+    return DEADLIFT_BAR.z + (z - DEADLIFT_BAR.z) * smooth(max(0.0, min(1.0, (grip.y - DEADLIFT_BAR.y) / DL_PUSH_RAMP)))
+
+
 def _deadlift_on_bar_path(torso, thigh, shin, arm_out=0.0):
     """While the bar is held: straight arms swung just enough to keep the hands (the
     bar) on a vertical path DEADLIFT_BAR.z in front of the feet, so the bar slides up
     the front of the shins and thighs instead of passing through them (bisection).
-    arm_out (opt-in, default 0 = unchanged): the arms that many degrees out from the sides (Station_Deadlift's lockout)."""
+    arm_out (opt-in, default 0 = unchanged): the arms that many degrees out from the sides (Station_Deadlift's lockout).
+    (v2: the path bends forward round this body's own thighs and hips, _dl_bar_z.)"""
     lo, hi = -torso - 5.0, -torso + 80.0          # more swing = hands further forward (-z)
     grip = 0.0
     if MODERN:
         lo = -torso - 60.0                        # (torso rig: the arms slant back onto the bar at the bottom)
         grip = 1.0                                # (and hold it in the mixed grip, by the Grip hole)
+    pts = None
+    if DL_THIGH_PUSH:
+        pts = _dl_posed_points(forward_kinematics(Matrix.Identity(4), _deadlift_body(torso, thigh, shin, None, None, grip,
+                                                                                    None, arm_out)))
+    target = DEADLIFT_BAR.z
     for _ in range(40):
         mid = (lo + hi) / 2
         w = forward_kinematics(Matrix.Identity(4), _deadlift_body(torso, thigh, shin, mid, None, grip, None, arm_out))
-        if grip_point(w, "Left").z > DEADLIFT_BAR.z:
+        g = grip_point(w, "Left")
+        if pts is not None:
+            target = _dl_bar_z(pts, g)
+        if g.z > target:
             lo = mid
         else:
             hi = mid
     left = (lo + hi) / 2
     if not MODERN:
         return _deadlift_body(torso, thigh, shin, left)
-    right = _right_swing_onto(torso, thigh, shin, left, None, DEADLIFT_BAR.z, 1.0, arm_out)
+    right = _right_swing_onto(torso, thigh, shin, left, None, target, 1.0, arm_out)
     return _deadlift_body(torso, thigh, shin, left, None, 1.0, right, arm_out)
 
 def _solve_deadlift_bottom():

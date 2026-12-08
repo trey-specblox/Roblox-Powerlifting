@@ -27,6 +27,15 @@
 	BenchGrip, Point, ThumbsUp), built with each body at the arms level's fist size (k = 1 + 0.62 x arms) and the
 	class size: Templates.shapes["Grip_Left"] = { part, offset from the hand piece's centre, bar point from the shape's
 	centre }. LifterBodyService welds them on hidden; HandShapeAnimator shows them.
+
+	THICKNESS BY WEIGHT CLASS (user 2026-12-07, GAME_DESIGN §38.2: "Yes, grow to 120"): the big body built first "looks
+	right, not for a 59kg lifter". There are now TWO sets of key shapes with the same points: MuscleBodyData (the big
+	body, with the hand shapes and grips) and MuscleBodyDataLean (the lean, muscular 59 kg body). A body is the lean
+	set blended into the big one by its class: thickness(classKg) = (kg - 59) / 61, 0 at 59 kg, 1 at 120 kg. The
+	fist's growth with the arms goes with it (k = 1 + (0.20 + 0.42 x thickness) x arms; the lean set's fists are
+	built x1.20, the big set's x1.62). Without the lean folder every class is the big body, as before.
+	THE 53 KG STARTER (user 2026-12-07, "Yes, shrink the 53"): below 59 kg the whole body is smaller in EVERY
+	direction, kg / 59 (53 kg: x0.898); 59 kg and everything fitted to it keep their size.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -60,7 +69,9 @@ end
 
 type Part = { name: string, kind: number, nv: number, nt: number, origin: Vector3, hole: Vector3?, holes: { Vector3 }?,
 	triOff: number, keyOff: { number } }
-type Data = { buf: buffer, parts: { Part }, joints: { [string]: Vector3 }, rootNode: Vector3 }
+type Data = { buf: buffer, parts: { Part }, byName: { [string]: Part }, joints: { [string]: Vector3 }, rootNode: Vector3 }
+-- One set of key shapes: its folder next to this script, decoded once.
+type Slot = { folderName: string, data: Data?, failed: boolean, loading: boolean }
 export type Joint = { parent: string, inParent: Vector3, inChild: Vector3 }
 export type Shape = { part: MeshPart, offset: Vector3, hole: Vector3 }
 export type Templates = {
@@ -75,20 +86,19 @@ export type Templates = {
 	shapes: { [string]: Shape },
 }
 
-local data: Data? = nil
-local dataFailed = false
-local dataLoading = false
+local MAIN: Slot = { folderName = "MuscleBodyData", data = nil, failed = false, loading = false }
+local LEAN: Slot = { folderName = "MuscleBodyDataLean", data = nil, failed = false, loading = false }
 local cache: { [string]: Templates } = {}
 local cacheOrder: { string } = {}
 local building: { [string]: boolean } = {}
 
-local function dataFolder(): Instance?
-	return script.Parent:FindFirstChild("MuscleBodyData")
+local function dataFolder(slot: Slot): Instance?
+	return script.Parent:FindFirstChild(slot.folderName)
 end
 
 -- Whether the key shapes are in the game at all.
 function MuscleBody.available(): boolean
-	return dataFolder() ~= nil and not dataFailed
+	return dataFolder(MAIN) ~= nil and not MAIN.failed
 end
 
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -133,20 +143,20 @@ local function isShape(kind: number): boolean
 	return kind == SHAPE_KIND or kind == GRIP_KIND
 end
 
--- The key shapes, decoded once (others asking at the same time wait for it).
-local function getData(): Data?
-	while dataLoading do
+-- A set's key shapes, decoded once (others asking at the same time wait for it).
+local function getData(slot: Slot): Data?
+	while slot.loading do
 		task.wait(0.1)
 	end
-	if data or dataFailed then
-		return data
+	if slot.data or slot.failed then
+		return slot.data
 	end
-	local folder = dataFolder()
+	local folder = dataFolder(slot)
 	if folder == nil then
-		dataFailed = true
+		slot.failed = true
 		return nil
 	end
-	dataLoading = true
+	slot.loading = true
 	local ok, result = pcall(function(): Data
 		local chunks = folder:GetChildren()
 		table.sort(chunks, function(a, b)
@@ -172,6 +182,7 @@ local function getData(): Data?
 		local rootNode = readVec(buf, p)
 		p += 12
 		local parts: { Part } = {}
+		local byName: { [string]: Part } = {}
 		for _ = 1, nParts do
 			local len = buffer.readu8(buf, p)
 			local name = buffer.readstring(buf, p + 1, len)
@@ -200,20 +211,22 @@ local function getData(): Data?
 				keyOff[k] = p
 				p += nv * 9
 			end
-			table.insert(parts, { name = name, kind = kind, nv = nv, nt = nt, origin = origin, hole = hole, holes = holes, triOff = triOff,
-				keyOff = keyOff })
+			local made: Part = { name = name, kind = kind, nv = nv, nt = nt, origin = origin, hole = hole, holes = holes,
+				triOff = triOff, keyOff = keyOff }
+			table.insert(parts, made)
+			byName[name] = made
 		end
 		assert(p == buffer.len(buf), "data size mismatch")
-		return { buf = buf, parts = parts, joints = joints, rootNode = rootNode }
+		return { buf = buf, parts = parts, byName = byName, joints = joints, rootNode = rootNode }
 	end)
-	dataLoading = false
+	slot.loading = false
 	if not ok then
-		dataFailed = true
-		warn("[MuscleBody] could not read the key shapes: " .. tostring(result))
+		slot.failed = true
+		warn("[MuscleBody] could not read the key shapes in " .. slot.folderName .. ": " .. tostring(result))
 		return nil
 	end
-	data = result
-	return data
+	slot.data = result
+	return slot.data
 end
 
 -- Piecewise-straight weights of `levels` (sorted key levels) at v.
@@ -264,12 +277,23 @@ local function weights(kind: number, sq: number, dl: number, bn: number, classKg
 	return w
 end
 
--- The size of a weight class's body against the 59 kg body (GAME_DESIGN §38.2): (width, height, width).
+-- The size of a weight class's body against the 59 kg body (GAME_DESIGN §38.2): (width, height, width). Below 59 kg
+-- (the 53 kg starter, user 2026-12-07) the body is smaller in every direction by its bodyweight: 53 kg = x0.898.
 function MuscleBody.classSize(classKg: number): Vector3
-	local m = math.max(classKg, 59) / 59
+	if classKg < 59 then
+		local s = math.max(classKg, 53) / 59
+		return Vector3.new(s, s, s)
+	end
+	local m = classKg / 59
 	local h = m ^ 0.16
 	local w = math.sqrt(m / h)
 	return Vector3.new(w, h, w)
+end
+
+-- How far a weight class's body is from the lean 59 kg body (0) to the big 120 kg body (1): GAME_DESIGN §38.2,
+-- user 2026-12-07 "Yes, grow to 120".
+function MuscleBody.thickness(classKg: number): number
+	return math.clamp((classKg - 59) / (120 - 59), 0, 1)
 end
 
 -- The even size factor of the hands for a class size (width, height, width): the cube root of their product.
@@ -280,19 +304,46 @@ end
 -- One piece at these levels and size (`size` per axis; a hand shape also x `k`): its MeshPart (centred on its own
 -- bounds, placed at its rest place; a shape is placed by the caller) and its lowest point.
 local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: number, size: Vector3, k: number,
-	classKg: number?): (MeshPart?, number)
+	classKg: number?, lean: Data?, thick: number): (MeshPart?, number)
 	local buf = d.buf
 	local P = table.create(part.nv, Vector3.zero)
 	local N = table.create(part.nv, Vector3.zero)
-	for k, ww in pairs(weights(part.kind, sq, dl, bn, classKg)) do
-		local off = part.keyOff[k]
-		local noff = off + part.nv * 6
-		local s = ww / Q
-		for i = 0, part.nv - 1 do
-			local q = off + i * 6
-			P[i + 1] += Vector3.new(buffer.readi16(buf, q), buffer.readi16(buf, q + 2), buffer.readi16(buf, q + 4)) * s
-			local r = noff + i * 3
-			N[i + 1] += Vector3.new(buffer.readi8(buf, r), buffer.readi8(buf, r + 1), buffer.readi8(buf, r + 2)) * ww
+	-- (THICKNESS BY CLASS: a body piece is the lean set's piece blended into the big set's, point for point; the hand
+	-- shapes and grips exist in the big set only. A lean piece that does not match is left out: the big body then)
+	local leanPart = if lean and not isShape(part.kind) then lean.byName[part.name] else nil
+	if leanPart and (leanPart.nv ~= part.nv or leanPart.kind ~= part.kind) then
+		leanPart = nil
+	end
+	local sets: { { buf: buffer, part: Part, share: number } } = {}
+	if lean and leanPart and thick < 1 then
+		if thick > 0 then
+			table.insert(sets, { buf = buf, part = part, share = thick })
+		end
+		table.insert(sets, { buf = lean.buf, part = leanPart, share = 1 - thick })
+	else
+		table.insert(sets, { buf = buf, part = part, share = 1 })
+	end
+	local keyWeights = weights(part.kind, sq, dl, bn, classKg)
+	for _, set in ipairs(sets) do
+		local sbuf = set.buf
+		for key, ww in pairs(keyWeights) do
+			local w = ww * set.share
+			local off = set.part.keyOff[key]
+			local noff = off + part.nv * 6
+			local s = w / Q
+			for i = 0, part.nv - 1 do
+				local q = off + i * 6
+				P[i + 1] += Vector3.new(buffer.readi16(sbuf, q), buffer.readi16(sbuf, q + 2), buffer.readi16(sbuf, q + 4)) * s
+				local r = noff + i * 3
+				N[i + 1] += Vector3.new(buffer.readi8(sbuf, r), buffer.readi8(sbuf, r + 1), buffer.readi8(sbuf, r + 2)) * w
+			end
+		end
+		-- (each set's points are measured from its own piece's origin; brought to the big set's origin)
+		local shift = (set.part.origin - part.origin) * set.share
+		if shift.Magnitude > 1e-6 then
+			for i = 1, part.nv do
+				P[i] += shift
+			end
 		end
 	end
 	-- (the class size, and a shape's fist size: points x size; shading directions / size, so they stay square to the
@@ -386,15 +437,15 @@ function MuscleBody.rounded(squat: number, deadlift: number, bench: number): Vec
 end
 
 --[[
-	The body for these levels (each 0..1; rounded to STEP) and weight class (its kg: 59, 66 ... 120; 120+ = 120), built
-	once and cached. Nil if the key shapes are missing or a piece could not be made (the caller keeps the build's own
+	The body for these levels (each 0..1; rounded to STEP) and weight class (its kg: 59, 66 ... 120; 120+ = 120; below
+	59 the lifter's own bodyweight, down to 53), built once and cached. Nil if the key shapes are missing or a piece could not be made (the caller keeps the build's own
 	body).
 ]]
 function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number, classKg: number?): Templates?
 	local sq, dl, bn = round(squat), round(deadlift), round(bench)
-	local kg = math.clamp(math.floor((classKg or 59) + 0.5), 59, 120)
+	local kg = math.clamp(math.floor((classKg or 59) + 0.5), 53, 120)
 	local size = MuscleBody.classSize(kg)
-	local k = 1 + 0.62 * (dl + bn) / 2         -- (the fist's size at this arms level: build_muscle_pieces_01)
+	local thick = MuscleBody.thickness(kg)
 	local key = string.format("%.2f_%.2f_%.2f_%d", sq, dl, bn, kg)
 	while building[key] do
 		task.wait(0.1)
@@ -402,9 +453,19 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	if cache[key] then
 		return cache[key]
 	end
-	local d = getData()
+	local d = getData(MAIN)
 	if d == nil then
 		return nil
+	end
+	-- (the lean set, unless this class is the big body itself; without it every class is the big body, as before)
+	local lean = if thick < 1 then getData(LEAN) else nil
+	-- (the fist's size at this arms level: build_muscle_pieces_01; x1.20 at max on the lean body, x1.62 on the big one)
+	local k = 1 + (if lean then 0.20 + 0.42 * thick else 0.62) * (dl + bn) / 2
+	while building[key] do
+		task.wait(0.1)
+	end
+	if cache[key] then
+		return cache[key]
 	end
 	building[key] = true
 	local t0 = os.clock()
@@ -418,7 +479,7 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	shapesFolder.Name = "HandShapes"
 	shapesFolder.Parent = body
 	for _, part in ipairs(d.parts) do
-		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg)
+		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg, lean, thick)
 		if piece == nil then
 			failed = true
 			break

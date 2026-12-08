@@ -432,7 +432,7 @@ function LifterBodyService.muscleClass(player: Player): number
 	if RunService:IsStudio() then
 		local picked = Workspace:GetAttribute(ClothesConfig.MuscleClassAttribute)
 		if typeof(picked) == "number" and picked == picked then
-			return math.clamp(picked, 59, 120)
+			return math.clamp(picked, 53, 120)
 		end
 	end
 	local data = PlayerDataService.getData(player)
@@ -440,6 +440,11 @@ function LifterBodyService.muscleClass(player: Player): number
 	local kg = if typeof(bodyweight) == "table" then bodyweight.currentKg else nil
 	if typeof(kg) ~= "number" or kg ~= kg or kg <= 0 then
 		return 59
+	end
+	-- (the 53 kg starter is the smallest body, user 2026-12-07: below 59 kg the body follows the lifter's own bodyweight,
+	-- MuscleBody.classSize; from 59 kg up it is the class's size)
+	if kg < 59 then
+		return math.clamp(math.floor(kg + 0.5), 53, 59)
 	end
 	return math.clamp(WeightClass.resolve(kg).maximumBodyweight or 120, 59, 120)
 end

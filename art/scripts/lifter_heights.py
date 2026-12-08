@@ -47,6 +47,15 @@ for _key, _env in (("ARM", "LIFTER_ARM"), ("TORSO", "LIFTER_TORSO"), ("NEW_HIPS"
 CLASS_KG = int(os.environ.get("LIFTER_CLASS", "59") or 59)
 CLASS_HEIGHT = (CLASS_KG / 59.0) ** 0.16 if RIG == "v2" else 1.0
 CLASS_WIDTH = ((CLASS_KG / 59.0) / CLASS_HEIGHT) ** 0.5 if RIG == "v2" else 1.0
+# THE 53 KG STARTER (user 2026-12-07, "Yes, shrink the 53", GAME_DESIGN §38.2, MuscleBody.classSize): below 59 kg the
+# whole body is smaller in EVERY direction by its bodyweight, kg / 59 (53 kg: x0.898); LIFTER_CLASS=<53..58>.
+if RIG == "v2" and CLASS_KG < 59:
+    CLASS_HEIGHT = CLASS_WIDTH = max(CLASS_KG, 53) / 59.0
+# THICKNESS BY WEIGHT CLASS (user 2026-12-07, "Yes, grow to 120", MuscleBody.thickness): the trained body is the LEAN
+# one at 59 kg and the BIG one at 120 kg, (kg - 59) / 61 of the way between. The fist's growth with the arms goes with
+# it: k = 1 + CLASS_FIST_GROW x arms (lean x1.20, big x1.62 at every stat max).
+CLASS_THICK = max(0.0, min(1.0, (CLASS_KG - 59) / 61.0)) if RIG == "v2" else 1.0
+CLASS_FIST_GROW = 0.20 + 0.42 * CLASS_THICK if RIG == "v2" else 0.62
 
 ANKLE = 0.25          # below this nothing changes (the feet)
 OLD_HIPS = 2.0

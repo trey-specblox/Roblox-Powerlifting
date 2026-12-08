@@ -146,7 +146,9 @@ ClothesConfig.HeadScale = 1.0
 -- (a Vector3: squat, deadlift, bench, each 0..1) picks the levels for a test. A lift's level is its Competition Number
 -- over the class's Progression Reference (LifterBuild.liftProximity) divided by MuscleFullAtPP, capped at 1.
 -- Its size comes from the weight class (user 2026-12-06 "Taller + wider", GAME_DESIGN §38.2: 59 kg x1, 120 kg x1.12
--- tall and x1.35 wide; MuscleBody.classSize); in Studio MuscleClassAttribute (a number: 59, 66 ... 120) picks one.
+-- tall and x1.35 wide; MuscleBody.classSize); in Studio MuscleClassAttribute (a number: 53, 59, 66 ... 120) picks one.
+-- 2026-12-07 (GAME_DESIGN §38.2): the 53 kg starter is x0.898 of the 59 kg body in every direction, and the body's
+-- thickness grows with the class, from the lean 59 kg body to the big 120 kg body (MuscleBody.thickness).
 -- The character carries MuscleClassAttribute too. Its hands are fists; the hand shapes come with the body.
 -- Still to do before it can go live: the lift animations re-made on its skeleton for every class (in progress), clothes
 -- and gear fitted to it (none are put on it yet), the equipment sizes.
