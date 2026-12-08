@@ -116,6 +116,8 @@ Muscle body (v2, user 2026-12-07 "Yes, fix it"): the bar comes forward round the
 (station_animations DL_THIGH_PUSH: its real leg and hip points, the bar's surface 0.012 in front of them at every height); one
 straight path put it 0.12-0.30 inside every body at the lockout. Check with anim_qa QA_BAR_GAP=1 ("[LEGGAP]", never below 0).
 APPROVED on the lockout sheet of all eight class bodies (user 2026-12-07: "Looks right"). Blender pictures and posed engine bodies only.
+120 kg maxed body: the arms hang 8 degrees further out and the shoulders slide 0.25 x class width outward through the deadlift, so the
+forearms stay out of the lats (station_animations DL_ARM_OUT_BODY / DL_SHOULDER_OUT). APPROVED (user 2026-12-08: "Looks right").
 Muscle body hands (2026-12-08): a longer palm was built, re-fitted and then REVERTED at the user's word ("what we had original was better"); the original hands stay. anim_qa draws the muscle body's hand swaps in the body's colour (it shows the body's own Skinny_ hand objects, not the key data).
 **Squat:** bar across the upper back on the traps/rear delts (high or low bar, chosen once and kept), resting ON the
 surface (contact, not separation, not sinking more than a cloth's thickness); hands just outside the shoulders,
