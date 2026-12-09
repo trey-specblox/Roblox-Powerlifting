@@ -104,7 +104,9 @@ IN_TILE = (380, 80)             # 88 x 70
 RIB_X, RIB_Y, RIB_S = 380, 160, 160.0      # spotter block top: 96 x 128
 PATCH = {"paint": (392, 312), "silver": (420, 312), "rubber": (448, 312), "vinyl": (476, 312),
          "hardware": (392, 342), "roller": (420, 342), "blue": (448, 342), "steel": (476, 342)}
-COLOURS = {"paint": ((27, 28, 31), 0.48, 0.0), "silver": ((186, 188, 192), 0.36, 0.75),
+# (paint 58 / 60 / 66, a satin charcoal: at 27 / 28 / 31 the base could not be made out on the gym's black rubber
+#  platform; seen in the Studio play test 2026-12-08, the user: go ahead with "a lighter charcoal frame")
+COLOURS = {"paint": ((58, 60, 66), 0.46, 0.0), "silver": ((186, 188, 192), 0.36, 0.75),
            "rubber": ((14, 14, 14), 0.9, 0.0), "vinyl": ((15, 15, 16), 0.58, 0.0),
            "hardware": ((64, 66, 70), 0.42, 0.8), "roller": ((12, 12, 13), 0.7, 0.0), "blue": ((28, 92, 196), 0.3, 0.1),
            # TWO METALS (user 2026-12-08: "the rack ... it's just a darker metal than the part that goes up n down"): the

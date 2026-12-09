@@ -35,6 +35,9 @@ export type Layout = {
 	tallBenchJCupDrop: number,
 	-- Bar centre resting in the J-cups as modelled (squat height).
 	barRest: Vector3,
+	-- Height of the racked bar on a rack nobody is lifting on (no lift chosen), where the rack has its own resting
+	-- height. Left out = the bench height of whoever's bodies are on (benchJCupDrop / tallBenchJCupDrop).
+	freeBarRest: number?,
 	-- Z of the bar on the floor for deadlift (its height comes from the plates).
 	deadliftBarZ: number,
 	-- Top of the bench pad, and the Z the lying lifter's head sits at (under the bar).
@@ -88,6 +91,11 @@ local LAYOUTS: { [string]: Layout } = {
 		tallSquatJCupRaise = 0.525,
 		tallBenchJCupDrop = -0.35,
 		barRest = Vector3.new(0, 3.695, -0.28),
+		-- (user 2026-12-08: "make the rack naturally sit like the standing alone model just be the normal rack height
+		--  of a 53kg lifter": a free rack rests at the smallest lifter's bench height, 1.7 + 1.09 x 0.898 = 2.68, the
+		--  sliding post all the way down with the bar fork just over the stand, as on the photos; it comes up when a
+		--  lifter picks a lift)
+		freeBarRest = 2.68,
 		deadliftBarZ = -4.2,
 		benchPadTop = 1.2,
 		benchHeadZ = -0.3,

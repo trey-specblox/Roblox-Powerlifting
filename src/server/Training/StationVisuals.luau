@@ -41,6 +41,7 @@ local StationLayout = require(script.Parent.StationLayout)
 local LifterBodyService = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local MuscleBody = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleBody"))
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local MuscleLiftAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleLiftAnimations"))
 
 local StationVisuals = {}
 
@@ -427,10 +428,22 @@ end
 	cartoon bodies are on, the taller ones (StationLayout tall*).
 ]]
 local function hookRaise(layout: StationLayout.Layout, lift: string?, lifter: Model?): number
+	-- (a rack nobody is lifting on rests at its own height, where it has one: StationLayout.freeBarRest)
+	if lift == nil and layout.freeBarRest ~= nil then
+		return layout.freeBarRest - layout.barRest.Y
+	end
 	if lifter ~= nil and lifter:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
 		local kg = lifter:GetAttribute(ClothesConfig.MuscleClassAttribute)
 		local height = MuscleBody.classSize(if typeof(kg) == "number" then kg else 59).Y
 		local rest = if lift == "Squat" then 4.25 * height - 0.11 else 1.7 + 1.09 * height
+		if lift ~= "Squat" then
+			-- (2026-12-09: the bench hooks sit just under THIS body's own lockout, a number its lift set carries:
+			-- MuscleLiftAnimations benchBarRest, from station_animations.py. The rule above is the old, lower lockout's.)
+			local set = MuscleLiftAnimations.forCharacter(lifter)
+			if set and set.benchBarRest then
+				rest = set.benchBarRest
+			end
+		end
 		return rest - layout.barRest.Y
 	end
 	local tall = LifterBodyService.enabled()

@@ -34,6 +34,7 @@ local Workspace = game:GetService("Workspace")
 local StationAnimationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("HandShapeConfig"))
+local MuscleLiftAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleLiftAnimations"))
 -- The cartoon bodies' open hands close while they hold the bar (GAME_DESIGN §38.7).
 local HandShapeAnimator = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("HandShapeAnimator"))
 
@@ -214,6 +215,26 @@ local function animationFor(lift: string): Animation?
 	return animation
 end
 
+-- A LIVE MUSCLE BODY'S OWN REP (MuscleLiftAnimations: solved for its weight class, uploaded 2026-12-09), or nil for
+-- any other body or a rep that is not uploaded. It has no sumo rep yet: a sumo puller on a muscle body pulls its
+-- conventional rep, which fits its skeleton, rather than the cartoon body's sumo rep, which does not.
+local muscleAnimations: { [string]: Animation } = {}
+local function muscleAnimationFor(character: Model, lift: string): Animation?
+	local id = MuscleLiftAnimations.repFor(character, lift)
+	if id == nil then
+		return nil
+	end
+	local cached: Animation? = muscleAnimations[id]
+	if cached then
+		return cached
+	end
+	local animation = Instance.new("Animation")
+	animation.Name = "StationMuscle" .. lift
+	animation.AnimationId = id
+	muscleAnimations[id] = animation
+	return animation
+end
+
 local function stopOwnTrack()
 	local track = currentTrack
 	currentTrack = nil
@@ -244,7 +265,7 @@ local function applyOwnPose(character: Model)
 	currentLift = lift
 	local animator = r15Animator(character)
 	-- (a live muscle body in a Studio test plays its own solved rep, when the test folder is there)
-	local animation = muscleTestAnimation(character, lift) or animationFor(lift)
+	local animation = muscleTestAnimation(character, lift) or muscleAnimationFor(character, lift) or animationFor(lift)
 	if animator == nil or animation == nil then
 		return
 	end
@@ -372,10 +393,254 @@ local function holdingBar(character: Model, lift: string): boolean?
 	return nil
 end
 
+--[[
+	THE DEADLIFT BAR STAYS IN FRONT OF THE THIGHS (cartoon bodies; found 2026-12-08 in a Studio play test of the
+	uploaded StationDeadlift: for about a second at the lockout the bar, which sits at the hands, was 0.23 studs INSIDE
+	the Skinny build's thighs, measured against the body's real meshes; the user: "something you cant really fix
+	without changing the amimation"). The rep animation is one skeleton's, shared by six builds with different thighs,
+	and it brings the straight arms down a little behind the front of the legs. A real lifter's arms hang a little
+	forward at the lockout with the bar resting on the thighs, so that is what is added: while the bar is held above
+	the knees, the two straight arms swing forward from the shoulders by just the angle that puts the bar's back
+	surface DEADLIFT_CLEAR in front of the front of this body's own thighs and hips (and whatever it wears there) at
+	the bar's height. Nothing else of the animation changes; at the floor and past the knees the angle is zero.
+
+	The body's front comes from its REAL meshes: the first time a body deadlifts, the points of its hip and thigh
+	pieces and of its clothes there are read once (AssetService:CreateEditableMeshAsync) and thinned to the front-most
+	point of each small patch; each frame those few hundred points are looked at as the parts are posed. Until they
+	are read (or if they cannot be), the pieces' whole boxes stand in (the bar then sits a touch further forward).
+	A reading is kept per mesh and size, so lifters of one build, and everyone in the same shorts, share it.
+	Every player's screen does this for every lifter it shows, as it moves their bar. The muscle body's own reps are
+	solved round its thighs already (station_animations DL_THIGH_PUSH) and are left alone.
+]]
+local AssetService = game:GetService("AssetService")
+
+local BAR_RADIUS = 0.10
+local DEADLIFT_CLEAR = 0.02 -- studs between the bar's back and the body's front
+local DEADLIFT_BAND = 0.14 -- the body is looked at this far above and below the bar's centre
+local DEADLIFT_ANGLE_MAX = math.rad(22)
+local DEADLIFT_SWING_RATE = 12 -- how fast the swing eases BACK (per second); forward it goes at once (see below)
+local DEADLIFT_KNEE_CLEAR = 0.15 -- the swing starts this far above the knees and is whole DEADLIFT_KNEE_RAMP higher
+local DEADLIFT_KNEE_RAMP = 0.30
+local DEADLIFT_RISE_RATE = 2.0 -- radians a second: the fastest the swing grows (the lockout needs about 0.5)
+local DEADLIFT_PIECES = { "UpperLeg", "LowerTorso" } -- (in a part's name: the body's pieces and the clothes on them)
+
+type FrontPiece = { part: BasePart, points: { Vector3 } }
+type ArmSwing = {
+	angle: number,
+	target: number,
+	seen: number,
+	set: { [Instance]: CFrame },
+	boxes: { BasePart },
+	pieces: { FrontPiece }?,
+}
+local armSwings: { [Model]: ArmSwing } = {}
+-- (one reading per mesh and size, shared by every lifter with that build or that garment)
+local frontPoints: { [string]: { Vector3 } } = {}
+
+-- `character`'s hip and thigh pieces and the clothes on them.
+local function frontParts(character: Model): { BasePart }
+	local parts = {}
+	for _, item in ipairs(character:GetDescendants()) do
+		if item:IsA("BasePart") and item.Transparency < 1 then
+			for _, fragment in ipairs(DEADLIFT_PIECES) do
+				if string.find(item.Name, fragment, 1, true) ~= nil then
+					table.insert(parts, item)
+					break
+				end
+			end
+		end
+	end
+	return parts
+end
+
+-- Reads the front of `state.boxes` from their meshes into `state.pieces`. Yields.
+local function readFront(state: ArmSwing)
+	local pieces: { FrontPiece } = {}
+	for _, item in ipairs(state.boxes) do
+		if item:IsA("MeshPart") and item.MeshSize.X > 0.01 and item.MeshSize.Y > 0.01 and item.MeshSize.Z > 0.01 then
+			local scale = item.Size / item.MeshSize
+			local key = string.format("%s|%.3f|%.3f|%.3f", item.MeshId, scale.X, scale.Y, scale.Z)
+			local points = frontPoints[key]
+			if points == nil then
+				local ok, mesh = pcall(function()
+					return AssetService:CreateEditableMeshAsync(Content.fromUri(item.MeshId))
+				end)
+				if ok and mesh then
+					-- the front-most point (smallest z, the part's own front) of each patch 0.08 high and 0.12 wide
+					local best: { [number]: Vector3 } = {}
+					local okRead = pcall(function()
+						for _, vertex in ipairs(mesh:GetVertices()) do
+							local q = mesh:GetPosition(vertex) * scale
+							local patch = math.floor(q.Y / 0.08) * 1000 + math.floor(q.X / 0.12)
+							local had = best[patch]
+							if had == nil or q.Z < had.Z then
+								best[patch] = q
+							end
+						end
+					end)
+					mesh:Destroy()
+					if okRead then
+						local read = {}
+						for _, q in pairs(best) do
+							table.insert(read, q)
+						end
+						frontPoints[key] = read
+						points = read
+					end
+				end
+			end
+			if points == nil then
+				return -- (a piece that cannot be read: the boxes stand in for the whole body, never a part of it)
+			end
+			table.insert(pieces, { part = item, points = points })
+		end
+	end
+	if #pieces > 0 then
+		state.pieces = pieces
+	end
+end
+
+-- The body's front-most z (the lifter faces -Z) at height `y` between -halfX and halfX, in the root part's frame.
+local function bodyFrontAt(state: ArmSwing, root: CFrame, y: number, halfX: number): number?
+	local front: number? = nil
+	local pieces = state.pieces
+	if pieces ~= nil then
+		for _, piece in ipairs(pieces) do
+			if piece.part.Parent ~= nil then
+				local rel = root:ToObjectSpace(piece.part.CFrame)
+				for _, q in ipairs(piece.points) do
+					local w = rel * q
+					if math.abs(w.Y - y) <= DEADLIFT_BAND and math.abs(w.X) <= halfX and (front == nil or w.Z < front) then
+						front = w.Z
+					end
+				end
+			end
+		end
+		return front
+	end
+	-- (the stand-in: the pieces' whole boxes. A thigh is rounder than its box, so the bar then sits a little further
+	--  forward than it needs to: in front of the body, never in it.)
+	for _, part in ipairs(state.boxes) do
+		if part.Parent ~= nil then
+			local rel = root:ToObjectSpace(part.CFrame)
+			local h = part.Size / 2
+			local top, bottom = rel * Vector3.new(0, h.Y, 0), rel * Vector3.new(0, -h.Y, 0)
+			if (top.Y - y) * (bottom.Y - y) <= 0 and math.abs(rel.Position.X) <= halfX + h.X then
+				local z = top:Lerp(bottom, if top.Y ~= bottom.Y then (y - top.Y) / (bottom.Y - top.Y) else 0.5).Z - h.Z
+				if front == nil or z < front then
+					front = z
+				end
+			end
+		end
+	end
+	return front
+end
+
+-- Works out this frame's forward swing for `character`'s deadlift (none when it is not holding the bar there).
+local function updateDeadliftSwing(character: Model, lift: string, held: boolean, dt: number)
+	local state = armSwings[character]
+	local target = 0
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local leftHand, rightHand = character:FindFirstChild("LeftHand"), character:FindFirstChild("RightHand")
+	local leftArm, rightArm = character:FindFirstChild("LeftUpperArm"), character:FindFirstChild("RightUpperArm")
+	local thigh = character:FindFirstChild("LeftUpperLeg")
+	local cartoon = typeof(character:GetAttribute("LifterBodyBuild")) == "string"
+		and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true
+	if lift == "Deadlift" and cartoon and state == nil then
+		-- (as the lifter sets up, before the bar is in the hands: the body's shape is read by the time it is needed)
+		local made: ArmSwing = { angle = 0, target = 0, seen = 0, set = {}, boxes = frontParts(character), pieces = nil }
+		state = made
+		armSwings[character] = made
+		task.spawn(readFront, made)
+	end
+	if state ~= nil and lift == "Deadlift" and held and cartoon and root and root:IsA("BasePart") and leftHand and leftHand:IsA("BasePart")
+		and rightHand and rightHand:IsA("BasePart") and leftArm and leftArm:IsA("BasePart") and rightArm and rightArm:IsA("BasePart")
+		and thigh and thigh:IsA("BasePart") then
+		local frame = root.CFrame
+		local l, r = frame:PointToObjectSpace(leftHand.Position), frame:PointToObjectSpace(rightHand.Position)
+		local halfX = math.abs(l.X - r.X) / 2
+		-- the shoulders' line (the arms' pivot) and the hands' middle as the animation alone has it (the swing undone)
+		local pivot = (frame:PointToObjectSpace((leftArm.CFrame * CFrame.new(0, leftArm.Size.Y / 2, 0)).Position)
+			+ frame:PointToObjectSpace((rightArm.CFrame * CFrame.new(0, rightArm.Size.Y / 2, 0)).Position)) / 2
+		local now = (l + r) / 2 - pivot
+		local c, s = math.cos(-state.angle), math.sin(-state.angle)
+		local plainY, plainZ = now.Y * c - now.Z * s, now.Y * s + now.Z * c
+		-- only above the knees: at the floor and past the knees the animation's own path stands
+		local knee = (frame:ToObjectSpace(thigh.CFrame) * Vector3.new(0, -thigh.Size.Y / 2, 0)).Y
+		local high = math.clamp((pivot.Y + plainY - knee - DEADLIFT_KNEE_CLEAR) / DEADLIFT_KNEE_RAMP, 0, 1)
+		if high > 0 then
+			-- the smallest swing whose hands' height and reach clear the body there (it rises a little as it swings)
+			local angle = 0
+			for _ = 1, 4 do
+				local ca, sa = math.cos(angle), math.sin(angle)
+				local y, z = pivot.Y + plainY * ca - plainZ * sa, pivot.Z + plainY * sa + plainZ * ca
+				local front = bodyFrontAt(state, frame, y, halfX)
+				if front == nil then
+					break
+				end
+				local short = z + BAR_RADIUS - (front - DEADLIFT_CLEAR)
+				if short <= 0.001 then
+					break
+				end
+				angle = math.min(DEADLIFT_ANGLE_MAX, angle + short / math.max(1, -plainY))
+			end
+			target = angle * high * high * (3 - 2 * high)
+		end
+	end
+	if state == nil then
+		return
+	end
+	state.seen = os.clock()
+	-- Forward straight away, with one frame's lead (this is worked out from the pose one frame old, and the hips come
+	-- through fast at the lockout: eased in, the bar was 0.06 inside the shorts for a quarter second on the way up),
+	-- only never in a jump; back gently.
+	local lead = math.clamp(target + math.max(0, target - state.target), 0, DEADLIFT_ANGLE_MAX)
+	state.target = target
+	if lead > state.angle then
+		state.angle = math.min(lead, state.angle + dt * DEADLIFT_RISE_RATE)
+	else
+		state.angle += (lead - state.angle) * math.min(1, dt * DEADLIFT_SWING_RATE)
+	end
+end
+
+-- After the animations have set the joints this frame: the swing goes on top of both shoulders.
+local function applyDeadliftSwings()
+	for character, state in pairs(armSwings) do
+		local root = character:FindFirstChild("HumanoidRootPart")
+		-- (a lifter nobody has looked at for a moment has left the lift: its swing ends with it)
+		if character.Parent == nil or root == nil or not root:IsA("BasePart") or os.clock() - state.seen > 0.25 then
+			armSwings[character] = nil
+			continue
+		end
+		if state.angle > 0.0005 then
+			local swing = CFrame.fromAxisAngle(root.CFrame.RightVector, state.angle)
+			for _, name in ipairs({ "LeftShoulder", "RightShoulder" }) do
+				-- (a shoulder is a Motor6D on the older bodies and an AnimationConstraint on the cartoon bodies; both
+				--  carry the animation's Transform. Its frame: the joint's place on the torso, in the world.)
+				local joint = character:FindFirstChild(name, true)
+				local frame: CFrame? = nil
+				if joint and joint:IsA("Motor6D") and joint.Part0 then
+					frame = joint.Part0.CFrame * joint.C0
+				elseif joint and joint:IsA("AnimationConstraint") and joint.Attachment0 then
+					frame = joint.Attachment0.WorldCFrame
+				end
+				-- (only on a joint the animation has set afresh this frame: never twice on top of itself)
+				if joint and frame and (joint :: any).Transform ~= state.set[joint] then
+					local turn = frame.Rotation
+					local swung = turn:Inverse() * swing * turn * (joint :: any).Transform
+					;(joint :: any).Transform = swung
+					state.set[joint] = swung
+				end
+			end
+		end
+	end
+end
+
 -- Moves `rack`'s barbell with `character`'s hands while `lift`'s animation holds the bar; otherwise rests it.
 local function followHands(character: Model, rack: Instance?, lift: string, active: { [Instance]: boolean }, dt: number)
 	local barbell = rack and rack:FindFirstChild("Barbell")
 	local held = holdingBar(character, lift)
+	updateDeadliftSwing(character, lift, held == true, dt)
 	if rack == nil or not rack:IsA("Model") or barbell == nil or held == nil then
 		return
 	end
@@ -492,6 +757,8 @@ function StationPoseAnimator.start()
 	end
 
 	RunService.RenderStepped:Connect(updateBars)
+	-- (after the animations have set the joints, before the frame is drawn)
+	RunService.PreSimulation:Connect(applyDeadliftSwings)
 end
 
 return StationPoseAnimator

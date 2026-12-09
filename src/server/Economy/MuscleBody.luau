@@ -36,6 +36,13 @@
 	built x1.20, the big set's x1.62). Without the lean folder every class is the big body, as before.
 	THE 53 KG STARTER (user 2026-12-07, "Yes, shrink the 53"): below 59 kg the whole body is smaller in EVERY
 	direction, kg / 59 (53 kg: x0.898); 59 kg and everything fitted to it keep their size.
+	FAT (user 2026-12-08: "There should be no reason a untrained 120kg, looks so much smaller than a trained 120kg";
+	prototype approved 2026-12-09, "Looks right"; GAME_DESIGN §38.2): MuscleBodyDataFat holds, per point, how far it
+	moves on a FULLY fat body (round belly, thick limbs, arms hanging a little wider), in the plain 59 kg body's space
+	(art/scripts/make_body_fat_01.py, export_body_fat.py, format MBF1). Every body adds fat x those offsets before the
+	class size: fat = thickness(class) x (1 - the three lifts' average). None at 53 / 59 kg, full on an untrained
+	120 kg lifter, half on a 120 kg lifter halfway grown, none when maxed. The elbows and wrists move out with the arms.
+	Without the folder there is no fat, as before.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -48,6 +55,14 @@ local STEP = 0.05
 local CACHE_SIZE = 12
 local Q = 2000
 local SKIN = Color3.fromRGB(226, 220, 212)
+-- THE OPEN HAND SITS ON THE WRIST (user 2026-12-09: "The standing hand is detached from the muscle body, fix it. Just
+-- like how the cartoon body had the hands"). The key shapes hold the Open hand where the cartoon arm's wrist was, about
+-- 0.2 studs to the body's side of the muscle forearm's end (the other shapes were put on the fist's own place), so
+-- the hand hung beside the forearm's round end. It is MOVED, never reshaped: this much from where the data has it, in
+-- the LEFT hand's frame at 59 kg and fist size 1 (x is mirrored for the right hand; it grows with the hand like the
+-- shape itself). Measured in a Studio play test: the hand's wrist end then sits centred on the forearm's end.
+-- (if export_body_morph.py dump_shapes is ever changed to place the Open hand itself, set this to zero)
+local SHAPE_SHIFT: { [string]: Vector3 } = { Open = Vector3.new(-0.2205, 0, -0.0646) }
 
 -- R15 part -> the joint whose mark it carries towards its parent (as LifterBodyService).
 local JOINT_OF: { [string]: string } = { LowerTorso = "Root", UpperTorso = "Waist" }
@@ -88,6 +103,13 @@ export type Templates = {
 
 local MAIN: Slot = { folderName = "MuscleBodyData", data = nil, failed = false, loading = false }
 local LEAN: Slot = { folderName = "MuscleBodyDataLean", data = nil, failed = false, loading = false }
+-- The fat offsets (MBF1): per part where its points' offsets and shading changes start, and the joints' moves.
+type FatPart = { nv: number, dOff: number, nOff: number }
+type FatData = { buf: buffer, byName: { [string]: FatPart }, joints: { [string]: Vector3 } }
+local FAT_FOLDER = "MuscleBodyDataFat"
+local fatData: FatData? = nil
+local fatTried = false
+local fatLoading = false
 local cache: { [string]: Templates } = {}
 local cacheOrder: { string } = {}
 local building: { [string]: boolean } = {}
@@ -229,6 +251,67 @@ local function getData(slot: Slot): Data?
 	return slot.data
 end
 
+local function readChunks(folder: Instance): buffer
+	local chunks = folder:GetChildren()
+	table.sort(chunks, function(a, b)
+		return a.Name < b.Name
+	end)
+	local texts = {}
+	for _, c in ipairs(chunks) do
+		if c:IsA("StringValue") then
+			table.insert(texts, c.Value)
+		end
+	end
+	return decode(table.concat(texts))
+end
+
+-- The fat offsets, decoded once; nil (no fat) if the folder is missing or broken.
+local function getFat(): FatData?
+	while fatLoading do
+		task.wait(0.1)
+	end
+	if fatTried then
+		return fatData
+	end
+	fatTried = true
+	local folder = script.Parent:FindFirstChild(FAT_FOLDER)
+	if folder == nil then
+		return nil
+	end
+	fatLoading = true
+	local ok, result = pcall(function(): FatData
+		local buf = readChunks(folder)
+		assert(buffer.readstring(buf, 0, 4) == "MBF1", "not MBF1 data")
+		local nParts = buffer.readu16(buf, 4)
+		local nJoints = buffer.readu8(buf, 6)
+		local p = 7
+		local joints: { [string]: Vector3 } = {}
+		for _ = 1, nJoints do
+			local len = buffer.readu8(buf, p)
+			joints[buffer.readstring(buf, p + 1, len)] = readVec(buf, p + 1 + len)
+			p += 1 + len + 12
+		end
+		local byName: { [string]: FatPart } = {}
+		for _ = 1, nParts do
+			local len = buffer.readu8(buf, p)
+			local name = buffer.readstring(buf, p + 1, len)
+			local nv = buffer.readu32(buf, p + 1 + len)
+			p += 1 + len + 4
+			byName[name] = { nv = nv, dOff = p, nOff = p + nv * 6 }
+			p += nv * 9
+		end
+		assert(p == buffer.len(buf), "fat data size mismatch")
+		return { buf = buf, byName = byName, joints = joints }
+	end)
+	fatLoading = false
+	if not ok then
+		warn("[MuscleBody] could not read the fat offsets: " .. tostring(result))
+		return nil
+	end
+	fatData = result
+	return fatData
+end
+
 -- Piecewise-straight weights of `levels` (sorted key levels) at v.
 local function lineWeights(levels: { number }, v: number): { [number]: number }
 	local w = {}
@@ -296,6 +379,13 @@ function MuscleBody.thickness(classKg: number): number
 	return math.clamp((classKg - 59) / (120 - 59), 0, 1)
 end
 
+-- How fat a body is (0..1, GAME_DESIGN §38.2, user 2026-12-08): heavier classes carry more, training replaces it.
+-- thickness(class) x (1 - the average of the three lift levels): 0 at 53 / 59 kg, 1 for an untrained 120 kg lifter.
+function MuscleBody.fatAmount(classKg: number, squat: number, deadlift: number, bench: number): number
+	local lifts = math.clamp((squat + deadlift + bench) / 3, 0, 1)
+	return MuscleBody.thickness(classKg) * (1 - lifts)
+end
+
 -- The even size factor of the hands for a class size (width, height, width): the cube root of their product.
 function MuscleBody.handScale(size: Vector3): number
 	return (size.X * size.Y * size.Z) ^ (1 / 3)
@@ -304,7 +394,7 @@ end
 -- One piece at these levels and size (`size` per axis; a hand shape also x `k`): its MeshPart (centred on its own
 -- bounds, placed at its rest place; a shape is placed by the caller) and its lowest point.
 local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: number, size: Vector3, k: number,
-	classKg: number?, lean: Data?, thick: number): (MeshPart?, number)
+	classKg: number?, lean: Data?, thick: number, fat: FatData?, fatAmt: number): (MeshPart?, number)
 	local buf = d.buf
 	local P = table.create(part.nv, Vector3.zero)
 	local N = table.create(part.nv, Vector3.zero)
@@ -346,6 +436,18 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 			end
 		end
 	end
+	-- FAT: the fat offsets x the body's fat, in the 59 kg space (before the class size), with their shading change
+	local fatPart = if fat and fatAmt > 0 and not isShape(part.kind) then fat.byName[part.name] else nil
+	if fat and fatPart and fatPart.nv == part.nv then
+		local fbuf = fat.buf
+		local s = fatAmt / Q
+		for i = 0, part.nv - 1 do
+			local q = fatPart.dOff + i * 6
+			P[i + 1] += Vector3.new(buffer.readi16(fbuf, q), buffer.readi16(fbuf, q + 2), buffer.readi16(fbuf, q + 4)) * s
+			local r = fatPart.nOff + i * 3
+			N[i + 1] += Vector3.new(buffer.readi8(fbuf, r), buffer.readi8(fbuf, r + 1), buffer.readi8(fbuf, r + 2)) * fatAmt
+		end
+	end
 	-- (the class size, and a shape's fist size: points x size; shading directions / size, so they stay square to the
 	-- stretched surface. P is relative to the piece's origin, so the origin moves with the size too: see the CFrame)
 	local shapeK = if isShape(part.kind) then k else 1
@@ -357,6 +459,10 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 	local even = MuscleBody.handScale(size)
 	local fistSide = if part.name == "LeftHand" then "Left" elseif part.name == "RightHand" then "Right" else nil
 	local wrist = if fistSide then d.joints[fistSide .. "Wrist"] else nil
+	-- (on a fat body the wrist has moved out with the arm: the fist grows about where it really is)
+	if wrist and fat and fatAmt > 0 and fat.joints[(fistSide :: string) .. "Wrist"] then
+		wrist += fat.joints[(fistSide :: string) .. "Wrist"] * fatAmt
+	end
 	for i = 1, part.nv do
 		if isShape(part.kind) then
 			P[i] = P[i] * even * shapeK
@@ -468,6 +574,9 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local lean = if thick < 1 then getData(LEAN) else nil
 	-- (the fist's size at this arms level: build_muscle_pieces_01; x1.20 at max on the lean body, x1.62 on the big one)
 	local k = 1 + (if lean then 0.20 + 0.42 * thick else 0.62) * (dl + bn) / 2
+	-- (the fat: decided by the rounded levels and the class, so the cache key above already covers it)
+	local fatAmt = MuscleBody.fatAmount(kg, sq, dl, bn)
+	local fat = if fatAmt > 0 then getFat() else nil
 	while building[key] do
 		task.wait(0.1)
 	end
@@ -486,7 +595,7 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	shapesFolder.Name = "HandShapes"
 	shapesFolder.Parent = body
 	for _, part in ipairs(d.parts) do
-		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg, lean, thick)
+		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg, lean, thick, fat, fatAmt)
 		if piece == nil then
 			failed = true
 			break
@@ -507,6 +616,10 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 					end
 				end
 				local offset = part.origin * even * k + centre
+				local shift = SHAPE_SHIFT[shapeName]
+				if shift then
+					offset += Vector3.new(if side == "Left" then shift.X else -shift.X, shift.Y, shift.Z) * even * k
+				end
 				piece.Name = shapeName .. "_" .. side
 				piece.CFrame = CFrame.new(hand.Position + offset)
 				piece.Parent = shapesFolder
@@ -535,7 +648,11 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local rootRaw = d.joints.Root or d.rootNode
 	local rootNode = rootRaw * size + (d.rootNode - rootRaw)
 	for partName, jointName in pairs(JOINT_OF) do
-		local at = if d.joints[jointName] then d.joints[jointName] * size else nil
+		local raw = d.joints[jointName]
+		if raw and fat and fat.joints[jointName] then
+			raw += fat.joints[jointName] * fatAmt -- (the fat arm's elbow and wrist hang out with it)
+		end
+		local at = if raw then raw * size else nil
 		local parentName = PARENT_OF[partName]
 		local parentCentre = if parentName == "HumanoidRootPart" then rootNode else (rest[parentName] :: CFrame).Position
 		if at and rest[partName] then
@@ -566,7 +683,8 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 		end
 	end
 	building[key] = nil
-	print(string.format("[MuscleBody] body %s built in %.0f ms", key, (os.clock() - t0) * 1000))
+	print(string.format("[MuscleBody] body %s (fat %.2f) built in %.0f ms", key, if fat then fatAmt else 0,
+		(os.clock() - t0) * 1000))
 	return t
 end
 

@@ -13,6 +13,8 @@
 	and the bar stays where it rests. Visual only; nothing here affects training.
 ]]
 
+local MuscleLiftAnimations = require(script.Parent:WaitForChild("MuscleLiftAnimations"))
+
 local StationAnimationConfig = {}
 
 -- Published 2026-10-19 from art/animations/Station_<Lift>.rbxmx under the GROUP
@@ -298,7 +300,8 @@ function StationAnimationConfig.sumoFailFor(fail: Fail): Fail
 	return fail
 end
 
--- Every rep animation of `lift` (the deadlift's conventional and sumo ones), for telling which is playing.
+-- Every rep animation of `lift` (the deadlift's conventional and sumo ones, and the muscle bodies' own reps:
+-- MuscleLiftAnimations, the same loop and bar windows), for telling which is playing.
 function StationAnimationConfig.repIdsFor(lift: string): { string }
 	local ids = {}
 	local id = StationAnimationConfig.AnimationIds[lift]
@@ -307,6 +310,9 @@ function StationAnimationConfig.repIdsFor(lift: string): { string }
 	end
 	if lift == "Deadlift" and StationAnimationConfig.Sumo.animationId ~= "" then
 		table.insert(ids, StationAnimationConfig.Sumo.animationId)
+	end
+	for _, muscleId in ipairs(MuscleLiftAnimations.repIds(lift)) do
+		table.insert(ids, muscleId)
 	end
 	return ids
 end

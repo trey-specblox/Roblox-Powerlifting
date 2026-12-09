@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(HERE, "community_centre_layout.json")
 OUT = os.path.join(ROOT, "src", "shared", "Config", "CommunityCentreLayout.luau")
 
-KEYS = ("item", "x", "y", "z", "yaw", "colourway", "screen", "tree", "booth", "seat", "shrub")
+KEYS = ("item", "x", "y", "z", "yaw", "colourway", "screen", "tree", "booth", "seat", "shrub", "scale")
 
 
 def lua(value):
@@ -51,6 +51,7 @@ lines = [
     "\tbooth: number?, -- the trading booth's number",
     "\tseat: boolean?, -- players can sit on it",
     "\tshrub: boolean?, -- a shrub grows in it (the planters)",
+    "\tscale: number?, -- the item's size against its model (left out = as modelled), about its pivot",
     "}",
     "",
     "return {",

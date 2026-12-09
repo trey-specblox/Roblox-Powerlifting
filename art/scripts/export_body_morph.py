@@ -165,6 +165,9 @@ def dump(out):
 # HandShapeAnimator). Each is the Skinny cartoon swap put on the muscle arm exactly like the fist (moved onto the
 # forearm line, then grown k = 1 + 0.62 * arms about a point above the wrist), so relative to the fist's centre every
 # point just scales by k: stored ONCE (kind 3) at k = 1, relative to the arms-0 fist, and scaled by k in the game.
+# (2026-12-09: the Open hand is the cartoon body's OWN hand, which sat on the cartoon wrist, not on the fist's place like
+#  the swaps: moved by `off` alone it ends up ~0.2 beside the muscle forearm's end. The game corrects it when it places
+#  the shape, MuscleBody.luau SHAPE_SHIFT; if this is ever fixed here instead, zero that.)
 SHAPES = ["Open", "Grip", "SquatGrip", "BenchGrip", "Point", "ThumbsUp"]
 # the bar's place in each grip shape (HandShapeConfig.Holes at hand size 1, the shape part's frame; SquatGrip: the palm
 # heel, build_cartoon_hands_04.HEEL_C)

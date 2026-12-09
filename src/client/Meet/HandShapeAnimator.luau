@@ -9,10 +9,13 @@
 	on each body (LifterBodyService, folder HandShapeConfig.FolderName); every client runs this for every character it
 	sees, from the animation's own playing time, so everyone sees the same hands at the same moment. Looks only, local changes: nothing is sent anywhere.
 
-	The LIVE MUSCLE BODY (character attribute LifterMuscleBody, 2026-12-06) is the other way round: its own hands are
-	FISTS (the Power Lifters look) and its shapes include "Open". It shows its fists normally; while a celebration, emote
-	or entrance with a timeline plays, a hand the timeline leaves open shows the Open shape (Character Animation Quality
-	rule 8: claps and slaps land with open hands), and a timeline "Fist" is just its own fist.
+	The LIVE MUSCLE BODY (character attribute LifterMuscleBody, 2026-12-06) is built the other way round: its own hand
+	pieces are FISTS (the Power Lifters look) and its shapes include "Open". AT REST ITS HAND IS THE OPEN SHAPE all the
+	same (user, 2026-12-08, GAME_DESIGN.md §38.2: "make sure you inputting the open hand as its idle, i dont want
+	everyone walking around with just balled up fist"): standing, walking, waiting, and through any animation that
+	leaves the hand alone. The fist shows only where an animation's timeline asks for "Fist" (it is then the body's own
+	hand piece), and the grips while the bar is held. A body whose hands model has no Open shape keeps its fist: never
+	an invisible hand.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,8 +35,6 @@ local watched: { [Model]: Watch } = {}
 -- grip not said for GRIP_LAPSE seconds is over: before, the last "true" stuck and the fists showed all through the
 -- next celebration.
 local gripping: { [Model]: { at: number, shape: string } } = {}
--- Characters whose hands are open because they reach for the bar (setReaching), and when that was last said.
-local reaching: { [Model]: number } = {}
 local GRIP_LAPSE = 0.25
 local SIDES = { "Left", "Right" }
 -- The station / meet attributes that say which lift a character is doing (StationPoseAnimator's).
@@ -102,7 +103,6 @@ local function step()
 			continue
 		end
 		local wanted: { [string]: string? } = {}
-		local gesturing = false
 		for track, spans in pairs(w.tracks) do
 			if not track.IsPlaying then
 				w.tracks[track] = nil
@@ -112,7 +112,6 @@ local function step()
 			if track.WeightCurrent < 0.5 then
 				continue
 			end
-			gesturing = true
 			for _, side in ipairs(SIDES) do
 				wanted[side] = wanted[side] or HandShapeConfig.shapeAt(spans, track.TimePosition, side)
 			end
@@ -123,20 +122,15 @@ local function step()
 			grip = nil
 		end
 		local muscle = character:GetAttribute(MUSCLE_ATTRIBUTE) == true
-		local reach = reaching[character]
-		if reach and os.clock() - reach > GRIP_LAPSE then
-			reaching[character] = nil
-			reach = nil
-		end
 		for _, side in ipairs(SIDES) do
 			-- (a hand that holds something keeps its shape: the announcer's microphone)
 			local held = character:GetAttribute(HandShapeConfig.HeldAttributes[side])
 			local shape = wanted[side] or (if grip then grip.shape else nil) or (if typeof(held) == "string" then held else nil)
 			if muscle then
 				if shape == "Fist" then
-					shape = nil                      -- (its own hand is the fist)
-				elseif shape == nil and (gesturing or reach ~= nil) then
-					shape = OPEN
+					shape = nil -- (its own hand piece is the fist)
+				elseif shape == nil and w.folder:FindFirstChild(OPEN .. "_" .. side) ~= nil then
+					shape = OPEN -- (at rest: the open hand)
 				end
 			end
 			show(w, side, shape)
@@ -165,13 +159,11 @@ function HandShapeAnimator.setGrip(character: Model, on: boolean, lift: string?)
 end
 
 --[[
-	Whether `character`'s hands are open because they reach for something (the deadlift bar before the grip). Only the
-	live muscle body needs it, whose own hand is a fist (the cartoon bodies' hands are open anyway). Say it every frame
-	while it lasts, like setGrip; a grip or a gesture's own shape wins over it.
+	Whether `character`'s hands are open because they reach for something (the deadlift bar before the grip). Nothing
+	to do since 2026-12-08: every body's hand is open whenever nothing else is asked for, the muscle body's too. Kept so
+	that its callers (StationPoseAnimator) need not change.
 ]]
-function HandShapeAnimator.setReaching(character: Model, on: boolean)
-	reaching[character] = if on then os.clock() else nil
-end
+function HandShapeAnimator.setReaching(_character: Model, _on: boolean) end
 
 function HandShapeAnimator.start()
 	local function found(instance: Instance)

@@ -38,6 +38,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local StationAnimationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 	:WaitForChild("StationAnimationConfig"))
+local MuscleLiftAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+	:WaitForChild("MuscleLiftAnimations"))
 local StationLayout = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationLayout"))
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 
@@ -123,6 +125,8 @@ export type Handle = {
 	rerackTrack: AnimationTrack?,
 	-- A sumo deadlift (StationAnimationConfig.Sumo).
 	sumo: boolean?,
+	-- A live muscle body's own lift set (MuscleLiftAnimations: its rep, set-up and re-rack fit its skeleton).
+	muscle: MuscleLiftAnimations.Set?,
 }
 
 -- The lift's published setup animation, or nil.
@@ -267,10 +271,19 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		return track
 	end
 	-- (the sumo deadlift's own rep and set-ups, same stage times: StationAnimationConfig.Sumo)
-	local sumo = pullsSumo(character, lift)
+	-- (A LIVE MUSCLE BODY lifts its own rep, solved for its weight class: MuscleLiftAnimations, 2026-12-09. The cartoon
+	-- body's animations do not fit its skeleton. It has no sumo rep yet, so on it a sumo puller pulls conventional.)
+	local muscle = MuscleLiftAnimations.forCharacter(character)
+	local muscleRep = muscle and muscle.reps[lift]
+	if muscleRep == nil or muscleRep == "" then
+		muscle, muscleRep = nil, nil
+	end
+	handle.muscle = muscle
+	local sumo = muscle == nil and pullsSumo(character, lift)
 	handle.sumo = sumo
-	handle.track = load(if sumo then StationAnimationConfig.Sumo.animationId else StationAnimationConfig.AnimationIds[lift],
-		"MeetLift_" .. lift)
+	handle.track = load(if muscleRep then muscleRep
+		elseif sumo then StationAnimationConfig.Sumo.animationId
+		else StationAnimationConfig.AnimationIds[lift], "MeetLift_" .. lift)
 	local setupStage = stages.setup
 	-- Into the rep animation's setup pose (held, or played for the deadlift's hinge without a setup animation).
 	local function startRep(fade: number)
@@ -283,6 +296,13 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 
 	local sumoSetups = StationAnimationConfig.Sumo.setups
 	local setup = if sumo and #sumoSetups > 0 then sumoSetups[math.random(1, #sumoSetups)] else setupOf(lift)
+	if muscle then
+		-- (its own set-up: the same length and bar moment as the cartoon one, made by the same script; none = no set-up)
+		local muscleSetup = muscle.setups[lift]
+		setup = if setup and muscleSetup and muscleSetup ~= ""
+			then { id = muscleSetup, length = setup.length, barHeldAt = setup.barHeldAt }
+			else nil
+	end
 	local setupTrack = if setup then load(setup.id, "MeetSetup_" .. lift) else nil
 	if setup == nil or setupTrack == nil then
 		character:PivotTo(frame)
@@ -609,7 +629,14 @@ function MeetLiftAnimation.rerack(handle: Handle?): (number, number)
 	local character = handle.character
 	-- The lifter racks it HIMSELF (user 2026-11-15): his set-up backwards (StationAnimationConfig.Reracks), the bar in
 	-- his hands / on his back until it sits in the rack, then he steps back to where the set-up started.
-	local rerackAnim = StationAnimationConfig.Reracks[handle.lift]
+	local rerackAnim: StationAnimationConfig.Rerack? = StationAnimationConfig.Reracks[handle.lift]
+	if handle.muscle then
+		-- (a muscle body's own re-rack, the same timing; without one, the old code-driven re-rack below)
+		local muscleRerack = handle.muscle.reracks[handle.lift]
+		rerackAnim = if rerackAnim and muscleRerack and muscleRerack ~= ""
+			then { id = muscleRerack, length = rerackAnim.length, barRackedAt = rerackAnim.barRackedAt }
+			else nil
+	end
 	local root = rootOf(character)
 	local animator = animatorOf(character)
 	local rackValue = character:FindFirstChild(RACK_VALUE)

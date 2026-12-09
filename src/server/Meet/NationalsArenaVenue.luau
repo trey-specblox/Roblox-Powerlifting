@@ -47,6 +47,7 @@ local WorldFolder = ServerFolder:WaitForChild("World")
 local BuildParts = require(WorldFolder:WaitForChild("BuildParts"))
 local RoomProps = require(WorldFolder:WaitForChild("RoomProps"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
+local EventBannerArt = require(WorldFolder:WaitForChild("EventBannerArt"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig"))
 local LifterDisplay = require(script.Parent:WaitForChild("LifterDisplay"))
@@ -422,7 +423,23 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 			end
 		end
 	end
-	place(model, "NatBanner", at(origin, 0, -26, 34))
+	-- The banner: its printed art is drawn on the cloth, both sides (EventBannerArt; user 2026-12-08: a real
+	-- championship graphic, not a plain wall with a word on it). The modelled letters and trim bars it replaces are
+	-- kept in the model, unseen.
+	local banner = place(model, "NatBanner", at(origin, 0, -26, 34))
+	local bannerCloth = banner and banner:FindFirstChild("NatBanner_Cloth", true)
+	if banner and bannerCloth and bannerCloth:IsA("BasePart") then
+		for _, piece in ipairs({ "Text", "TextBack", "Trim" }) do
+			local old = banner:FindFirstChild("NatBanner_" .. piece, true)
+			if old and old:IsA("BasePart") then
+				old.Transparency = 1
+				old.CastShadow = false
+			end
+		end
+		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+			EventBannerArt.draw(bannerCloth, face, { title = "NATIONALS", top = "CENTRAL", ribbon = "POWERLIFTING CHAMPIONSHIP  2027" })
+		end
+	end
 
 	-- The four platforms: stage set, competition rack, plate trees, referee chairs, the spotlight and the drapes' wash; and
 	-- behind each, in the lifters' zone, its chalk stand, benches, caller and lifting order board.
@@ -431,6 +448,19 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 	local white, purple = Color3.fromRGB(255, 247, 235), Color3.fromRGB(150, 80, 255)
 	for i, x in ipairs(NationalsConfig.PlatformXs) do
 		local set = place(model, "NatStageSet", at(origin, x, 0, 0))
+		-- (the stage's backdrop gets the event's printed art in its tall layout, toward the platform; the modelled
+		--  word and flash bars it replaces stay in the model, unseen. EventBannerArt, user 2026-12-08)
+		local backdrop = set and set:FindFirstChild("NatStageSet_Backdrop", true)
+		if set and backdrop and backdrop:IsA("BasePart") then
+			for _, piece in ipairs({ "Logo", "FlashGold", "FlashOrange" }) do
+				local old = set:FindFirstChild("NatStageSet_" .. piece, true)
+				if old and old:IsA("BasePart") then
+					old.Transparency = 1
+					old.CastShadow = false
+				end
+			end
+			EventBannerArt.draw(backdrop, Enum.NormalId.Front, { title = "NATIONALS", top = "CENTRAL", ribbon = "POWERLIFTING CHAMPIONSHIP  2027" })
+		end
 		local holder = Instance.new("Folder")
 		holder.Name = "Platform_" .. i
 		holder.Parent = model

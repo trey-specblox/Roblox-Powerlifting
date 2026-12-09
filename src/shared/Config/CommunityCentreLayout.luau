@@ -22,10 +22,11 @@ export type Item = {
 	booth: number?, -- the trading booth's number
 	seat: boolean?, -- players can sit on it
 	shrub: boolean?, -- a shrub grows in it (the planters)
+	scale: number?, -- the item's size against its model (left out = as modelled), about its pivot
 }
 
 return {
-	{ item = "MediaWall", x = 0, y = 46.9, z = 20.6, yaw = 0, colourway = 1, screen = "MediaWall" },
+	{ item = "MediaWall", x = 0, y = 46.9, z = 25, yaw = 0, colourway = 1, screen = "MediaWall", scale = 0.62 },
 	{ item = "HangCube", x = 0, y = 13, z = 21.5, yaw = 0, colourway = 1, screen = "HangCube" },
 	{ item = "HelpDesk", x = -15, y = 8, z = 0.12, yaw = 0, colourway = 1 },
 	{ item = "InfoTotem", x = 15, y = 8, z = 0.12, yaw = 0, colourway = 1, screen = "InfoTotem" },

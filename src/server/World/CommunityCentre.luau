@@ -127,6 +127,16 @@ local function building(parent: Instance): boolean
 	shell.Name = "CommunityCentreBuilding"
 	local b = Config.ModelBounds
 	shell:PivotTo(CFrame.new(world((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.z0)) * turn(0))
+	-- NO FLICKER ON THE STAIRS (user 2026-12-08, with pictures of the grand stairs' sides flashing between wood and
+	-- black steel). In the uploaded model the timber treads end at x 13 and 21, exactly in the plane of the steel
+	-- stringers' outer side faces, so the two were drawn through each other. Until the building is uploaded again
+	-- (art/scripts/build_community_centre_02.py now sets the stringers 0.05 proud of the treads' ends), the stairs'
+	-- piece is made 0.5% narrower about the building's middle: the outer tread ends go 0.1 inside the steel, the
+	-- inner ones stand 0.065 proud of it. Looks only: the stairs' walkable slopes are HiddenBlocks.
+	local treads = shell:FindFirstChild("CommCentre_Stairs", true)
+	if treads and treads:IsA("BasePart") then
+		treads.Size = Vector3.new(treads.Size.X * 0.995, treads.Size.Y, treads.Size.Z)
+	end
 	-- The glass lets the sun in; the floor, ceilings, inlays and glowing strips cast no shadow (the walls, roofs,
 	-- trusses and window frames do: the sun through the glass front draws the frames on the floor).
 	for _, name in ipairs({ "Glass", "Glow", "Floor", "Ceiling", "InlayRing", "InlayWest", "InlayEast" }) do
@@ -411,6 +421,11 @@ function CommunityCentre.build(): string
 		if copy == nil then
 			table.insert(missing, entry.item)
 			continue
+		end
+		-- (a smaller or bigger copy of its model. The media wall, user 2026-12-08: "the plaza sign is huge and blocks
+		--  the walkway": it hung 4.6 above the Hall of Fame's balcony floor, lower than a lifter's head, 42 wide)
+		if entry.scale ~= nil then
+			copy:ScaleTo(entry.scale)
 		end
 		copy:PivotTo(CFrame.new(world(entry.x, entry.y, entry.z)) * turn(entry.yaw))
 		copy.Parent = furniture

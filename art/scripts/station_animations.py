@@ -101,6 +101,21 @@ if RIG == "v2":
         JOINTS[_side + "Wrist"] = (_p, _c, (_s * 0.111, -0.4225 * _h, 0), (_c1[0], _c1[1] * _h, _c1[2]))
     SIZES.update({_side + _part: (0.6, _len * _h, 0.6) for _side in ("Left", "Right")
                   for _part, _len in (("UpperArm", 0.865), ("LowerArm", 0.874))})
+    # THE FAT BODY (user 2026-12-08 / 09, GAME_DESIGN 38.2: an untrained heavy lifter is fat, not small; MuscleBody.luau
+    # fatAmount = thickness of the class x (1 - average lift level), art/scripts/make_body_fat_01.py). FAT_V2 is that
+    # amount for the body being solved: 0 for every trained ("max") set and for 53 / 59 kg, 0.39 for the untrained 83 kg,
+    # 1 for the untrained 120 kg. Its arms hang wider: at full fat the shoulder joints sit 0.015 and the elbows and
+    # wrists 0.14 further out (59 kg space, x the class width below; MuscleBodyDataFat's joints), so the upper arm's
+    # line from shoulder to elbow leans 0.125 further out and everything below it moves with it. Solved without this,
+    # the fat 120 kg body's hands slid 0.12 along the bench bar through the rep (Studio, 2026-12-09).
+    FAT_V2 = _LH["CLASS_THICK"] * (1.0 - max(0.0, min(1.0, float(os.environ.get("LIFTER_STATS", "0") or 0))))
+    if os.environ.get("FAT_V2_OFF") == "1":
+        FAT_V2 = 0.0
+    for _side, _s in (("Left", -1), ("Right", 1)):
+        _p, _c, _c0, _c1 = JOINTS[_side + "Shoulder"]
+        JOINTS[_side + "Shoulder"] = (_p, _c, (_c0[0] + _s * 0.015 * FAT_V2, _c0[1], _c0[2]), _c1)
+        _p, _c, _c0, _c1 = JOINTS[_side + "Elbow"]
+        JOINTS[_side + "Elbow"] = (_p, _c, (_c0[0] + _s * 0.125 * FAT_V2, _c0[1], _c0[2]), _c1)
     # A weight class (GAME_DESIGN §38.2, LIFTER_CLASS): every sideways and front-back offset x CLASS_WIDTH (the body is
     # the 59 kg one scaled x width across, x height up), and the hand, foot and head heights x CLASS_HEIGHT.
     _w = _LH["CLASS_WIDTH"]
@@ -704,7 +719,9 @@ if RIG == "v2":
     # The back there: plain 0.58, every stat max 0.75 (MBD2 UpperTorso keys); LIFTER_STATS picks the body)
     _stats = float(os.environ.get("LIFTER_STATS", "0") or 0)
     SQUAT_BAR_REST = Vector((0.0, 4.25 * _LH["CLASS_HEIGHT"],
-                             body_dim(0.58, 0.615, 0.853) * _LH["CLASS_WIDTH"] + 0.10 + 0.01))
+                             (body_dim(0.58, 0.615, 0.853) + 0.085 * FAT_V2) * _LH["CLASS_WIDTH"] + 0.10 + 0.01))
+    # (+ 0.085 x fat, 2026-12-09: the fat body's back at the bar is that much thicker at full fat, fat01.npz 0.579 ->
+    #  0.663; without it the bar sat 0.10-0.11 inside the fat 120 kg body's upper back, Studio)
     # (2026-12-07, THICKNESS BY CLASS: the back under the bar in the hold is 0.58 plain, 0.615 on the lean every-stat-max
     #  59 kg body and 0.853 on the big 120 kg one (the whole-body rework made it 0.1 deeper than the 0.755 this was
     #  fitted to: the bar sank 0.10 into the 120 kg back). The furthest points at that height are 0.641 / 0.880; the
@@ -728,6 +745,10 @@ if RIG == "v2":
     #  delt at the bar: plain 1.11, lean every-stat-max 59 kg 1.33, big 120 kg 1.62 (was 1.43 before the rework))
     SQUAT_GRIP_X = body_dim(float(os.environ.get("SQ_GRIP0", "1.15")), float(os.environ.get("SQ_GRIP_LEAN", "1.48")),
                             float(os.environ.get("SQ_GRIP1", "1.78"))) * _LH["CLASS_WIDTH"]
+    # (2026-12-09, the fat body: the same rule on its wider shoulders. The outer delt at the bar is 0.18 further out at
+    #  full fat, fat01.npz 1.096 -> 1.276; gripping at the thin body's width, the fat 120 kg body's hands missed the bar
+    #  by 0.20 in Setup_Squat)
+    SQUAT_GRIP_X += float(os.environ.get("SQ_GRIP_FAT", "0.18")) * FAT_V2 * _LH["CLASS_WIDTH"]
 # The squat's thumbless grip (user 2026-11-14 "Bar in palm heel"; the wrist wraps cut into the hand at the Grip's 80
 # degrees): the "SquatGrip" swap hand, the bar in the HEEL of the palm (build_cartoon_hands_04.HEEL_C (0, -0.197,
 # -0.19) in hand space, at Fit's hand size), much closer to the wrist than the Grip hole, so the wrist can stay nearer
@@ -1032,6 +1053,29 @@ BENCH_ELBOW_AT_CHEST = Vector((-1.85, up_body(0.40), 0.70))
 # stand straight under the grip (the upper arm is too short for it), so it may lean; the solve keeps it as square to
 # the bar as it can (seen from the feet) so the bar crosses the fist square. (env BENCH_*: what-if values only)
 BENCH_GRIP_X = float(os.environ.get("BENCH_GRIP_X", "2.2"))
+if RIG == "v2":
+    # (v2, user 2026-12-09 with a marked game picture of the 53 kg muscle body: "Can u fix the grip, hands are facing up
+    #  and it's phasing through the bar". 2.2 is the long-armed cartoon body's width. The muscle body's arms are a normal
+    #  length and its shoulders 0.72 (53 kg) to 1.08 (120 kg) out: at 2.2 the 53 kg body gripped next to the collars, its
+    #  forearms leaned 42 degrees out and the Grip's tunnel lay 35-38 degrees ACROSS the bar, so the bar cut through the
+    #  fist; the 120 kg body, 2.0 x its shoulders, was 2 degrees off. Now every body grips BENCH_GRIP_SHOULDERS_V2 x its
+    #  own shoulder joints' half-width out.)
+    #  (1.85 x on an untrained body; a trained one's thicker chest, lats and arms need a little more room: 1.95 x on
+    #  the lean 59 kg every-stat-max body, 2.05 x on the big 120 kg one. At 1.85 x the 83 kg max's arm sat 0.22 in its
+    #  side at the touch, anim_qa arm_in_body, limit 0.15.)
+    #  (the same day, once the bar came down onto the real chest, 0.07 lower: 1.95 / 2.05 left the 83 kg max's arm 0.17
+    #   in its side; 2.0 / 2.10 now)
+    BENCH_GRIP_SHOULDERS_V2 = float(os.environ.get("BENCH_GRIP_SHOULDERS_V2", "0") or 0) or body_dim(1.85, 2.0, 2.10)
+    BENCH_SHOULDER_X_V2 = abs(joint_point(forward_kinematics(Matrix.Identity(4), {}), "LeftShoulder").x)
+    if "BENCH_GRIP_X" not in os.environ:
+        BENCH_GRIP_X = BENCH_GRIP_SHOULDERS_V2 * BENCH_SHOULDER_X_V2
+        # (the fat body: its elbows and wrists sit 0.14 x fat further out, so its hands take the bar that much wider;
+        #  at the thin width the fat 120 kg body's arms sat 0.28 in its sides at the touch, anim_qa on the fat body)
+        BENCH_GRIP_X += 0.14 * FAT_V2 * _LH["CLASS_WIDTH"]
+    print("BENCH GRIP v2: shoulders %.3f out, grip %.3f out" % (BENCH_SHOULDER_X_V2, BENCH_GRIP_X))
+# (v2) the most the wrist may tilt SIDEWAYS (toward the thumb or the little finger) to lay the tunnel along the bar
+# when the forearm leans (bench_straight_wrist); it never bends forward or back
+BENCH_WRIST_TILT_V2 = float(os.environ.get("BENCH_WRIST_TILT_V2", "20"))
 # (how far the elbows may hang below the shoulders toward the floor at the touch: 1.0 = free. With the wrist straight
 #  and the bar in the fingers the tucked elbow hangs ~0.81 below, as a real bencher's at the bottom; anim_qa allows
 #  the bench's elbows that, its elbow_back limit being for standing moves)
@@ -1039,7 +1083,7 @@ BENCH_ELBOW_DEPTH = float(os.environ.get("BENCH_ELBOW_DEPTH", "1.0"))
 BENCH_SQUARE = float(os.environ.get("BENCH_SQUARE", "0.5"))      # (cost of the forearm leaning out, seen from the feet)
 BENCH_TUCK = float(os.environ.get("BENCH_TUCK", "3.0"))
 BENCH_REACH_LOCK_V2 = os.environ.get("BENCH_REACH_LOCK_V2", "1") == "1"   # (v2: lockout inside the arms' reach)
-BENCH_REACH_MARGIN_V2 = float(os.environ.get("BENCH_REACH_MARGIN_V2", "0.03"))   # (that far inside the straight reach)
+BENCH_REACH_MARGIN_V2 = float(os.environ.get("BENCH_REACH_MARGIN_V2", "0.005"))   # (that far inside the straight reach)
 BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay near the last step on the walk up)          # (pull of the elbow toward its tucked spot at the touch)
 # (v2, 2026-12-06) the touch sits on THIS body's chest: a deeper chest (0.55 plain 59 kg .. 1.09 every-stat-max 120 kg,
 # (0.55 + 0.26 x stats) x class width) takes the bar that much higher; at 0.70 everywhere the bar sank 0.38 into the
@@ -1048,6 +1092,10 @@ BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay nea
 #  body and 0.93 on the big 120 kg one (0.81 before the whole-body rework); with the old 0.81 the bar hung 0.2 over the
 #  lean chest and sank 0.12 into the big one)
 CHEST_FRONT = body_dim(0.55, 0.60, 0.93)
+if RIG == "v2":
+    # (2026-12-09, the fat body: its chest under the bar is a little thicker; the bar sat 0.04 inside the fat 120 kg
+    #  body's chest at the touch, Studio, class width 1.35)
+    CHEST_FRONT += 0.035 * FAT_V2
 BENCH_CHEST_EXTRA = (CHEST_FRONT * _LH["CLASS_WIDTH"] - 0.55 + 0.03) if RIG == "v2" else 0.0
 # (+ 0.03: the v2 bar is 0.10 thick, the touch was set for 0.07)
 BENCH_GRIP_CHEST = Vector((-BENCH_GRIP_X, up_body(float(os.environ.get("BENCH_TOUCH_UP", "0.40"))),
@@ -1064,7 +1112,18 @@ def bench_straight_wrist(lower3, inward):
     """The wrist turn (about the forearm only: the wrist straight) that lays the Grip hole's axis (the hand's -Z, the
     thumb's way) as near `inward` (toward the bar's middle, the lower arm's frame given as lower3) as it can go."""
     d = lower3.transposed() @ inward
-    return ry(math.degrees(math.atan2(-d.x, -d.z)))
+    turn = ry(math.degrees(math.atan2(-d.x, -d.z)))
+    if RIG == "v2" and BENCH_WRIST_TILT_V2 > 0:
+        # (v2, 2026-12-09) a forearm that leans out under a grip wider than the shoulders leaves the tunnel that much
+        # off the bar, and the bar then crosses the fist askew ("phasing through the bar"). As a real bencher's wrist
+        # does, the hand tilts sideways by that lean (never more than BENCH_WRIST_TILT_V2) so the tunnel lies ALONG the
+        # bar: a turn about the hand's own x, which takes its -Z toward the forearm's line and bends nothing forward or
+        # back.
+        dl = turn.to_3x3().transposed() @ d
+        tilt = math.degrees(math.atan2(dl.y, -dl.z))
+        tilt = max(-BENCH_WRIST_TILT_V2, min(BENCH_WRIST_TILT_V2, tilt))
+        return turn @ rx(tilt)
+    return turn
 
 
 def bench_inward(side):
@@ -1258,7 +1317,11 @@ def _bench_grip_table(body, steps):
         #  (same 2.2 out, only up/down and head/feet change) until the straight arms reach it: one spot on the bar all rep)
         shoulder = joint_point(forward_kinematics(Matrix.Identity(4), dict(body, **arms(touch[0]))), "LeftShoulder")
         start = dict(BENCH_LOCKOUT_ANGLES)
-        for _ in range(4):
+        # (2026-12-09: and UP to that reach too. 2.45 over the shoulders is the cartoon arm's lockout: the 120 kg
+        #  body's longer arms reached it with the elbows still 53-64 degrees bent, a lockout that never locked out.
+        #  The first aim is now far above every body, so each one ends just inside ITS OWN straight reach.)
+        lockout = Vector((lockout.x, lockout.y, -9.0))
+        for _ in range(6):
             a0, _c = solve(lockout, start, lambda w, angles: 0.0)
             g0 = bench_grip_of(forward_kinematics(Matrix.Identity(4), dict(body, **arms(a0))), "Left")
             miss = (g0 - lockout).length
@@ -1327,6 +1390,10 @@ FLOOR_BAR_Y = 1.15 if RIG == "v2" else 1.0
 if RIG == "v2":
     FLOOR_BAR_Y = float(os.environ.get("FLOOR_BAR_V2", "1.0"))
 DEADLIFT_BAR = Vector((-1.5 * _LH["CLASS_WIDTH"], FLOOR_BAR_Y - HRP_STAND_Y, -0.6))   # (the grip wider with the class)
+# (2026-12-09, tried and taken out: widening this by the fat body's 0.14 x fat arm shift. The hands' spot on the bar
+#  comes from the set position's solve, not from this x, so the arms stayed where they were, and the wider band only
+#  made the bar stand 0.08-0.11 off the fat belly at the lockout instead of 0.01. The fat 120 kg body's arms still
+#  press 0.5 into its sides on the way down: anim_qa on the fat preview body, open.)
 DEADLIFT_TOES_OUT = 10.0
 
 # (v2, 2026-12-08, user: "Let's start with all of those": the 120 kg every-stat-max body's arms pressed into its own
@@ -1433,6 +1500,9 @@ if RIG == "v2":
     DEADLIFT_SHIN_CLEARANCE = 0.30 * _LH["CLASS_WIDTH"] + 0.11    # (the Max muscle body's shin front 0.30 + the v2 bar 0.10 + 0.01)
     # (2026-12-07, THICKNESS BY CLASS: this body's own shin front: plain 0.27, lean every-stat-max 0.21, big 0.32)
     DEADLIFT_SHIN_CLEARANCE = body_dim(0.27, 0.21, 0.32) * _LH["CLASS_WIDTH"] + 0.11
+    # (2026-12-09, the fat body: its shin's front at the floor bar's height is 0.106 further forward at full fat,
+    #  fat01.npz LeftLowerLeg; in Studio the bar sat 0.03-0.05 inside the fat 120 kg shin at the floor)
+    DEADLIFT_SHIN_CLEARANCE += 0.106 * FAT_V2 * _LH["CLASS_WIDTH"]
 DEADLIFT_MIDFOOT = 0.12            # half way from heel to toe, ahead of the ankle (all six CartoonBodies_05 feet)
 if RIG == "v2":
     DEADLIFT_MIDFOOT = 0.195 * _LH["CLASS_WIDTH"]   # (the muscle body's feet: heel 0.22 behind, toe 0.61 ahead of the ankle)
@@ -1528,6 +1598,20 @@ DL_BAR_CLEAR = float(os.environ.get("DL_BAR_CLEAR", "0.012"))
 DL_PUSH_RAMP = float(os.environ.get("DL_PUSH_RAMP", "0.25"))
 DL_BAND = float(os.environ.get("DL_BAND", "0.06"))          # (the bar's radius + this, above and below its centre)
 _DL_BODY = None
+# (v2, 2026-12-09, user, on the fat 120 kg body's lockout: "one arm is all the way going foward this is not like a normal
+# deadlift, you know what a normal deadlift looks like fix it") A fat body's belly and thighs reach far further forward
+# than its arms are long: held clear in front of all of it, the bar stood so far out that the straight arms reached
+# 35-40 degrees forward. A real heavy lifter's bar PRESSES INTO the soft belly and thighs and his arms hang near
+# straight down. DL_FAT_PRESS: the share of the fat layer the bar may press into (the path is kept clear of the body
+# with only the rest of its fat on); 0 = clear of all of it, as before.
+# Measured on the fat 120 kg body at the lockout (arms forward of straight down / the bar's back edge inside the fat):
+# clear of everything and leaning back 12 degrees 46 / 0; upright (DL_FAT_LEAN 2) 36 / 0; upright with 0.35 pressed
+# 28 / 0.10; with 0.8 belly, 0.5 thighs 23 / 0.16. A thin 59 kg body's arms are 29 forward. Chosen: thighs 0.35, belly
+# 0.5: about a regular body's arms, the bar about half its thickness into the fat.
+# DL_FAT_PRESS is the thighs' share, DL_FAT_PRESS_BELLY the belly's (the LowerTorso piece): the belly hangs OVER a
+# heavy lifter's bar, so the bar goes further into it.
+DL_FAT_PRESS = float(os.environ.get("DL_FAT_PRESS", "0.35")) if RIG == "v2" else 0.0
+DL_FAT_PRESS_BELLY = float(os.environ.get("DL_FAT_PRESS_BELLY", "0.5")) if RIG == "v2" else 0.0
 
 
 def _dl_body():
@@ -1543,8 +1627,17 @@ def _dl_body():
             lean = np.load(lean_f) if os.path.exists(lean_f) else big
             th = _LH["CLASS_THICK"]
             size = np.array((_LH["CLASS_WIDTH"], _LH["CLASS_HEIGHT"], _LH["CLASS_WIDTH"]))
+            # (2026-12-09, the fat body: its belly and thighs, the same points moved by the fat offsets x this body's
+            #  fat amount, as the game adds them before the class size; without it the bar ran 0.20-0.26 inside the
+            #  fat 120 kg body's belly from mid-thigh to the lockout, Studio)
+            fat_f = r"D:/ClaudeScratch/fatbody/fat01.npz"
+            fat = np.load(fat_f) if FAT_V2 > 0 and os.path.exists(fat_f) else None
+            if FAT_V2 > 0 and fat is None:
+                print("WARNING: no fat offsets at %s; the deadlift path is the thin body's" % fat_f)
             for part_, joint_ in (("LowerTorso", "Root"), ("LeftUpperLeg", "LeftHip"), ("RightUpperLeg", "RightHip")):
                 p = lean[part_ + "_P"] * (1.0 - th) + big[part_ + "_P"] * th - big["J_" + joint_]
+                if fat is not None:
+                    p = p + fat[part_ + "_D"] * FAT_V2 * (1.0 - (DL_FAT_PRESS_BELLY if part_ == "LowerTorso" else DL_FAT_PRESS))
                 _DL_BODY.append((part_, joint_, np.stack((-p[:, 0], p[:, 2], p[:, 1]), axis=1) * size))
     return _DL_BODY
 
@@ -1557,6 +1650,58 @@ def _dl_posed_points(w):
         r = np.array(w[part_].to_3x3())
         out.append(rel @ r.T + np.array(joint_point(w, joint_)[:]))
     return np.concatenate(out) if out else None
+
+
+# ---- (v2, 2026-12-09) THE BENCH BAR COMES DOWN ONTO THIS BODY'S OWN CHEST. The touch was a rule (0.70 under the
+# shoulders' plane + the chest's front from three measured bodies): in the game the bar stopped 0.14 studs ABOVE the
+# chest of the untrained 53 and 59 kg bodies and 0.10 above the untrained 83 kg one (Studio, the chest's real points
+# under the bar), and 0.04 inside the fat 120 kg chest. Now, as the deadlift does with the thighs, the solver takes the
+# body's real chest and belly points (key shapes, lean and big blended by class, plus the fat offsets) as they lie on
+# the bench, finds the highest one under the bar between the hands and rests the bar's surface BENCH_TOUCH_CLEAR_V2
+# above it. BENCH_TOUCH_BODY_V2=0: the old rule.
+BENCH_TOUCH_CLEAR_V2 = float(os.environ.get("BENCH_TOUCH_CLEAR_V2", "0.005"))
+
+
+def _bench_chest_bar_z():
+    """(v2) the bar's centre at the touch (root part's frame: up to the ceiling is -Z), or None without the key shapes."""
+    key = "g%s_%s_%s.npz" % ((min(("0", "0.5", "1"), key=lambda v: abs(float(v) - MUSCLE_STATS)),) * 3)
+    big_f, lean_f = os.path.join(r"D:/ClaudeScratch/keys_v3", key), os.path.join(r"D:/ClaudeScratch/keys_v3_lean", key)
+    if not os.path.exists(big_f):
+        return None
+    import numpy as np
+    big = np.load(big_f)
+    lean = np.load(lean_f) if os.path.exists(lean_f) else big
+    fat_f = r"D:/ClaudeScratch/fatbody/fat01.npz"
+    fat = np.load(fat_f) if FAT_V2 > 0 and os.path.exists(fat_f) else None
+    th = _LH["CLASS_THICK"]
+    size = np.array((_LH["CLASS_WIDTH"], _LH["CLASS_HEIGHT"], _LH["CLASS_WIDTH"]))
+    w = forward_kinematics(Matrix.Identity(4), _bench_legs())
+    pts = []
+    for part_, joint_ in (("UpperTorso", "Waist"), ("LowerTorso", "Root")):
+        p = lean[part_ + "_P"] * (1.0 - th) + big[part_ + "_P"] * th - big["J_" + joint_]
+        if fat is not None:
+            p = p + fat[part_ + "_D"] * FAT_V2
+        rel = np.stack((-p[:, 0], p[:, 2], p[:, 1]), axis=1) * size
+        pts.append(rel @ np.array(w[part_].to_3x3()).T + np.array(joint_point(w, joint_)[:]))
+    pts = np.concatenate(pts)
+    # (the round bar resting on the chest: for each point under it, how high the bar's centre must be to just clear
+    #  that point, sqrt(r^2 - d^2) above it for a point d along the body from the bar's line; the highest of those.
+    #  A flat band r + 0.06 wide, tried first, left the bar 0.06-0.07 above the chest in the game.)
+    along = near_y = pts[:, 1] - BENCH_GRIP_CHEST.y
+    under = (abs(along) < BAR_R_V2) & (abs(pts[:, 0]) <= BENCH_GRIP_X)
+    if not under.any():
+        return None
+    centre_up = float((-pts[under, 2] + np.sqrt(BAR_R_V2 ** 2 - along[under] ** 2)).max())
+    return -(centre_up + BENCH_TOUCH_CLEAR_V2)
+
+
+if RIG == "v2" and os.environ.get("BENCH_TOUCH_BODY_V2", "1") == "1":
+    _z = _bench_chest_bar_z()
+    if _z is None:
+        print("WARNING: no key shapes for the bench touch; the old rule's height is used")
+    else:
+        print("BENCH TOUCH v2: bar centre %.3f above the root (the old rule: %.3f)" % (-_z, -BENCH_GRIP_CHEST.z))
+        BENCH_GRIP_CHEST = Vector((BENCH_GRIP_CHEST.x, BENCH_GRIP_CHEST.y, _z))
 
 
 def _dl_bar_z(pts, grip):
@@ -1688,6 +1833,11 @@ def deadlift_depth(t):
 # so the hips sit just in front of the feet) and the shoulders leaning back
 # (user reviews 2026-10-19). Torso + = leans back.
 DEADLIFT_LOCKOUT = (12.0, -3.0, -3.0)
+if RIG == "v2" and FAT_V2 > 0:
+    # (v2, 2026-12-09) and a fat lifter stands UP at the lockout rather than leaning back: every degree of lean puts
+    # the shoulders further behind the bar that his belly and thighs hold out in front, and the arms reach forward
+    # for it. DL_FAT_LEAN: the lean left at full fat (12 at none).
+    DEADLIFT_LOCKOUT = (12.0 + (float(os.environ.get("DL_FAT_LEAN", "2.0")) - 12.0) * FAT_V2, -3.0, -3.0)
 
 # (2026-11-16, clothes count as the body, rule 17) Station_Deadlift ONLY: whenever he is upright (standing, and the bar
 # at the lockout) the arms hang this many degrees out from the sides, easing to 0 as he goes down to the floor bar (the
@@ -1859,6 +2009,19 @@ PREVIEW_BASES = {
 #  realistic"). The cups go the same 0.11 under the bar's spot on the back as on every rig: upper-chest height)
 BAR_REST_SQUAT_Y = {"torso": 4.19, "taller": 4.365, "v2": SQUAT_BAR_REST.y - 0.11}.get(RIG, 3.665)
 BAR_REST_BENCH_Y = {"torso": 3.315, "taller": 3.315, "v2": 1.7 + 1.09 * _LH["CLASS_HEIGHT"]}.get(RIG, 3.14)
+if RIG == "v2":
+    # (v2, 2026-12-09) THE BENCH HOOKS SIT JUST UNDER THIS BODY'S OWN LOCKOUT. The old 1.7 + 1.09 x height went with a
+    # lockout that never locked out (elbows 24-64 degrees bent, the cartoon arm's fixed height); now that every body
+    # presses to its own straight reach the bar tops out 0.6 (53 kg) to 1.1 (120 kg max) higher, and hooks left down
+    # there would have the lifter press the bar a forearm's length out of the rack. The bar rests BENCH_HOOK_BELOW_V2
+    # under the lockout bar (as before: 0.22-0.27). The game reads the same number per set: the line printed here goes
+    # into art/animations/Muscle/bench_bar_rest.txt, make_muscle_lift_config.py writes it into MuscleLiftAnimations
+    # (benchBarRest) and StationVisuals.hookRaise uses it. Change them together.
+    BENCH_HOOK_BELOW_V2 = float(os.environ.get("BENCH_HOOK_BELOW_V2", "0.25"))
+    _wl = forward_kinematics(Matrix.Identity(4), bench_pose(0.0))
+    BENCH_LOCKOUT_BAR_Y_V2 = BENCH_ROOT_HEIGHT - (bench_hole_point(_wl, "Left").z + bench_hole_point(_wl, "Right").z) / 2
+    BAR_REST_BENCH_Y = BENCH_LOCKOUT_BAR_Y_V2 - BENCH_HOOK_BELOW_V2
+    print("BENCH REST v2 %.3f (lockout bar %.3f)" % (BAR_REST_BENCH_Y, BENCH_LOCKOUT_BAR_Y_V2))
 # (v2 weight classes: the J-cups move with each lifter, like a real rack; the floor bar never moves)
 PREVIEW_BAR_REST = {"Squat": (0, BAR_REST_SQUAT_Y, -0.28), "Bench": (0, BAR_REST_BENCH_Y, -0.28), "Deadlift": (0, 1.0, -4.2)}
 DISPLAY_LOAD = ("Plate_25", "Plate_25", "Collar_Lock")   # TrainingStationConfig + collar

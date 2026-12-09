@@ -1,0 +1,11 @@
+# Where the racked bench bar sits for each solved muscle body (studs above the rack's floor): 0.25 under its own
+# lockout bar. Printed by art/scripts/station_animations.py as "BENCH REST v2" (LIFTER_RIG=v2, the a15 solve; the two fat sets a17,
+# 2026-12-09). make_muscle_lift_config.py writes it into src/shared/Config/MuscleLiftAnimations.luau (benchBarRest).
+53_plain 3.214
+53_max 3.271
+59_plain 3.416
+59_max 3.480
+83_plain 3.492
+83_max 3.660
+120_plain 3.603
+120_max 3.927

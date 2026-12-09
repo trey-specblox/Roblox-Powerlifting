@@ -88,6 +88,10 @@ TeleportService.start()
 -- No Shift Lock while the game holds a character in place (meets, practice, stations): it shook and turned the lifter.
 require(WorldFolder:WaitForChild("ShiftLockGuard")).start()
 
+-- No surfaces drawn through each other (the flashing between two colours): the parts FlickerFixes lists are nudged a
+-- hair apart as the world is built (looks only).
+require(WorldFolder:WaitForChild("FlickerFixer")).start()
+
 --[[
 	Gym racks from TrainingStationConfig.GymRacks (6D.2a), built from the
 	Git-tracked templates and tagged before TrainingStationService looks for racks.

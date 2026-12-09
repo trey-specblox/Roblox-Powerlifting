@@ -424,7 +424,10 @@ def frame(bm):
     # The stairs: a steel stringer under each flight on both sides, handrails 3.2 over the treads' noses.
     for sgn in (1, -1):
         for xs in (STAIR_X[0], STAIR_X[1]):
-            x = sgn * xs + (-0.15 if xs == STAIR_X[1] else 0.15) * sgn
+            # (0.10, not 0.15: the stringer's outer side face stands 0.05 PROUD of the treads' ends at x 13 / 21. At 0.15
+            #  the two lay in one plane and flickered between timber and steel; user 2026-12-08. The uploaded model
+            #  still has 0.15: CommunityCentre.luau narrows the treads a hair until the next upload)
+            x = sgn * xs + (-0.10 if xs == STAIR_X[1] else 0.10) * sgn
             for y0, z0 in ((STAIR_Y0, FL), (LANDING[1], FL + 11 * RISE)):
                 y1, z1 = y0 + 10.0, z0 + 10 * RISE
                 beam_along_y(bm, (y0 + 1.0, z0 + RISE), (y1 + 1.0, z1 + RISE), x, width=0.3, depth=0.9, below=0.2)
