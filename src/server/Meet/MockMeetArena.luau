@@ -34,6 +34,7 @@ local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local ServerFolder = script.Parent.Parent
 local BuildParts = require(ServerFolder:WaitForChild("World"):WaitForChild("BuildParts"))
 local RackConfigurator = require(ServerFolder:WaitForChild("Training"):WaitForChild("RackConfigurator"))
+local RackTemplates = require(ServerFolder:WaitForChild("Training"):WaitForChild("RackTemplates"))
 local RoomProps = require(ServerFolder:WaitForChild("World"):WaitForChild("RoomProps"))
 local StyledScreen = require(ServerFolder:WaitForChild("World"):WaitForChild("StyledScreen"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
@@ -41,7 +42,7 @@ local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local MockMeetArena = {}
 
 local FOLDER_NAME = "MockMeetRooms"
-local RACK_TEMPLATE = "ComboRack_01"
+local RACK_TEMPLATE = "ComboRack_02"
 local WALL = 1 -- wall, floor and ceiling thickness
 local PLATFORM_SIZE = 16
 local PLATFORM_HEIGHT = 0.6
@@ -152,23 +153,23 @@ end
 	the vertical, default 0) turns it: 0 = its open front toward -Z.
 ]]
 function MockMeetArena.placeRack(model: Instance, platformTop: Vector3, turn: number?): (boolean, string?)
-	local templates = ServerStorage:FindFirstChild("RackTemplates")
-	local template = templates and templates:FindFirstChild(RACK_TEMPLATE)
-	if template == nil or not template:IsA("Model") then
+	-- (the uploaded rack, or the rack it replaces if it could not be loaded; under the name it really has)
+	local template, templateName = RackTemplates.resolve(RACK_TEMPLATE)
+	if template == nil then
 		return false, "ServerStorage.RackTemplates." .. RACK_TEMPLATE .. " is missing"
 	end
 	-- Clone() returns nil when the template's Archivable is off, despite its type.
 	local rack = template:Clone() :: Model?
 	if rack == nil then
-		return false, RACK_TEMPLATE .. " could not be cloned"
+		return false, templateName .. " could not be cloned"
 	end
-	local ok, problem = RackConfigurator.configure(rack, RACK_TEMPLATE)
+	local ok, problem = RackConfigurator.configure(rack, templateName)
 	if not ok then
 		rack:Destroy()
 		return false, problem
 	end
 	rack.Name = "CompetitionRack"
-	rack:SetAttribute("RackTemplate", RACK_TEMPLATE)
+	rack:SetAttribute("RackTemplate", templateName)
 	local standHeight = RackConfigurator.StandPointSize.Y / 2
 	rack:PivotTo(CFrame.new(platformTop + Vector3.new(0, standHeight, 0)) * CFrame.Angles(0, turn or 0, 0))
 	rack.Parent = model

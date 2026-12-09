@@ -254,7 +254,8 @@ local function refreshSign(station: Station)
 
 	local selection = if session ~= nil then session.selection else nil
 	local lift = if selection ~= nil then selection.lift else nil
-	StationVisuals.show(station.instance, lift)
+	-- (with the lifter: a muscle body's rack is set to its own height)
+	StationVisuals.show(station.instance, lift, nil, if session ~= nil and occupant ~= nil then occupant.Character else nil)
 	StationPoses.update(station.instance, if session ~= nil then occupant else nil, lift)
 	-- Which thud their deadlift reps make (StationRepSounds). Sound only.
 	local character = if session ~= nil and occupant ~= nil and lift ~= nil then occupant.Character else nil

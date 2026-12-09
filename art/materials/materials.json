@@ -2986,6 +2986,18 @@
    "ids": {
     "model": "rbxassetid://70702559998232"
    }
+  },
+  "ComboRack_02": {
+   "about": "ComboRack_02: the competition combo rack and bench, REMADE 2026-12-08 after the user's eight photos of a competition combo rack (user: 'the bottom looks pretty poorly made ... make basically a exact replica of the reference photos', then 'it's just a darker metal than the part that goes up n down', then 'the black part should be shorter and the base of the stand ... should be longer', then 'Yes, upload it'). The construction follows the photos (References/Combo Rack Study.md, References/Visual Style/Images/Rack_Combo_Ref_1..8.png); the labels say CENTRAL, the real maker's name is not copied; the uprights' spacing, the pad and the bar heights are the game's. 15 parts: Base_Frame, Upright_Left / _Right, HookPost_Left / _Right (the sliding part: plain sleeve, the rows of holes, the bar fork with roller and tall rear plate), Rod_Left / _Right (0.57 behind the rack's centre line), Levers, Hardware, SafetyPost_Left / _Right, SafetyArm_Left / _Right, Bench_Pad, Bench_Frame; one shared 512 x 1024 texture set. art/scripts/build_combo_rack_02.py, art/blender/ComboRack_02.blend, exported with art/scripts/export_combo_rack_02.py (no turn: Roblox's import makes each part's own -Z the rack's front), CHECK PASSED, CLEARANCE OK, 3,528 triangles in all. 1 Blender unit = 1 stud.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\ComboRack_02.glb",
+   "license": "own work",
+   "earlier_uploads": [
+    "rbxassetid://98331228547737 (2026-12-08: the same model turned half a turn at export; Roblox's GLB import turns it too, so it arrived the wrong way round. Unused.)",
+    "rbxassetid://92691974246527 (2026-12-08: the first design, tested in Studio; replaced the same day by the remake after the user's eight photos. Unused.)"
+   ],
+   "ids": {
+    "model": "rbxassetid://109993235833767"
+   }
   }
  },
  "images": {

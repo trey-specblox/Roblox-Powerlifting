@@ -132,7 +132,9 @@ export type GymRackEntry = {
 	the entrance at the -Z end; the rows go back toward +Z. StarterGymConfig
 	works the building out from these numbers.
 
-	Every station uses ComboRack_01 (GAME_DESIGN §34.12 decision 15). A rack's
+	Every station uses ComboRack_02 (GAME_DESIGN §34.12 decision 15; the new competition combo rack and bench, user
+	2026-12-08. It stands inside ComboRack_01's footprint, which the numbers below were measured for; if its uploaded
+	model cannot be loaded the server builds ComboRack_01 instead, RackTemplates). A rack's
 	position is the floor centre between its two tall posts; it reaches 3.0
 	studs to the front (-Z at facing 0), 2.05 to the back and 3.95 to each side,
 	the loaded bar reaches about 4.9 to each side, and the lifter needs about
@@ -159,7 +161,7 @@ export type GymLayout = {
 }
 
 TrainingStationConfig.GymLayout = {
-	template = "ComboRack_01",
+	template = "ComboRack_02",
 	rows = 3,
 	racksPerRow = 10,
 	rackSpacingStuds = 16,

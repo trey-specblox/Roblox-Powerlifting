@@ -38,6 +38,9 @@ type RackProfile = {
 	nonColliding: { string },
 	-- Posts whose average centre is the rack's centre (StandPoint goes below it, on the floor).
 	centrePosts: { string },
+	-- Where the rack's centre really is from that average, in the posts' own axes, when the posts do not stand on the
+	-- centre line themselves (ComboRack_02's rods stand behind it). Left out = the average itself.
+	centreOffset: Vector3?,
 	--[[
 		PERFORMANCE (audit 2026-11-16): tiny pieces whose shadow is too small to
 		see (pins, bolts, rubber liners and caps) cast none. Every rack piece cast a
@@ -76,6 +79,22 @@ local RACK_PROFILES: { [string]: RackProfile } = {
 		centrePosts = { "Upright_Left", "Upright_Right" },
 		noShadow = { "JCupPin_Left", "JCupPin_Right", "JCupLiner_Left", "JCupLiner_Right",
 			"SafetyPins", "FrameBolts", "InsertLockPins", "FootCaps" },
+	},
+	-- art/scripts/build_combo_rack_02.py (user 2026-12-08): the competition combo rack and bench with the sliding bar
+	-- posts. Its uprights stand ON the bar's line, 0.28 in front of the rack's centre, and carry brackets, so the rack's
+	-- centre is read from the two plain lift rods, which stand ROD_Y = 0.57 behind it (toward +Z): centreOffset brings
+	-- StandPoint back under the racked bar's old place, as ComboRack_01. Only the uprights are solid: the bench, the
+	-- safety arms and their posts hide per lift (StationLayout.benchParts), so they must not be.
+	ComboRack_02 = {
+		solid = { "Upright_Left", "Upright_Right" },
+		nonColliding = {
+			"Base_Frame", "HookPost_Left", "HookPost_Right", "Rod_Left", "Rod_Right", "Levers", "Hardware",
+			"SafetyPost_Left", "SafetyPost_Right", "SafetyArm_Left", "SafetyArm_Right",
+			"Bench_Pad", "Bench_Frame",
+		},
+		centrePosts = { "Rod_Left", "Rod_Right" },
+		centreOffset = Vector3.new(0, 0, -0.57),
+		noShadow = { "Rod_Left", "Rod_Right", "Levers", "Hardware" },
 	},
 }
 
@@ -135,7 +154,7 @@ end
 	the centre posts is the rack's centre, and the lowest point of any rack part,
 	measured along the posts' own long axis, is the floor. Oriented like the posts.
 ]]
-local function standPointCFrame(posts: { MeshPart }, allParts: { [string]: MeshPart }): (CFrame?, string?)
+local function standPointCFrame(posts: { MeshPart }, allParts: { [string]: MeshPart }, centreOffset: Vector3?): (CFrame?, string?)
 	local reference = posts[1]
 	local up = reference.CFrame.UpVector
 	local centreSum = Vector3.zero
@@ -163,6 +182,9 @@ local function standPointCFrame(posts: { MeshPart }, allParts: { [string]: MeshP
 	end
 
 	local frameCentre = centreSum / #posts
+	if centreOffset ~= nil then
+		frameCentre += reference.CFrame:VectorToWorldSpace(centreOffset)
+	end
 	local floor = frameCentre - up * (frameCentre:Dot(up) - floorHeight)
 	local position = floor + up * (RackConfigurator.StandPointSize.Y / 2)
 
@@ -197,7 +219,7 @@ function RackConfigurator.configure(rack: Model, templateName: string): (boolean
 		table.insert(posts, parts[name])
 	end
 
-	local standCFrame, standProblem = standPointCFrame(posts, parts)
+	local standCFrame, standProblem = standPointCFrame(posts, parts, profile.centreOffset)
 	if standCFrame == nil then
 		return false, standProblem or "the stand point could not be placed"
 	end

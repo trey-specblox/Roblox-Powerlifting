@@ -41,6 +41,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local TrainingStationConfig = require(ConfigFolder:WaitForChild("TrainingStationConfig"))
 
 local RackConfigurator = require(script.Parent.RackConfigurator)
+local RackTemplates = require(script.Parent.RackTemplates)
 
 local RackSpawner = {}
 
@@ -106,12 +107,17 @@ local function entryProblem(entry: any, reserved: { [string]: string }, seen: { 
 	return nil
 end
 
--- Checks one template. Returns the template, or nil and the reason.
-local function findTemplate(templateName: string): (Model?, string?)
+--[[
+	Checks one template. Returns the template and the name it really has, or nil and the reason.
+	An uploaded rack (RackTemplates: ComboRack_02) is loaded here the first time it is asked for, which yields; if it
+	cannot be loaded, the rack it replaces comes back instead, under its own name.
+]]
+local function findTemplate(wantedName: string): (Model?, string?, string?)
 	local folder = ServerStorage:FindFirstChild(TEMPLATE_FOLDER_NAME)
 	if folder == nil then
 		return nil, "ServerStorage." .. TEMPLATE_FOLDER_NAME .. " is missing (is the place synced by Rojo?)"
 	end
+	local _, templateName = RackTemplates.resolve(wantedName)
 
 	local matches: { Instance } = {}
 	for _, child in ipairs(folder:GetChildren()) do
@@ -144,21 +150,24 @@ local function findTemplate(templateName: string): (Model?, string?)
 	if expectedCount == nil then
 		return nil, string.format("template %s has no rack profile in RackConfigurator", templateName)
 	end
-	local descendants = template:GetDescendants()
-	if #descendants ~= expectedCount then
-		return nil, string.format("template %s has %d descendants, expected exactly %d MeshParts",
-			templateName, #descendants, expectedCount)
-	end
-	for _, descendant in ipairs(descendants) do
-		if not descendant:IsA("MeshPart") then
+	local meshParts = 0
+	for _, descendant in ipairs(template:GetDescendants()) do
+		-- (a mesh part's own texture set, as an uploaded rack's parts carry it, is the one other thing allowed)
+		local isTextureSet = descendant:IsA("SurfaceAppearance") and descendant.Parent ~= nil and descendant.Parent:IsA("MeshPart")
+		if descendant:IsA("MeshPart") then
+			meshParts += 1
+		elseif not isTextureSet then
 			return nil, string.format("template %s contains a %s (%s)", templateName, descendant.ClassName, descendant.Name)
 		end
 		if CollectionService:HasTag(descendant, TrainingStationConfig.StationTag) then
 			return nil, string.format("template %s part %s has the station tag", templateName, descendant.Name)
 		end
 	end
+	if meshParts ~= expectedCount then
+		return nil, string.format("template %s has %d MeshParts, expected exactly %d", templateName, meshParts, expectedCount)
+	end
 
-	return template :: Model, nil
+	return template :: Model, nil, templateName
 end
 
 -- The runtime folder the racks live in. Returns nil if something else has the name.
@@ -187,19 +196,20 @@ local function spawnRack(entry: TrainingStationConfig.GymRackEntry, folder: Fold
 		return nil, string.format("Workspace.%s.%s already exists", RACKS_FOLDER_NAME, entry.stationId)
 	end
 
-	local template, templateProblem = findTemplate(entry.template)
+	local template, templateProblem, usedName = findTemplate(entry.template)
 	if template == nil then
 		return nil, templateProblem
 	end
+	local templateName: string = usedName or entry.template
 
 	-- Clone() returns nil when the template's Archivable is off, despite its type.
 	local clone = template:Clone() :: Model?
 	if clone == nil then
-		return nil, string.format("template %s could not be cloned (Archivable is off)", entry.template)
+		return nil, string.format("template %s could not be cloned (Archivable is off)", templateName)
 	end
 	clone.Name = entry.stationId
 
-	local configured, configureProblem = RackConfigurator.configure(clone, entry.template)
+	local configured, configureProblem = RackConfigurator.configure(clone, templateName)
 	if not configured then
 		clone:Destroy()
 		return nil, configureProblem
@@ -219,7 +229,7 @@ local function spawnRack(entry: TrainingStationConfig.GymRackEntry, folder: Fold
 
 	clone:SetAttribute("StationId", entry.stationId)
 	-- Which template it came from, for StationVisuals (what moves or hides per lift).
-	clone:SetAttribute("RackTemplate", entry.template)
+	clone:SetAttribute("RackTemplate", templateName)
 	clone.Parent = folder
 
 	-- LAST: from here on TrainingStationService can register it.

@@ -39,6 +39,8 @@ local TrainingStationConfig = require(Shared:WaitForChild("Config"):WaitForChild
 local BarLoad = require(Shared:WaitForChild("Training"):WaitForChild("BarLoad"))
 local StationLayout = require(script.Parent.StationLayout)
 local LifterBodyService = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
+local MuscleBody = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleBody"))
+local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 
 local StationVisuals = {}
 
@@ -81,7 +83,7 @@ local BARBELL_02_LOOKS: { [string]: { any } } = {
 local FIXED_EXTRA = { "Bar_EndCaps", "Bar_EndCapLogos" }
 local barbell02Asked = false
 -- What each rack was last shown as (to show it again when the bar's template arrives), and the look it last got.
-local shown: { [Instance]: { lift: string?, noRack: boolean? } } = {}
+local shown: { [Instance]: { lift: string?, noRack: boolean?, lifter: Model? } } = {}
 local lastLook: { [Instance]: string } = {}
 
 local function barbell02(): Instance?
@@ -130,7 +132,7 @@ local function barbell02(): Instance?
 			-- the racks built with the fallback while it loaded get the real bar now
 			for rack, info in pairs(shown) do
 				lastLook[rack] = nil
-				StationVisuals.show(rack, info.lift, info.noRack)
+				StationVisuals.show(rack, info.lift, info.noRack, info.lifter)
 			end
 		end)
 	end
@@ -411,28 +413,57 @@ local function setRackHidden(rack: Model, hidden: boolean)
 end
 
 --[[
+	How far the bar hooks (and the racked bar) stand above where they are modelled, for this lift and lifter.
+
+	RACK HEIGHT FOLLOWS THE LIFTER (GAME_DESIGN §34.12 decision 15, user 2026-12-08: "if a player is taller they need a
+	taller rack"; "the tip of the rack can just be the lifters height, and the barbell alined with their upper chest
+	but lower than neck"). A muscle body's lifts are made for its own weight class with the racked bar at ITS upper
+	chest: the squat 0.11 under the bar's place on the shoulder blades (4.25 x the class's height), the bench under its
+	lockout (1.7 + 1.09 x the class's height). These are art/scripts/station_animations.py's BAR_REST_SQUAT_Y and
+	BAR_REST_BENCH_Y for the "v2" rig: change them together. On the new rack (ComboRack_02) the fork's tall rear plate
+	then ends at about the top of the lifter's head.
+
+	Every other body keeps the two fixed heights: the block bodies' (as modelled, and benchJCupDrop) or, while the
+	cartoon bodies are on, the taller ones (StationLayout tall*).
+]]
+local function hookRaise(layout: StationLayout.Layout, lift: string?, lifter: Model?): number
+	if lifter ~= nil and lifter:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+		local kg = lifter:GetAttribute(ClothesConfig.MuscleClassAttribute)
+		local height = MuscleBody.classSize(if typeof(kg) == "number" then kg else 59).Y
+		local rest = if lift == "Squat" then 4.25 * height - 0.11 else 1.7 + 1.09 * height
+		return rest - layout.barRest.Y
+	end
+	local tall = LifterBodyService.enabled()
+	return if lift == "Squat" then (if tall then layout.tallSquatJCupRaise else 0)
+		else (if tall then layout.tallBenchJCupDrop else layout.benchJCupDrop)
+end
+
+--[[
 	Shows `rack` for `lift` ("Squat", "Bench", "Deadlift", or nil for a free rack
 	or one whose occupant has not picked a lift yet). Safe to call as often as
 	the sign refreshes; it only changes parts when the look changes.
 
 	`noRackForDeadlift`: a meet's platform (GAME_DESIGN §37.5, user 2026-11-03):
 	for deadlift the whole rack goes, only the bar stays. A gym rack stays standing.
+
+	`lifter`: the character lifting here, if any. A muscle body's rack is set to ITS height (hookRaise).
 ]]
-function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: boolean?)
+function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: boolean?, lifter: Model?)
 	local layout = StationLayout.of(rack)
 	if layout == nil or not rack:IsA("Model") then
 		return
 	end
+	local raise = hookRaise(layout, lift, lifter)
 
 	-- (the bar's template is part of the look: a rack built with Barbell_01 gets Barbell_02 once the muscle body is on
 	-- and that template has arrived, and goes back when it is off)
 	local template = wantedTemplate()
-	local look = (lift or "Free") .. "|" .. (if template then template.Name else "")
+	local look = (lift or "Free") .. "|" .. (if template then template.Name else "") .. "|" .. string.format("%.3f", raise)
 	if lastLook[rack] == look then
 		return
 	end
 	lastLook[rack] = look
-	shown[rack] = { lift = lift, noRack = noRackForDeadlift }
+	shown[rack] = { lift = lift, noRack = noRackForDeadlift, lifter = lifter }
 	forgetWhenDestroyed(rack)
 
 	-- First, so that coming back from it the bench below still gets the look of the new lift.
@@ -447,10 +478,7 @@ function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: b
 		end
 	end
 
-	-- The taller cartoon bodies set the J-cups higher (StationLayout tall*).
-	local tall = LifterBodyService.enabled()
-	local raise = if lift == "Squat" then (if tall then layout.tallSquatJCupRaise else 0)
-		else (if tall then layout.tallBenchJCupDrop else layout.benchJCupDrop)
+	-- (the bar hooks' height: hookRaise above)
 	-- Up along the rack's own vertical (its StandPoint pivot), so a turned rack works too.
 	local up = rack:GetPivot().UpVector
 	for _, name in ipairs(layout.jCupParts) do

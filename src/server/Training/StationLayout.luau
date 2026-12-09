@@ -76,6 +76,25 @@ local LAYOUTS: { [string]: Layout } = {
 		-- in front of the deadlift bar and its plates (radius 1.0)
 		exitZ = -6.2,
 	},
+	-- art/scripts/build_combo_rack_02.py (user 2026-12-08; the same frame as ComboRack_01: Blender X/Y/Z = rack-local
+	-- -X/Z/Y). The bar rests where it did, so every number below is ComboRack_01's. What moves between heights is the
+	-- sliding inner post with its bar fork (HookPost_*), modelled at the squat height (bar 3.695); it reaches bar
+	-- heights 2.68 .. 4.65 (the build script asserts it), which covers every lifter (StationVisuals: a muscle body's
+	-- rack is set to its own height). The safety arms and their posts belong to the bench: hidden with it.
+	ComboRack_02 = {
+		benchParts = { "Bench_Pad", "Bench_Frame", "SafetyPost_Left", "SafetyPost_Right", "SafetyArm_Left", "SafetyArm_Right" },
+		jCupParts = { "HookPost_Left", "HookPost_Right" },
+		benchJCupDrop = -0.525,
+		tallSquatJCupRaise = 0.525,
+		tallBenchJCupDrop = -0.35,
+		barRest = Vector3.new(0, 3.695, -0.28),
+		deadliftBarZ = -4.2,
+		benchPadTop = 1.2,
+		benchHeadZ = -0.3,
+		squatStandZ = -1.0,
+		deadliftStandZ = -4.8,
+		exitZ = -6.2,
+	},
 }
 
 -- The layout for a spawned rack (RackSpawner sets its RackTemplate attribute), or nil.
