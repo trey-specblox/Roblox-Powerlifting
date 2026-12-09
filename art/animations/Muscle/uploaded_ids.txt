@@ -75,3 +75,17 @@ Muscle_59_max_Setup_Bench rbxassetid://114953863524851
 Muscle_59_plain_Setup_Bench rbxassetid://119306948155374
 Muscle_83_max_Setup_Bench rbxassetid://81857688142956
 Muscle_83_plain_Setup_Bench rbxassetid://127190435585265
+# 2026-12-09, third upload: the bench with the bar resting on the real chest (the a15 solve), the six non-fat bodies,
+# with the user's OK ("Yes, upload the 12"). These 12 lines replace those bodies' Station_Bench and Setup_Bench lines above.
+Muscle_53_plain_Station_Bench rbxassetid://76308276443997
+Muscle_53_plain_Setup_Bench rbxassetid://95895208615565
+Muscle_53_max_Station_Bench rbxassetid://127746521800997
+Muscle_53_max_Setup_Bench rbxassetid://90499130549289
+Muscle_59_plain_Station_Bench rbxassetid://80319765418665
+Muscle_59_plain_Setup_Bench rbxassetid://79154763583584
+Muscle_59_max_Station_Bench rbxassetid://105242322706439
+Muscle_59_max_Setup_Bench rbxassetid://120306293635100
+Muscle_83_max_Station_Bench rbxassetid://133305846591084
+Muscle_83_max_Setup_Bench rbxassetid://117063291590589
+Muscle_120_max_Station_Bench rbxassetid://94032261617866
+Muscle_120_max_Setup_Bench rbxassetid://128816628154718

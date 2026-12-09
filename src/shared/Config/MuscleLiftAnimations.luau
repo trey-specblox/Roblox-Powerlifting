@@ -35,26 +35,26 @@ export type Set = {
 
 MuscleLiftAnimations.Sets = {
 	["53_plain"] = {
-		reps = { Squat = "rbxassetid://74894468538325", Bench = "rbxassetid://130017844713028", Deadlift = "rbxassetid://77274898549036" },
-		setups = { Squat = "rbxassetid://129980502835559", Bench = "rbxassetid://82088665452268", Deadlift = "rbxassetid://123877023357294" },
+		reps = { Squat = "rbxassetid://74894468538325", Bench = "rbxassetid://76308276443997", Deadlift = "rbxassetid://77274898549036" },
+		setups = { Squat = "rbxassetid://129980502835559", Bench = "rbxassetid://95895208615565", Deadlift = "rbxassetid://123877023357294" },
 		reracks = { Squat = "rbxassetid://122675453549741" },
 		benchBarRest = 3.214,
 	},
 	["53_max"] = {
-		reps = { Squat = "rbxassetid://133241695991332", Bench = "rbxassetid://94439675236151", Deadlift = "rbxassetid://99541202424000" },
-		setups = { Squat = "rbxassetid://127724711636226", Bench = "rbxassetid://77538337457815", Deadlift = "rbxassetid://125394651336776" },
+		reps = { Squat = "rbxassetid://133241695991332", Bench = "rbxassetid://127746521800997", Deadlift = "rbxassetid://99541202424000" },
+		setups = { Squat = "rbxassetid://127724711636226", Bench = "rbxassetid://90499130549289", Deadlift = "rbxassetid://125394651336776" },
 		reracks = { Squat = "rbxassetid://129201134416945" },
 		benchBarRest = 3.271,
 	},
 	["59_plain"] = {
-		reps = { Squat = "rbxassetid://126673000441853", Bench = "rbxassetid://121138898023549", Deadlift = "rbxassetid://130253535238560" },
-		setups = { Squat = "rbxassetid://76058132938834", Bench = "rbxassetid://119306948155374", Deadlift = "rbxassetid://84140601594403" },
+		reps = { Squat = "rbxassetid://126673000441853", Bench = "rbxassetid://80319765418665", Deadlift = "rbxassetid://130253535238560" },
+		setups = { Squat = "rbxassetid://76058132938834", Bench = "rbxassetid://79154763583584", Deadlift = "rbxassetid://84140601594403" },
 		reracks = { Squat = "rbxassetid://80522043017313" },
 		benchBarRest = 3.416,
 	},
 	["59_max"] = {
-		reps = { Squat = "rbxassetid://130203998638219", Bench = "rbxassetid://78529861555686", Deadlift = "rbxassetid://125350391305518" },
-		setups = { Squat = "rbxassetid://125600286287300", Bench = "rbxassetid://114953863524851", Deadlift = "rbxassetid://122000733938934" },
+		reps = { Squat = "rbxassetid://130203998638219", Bench = "rbxassetid://105242322706439", Deadlift = "rbxassetid://125350391305518" },
+		setups = { Squat = "rbxassetid://125600286287300", Bench = "rbxassetid://120306293635100", Deadlift = "rbxassetid://122000733938934" },
 		reracks = { Squat = "rbxassetid://122059965036453" },
 		benchBarRest = 3.480,
 	},
@@ -65,8 +65,8 @@ MuscleLiftAnimations.Sets = {
 		benchBarRest = 3.492,
 	},
 	["83_max"] = {
-		reps = { Squat = "rbxassetid://87038438829266", Bench = "rbxassetid://133259607181220", Deadlift = "rbxassetid://126366897276576" },
-		setups = { Squat = "rbxassetid://120384064149568", Bench = "rbxassetid://81857688142956", Deadlift = "rbxassetid://91302569613985" },
+		reps = { Squat = "rbxassetid://87038438829266", Bench = "rbxassetid://133305846591084", Deadlift = "rbxassetid://126366897276576" },
+		setups = { Squat = "rbxassetid://120384064149568", Bench = "rbxassetid://117063291590589", Deadlift = "rbxassetid://91302569613985" },
 		reracks = { Squat = "rbxassetid://134872428085086" },
 		benchBarRest = 3.660,
 	},
@@ -77,8 +77,8 @@ MuscleLiftAnimations.Sets = {
 		benchBarRest = 3.603,
 	},
 	["120_max"] = {
-		reps = { Squat = "rbxassetid://92313912658996", Bench = "rbxassetid://131619702473554", Deadlift = "rbxassetid://125014185219935" },
-		setups = { Squat = "rbxassetid://73523827322423", Bench = "rbxassetid://107039152073496", Deadlift = "rbxassetid://75044208737982" },
+		reps = { Squat = "rbxassetid://92313912658996", Bench = "rbxassetid://94032261617866", Deadlift = "rbxassetid://125014185219935" },
+		setups = { Squat = "rbxassetid://73523827322423", Bench = "rbxassetid://128816628154718", Deadlift = "rbxassetid://75044208737982" },
 		reracks = { Squat = "rbxassetid://129430797416729" },
 		benchBarRest = 3.927,
 	},
