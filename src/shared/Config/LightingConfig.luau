@@ -25,6 +25,14 @@
 	place's own effect "ColorCorrection" (the old "CampusGrade" is no longer made). The 2026-12-02 values are kept in
 	LightingConfig.Previous for going back.
 
+	2026-12-08, DIMMED (user, with a picture of the rack hall: "can we dim some lighting? the light is extremely
+	bright"). Measured in a Studio play test from that view: the white glow round the lifter, the bar, the racks and
+	the plates was the bloom (gone at Bloom.Intensity 0, unchanged by the haze), fed by a very bright indoor ambient
+	and the hall's light bars. Three changes, the smallest that cleared it without touching the outdoor look
+	(Brightness, ExposureCompensation, OutdoorAmbient, the sky and the grade stay the user's): Bloom.Intensity 1 ->
+	0.2, Ambient x0.7 (the same purple hue: was 0.882353, 0.666667, 0.941176), and the hall's light bars 1.5 -> 1.1
+	(StarterGymConfig.HallLightBrightness).
+
 	Each value is the Lighting property (or the effect's) of the same name. Scenes that change the light for a
 	while (StateArenaLights, NationalsHallLights, the cinemas) save these values and put them back.
 ]]
@@ -37,7 +45,7 @@ LightingConfig.Lighting = {
 	GeographicLatitude = 0,
 	Brightness = 2,
 	ExposureCompensation = 0,
-	Ambient = Color3.new(0.882353, 0.666667, 0.941176),
+	Ambient = Color3.new(0.617647, 0.466667, 0.658824),
 	OutdoorAmbient = Color3.new(0.376471, 0.298039, 0.419608),
 	ColorShift_Top = Color3.new(0.921569, 0.882353, 0.635294),
 	ColorShift_Bottom = Color3.new(0, 0, 0),
@@ -58,7 +66,7 @@ LightingConfig.LightingOptional = {
 
 LightingConfig.Bloom = {
 	Enabled = true,
-	Intensity = 1,
+	Intensity = 0.2,
 	Size = 24,
 	Threshold = 2,
 }
