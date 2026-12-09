@@ -383,17 +383,15 @@ plate_parts, x = P.build_plates(B, lathe_closed, lambda name, imgs: textured_mat
                                 COLLAR_X1, TEX_DIR)
 parts += plate_parts
 
-# ---------------------------------------------------------------- lock collar (as Barbell_01, bored for the new sleeve)
-def build_lock(bm):
-    c = 0.025
-    lathe_closed(bm, [(x, SLEEVE_R + 0.005), (x, LOCK_R - c), (x + c, LOCK_R), (x + LOCK_LEN - c, LOCK_R),
-                      (x + LOCK_LEN, LOCK_R - c), (x + LOCK_LEN, SLEEVE_R + 0.005)], 32)
-    # the clamp's hinge block and lever on top
-    H.rounded_box(bm, (x + LOCK_LEN / 2, 0, LOCK_R + 0.02), (0.13, 0.11, 0.08), 0.015, 2)
-    H.rounded_box(bm, (x + LOCK_LEN / 2, 0, LOCK_R + 0.10), (0.08, 0.08, 0.16), 0.02, 2)
+# ---------------------------------------------------------------- lock collar (art/scripts/collar_02.py)
+# (2026-12-08, user: "update the collar model. I want it like real collars": a knurled wheel, a six-sided clamp body, a
+#  labelled ring round the bar hole and a lever with a knurled handle; its knurl and lettering are one small texture set)
+import collar_02 as C  # noqa: E402
 
-
-parts.append(B.piece("Collar_Lock", MAT_CHROME, build_lock))
+importlib.reload(C)
+LOCK_LEN = C.LENGTH
+parts.append(C.build_collar(B, lambda name, imgs: textured_material(name, imgs, (0.62, 0.63, 0.65)), x, LOCK_LEN,
+                            SLEEVE_R, TEX_DIR))
 
 for p in parts:
     add_weighted_normals(p)
@@ -404,7 +402,7 @@ print("built", len(parts), "parts")
 print("triangles: total", sum(tris.values()), "|", tris)
 print(f"loaded right sleeve ends at x = {x + LOCK_LEN:.3f} (sleeve end {SLEEVE_X1})")
 print(f"radii: shaft {SHAFT_R} (knurled bands {KNURL_R}), sleeve {SLEEVE_R}, flange {COLLAR_R}, housing {HOUSING_R}, "
-      f"plate bore {PLATE_BORE}, end cap {CAP_R}, lock {LOCK_R:.4f}; knurl pitch {KNURL_PITCH:.4f}")
+      f"plate bore {PLATE_BORE}, end cap {CAP_R}, lock wheel {C.WHEEL_R}; knurl pitch {KNURL_PITCH:.4f}")
 
 if bpy.app.background:
     bpy.ops.wm.save_as_mainfile(filepath=BLEND, relative_remap=True)

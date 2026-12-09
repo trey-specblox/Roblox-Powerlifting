@@ -68,10 +68,12 @@ local BLOCK_COLOUR = Color3.fromRGB(32, 32, 34)
 	part names are Barbell_01's, plus Bar_EndCaps and Bar_EndCapLogos (FIXED_EXTRA below).
 ]]
 local BARBELL_02_TEMPLATE = "Barbell_02"
-local BARBELL_02_ASSET_ID = 134080593883815
+-- (2026-12-08, user: "update the collar model. I want it like real collars", "Yes, upload it": models.Barbell_02B, the
+--  same bar and plates with the new lock collar, which brings its own texture set like the shaft and the plates. The
+--  first upload was 134080593883815.)
+local BARBELL_02_ASSET_ID = 70702559998232
 local BARBELL_02_LOOKS: { [string]: { any } } = {
 	Bar_Sleeves = { Enum.Material.Metal, Color3.fromRGB(222, 224, 228) },
-	Collar_Lock = { Enum.Material.Metal, Color3.fromRGB(222, 224, 228) },
 	Bar_EndCaps = { Enum.Material.SmoothPlastic, Color3.fromRGB(24, 24, 27) },
 	Bar_EndCapLogos = { Enum.Material.SmoothPlastic, Color3.fromRGB(238, 238, 238) },
 }
@@ -263,7 +265,9 @@ local function setLoad(barbell: Barbell, load: BarLoad.Load)
 			-- (Barbell_02's collar is modelled for its thicker sleeve: full size; Barbell_01's was scaled down)
 			local scale = if faced then 1 else BarLoad.CollarScale
 			local lift = barbell.shaft.CFrame:ToObjectSpace(collar.CFrame).Y * scale
-			addToBar(barbell, collar, CFrame.new(side * (x + collar.Size.X / 2), lift, 0),
+			-- (the new collar, 2026-12-08, has a front: its knurled wheel goes against the plates and its label ring faces
+			-- the bar's end, so the one on the +X sleeve turns round like the plates do)
+			addToBar(barbell, collar, CFrame.new(side * (x + collar.Size.X / 2), lift, 0) * turn,
 				Vector3.new(collar.Size.X, collar.Size.Y * scale, collar.Size.Z * scale))
 			-- PERFORMANCE (audit 2026-11-16): too small for a visible shadow, right beside the plates' own.
 			barbell.parts[#barbell.parts].part.CastShadow = false

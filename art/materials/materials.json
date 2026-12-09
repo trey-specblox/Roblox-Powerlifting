@@ -2977,6 +2977,15 @@
    "ids": {
     "model": "rbxassetid://134080593883815"
    }
+  },
+  "Barbell_02B": {
+   "about": "Barbell_02 with the NEW lock collar, 2026-12-08 (user, with photos of a competition collar: 'update the collar model. I want it like real collars', then 'expand it a little more', then 'Yes, upload it'). The same 12 parts and names as Barbell_02; Collar_Lock is now a knurled wheel, a six-sided clamp body, a CENTRAL label ring and a lever with a knurled handle, 0.30 long, wheel radius 0.27, with its own 512 texture set. art/scripts/build_barbell_02.py + plates_02.py + collar_02.py, art/blender/Barbell_02.blend, CHECK PASSED, 15,500 triangles in all (the collar 708). 1 Blender unit = 1 stud, the bar along X.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\Barbell_02B.glb",
+   "license": "own work",
+   "supersedes": "Barbell_02",
+   "ids": {
+    "model": "rbxassetid://70702559998232"
+   }
   }
  },
  "images": {
