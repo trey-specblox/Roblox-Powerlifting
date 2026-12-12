@@ -441,7 +441,7 @@ local function runAttempt(player: Player, visit: Visit, lift: string, attemptNum
 	-- bar on the floor) and the bar loaded with this attempt's plates, as at a real meet (LocalMeetVenue.rackFor/loadBar).
 	local platformRack = visit.room.rack
 	if platformRack and platformRack.Parent then
-		StationVisuals.show(platformRack, lift, true)
+		StationVisuals.show(platformRack, lift, true, player.Character)
 		StationVisuals.loadBar(platformRack, weightKg)
 	end
 	visit.readyPressed = false

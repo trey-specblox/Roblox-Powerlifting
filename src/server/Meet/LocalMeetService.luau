@@ -2976,7 +2976,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 	end
 	for _, lifter in ipairs(inThisRound()) do
 		-- The rack set up for this lift, like a gym training rack (§37.5): no bench for squat and deadlift.
-		LocalMeetVenue.rackFor(lifter.platform, lift)
+		LocalMeetVenue.rackFor(lifter.platform, lift, characterOf(lifter))
 		local cn = lifter.competitionNumber[lift]
 		local history = lifter.lifts[lift].history
 		-- A real lifter may go over the normal limit (§37.5), so they're never stuck passing; a computer lifter stays under.
@@ -3105,7 +3105,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				-- Their entrance (§36.4): their walk style out to the bar, then at State and up their hype move there; at
 				-- Local and Regional the quick clap and belt tap over the last steps instead (user 2026-11-08), no longer.
 				local entrance = entranceOf(lifter, attemptNumber)
-				local walkId, walkSpeed = MeetEntrance.walkOf(entrance)
+				local walkId, walkSpeed = MeetEntrance.walkOf(entrance, characterOf(lifter))
 				local hype = if EntranceConfig.HypeMeetLevels[current.level] then entrance else nil
 				local touch = if hype == nil then EntranceConfig.QuickTouch else nil
 				local character = characterOf(lifter)
@@ -3250,6 +3250,8 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				order[other].onScreen = order[other] == lifter
 			end
 			LocalMeetVenue.staffFor(platform, lifter.player)
+			-- (the hooks at this lifter's own height: lifters of every size share this rack)
+			LocalMeetVenue.rackFor(platform, lift, characterOf(lifter))
 			-- Their rack is spotlit in the dark arena, from now until they sit back down (StateArenaShow).
 			if not current.hall.nationals then
 				StateArenaShow.rackActive(platform.index, true)
@@ -3476,7 +3478,7 @@ local function liftOffAttempt(current: Meet, lifter: Lifter, lift: string, weigh
 	lifter.onTurn = true
 	lifter.onScreen = true
 	LocalMeetVenue.staffFor(platform, lifter.player)
-	LocalMeetVenue.rackFor(platform, lift)
+	LocalMeetVenue.rackFor(platform, lift, characterOf(lifter))
 	LocalMeetVenue.loadBar(platform, weightKg)
 	LocalMeetVenue.setLights(platform, nil)
 	callerSays(platform, string.format("LIFT-OFF: %s, %s %s KG", lifter.name, string.upper(lift), kgText(weightKg)),

@@ -27,6 +27,7 @@ local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Meet
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local NationalsConfig = require(Shared:WaitForChild("Config"):WaitForChild("NationalsConfig"))
+local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local ShopRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ShopRemotes"))
 
 local ServerRoot = script.Parent.Parent
@@ -298,7 +299,7 @@ function HoldService.hold(player: Player, key: any): (boolean, string)
 		local animator = humanoid:FindFirstChildOfClass("Animator")
 		if animator then
 			local animation = Instance.new("Animation")
-			animation.AnimationId = HoldService.CarryAnimationId
+			animation.AnimationId = MuscleMoveAnimations.swap(humanoid.Parent, HoldService.CarryAnimationId)
 			track = animator:LoadAnimation(animation)
 			local playing = track :: AnimationTrack
 			playing.Priority = Enum.AnimationPriority.Action

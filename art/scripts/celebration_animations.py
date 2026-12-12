@@ -51,7 +51,53 @@ _SHOULDER = R.S.BLOCK_JOINTS["LeftShoulder"][2] if R.S.TALLER else R.S.JOINTS["L
 _SHOULDER_NOW = R.S.JOINTS["LeftShoulder"][2]
 
 
+# THE MUSCLE BODY'S OWN SIZE (2026-12-10). A "hand on or near the body" spot was written for one body width, and the
+# muscle bodies run from a chest 0.55 deep in front (59 kg untrained) to 1.25 (120 kg): the 59 kg spots sat INSIDE
+# the bigger bodies (fists 0.5 into the thighs bent over, a forearm 0.34 into the chest after a fist pump). So on
+# the muscle skeleton a spot keeps its place ON the body (inside the 59 kg body's outline: scaled with the body) or
+# its DISTANCE OFF the body (outside it: moved out by how much bigger this body is), measured from this body's own
+# shape file (CELEB_ENVELOPE; without one nothing changes). Above the shoulders it is the shoulders' spread that
+# counts, not the chest's width. The 59 kg untrained body is the reference, so its clips do not change.
+_V2_REF = {"up": (0.76, 0.55), "low": (0.82, 0.53)}        # (half width, front) of the 59 kg untrained body
+_V2_NOW = None
+if R.S.RIG == "v2":
+    try:
+        _env = R._envelope().get("Skinny")
+    except FileNotFoundError:
+        _env = None
+    if _env:
+        def _pts(part):
+            return [p for p, _n, _l in _env["parts"][part][1]]
+        _hip_x = abs(_env["J"]["LeftUpperLeg"].x - _env["J"]["LowerTorso"].x)
+        _V2_NOW = {
+            "up": (max(abs(p.x) for p in _pts("UpperTorso")), max(-p.z for p in _pts("UpperTorso"))),
+            "low": (max(max(abs(p.x) for p in _pts("LowerTorso")), _hip_x + max(-p.x for p in _pts("LeftUpperLeg"))),
+                    max(-p.z for part in ("LowerTorso", "LeftUpperLeg", "RightUpperLeg") for p in _pts(part))),
+        }
+        print("V2 BODY", {k: tuple(round(x, 2) for x in v) for k, v in _V2_NOW.items()})
+
+
+def _v2_fit(a, ref, now):
+    return math.copysign(abs(a) * now / ref if abs(a) <= ref else abs(a) + now - ref, a)
+
+
+def on_v2_body(v):
+    """A chest-frame spot written for the 59 kg muscle body, moved onto this muscle body (see above)."""
+    if _V2_NOW is None:
+        return tuple(v)
+    region = "low" if v[1] < -0.2 else "up"
+    (hw_ref, fr_ref), (hw, fr) = _V2_REF[region], _V2_NOW[region]
+    if v[1] >= _SHOULDER_NOW[1] and abs(v[0]) > hw_ref:
+        x = math.copysign(abs(v[0]) + abs(_SHOULDER_NOW[0]) - 0.8, v[0])
+    else:
+        x = _v2_fit(v[0], hw_ref, hw)
+    z = _v2_fit(v[2], fr_ref, fr) if v[2] < 0 else v[2]
+    return (x, v[1], z)
+
+
 def B(v):
+    if R.S.RIG == "v2":
+        return on_v2_body((v[0], v[1] * TOR, v[2]))
     # (on the torso rig a hand low on the body stays within the arm's reach: S.within_arm, chest frame)
     return tuple(R.S.within_arm(v, (v[0], v[1] * TOR, v[2]), _SHOULDER, _SHOULDER_NOW))
 
@@ -131,6 +177,38 @@ ELBOW_HEART = (1.0, -0.45, -0.3)      # (right) that elbow out, down and a littl
 ELBOW_OUT = (-1.0, 0.05, 0.25)      # elbow points out to the side
 ELBOW_DOWN = (-0.25, -1.0, 0.1)     # elbow points down (tucked)
 ELBOW_HEAD = (-1.0, 0.3, -0.2)      # hands on the head: elbows out to the sides and up, never back (2026-11-14)
+HEAD_OFF = H((-1.05, 2.25, -0.85))   # (the hands lifted off the head and forward)
+if R.S.RIG == "v2":
+    # THE MUSCLE BODY (2026-12-10): the same two spots as _HOLD_HEAD further down: either side of the middle of this
+    # body's own head, just over its top (a full head of 1.2 on every class). And the biggest arms (_BIG_ARMS below;
+    # the user's own choice for them) never go on the head: thrown wide, palms up, in every move that holds it.
+    # (2026-12-10: the big trained arms are 30% slimmer, slim_big_arms.py, the user's "B, 30% slimmer". With the elbows out to
+    #  the sides, hands_place.py, even the 120 kg body (0.66, 0.5) now holds its head with the face in clear view, so no
+    #  class takes the arms-wide version any more; the rule stays for a body that ever gets thicker than this.)
+    _BIG_FORE = 0.60                                         # (forearm thickness from which the arms go wide instead)
+    def _muscle_head():
+        w = R.S.forward_kinematics(R.HRP_M, {})
+        kh = R.S._LH.get("CLASS_HEAD", 1.0) if _V2_NOW else 1.0      # (the head grows with the class, 2026-12-11)
+        top = (w["UpperTorso"].inverted() @ w["Head"].to_translation()).y - R.S.SIZES["Head"][1] / 2 + 1.2 * kh
+        fore, upper = 0.15, 0.0
+        if _V2_NOW:
+            j = R._envelope()["Skinny"]["J"]
+            ax = (j["LeftHand"] - j["LeftLowerArm"]).normalized()
+            rr = sorted((v - ax * v.dot(ax)).length for part, v in R._envelope()["Skinny"]["arm"]["Left"]["Open"]
+                        if part == "LeftLowerArm")
+            fore = rr[int(len(rr) * 0.9)] if rr else 0.15
+            upper = max(R._envelope()["Skinny"]["upper_r"]["Left"])
+        x = min(0.42 + 0.9 * max(0.0, fore - 0.15), 0.55) * kh
+        return (-x, top + 0.08, -0.05), upper > 0.72 or fore > _BIG_FORE
+    HEAD_TOP, _big = _muscle_head()
+    HEAD_TOP_R = mx(HEAD_TOP)
+    HEAD_W_L, HEAD_W_R = (70.0, -90.0), (70.0, 90.0)
+    if _big:
+        HEAD_TOP = (_SHOULDER_NOW[0] - 0.88 * R.V2_REACH, _SHOULDER_NOW[1] - 0.05, -0.4)
+        HEAD_TOP_R = mx(HEAD_TOP)
+        ELBOW_HEAD = (-0.6, -0.8, 0.0)
+        HEAD_W_L = HEAD_W_R = (0.0, 0.0)
+        HEAD_OFF = (_SHOULDER_NOW[0] - 0.80 * R.V2_REACH, _SHOULDER_NOW[1] - 0.25, -0.6)
 PUMP_UP = B((1.55, 1.2, -0.3))         # (right) a bent-arm fist up beside the head, elbow down at the side
 PUMP_DOWN = B((1.5, 0.62, -0.85))       # (right) pumped down to the shoulder (in front of the deltoid)
 ELBOW_PUMP = (0.75, -1.0, 0.05)
@@ -186,11 +264,17 @@ BOW_Y = R.KNEE_ON_FLOOR + R.THIGH * (0.682 / 0.822) + 1.0 - R.HRP.y
 BOW_Z = KNEE_Z + R.THIGH * (0.45 / 0.822)
 
 
+# (THE MUSCLE BODY: a wider class stands wider, hips 0.5 x its class width apart from the middle. The knees and feet
+#  below were written for the 59 kg stance; on the 120 kg body they pulled each foot 0.12 inward as he knelt, a slide
+#  along the floor: foot_slide 0.11, limit 0.10.)
+_WX = R.S._LH["CLASS_WIDTH"] if R.S.RIG == "v2" else 1.0
+
+
 def kneel(lean=0.0, z=-0.1):
     """Upright on both knees, shins flat behind, toes tucked."""
     return {"pos": (0, KNEEL_Y, z), "lean": lean,
-            "lk": (-0.5, R.KNEE_ON_FLOOR, KNEE_Z), "rk": (0.5, R.KNEE_ON_FLOOR, KNEE_Z),
-            "lf": (-0.52, on_toes(-62)[0], KNEEL_FEET_Z, 4, -62), "rf": (0.52, on_toes(-62)[0], KNEEL_FEET_Z, 4, -62)}
+            "lk": (-0.5 * _WX, R.KNEE_ON_FLOOR, KNEE_Z), "rk": (0.5 * _WX, R.KNEE_ON_FLOOR, KNEE_Z),
+            "lf": (-0.52 * _WX, on_toes(-62)[0], KNEEL_FEET_Z, 4, -62), "rf": (0.52 * _WX, on_toes(-62)[0], KNEEL_FEET_Z, 4, -62)}
 
 
 def bow_down():
@@ -316,11 +400,26 @@ _CCP_CLAP = (-0.56, 0.27, -1.45)
 _CCP_APART = (-1.05, 0.34, -1.4)
 _CCP_ELBOW = (-0.6, -1.0, 0.0)          # (down and a little out: the forearms up, fingers up, as the old clap; the
 #                                          emote's (-0.85, -0.5, -0.15) raised the elbows into chicken wings here)
+_CCP_AFTER = (-0.78, 0.3, -1.42)
+if R.S.RIG == "v2":
+    # THE MUSCLE BODY (2026-12-10): each body is solved on its own, so the clap no longer has to clear the widest
+    # cartoon build: the palms MEET (hand centres 0.10 either side of the middle; at 0.56 they stopped a chest's
+    # width apart, seen on the 59 kg body), and nearer the chest, because the muscle arm is shorter (1.45 in front
+    # was almost a straight arm). The solver still moves the hands out of that body's own chest and clothes.
+    _CCP_CLAP = (-0.10, 0.27, -1.15)        # (0.17: the palms faced each other 0.2 apart in close-up, not touching)
+    _CCP_APART = on_v2_body((-0.8, 0.34, -1.1))
+    _CCP_AFTER = on_v2_body((-0.55, 0.3, -1.12))
+    _CCP_CLAP = (_CCP_CLAP[0], _CCP_CLAP[1], on_v2_body(_CCP_CLAP)[2])    # (the palms still meet; as far in front)
+    # (a deep chest lifts the shoulders round a head that sits low: at the 59 kg height the 120 kg trained body
+    #  clapped in front of its face with its upper arms 0.43 into its head. The clap comes down by half of how much
+    #  deeper this chest is than the 59 kg one: at the breastbone again.)
+    _ccp_drop = 0.5 * ((_V2_NOW["up"][1] if _V2_NOW else 0.55) - 0.55)
+    _CCP_CLAP, _CCP_APART, _CCP_AFTER = [(v[0], v[1] - _ccp_drop, v[2]) for v in (_CCP_CLAP, _CCP_APART, _CCP_AFTER)]
 _ccp_e = {"le": _CCP_ELBOW, "re": mx(_CCP_ELBOW)}
 clip("ChalkClapPump", 3.0, [
     K(0.25, with_=[both(_CCP_APART), _ccp_e], up=-4),
     K(0.42, with_=[both(_CCP_CLAP), _ccp_e], up=-7, pos=P(0, -0.05, 0), ease="fast"),
-    K(0.58, with_=[both((-0.78, 0.3, -1.42)), _ccp_e], up=-4, pos=(0, 0, 0)),
+    K(0.58, with_=[both(_CCP_AFTER), _ccp_e], up=-4, pos=(0, 0, 0)),
     K(0.78, with_=both((-1.3, -0.75, -1.35))),
     K(0.95, with_=rest(), cbend=-5, up=4),
     K(1.4, yaw=10, turn=8, cbend=-5, up=4),
@@ -599,7 +698,7 @@ clip("DisbeliefPrayer", 9.6, [
     K(1.0, rh=("chest", HEAD_TOP_R), re=mx(ELBOW_HEAD), rw=HEAD_W_R, up=-8, hroll=-7, pos=P(0, -0.08, 0)),
     K(1.3, with_=feet(x=WIDE, yaw=26)),
     K(1.5, with_=both(HEAD_TOP, HEAD_TOP_R), le=ELBOW_HEAD, re=mx(ELBOW_HEAD), lw=HEAD_W_L, rw=HEAD_W_R, pos=P(0, -0.32, 0.02), lean=-6, up=-4, hroll=0),
-    K(1.75, with_=both(H((-1.05, 2.25, -0.85))), le=ELBOW_HEAD, re=mx(ELBOW_HEAD), lw=(40, -60), rw=(40, 60)),   # (hands up off the head and forward)
+    K(1.75, with_=both(HEAD_OFF), le=ELBOW_HEAD, re=mx(ELBOW_HEAD), lw=(40, -60), rw=(40, 60)),   # (hands up off the head and forward)
     K(2.05, with_=both(FIST_CHEST_W), le=ELBOW_DOWN, re=mx(ELBOW_DOWN), lw=(0, 0), rw=(0, 0), pos=P(0, -0.42, 0.05), lean=10, up=6,
       ease="fast"),
     K(2.45, with_=both(B((-1.6, -0.9, -0.75))), pos=P(0, -0.2, 0.02), lean=4, up=10),   # (2026-11-16: out from the belt:
@@ -715,7 +814,7 @@ clip("RecordJumpRoar", 9.2, [
       #   folded 46 deg the draped hands stuck out in the air or went into the head; 2026-11-14)
       with_=both(HEAD_TOP, HEAD_TOP_R), le=ELBOW_HEAD, re=mx(ELBOW_HEAD),
       lw=HEAD_W_L, rw=HEAD_W_R),
-    K(4.7, with_=both(H((-1.05, 2.2, -0.85))), le=ELBOW_HEAD, re=mx(ELBOW_HEAD), lw=(40, -60), rw=(40, 60), pos=P(0, -0.3, 0.06), lean=20,
+    K(4.7, with_=both(HEAD_OFF if R.S.RIG == "v2" else H((-1.05, 2.2, -0.85))), le=ELBOW_HEAD, re=mx(ELBOW_HEAD), lw=(40, -60), rw=(40, 60), pos=P(0, -0.3, 0.06), lean=20,
       cbend=6, up=-6),   # (hands up off the head and forward)
     K(4.95, pos=P(0, -0.15, 0), lean=4, cbend=0, up=8, with_=both(B((-1.0, 0.55, -1.05))), lw=(0, 0), rw=(0, 0), le=(-0.6, -1, 0.2),
       re=(0.6, -1, 0.2)),
@@ -758,7 +857,50 @@ _HEAD_CLAMP = H((-0.88, 2.24, 0.0))         # the WRIST at the side of the head,
 #   over the top (the hand target is the wrist). User 2026-11-14: elbows thrown back are "physically impossible": the elbows
 #   go out to the sides at ear height (measured: head top 2.27, chest frame)
 _HEAD_CLAMP_R = H((0.88, 2.24, 0.0))
+if R.S.RIG == "v2":
+    # THE MUSCLE BODY (2026-12-10): its head sits lower on the chest and its arms are shorter, so the cartoon spots
+    # (0.88 out, 2.24 up) left the hands floating above and beside the head (seen on the 59 kg body). Here the hands lie
+    # ON the head: either side of its middle, just over its top, measured from this body's own head.
+    _w2 = R.S.forward_kinematics(R.HRP_M, {})
+    # (the game's head is 1.2 tall on every weight class, standing on the neck: measured in Studio 2026-12-10; the
+    #  rig's own head box grows with the class)
+    _head_top = (_w2["UpperTorso"].inverted() @ _w2["Head"].to_translation()).y - R.S.SIZES["Head"][1] / 2 + 1.2
+    # (0.08 over the top, not 0.17: with the palms turned down, muscle_hand_direction.py, the hands arched over the
+    #  head with a gap under them)
+    # THICK FOREARMS (2026-12-10, close-ups of the trained 59, 74 and 93 kg bodies): the forearm runs down beside
+    # the head from a hand on top of it, and a trained forearm is far thicker than the 59 kg untrained one the spot
+    # was set on (0.15 round; 0.26 at 74 kg trained, 0.34 at 83, 0.49 at 93), so it pressed into the side of the
+    # head. The hands sit further apart by how much thicker this forearm is, as far as the top's edge.
+    _fore_r = 0.15
+    if _V2_NOW:
+        _ej = R._envelope()["Skinny"]["J"]
+        _fax = (_ej["LeftHand"] - _ej["LeftLowerArm"]).normalized()
+        _rr = sorted((v - _fax * v.dot(_fax)).length for part, v in R._envelope()["Skinny"]["arm"]["Left"]["Open"]
+                     if part == "LeftLowerArm")
+        _fore_r = _rr[int(len(_rr) * 0.9)] if _rr else 0.15
+    _head_x = min(0.42 + 0.9 * max(0.0, _fore_r - 0.15), 0.55)
+    _HEAD_CLAMP = (-_head_x, _head_top + 0.08, -0.05)
+    _HEAD_CLAMP_R = (_head_x, _head_top + 0.08, -0.05)
 _ELBOW_HEAD_SIDE = (-1.0, 0.3, -0.2)        # (left) elbow out to the side and up, a touch forward
+_HEAD_LIFT = H((-0.95, 2.5, -0.35))         # (the hands lifted off the head, MissHandsOnHead)
+_HEAD_OUT = B((-1.45, 0.9, -0.9))           # (then thrown out to the sides at chest height)
+# THE BIGGEST ARMS CANNOT GO ON THE HEAD (user 2026-12-10, from pictures: "All but the last"): on the 120 kg trained
+# body the upper arms are 0.88 thick with only 0.48 between the shoulder and the head, so with the hands on the head
+# the arms closed over it and the face was gone from the front. A body whose upper arm is thicker than 0.72 gets its
+# own keys for MissHandsOnHead (_MISS_HEAD_KEYS below): ARMS THROWN WIDE, PALMS UP, looking up ("come on!"), then
+# the arms drop and the head hangs and shakes. Out to the SIDES is the one way these arms can make a big gesture
+# without hiding the head (level to the side passes the checker on this body, FistSalute).
+# (tried and turned down: hands on the forehead, elbows forward: lifting both arms in front hides the head; arms low
+#  toward the waist: the hands cannot reach it and it read as nothing at all, user: "i dont really see a change, or
+#  know what it is supposed to be ... just looks like the character has its shoulders up with arms going down")
+# (and a body whose FOREARM is thicker than 0.40 round, the trained 93 kg one: with its hands on its head the forearms
+#  covered most of the head from a three-quarter view. Trained 93, 105 and 120 kg take this version.)
+_BIG_ARMS = bool(R.S.RIG == "v2" and _V2_NOW and (max(R._envelope()["Skinny"]["upper_r"]["Left"]) > 0.72
+                                                   or _fore_r > _BIG_FORE))
+if _BIG_ARMS:
+    R._hand_tool().VARIANT = "wide"
+    print("VARIANT wide")
+    _HEAD_CLAMP, _HEAD_CLAMP_R, _ELBOW_HEAD_SIDE = HEAD_TOP, HEAD_TOP_R, ELBOW_HEAD     # (_HOLD_HEAD below: wide too)
 _FLARE = O((-1.9, -0.4, -0.45))            # arms flared down and out, roaring at the camera
 # (2026-11-14: the open double biceps the user asked for; ELBOW_OUT threw the raised elbows behind the body)
 _HOLD_DB = dict(with_=both((_SHOULDER_NOW[0] - 0.85, _SHOULDER_NOW[1] + 1.44, -0.1)), le=(-1.0, -0.25, 0.05),
@@ -1032,8 +1174,8 @@ def one_knee(lean=0.0):
     """Down on the right knee (toes tucked behind), the left foot flat in front with its shin upright."""
     d = kneel(lean)
     fz = d["pos"][2] - R.THIGH * 0.95                  # the front foot under the front knee
-    d["lk"] = (-0.5, AY + R.SHIN, fz - 0.4)            # (pole: the front knee bends forward and up)
-    d["lf"] = (-0.55, AY, fz, R.STAND_TOES, 0.0)
+    d["lk"] = (-0.5 * _WX, AY + R.SHIN, fz - 0.4)      # (pole: the front knee bends forward and up)
+    d["lf"] = (-0.55 * _WX, AY, fz, R.STAND_TOES, 0.0)
     return d
 
 
@@ -1048,6 +1190,11 @@ clip("OneKneeFistPumps", 6.0, [
     # (2026-11-16, longer thighs: bent over, the hanging fists at z -1.15 went 0.60 into BigBuff's thighs above the
     #  knees, anim_qa: a little further ahead and out)
     K(0.45, with_=both(B((-0.85, -1.0, -1.38))), le=ELBOW_OUT, re=mx(ELBOW_OUT), pos=P(0, -0.2, 0.05), lean=24, cbend=8, up=-4),
+    # (THE MUSCLE BODY: its legs are longer, so the feet travel further going down to the knee in the same time and
+    #  slid along the floor, foot_slide 0.10 to 0.11 on the bigger bodies: each foot is LIFTED through its step, as it
+    #  already is standing back up)
+    *([K(0.82, lf=(-0.55 * _WX, AY + L(0.28), (one_knee()["lf"][2] + AZ) / 2, R.STAND_TOES, 0.0),
+         rf=(0.52 * _WX, AY + L(0.3), (KNEEL_FEET_Z + AZ) / 2, 4, -30))] if R.S.RIG == "v2" else []),
     K(1.2, with_=[one_knee(14), both(_KNEE_PUMP_UP_W)], le=ELBOW_DOWN, re=mx(ELBOW_DOWN), cbend=8, up=-14),
     K(1.5, with_=[one_knee(16), both(_KNEE_PUMP_DOWN)], le=ELBOW_OUT, re=mx(ELBOW_OUT), cbend=10, up=-22),
     K(1.8, with_=[one_knee(14), both(_KNEE_PUMP_UP_W)], le=ELBOW_DOWN, re=mx(ELBOW_DOWN), cbend=8, up=-18),
@@ -1252,19 +1399,36 @@ clip("LightsArmsWideHeadHands", 4.8, [
 # walks off while he does them. Elbows out to the sides, never back; open hands except the swipe's and the yell's fists
 # (HandShapeConfig). Replace the standing LeapAndBow / ReliefRoar reactions.
 # hands up onto the head walking away (the "can't believe I missed it" walk), a look up, then the head drops and shakes
-clip("MissHandsOnHead", 3.5, [
+_MISS_HEAD_KEYS = [
     K(0.35, **_HOLD_HEAD, up=8),
     K(1.0, **_HOLD_HEAD, up=14),
     K(1.5, **_HOLD_HEAD, up=-10),
     *[K(t, **_HOLD_HEAD, turn=tr, up=-10) for t, tr in ((1.75, 12), (1.95, -12), (2.15, 10), (2.35, -8))],
-    K(2.55, with_=both(H((-0.95, 2.5, -0.35))), le=_ELBOW_HEAD_SIDE, re=mx(_ELBOW_HEAD_SIDE), lw=(40, -60), rw=(40, 60),
+    K(2.55, with_=both(_HEAD_LIFT), le=_ELBOW_HEAD_SIDE, re=mx(_ELBOW_HEAD_SIDE), lw=(40, -60), rw=(40, 60),
       turn=0, up=-6),   # (hands lift UP off the head first: curled fingers dig in otherwise)
     # (2026-11-15, Studio: from the head out to the sides in 0.3 s turned the shoulders at 1600 deg/s in the game; 0.45 s)
-    K(3.0, with_=both(B((-1.45, 0.9, -0.9))), le=_ELBOW_HEAD_SIDE, re=mx(_ELBOW_HEAD_SIDE), lw=(20, -30), rw=(20, 30),
+    K(3.0, with_=both(_HEAD_OUT), le=_ELBOW_HEAD_SIDE, re=mx(_ELBOW_HEAD_SIDE), lw=(20, -30), rw=(20, 30),
       up=-4),
     K(3.32, with_=rest(), lw=(0, 0), rw=(0, 0), up=0),
     K(3.5),
-], kind="walk", source="User 2026-11-15 (miss: walk off)", rarity="Default", only=ARMS_AND_HEAD,
+]
+if _BIG_ARMS:
+    # (see _BIG_ARMS: the same beats, the head's own moves kept: the look up, the drop, four shakes)
+    _reach = R.V2_REACH
+    _wide_lo = (_SHOULDER_NOW[0] - 0.80 * _reach, _SHOULDER_NOW[1] - 0.45, -0.35)
+    _wide_hi = (_SHOULDER_NOW[0] - 0.88 * _reach, _SHOULDER_NOW[1] - 0.05, -0.4)
+    _wide_e = {"le": (-0.6, -0.8, 0.0), "re": (0.6, -0.8, 0.0)}
+    _MISS_HEAD_KEYS = [
+        K(0.35, with_=[both(_wide_lo), _wide_e], up=8),
+        K(1.0, with_=[both(_wide_hi), _wide_e], up=14),
+        K(1.5, with_=rest(), up=-10),
+        *[K(t, turn=tr, up=-10) for t, tr in ((1.75, 12), (1.95, -12), (2.15, 10), (2.35, -8))],
+        K(2.55, turn=0, up=-6),
+        K(3.0, up=-4),
+        K(3.32, up=0),
+        K(3.5),
+    ]
+clip("MissHandsOnHead", 3.5, _MISS_HEAD_KEYS, kind="walk", source="User 2026-11-15 (miss: walk off)", rarity="Default", only=ARMS_AND_HEAD,
     events=[(0.35, "Roar")])
 
 # a frustrated swipe: the right fist thrown up and slashed down across the body, then hands on the hips shaking the head

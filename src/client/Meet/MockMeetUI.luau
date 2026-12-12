@@ -30,6 +30,7 @@
 	meet's verdict appear.
 ]]
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -105,6 +106,45 @@ local function lightDots(lights: { string }): string
 	return table.concat(dots, "  ")
 end
 
+-- The meet's name sits in the top-left corner, where the coins badge (CoinCounter) is too. The badge is hidden on the
+-- lifter's turn (MenuKeys) but not while they wait, and then one covered the other (2026-12-10). While the badge is on,
+-- the name stands beside it; while a "+150 COINS" line rises there, it steps off the screen for those two seconds.
+-- (It slides inside its holder: UIStyle.fitToScreen places the holder, and MockMeetController and draw() show or hide it.)
+local TITLE_BESIDE_COINS, TITLE_AWAY = 166, -900
+local function keepClearOfCoins(gui: ScreenGui, slide: Frame)
+	local connections: { RBXScriptConnection } = {}
+	local function watch(coins: Instance)
+		if not coins:IsA("ScreenGui") then
+			return
+		end
+		local pops = coins:WaitForChild("Pops", 10)
+		local function place()
+			local left = if not coins.Enabled then 0
+				elseif pops and pops:FindFirstChildWhichIsA("GuiObject") then TITLE_AWAY
+				else TITLE_BESIDE_COINS
+			slide.Position = UDim2.fromOffset(left, 0)
+		end
+		table.insert(connections, coins:GetPropertyChangedSignal("Enabled"):Connect(place))
+		if pops then
+			table.insert(connections, pops.ChildAdded:Connect(place))
+			table.insert(connections, pops.ChildRemoved:Connect(place))
+		end
+		place()
+	end
+	gui.Destroying:Connect(function()
+		for _, connection in ipairs(connections) do
+			connection:Disconnect()
+		end
+	end)
+	task.spawn(function()
+		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local coins = playerGui:WaitForChild("Coins", 60)
+		if coins then
+			watch(coins)
+		end
+	end)
+end
+
 function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	local look = options or MOCK_MEET_OPTIONS
 	local gui = Instance.new("ScreenGui")
@@ -124,9 +164,15 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	title.Position = UDim2.fromOffset(24, 18)
 	title.Size = UDim2.fromOffset(260, 70)
 	title.Parent = gui
-	local meetTitle = UIStyle.titleTag(title, "Tag", look.tag, UDim2.fromOffset(0, 0), UDim2.fromOffset(230, 44), nil, "star")
-	UIStyle.label(title, "Sub", UDim2.fromOffset(16, 48), UDim2.fromOffset(200, 18), C.yellow, UIStyle.heading()).Text =
+	local slide = Instance.new("Frame")
+	slide.Name = "Slide"
+	slide.BackgroundTransparency = 1
+	slide.Size = UDim2.fromScale(1, 1)
+	slide.Parent = title
+	local meetTitle = UIStyle.titleTag(slide, "Tag", look.tag, UDim2.fromOffset(0, 0), UDim2.fromOffset(230, 44), nil, "star")
+	UIStyle.label(slide, "Sub", UDim2.fromOffset(16, 48), UDim2.fromOffset(200, 18), C.yellow, UIStyle.heading()).Text =
 		look.sub
+	keepClearOfCoins(gui, slide)
 
 	local leave = UIStyle.exitButton(gui, "Leave", "LEAVE", UDim2.new(1, -194, 0, 22), handlers.leave)
 	if look.leaveOnPhone == false and UIStyle.isTouchOnly() then

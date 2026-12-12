@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EmoteConfig = require(Shared:WaitForChild("Config"):WaitForChild("EmoteConfig"))
+local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
 local EmoteRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("EmoteRemotes"))
@@ -96,7 +97,7 @@ local function play(player: Player, id: any): (boolean, string)
 	stop(player)
 	local animation = Instance.new("Animation")
 	animation.Name = "Emote"
-	animation.AnimationId = emote.animationId
+	animation.AnimationId = MuscleMoveAnimations.swap(character, emote.animationId) -- (a muscle body's own version)
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)
@@ -144,7 +145,7 @@ function EmoteService.playOnFigure(figure: Model, id: string): AnimationTrack?
 	end
 	local animation = Instance.new("Animation")
 	animation.Name = "Emote"
-	animation.AnimationId = emote.animationId
+	animation.AnimationId = MuscleMoveAnimations.swap(figure, emote.animationId)
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)

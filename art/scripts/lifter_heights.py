@@ -45,8 +45,11 @@ for _key, _env in (("ARM", "LIFTER_ARM"), ("TORSO", "LIFTER_TORSO"), ("NEW_HIPS"
 # that class's skeleton: every height x CLASS_HEIGHT, every sideways / front-back offset x CLASS_WIDTH (the scripts apply
 # the width to their joint tables). 59 (or unset) = x1, x1.
 CLASS_KG = int(os.environ.get("LIFTER_CLASS", "59") or 59)
-CLASS_HEIGHT = (CLASS_KG / 59.0) ** 0.16 if RIG == "v2" else 1.0
-CLASS_WIDTH = ((CLASS_KG / 59.0) / CLASS_HEIGHT) ** 0.5 if RIG == "v2" else 1.0
+# (GAME_DESIGN 38.2, user 2026-12-11 "120 kg at 7.2": height m^0.30, width m^0.56; was m^0.16 / sqrt(m/h))
+CLASS_HEIGHT = (CLASS_KG / 59.0) ** 0.30 if RIG == "v2" else 1.0
+CLASS_WIDTH = (CLASS_KG / 59.0) ** 0.56 if RIG == "v2" else 1.0
+# the head grows with the height (the game's HeadScale on a muscle body, LifterBodyService); 1 below 59 kg
+CLASS_HEAD = CLASS_HEIGHT if RIG == "v2" and CLASS_KG >= 59 else 1.0
 # THE 53 KG STARTER (user 2026-12-07, "Yes, shrink the 53", GAME_DESIGN §38.2, MuscleBody.classSize): below 59 kg the
 # whole body is smaller in EVERY direction by its bodyweight, kg / 59 (53 kg: x0.898); LIFTER_CLASS=<53..58>.
 if RIG == "v2" and CLASS_KG < 59:

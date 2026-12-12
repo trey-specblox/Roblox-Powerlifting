@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMeetRemotes"))
 
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
@@ -107,7 +108,7 @@ local function follow(follower: Follower?)
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
 		local animation = track.Animation
-		if animation and animation.AnimationId == follower.id then
+		if animation and MuscleMoveAnimations.sameMove(animation.AnimationId, follower.id) then
 			local now = track.TimePosition
 			local last = follower.lastTime
 			follower.lastTime = now

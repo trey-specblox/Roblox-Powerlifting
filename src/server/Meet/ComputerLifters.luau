@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
+local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
@@ -687,7 +688,7 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 			rate = math.huge
 		end
 		if touch == nil and style.touchAnimationId and path.duration - t <= (style.touchSeconds or 0) then
-			touch = loadTrack(body, style.touchAnimationId)
+			touch = loadTrack(body, MuscleMoveAnimations.swap(body, style.touchAnimationId))
 			if touch then
 				touch.Priority = Enum.AnimationPriority.Action
 				touch.Looped = false

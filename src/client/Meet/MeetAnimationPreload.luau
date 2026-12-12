@@ -11,6 +11,7 @@
 ]]
 
 local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
@@ -18,7 +19,10 @@ local StationAnimationConfig = require(Config:WaitForChild("StationAnimationConf
 local LocalMeetConfig = require(Config:WaitForChild("LocalMeetConfig"))
 local CelebrationConfig = require(Config:WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(Config:WaitForChild("EntranceConfig"))
+local ClothesConfig = require(Config:WaitForChild("ClothesConfig"))
 local EmoteConfig = require(Config:WaitForChild("EmoteConfig"))
+local MuscleLiftAnimations = require(Config:WaitForChild("MuscleLiftAnimations"))
+local MuscleMoveAnimations = require(Config:WaitForChild("MuscleMoveAnimations"))
 local NationalsConfig = require(Config:WaitForChild("NationalsConfig"))
 
 local MeetAnimationPreload = {}
@@ -91,20 +95,57 @@ local function allIds(): { string }
 	return ids
 end
 
+local function load(ids: { string })
+	local animations: { Instance } = {}
+	for _, id in ipairs(ids) do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		table.insert(animations, animation)
+	end
+	for first = 1, #animations, BATCH do
+		local batch = table.move(animations, first, math.min(#animations, first + BATCH - 1), 1, {})
+		pcall(function()
+			ContentProvider:PreloadAsync(batch)
+		end)
+	end
+end
+
+-- A MUSCLE BODY'S OWN LIFTS (2026-12-09), then its own celebrations, emotes and walk-outs (2026-12-10): only the set this
+-- player's body uses (about 40 and 70), never all sixteen bodies'.
+local function loadOwnLifts(character: Model)
+	local deadline = os.clock() + 30
+	while character.Parent and os.clock() < deadline and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true do
+		task.wait(1)
+	end
+	local ids: { string } = {}
+	local function add(list: { [any]: string })
+		for _, id in pairs(list) do
+			if id ~= "" then
+				table.insert(ids, id)
+			end
+		end
+	end
+	local lifts = MuscleLiftAnimations.forCharacter(character)
+	if lifts then
+		add(lifts.reps)
+		add(lifts.setups)
+		add(lifts.reracks)
+		add(lifts.fails or {})
+	end
+	local moves = MuscleMoveAnimations.forCharacter(character)
+	if moves then
+		add(moves.moves)
+	end
+	load(ids)
+end
+
 function MeetAnimationPreload.start()
 	task.spawn(function()
-		local animations: { Instance } = {}
-		for _, id in ipairs(allIds()) do
-			local animation = Instance.new("Animation")
-			animation.AnimationId = id
-			table.insert(animations, animation)
-		end
-		for first = 1, #animations, BATCH do
-			local batch = table.move(animations, first, math.min(#animations, first + BATCH - 1), 1, {})
-			pcall(function()
-				ContentProvider:PreloadAsync(batch)
-			end)
-		end
+		local player = Players.LocalPlayer
+		loadOwnLifts(player.Character or player.CharacterAdded:Wait())
+	end)
+	task.spawn(function()
+		load(allIds())
 	end)
 end
 

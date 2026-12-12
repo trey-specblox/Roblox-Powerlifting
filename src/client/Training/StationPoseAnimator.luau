@@ -216,11 +216,13 @@ local function animationFor(lift: string): Animation?
 end
 
 -- A LIVE MUSCLE BODY'S OWN REP (MuscleLiftAnimations: solved for its weight class, uploaded 2026-12-09), or nil for
--- any other body or a rep that is not uploaded. It has no sumo rep yet: a sumo puller on a muscle body pulls its
--- conventional rep, which fits its skeleton, rather than the cartoon body's sumo rep, which does not.
+-- any other body or a rep that is not uploaded. A sumo puller gets the body's own sumo rep; where that is not
+-- uploaded, its conventional rep, which fits its skeleton, rather than the cartoon body's sumo rep, which does not.
 local muscleAnimations: { [string]: Animation } = {}
 local function muscleAnimationFor(character: Model, lift: string): Animation?
-	local id = MuscleLiftAnimations.repFor(character, lift)
+	local sumo = lift == "Deadlift" and localPlayer:GetAttribute(DEADLIFT_STYLE_ATTRIBUTE) == "Sumo"
+	local id = (if sumo then MuscleLiftAnimations.repFor(character, "DeadliftSumo") else nil)
+		or MuscleLiftAnimations.repFor(character, lift)
 	if id == nil then
 		return nil
 	end

@@ -70,6 +70,7 @@ local LifterDisplay = require(script.Parent:WaitForChild("LifterDisplay"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local StateArenaShow = require(script.Parent:WaitForChild("StateArenaShow"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
+local MeetBannerArt = require(WorldFolder:WaitForChild("MeetBannerArt"))
 local StationVisuals = require(ServerFolder:WaitForChild("Training"):WaitForChild("StationVisuals"))
 
 local StateArenaVenue = {}
@@ -165,7 +166,8 @@ local CALLER_ASIDE = 9
 -- front row (ROW_END_X from the rack's middle) onto the front lane (seatAround).
 local BENCH_SCALE = 1.1
 local BENCH_LENGTH, BENCH_DEPTH, BENCH_SEAT_TOP = 10 * BENCH_SCALE, 2 * BENCH_SCALE, 1.8 * BENCH_SCALE
-local SEATS_PER_ROW, SEAT_GAP = 5, 4.4
+-- (5.2 since 2026-12-11: the trained 120 kg muscle body is 4.92 hand to hand, user "120 kg at 7.2"; was 4.4 for 4.31)
+local SEATS_PER_ROW, SEAT_GAP = 5, 5.2
 local SEAT_STAND, SEAT_LANE = 1.3, 3.0
 local SEAT_TO_LANE = SEAT_STAND + SEAT_LANE
 local BENCH_ROW_ZS = { 36.9, 44.8 }
@@ -592,7 +594,11 @@ function StateArenaVenue.build(): (Venue?, string?)
 		-- The lifter on this rack: their name, lift, weight and result, and their minigame live (MeetLiveScreens).
 		local displayPart = screen or BuildParts.placed(rack, "RackScreen", Vector3.new(20, 9, 0.3),
 			frame * CFrame.new(x, 24, GANTRY_BEHIND), looks.Gadget)
-		local display = LifterDisplay.build(displayPart, frame:VectorToWorldSpace(-Vector3.zAxis), index, MeetConfig.LiftOrder)
+		-- (its own words while nobody is on the rack: it said LOCAL MEET, the display's default, 2026-12-10)
+		local idle: LifterDisplay.Idle = { name = "OPEN", line = "SIGN UP IN MEETS TO LIFT HERE",
+			facts = { "STATE MEET", "COINS X3", "TOP 3 EARN TITLES" } }
+		local display = LifterDisplay.build(displayPart, frame:VectorToWorldSpace(-Vector3.zAxis), index, MeetConfig.LiftOrder,
+			nil, idle)
 		local towardBenches = frame:VectorToWorldSpace(Vector3.zAxis)
 		-- The same up on the back of the gantry's screen, for the lifters behind it (user 2026-11-08: "on top as well"). An invisible
 		-- holder on the black backing carries it: nothing new to see but the screen.
@@ -609,7 +615,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 			local at = screen.Position + towardBenches * BACK_SCREEN_BEHIND
 			back.CFrame = CFrame.lookAt(at, at + towardBenches)
 			back.Parent = rack
-			display = LifterDisplay.together(display, LifterDisplay.build(back, towardBenches, index, MeetConfig.LiftOrder, true))
+			display = LifterDisplay.together(display, LifterDisplay.build(back, towardBenches, index, MeetConfig.LiftOrder, true,
+				idle))
 		end
 		-- Lower down on the back of the banner, facing the benches: the rack's lifting order (who is up, on deck, in the hole, ...).
 		local cloth = banner and banner:FindFirstChild("GantryBanner_Cloth", true)
@@ -619,6 +626,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 		if cloth and cloth:IsA("BasePart") then
 			cloth.CanQuery = true
 			cloth.CanCollide = true
+			-- the State meet's approved Roville banner on the side the crowd sees (user 2026-12-09 "Yes, put them up")
+			MeetBannerArt.show(cloth, StyledScreen.faceToward(cloth, frame:VectorToWorldSpace(-Vector3.zAxis)), "State")
 		end
 		local orderBoard = RoomProps.propCopy("MeetBoard", 1)
 		local orderScreen = orderBoard and orderBoard:FindFirstChild("MeetBoard_Screen", true)

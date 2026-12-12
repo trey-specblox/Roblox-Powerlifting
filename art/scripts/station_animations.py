@@ -1075,7 +1075,11 @@ if RIG == "v2":
     print("BENCH GRIP v2: shoulders %.3f out, grip %.3f out" % (BENCH_SHOULDER_X_V2, BENCH_GRIP_X))
 # (v2) the most the wrist may tilt SIDEWAYS (toward the thumb or the little finger) to lay the tunnel along the bar
 # when the forearm leans (bench_straight_wrist); it never bends forward or back
-BENCH_WRIST_TILT_V2 = float(os.environ.get("BENCH_WRIST_TILT_V2", "20"))
+# (2026-12-11, user: "Make sure all bench grips have a straight wrist, look like the wrist are sliding more down while
+#  the arm is straight": at the lockout that tilt reached its 13-20 degree cap on every 66-120 kg body, the hand visibly
+#  bent off the forearm. Now 0: the hand stays exactly in line with the forearm, turned only about it; the bar crosses
+#  the fist a little askew at the lockout instead.)
+BENCH_WRIST_TILT_V2 = float(os.environ.get("BENCH_WRIST_TILT_V2", "0"))
 # (how far the elbows may hang below the shoulders toward the floor at the touch: 1.0 = free. With the wrist straight
 #  and the bar in the fingers the tucked elbow hangs ~0.81 below, as a real bencher's at the bottom; anim_qa allows
 #  the bench's elbows that, its elbow_back limit being for standing moves)

@@ -33,6 +33,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
+local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
@@ -368,7 +369,7 @@ local function openAnimation(): Animation?
 		return nil
 	end
 	local animation = Instance.new("Animation")
-	animation.AnimationId = id
+	animation.AnimationId = MuscleMoveAnimations.swap(player.Character, id)
 	return animation
 end
 

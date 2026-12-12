@@ -21,6 +21,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
+local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
+local MoveContact = require(script.Parent:WaitForChild("MoveContact"))
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
@@ -148,7 +150,9 @@ function CelebrationService.play(figure: Model?, id: string, _owner: Player?, ci
 	end
 	local animation = Instance.new("Animation")
 	animation.Name = "Celebration"
-	animation.AnimationId = celebration.animationId
+	-- (a muscle body plays its own version of the move, solved for its build: MuscleMoveAnimations; anyone else, and
+	--  a move with no muscle version yet, the original)
+	animation.AnimationId = MuscleMoveAnimations.swap(figure, celebration.animationId)
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)
@@ -160,6 +164,8 @@ function CelebrationService.play(figure: Model?, id: string, _owner: Player?, ci
 	local loops = celebration.kind == "WalkLoop"
 	track.Looped = loops
 	track:Play(FADE_IN)
+	-- (a move with the hands on the head: on the head as it is, hair and hat included)
+	MoveContact.start(figure, celebration.animationId, track)
 	playing[figure] = track
 	looping[figure] = loops or nil
 	local stopAt = if loops then LOOP_LIMIT_SECONDS else celebration.seconds - FADE_OUT

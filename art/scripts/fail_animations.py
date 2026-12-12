@@ -69,7 +69,16 @@ def _body(p, root=None):
     pose = {"Root": (S.T(root) if root is not None else Matrix.Identity(4)) @ S.rx(torso), "Neck": S.rx(p["neck"])}
     pose.update(S.legs(torso, p["thigh"], p["shin"], p["stance"], p["toes"]))
     pose.update(S.arms(p["arm"]))
-    if S.MODERN and p.get("sqgrip"):
+    if S.RIG == "v2" and p.get("sqgrip"):
+        # (muscle body, 2026-12-09: the arms hold the bar exactly as its own squat rep does (squat_lock_arms: a wider
+        #  grip and drawn-back shoulders on a trained body), easing into the free arms as they let go)
+        hold, g = S.squat_lock_arms(), p["sqgrip"]
+        for j, m in hold.items():
+            free = pose.get(j, Matrix.Identity(4))
+            turn = free.to_quaternion().slerp(m.to_quaternion(), g).to_matrix().to_4x4()
+            turn.translation = free.to_translation().lerp(m.to_translation(), g)
+            pose[j] = turn
+    elif S.MODERN and p.get("sqgrip"):
         pose.update(S.squat_wrists(p["sqgrip"]))      # (torso rig: the hands turned onto the bar, easing off as they let go)
     add_wrists(pose, p.get("wrist"))
     return pose
@@ -232,9 +241,85 @@ HIP_PALM, HIP_FINGERS = (1.0, 0.0, 0.0), (0.0, -0.35, -0.94)
 _HIPS_HOLD = {}
 
 
+# THE MUSCLE BODY (LIFTER_RIG=v2, 2026-12-09): the fixed spots above are the cartoon body's. Here the hands are laid on
+# THIS body's own skin (muscle_surface.py: its weight class, training and fat), open hands, palms on it.
+MUSCLE = S.RIG == "v2"
+if MUSCLE:
+    _mspec = importlib.util.spec_from_file_location("muscle_surface", os.path.join(_HERE, "muscle_surface.py"))
+    _MS = importlib.util.module_from_spec(_mspec)
+    _mspec.loader.exec_module(_MS)
+    _KG, _LEVEL = S._LH["CLASS_KG"], float(os.environ.get("LIFTER_STATS", "0") or 0)
+    _K = (S._LH["CLASS_WIDTH"] ** 2 * S._LH["CLASS_HEIGHT"]) ** (1 / 3) * (1 + S._LH["CLASS_FIST_GROW"] * _LEVEL)
+    _MS.use_for(S, _KG, _LEVEL, hand_half=0.10 * _K)         # (the open hand is about 0.2 thick at 59 kg)
+
+
+def skin_hold(pose, spot, fingers, facing, elbow, turns=(0.0,)):
+    """(muscle body) {"arm", "wrist"} laying the left hand on the posed skin nearest `spot` (root part's frame), palm on
+    it, the fingers along `fingers`, the elbow toward `elbow` (a direction); the right hand is the mirror. turns: how far
+    (degrees, flat on the skin) the fingers may turn from there to keep the wrist straighter."""
+    frames = S.forward_kinematics(Matrix.Identity(4), pose)
+    _s, skin, n = S._skin_near(Vector(spot), frames, facing=facing)
+    return place_hand(pose, skin + n * S.HAND_HALF, n, fingers, elbow, turns)
+
+
+def place_hand(pose, target, n, fingers, elbow, turns=(0.0,)):
+    """(muscle body) as skin_hold, for a known spot: the hand's centre on `target`, its palm facing against `n`."""
+    frames = S.forward_kinematics(Matrix.Identity(4), pose)
+    n = Vector(n).normalized()
+    f = Vector(fingers)
+    f = f - n * f.dot(n)
+    target = Vector(target)
+    best = None
+    for turn, start in [(t, a) for t in turns for a in ARM_STARTS + [{"raise": 45.0, "swing": -15.0, "twist": 40.0, "elbow": 95.0},
+                               {"raise": 30.0, "swing": 40.0, "twist": 20.0, "elbow": 60.0}]]:
+        rot = S.hand_frame("Left", -n, Quaternion(n, math.radians(turn)) @ f)
+        a, tfs, miss = S.lock_hand(frames["UpperTorso"], "Left", target, rot, start, back=None, below=-9.0,
+                                   offset=S.hand_centre_from_wrist("Left"), clear_of=frames, clear_upper=True)
+        p = dict(pose)
+        p.update(tfs)
+        w = S.forward_kinematics(Matrix.Identity(4), p)
+        sh, el, wr = (S.joint_point(w, "Left" + j) for j in ("Shoulder", "Elbow", "Wrist"))
+        line = (wr - sh).normalized()
+        off = (el - sh) - line * (el - sh).dot(line)
+        side = off.normalized().dot(Vector(elbow).normalized()) if off.length > 1e-4 else 0.0
+        q = tfs["LeftWrist"].to_quaternion()
+        bend = (q @ Vector((0, 1, 0))).angle(Vector((0, 1, 0)))      # (the hand against the forearm; its roll apart)
+        roll = max(0.0, q.angle - bend)
+        c = 8.0 * miss + (1.0 - side) + 2.5 * max(0.0, bend - math.radians(40)) + 0.6 * max(0.0, roll - math.radians(50)) + 0.002 * abs(turn)
+        if best is None or c < best[0]:
+            best = (c, a, tfs, miss, side, bend)
+    _c, a, tfs, miss, side, bend = best
+    print("SKIN HOLD miss %.3f, elbow toward its side %.2f, wrist %.0f degrees, elbow %.0f" % (
+        miss, side, math.degrees(bend), a["elbow"]))
+    return {"arm": {k: a[k] for k in S.ARM_KEYS}, "wrist": tfs["LeftWrist"].to_quaternion()}
+
+
+def _muscle_hips():
+    """Hands on the waist, just over the hip bones: the muscle body's arms are short, so lower they would hang straight."""
+    h, w = S._LH["CLASS_HEIGHT"], S._LH["CLASS_WIDTH"]
+    pose = standing_body_pose({"torso": 0.0, "thigh": 0.0, "shin": 0.0, "stance": 0.0, "toes": 0.0, "neck": 0.0})
+    return skin_hold(pose, (-0.75 * w, 2.92 * h - S.HRP_STAND_Y, -0.12 * w), (0.15, -0.55, -0.8), (-1.0, 0.0, -0.2),
+                     (-1.0, 0.0, 0.25))
+
+
+def muscle_knees(key):
+    """(muscle body) a sitting key with the hands resting on the knees."""
+    frames = S.forward_kinematics(Matrix.Identity(4), _body(key, key["root"]))
+    knee, hip, ankle = (S.joint_point(frames, "Left" + j) for j in ("Knee", "Hip", "Ankle"))
+    along = (knee - hip).normalized()                        # down the thigh; its top side faces up and back to the chest
+    top = Vector((0, 1, 0)) - along * along.y
+    top = (top if top.length > 0.2 else (hip - ankle) - along * (hip - ankle).dot(along)).normalized()
+    hold = skin_hold(_body(key, key["root"]), knee - along * 0.22 * S._LH["CLASS_HEIGHT"]
+                     + top * 0.3 * S._LH["CLASS_WIDTH"], along, top, (-1.0, -0.2, 0.0),
+                     turns=(-90.0, -60.0, -30.0, 0.0, 30.0, 60.0, 90.0))
+    return dict(key, **hold)
+
+
 def hips_hold(p):
     """{"arm", "wrist"} resting the hands on the hips for an upright standing key (torso 0: the arms are solved in the
     chest's frame, so one answer serves every upright key)."""
+    if not _HIPS_HOLD and MUSCLE:
+        _HIPS_HOLD.update(_muscle_hips())
     if not _HIPS_HOLD:
         body = standing_body_pose(dict(p, torso=0.0))
         a, _ = solve_hand(body, HIP_WRIST, HIP_ELBOW)
@@ -266,6 +351,10 @@ def _squat_1_keys():
     falling = grounded(falling, "Knee", S.up_floor(0.95), joint_z=knee_z + 0.2)
     # Hands flat on the floor well in front of the knees.
     target = Vector((-1.3, -S.HRP_STAND_Y + 0.15, knee_z - S.reach(1.6)))
+    if MUSCLE:              # (wider on a wider body, clear of its own chest and thighs; the arms swing out getting up)
+        wide = S._LH["CLASS_WIDTH"] * (1.0 + 0.25 * _LEVEL + 0.12 * S.FAT_V2)
+        target.x *= wide
+        free = dict(free, **{"raise": 34.0 if _LEVEL < 0.5 else 42.0, "swing": 45.0})
     kneel["arm"], _ = S.solve_arms(_body(kneel, kneel["root"]), target,
                                    {"raise": 12.0, "swing": 60.0, "twist": 0.0, "elbow": 6.0})
     kneel_down = dict(kneel, neck=-8.0)
@@ -284,6 +373,8 @@ def _squat_1_keys():
 def _squat_2_keys():
     rest = {"raise": 12.0, "swing": 45.0, "twist": 0.0, "elbow": 30.0}   # hands loose by the knees
     sit = sit_key({"torso": 6.0, "shin": 12.0, "stance": 14.0, "toes": S.SQUAT_TOES_OUT, "arm": rest, "neck": -18.0})
+    if MUSCLE:
+        sit = muscle_knees(sit)
     sit_low = dict(sit, neck=-30.0)
     stand = sq(0.0, arm=HANG, neck=-10.0)
     free = {"raise": 10.0, "swing": 60.0, "twist": 0.0, "elbow": 20.0}
@@ -418,6 +509,31 @@ def build_deadlift(p):
     pose["Neck"] = S.rx(p["neck"])
     return pose
 
+def bar_rise(key):
+    """How far a deadlift key's bar is above the floor bar's height."""
+    def height(k):
+        w = S.forward_kinematics(S.T((0, S.HRP_STAND_Y, 0)), build_deadlift(k))
+        return (S.grip_point(w, "Left").y + S.grip_point(w, "Right").y) / 2
+    return height(key) - height(dl(1.0))
+
+
+def on_floor(key, rise):
+    """(muscle body) `key` with the chest tipped down until its bar is only `rise` off the floor. The cartoon's angles
+    for a pull that never breaks the floor lifted the longer-legged muscle bodies' bar up to half a stud (meet test
+    2026-12-09): the hips still shoot up, the shoulders now stay down over the bar. Other rigs: unchanged."""
+    if not MUSCLE or bar_rise(key) <= rise:
+        return key
+    lo, hi = -45.0, 0.0
+    for _ in range(24):
+        mid = (lo + hi) / 2
+        if bar_rise(dict(key, torso=key["torso"] + mid)) > rise:
+            hi = mid
+        else:
+            lo = mid
+    torso = key["torso"] + lo
+    return dict(key, torso=torso, neck=-torso * 0.45)
+
+
 def dl_hips():
     """dl() keyword arguments for the hands-on-hips hold (arm and wrist)."""
     stand = {"torso": 0.0, "thigh": 0.0, "shin": 0.0, "stance": 0.0, "toes": S.DEADLIFT_TOES_OUT, "neck": 0.0}
@@ -430,7 +546,7 @@ def _deadlift_1_keys():
     b = _dl_bottom()
     # Starts with the bar on the floor (the meet's pull only rises with the typing; a pull that never got going
     # fails here). Hips shoot up: the knees straighten while the back stays bent, the bar barely leaves the floor.
-    stuck = dl(0.95, torso_add=-6.0, thigh_add=-b[1] * 0.4, shin_add=-b[2] * 0.4)
+    stuck = on_floor(dl(0.95, torso_add=-6.0, thigh_add=-b[1] * 0.4, shin_add=-b[2] * 0.4), 0.05)
     return [
         (0.0, dl(1.0)),
         (0.5, stuck),

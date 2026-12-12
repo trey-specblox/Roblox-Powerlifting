@@ -3,7 +3,8 @@
     python art/scripts/make_muscle_lift_config.py
 
 Reads art/animations/Muscle/uploaded_ids.txt: one line per upload as art/scripts/upload_animations.py prints it,
-"Muscle_<kg>_<plain|max>_<Station|Setup|Rerack>_<Lift> rbxassetid://<number>". A later line for the same name
+"Muscle_<kg>_<plain|max>_<Station|Setup|Rerack>_<Lift> rbxassetid://<number>" (Lift also DeadliftSumo, and the sumo
+set-up DeadliftSumo_B) or "Muscle_<kg>_<plain|max>_Fail_[<Style>_]<Lift>_<1|2> rbxassetid://<number>". A later line for the same name
 replaces an earlier one, so a re-solved animation is uploaded, its line appended, and this run again.
 
 Also reads art/animations/Muscle/bench_bar_rest.txt, "<kg>_<plain|max> <height>": where the racked bench bar sits for
@@ -18,9 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 IDS = ROOT / "art" / "animations" / "Muscle" / "uploaded_ids.txt"
 RESTS = ROOT / "art" / "animations" / "Muscle" / "bench_bar_rest.txt"
 OUT = ROOT / "src" / "shared" / "Config" / "MuscleLiftAnimations.luau"
-LINE = re.compile(r"^Muscle_(\d+)_(plain|max)_(Station|Setup|Rerack)_(\w+)\s+(rbxassetid://\d+)\s*$")
-KINDS = {"Station": "reps", "Setup": "setups", "Rerack": "reracks"}
-LIFTS = ("Squat", "Bench", "Deadlift")
+LINE = re.compile(r"^Muscle_(\d+)_(plain|max)_(Station|Setup|Rerack|Fail)_(\w+)\s+(rbxassetid://\d+)\s*$")
+KINDS = {"Station": "reps", "Setup": "setups", "Rerack": "reracks", "Fail": "fails"}
+LIFTS = ("Squat", "Bench", "Deadlift", "DeadliftSumo", "DeadliftSumo_B")
+FAIL = re.compile(r"^(?:(Bailout|Grinder|Dramatic)_)?(Squat|Bench|Deadlift|DeadliftSumo)_([12])$")
 
 HEAD = '''--!strict
 --[[
@@ -35,7 +37,8 @@ HEAD = '''--!strict
 
 	One SET per solved body: "<kg>_plain" (untrained) and "<kg>_max" (fully trained). Each has the three reps (the same
 	6-second loop, stage times and bar windows as StationAnimationConfig's), the three meet set-ups and the squat
-	re-rack. A lifter gets the set of the NEAREST solved class, "max" when their three lift levels average a half or
+	re-racks, the sumo deadlift (reps.DeadliftSumo, setups.DeadliftSumo / _B), and eight of them every missed lift in all
+	four styles. A lifter gets the set of the NEAREST solved class, "max" when their three lift levels average a half or
 	more. Looks only: nothing here affects training or results.
 
 	WRITTEN BY art/scripts/make_muscle_lift_config.py from art/animations/Muscle/uploaded_ids.txt. Do not edit the ids
@@ -52,6 +55,9 @@ export type Set = {
 	reps: { [string]: string },
 	setups: { [string]: string },
 	reracks: { [string]: string },
+	-- This body's own missed lifts, "<Style>_<Lift>_<part>" (Default_Squat_1, Grinder_DeadliftSumo_2); nil = not made for
+	-- this class: failFor takes the nearest class that has them.
+	fails: { [string]: string }?,
 	-- Where the racked BENCH bar sits for this body, studs above the rack's floor: just under its own lockout
 	-- (station_animations.py BAR_REST_BENCH_Y). Nil = not known: StationVisuals keeps its own rule.
 	benchBarRest: number?,
@@ -98,13 +104,38 @@ function MuscleLiftAnimations.repFor(character: Instance, lift: string): string?
 	return if id and id ~= "" then id else nil
 end
 
+-- `character`'s own animation of the missed lift `key` ("Default_Squat_1": StationAnimationConfig.failKey), or nil (not
+-- a muscle body, or not uploaded). Eight bodies have misses; the classes between them borrow the nearest one's, which is
+-- within a few hundredths of a stud of their own height.
+function MuscleLiftAnimations.failFor(character: Instance, key: string?): string?
+	local own = MuscleLiftAnimations.forCharacter(character)
+	if own == nil or key == nil then
+		return nil
+	end
+	local kg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)
+	local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+	local at: number = if typeof(kg) == "number" then kg else 59
+	local build = if typeof(levels) == "Vector3" and (levels.X + levels.Y + levels.Z) / 3 >= 0.5 then "max" else "plain"
+	local best: string?, bestGap = nil, math.huge
+	for _, solved in ipairs(MuscleLiftAnimations.Classes) do
+		local set = MuscleLiftAnimations.Sets[string.format("%d_%s", solved, build)]
+		local id = set and set.fails and set.fails[key]
+		if id and id ~= "" and math.abs(solved - at) < bestGap then
+			best, bestGap = id, math.abs(solved - at)
+		end
+	end
+	return best
+end
+
 -- Every muscle body rep of `lift`, for telling which animation is playing (StationAnimationConfig.repIdsFor).
 function MuscleLiftAnimations.repIds(lift: string): { string }
 	local ids = {}
 	for _, set in pairs(MuscleLiftAnimations.Sets) do
-		local id = set.reps[lift]
-		if id and id ~= "" then
-			table.insert(ids, id)
+		for _, name in ipairs(if lift == "Deadlift" then { lift, "DeadliftSumo" } else { lift }) do
+			local id = set.reps[name]
+			if id and id ~= "" then
+				table.insert(ids, id)
+			end
 		end
 	end
 	return ids
@@ -125,7 +156,12 @@ def main():
         if not m:
             sys.exit(f"Cannot read this line of {IDS.name}: {raw!r}")
         kg, build, kind, lift, asset = m.groups()
-        if lift not in LIFTS:
+        if kind == "Fail":
+            f = FAIL.match(lift)
+            if not f:
+                sys.exit(f"Unknown fail in {raw!r}")
+            lift = f"{f[1] or 'Default'}_{f[2]}_{f[3]}"
+        elif lift not in LIFTS:
             sys.exit(f"Unknown lift in {raw!r}")
         sets.setdefault((int(kg), build), {}).setdefault(KINDS[kind], {})[lift] = asset
     if not sets:
@@ -144,6 +180,9 @@ def main():
             pairs = sets[(kg, build)].get(field, {})
             inner = ", ".join(f'{lift} = "{pairs[lift]}"' for lift in LIFTS if lift in pairs)
             out.append(f"\t\t{field} = {{ {inner} }},\n" if inner else f"\t\t{field} = {{}},\n")
+        fails = sets[(kg, build)].get("fails", {})
+        if fails:
+            out.append("\t\tfails = {\n" + "".join(f'\t\t\t{k} = "{v}",\n' for k, v in sorted(fails.items())) + "\t\t},\n")
         if (kg, build) in rests:
             out.append(f"\t\tbenchBarRest = {rests[(kg, build)]:.3f},\n")
         out.append("\t},\n")

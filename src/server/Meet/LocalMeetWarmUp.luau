@@ -241,7 +241,7 @@ function LocalMeetWarmUp.new(racks: { LocalMeetVenue.WarmUpRack }, remotes: Loca
 		local rack = use.rack.rack
 		local character = player.Character
 		if rack and character then
-			StationVisuals.show(rack, lift)
+			StationVisuals.show(rack, lift, nil, character)
 			StationVisuals.loadBar(rack, kg)
 			use.anim = MeetLiftAnimation.begin(character, rack, lift)
 		end

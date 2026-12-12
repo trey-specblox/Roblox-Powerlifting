@@ -277,7 +277,8 @@ NationalsConfig.LiftOffScene = {
 	-- body in the tee and shorts, NationalsScenes.bodyWidth). A body with no known build counts as the widest; anything
 	-- worn that sticks out further (a wide hat, wings) widens it, up to MaxBodyWidthStuds.
 	BodyWidths = { Skinny = 2.74, SkinnyFat = 2.94, Fat = 3.69, Fit = 3.36, Muscular = 3.97, BigBuff = 4.31 } :: { [string]: number },
-	WidestBodyStuds = 4.31,
+	-- (the widest body: the trained 120 kg muscle body, 4.92 hand to hand since the classes grew, 2026-12-11)
+	WidestBodyStuds = 4.92,
 	MaxBodyWidthStuds = 7,
 	FieldOfView = 42,
 }

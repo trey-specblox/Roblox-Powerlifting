@@ -71,6 +71,14 @@ _espec.loader.exec_module(E)
 F, S = E.F, E.S
 I4 = Matrix.Identity(4)
 DEFAULT_JOINTS = dict(S.JOINTS)
+# THE MUSCLE BODIES (2026-12-11): LIFTER_RIG=v2 LIFTER_CLASS=<kg> LIFTER_STATS=<0|1> writes one body's LIFTER clips
+# (ReceiveMedal, Handshake, StepUp; the trophy is no longer handed over) and the referee's medal clip for a lifter that
+# tall (the referee himself is still the Fat figure below). The lifter's own heights come from its skeleton, the spot
+# where the hands meet from the referee's clip, so one referee handshake serves every body. PLACEMENT lines are printed.
+MUSCLE = S.RIG == "v2"
+HRP_L = S.HRP_STAND_Y if MUSCLE else 3.0        # the LIFTER's root above the floor
+CLASS_H = S._LH["CLASS_HEIGHT"] if MUSCLE else 1.0
+HAND_L = ((S._LH["CLASS_HEIGHT"] * S._LH["CLASS_WIDTH"] ** 2) ** (1 / 3)) if MUSCLE else 1.22   # (MuscleBody.handScale)
 _BUILDS = json.load(open(os.path.join(ROOT, "art", "exports", "CartoonExport05.json")))["builds"]
 
 
@@ -134,6 +142,8 @@ def grip_point(side, s):
 
 
 def palm_point(side, s):
+    if MUSCLE and s == HAND_L:            # (the muscle body's own hand: half its thickness out, the palm's middle down)
+        return Vector((0.085 * s * (1 if side == "Left" else -1), -0.22 * s, -0.02 * s))
     """The middle of the open palm's surface (entrance_animations.HAND_BOX: palm face 0.178 out, middle 0.255 down
     the fingers, 0.08 toward the thumb)."""
     return Vector((0.178 * s * (1 if side == "Left" else -1), -0.255 * s, -0.08 * s))
@@ -305,6 +315,21 @@ class Arms:
         self.log = []          # (side, elbow, wrist) per put, for CER_DEBUG
 
     def put(self, pose, side, point, rot, offset, pull, weight=1.0, free=None):
+        if MUSCLE and offset is not None and rot is not None:
+            aim, keep = point.copy(), dict(self.prev[side])
+            for _ in range(6):
+                trial = dict(pose)
+                self._put(trial, side, aim, rot, offset, pull)
+                miss = point - (wrist_frame(trial, side) @ offset.to_4d()).to_3d()
+                self.prev[side] = dict(keep)
+                if miss.length < 0.004:
+                    break
+                aim = aim + miss * 0.9
+            self.log, point = self.log, aim
+            self.worst["miss"] = 0.0
+        self._put(pose, side, point, rot, offset, pull, weight, free)
+
+    def _put(self, pose, side, point, rot, offset, pull, weight=1.0, free=None):
         """side's hand onto (point, rot) at `weight` (0..1) blended from `free` (the hanging/relaxed arm angles: the
         blend is a rotation of the shoulder, E._blend-style, so the arm never swings the long way round).
         rot may be a function of the forearm's direction (root frame) -> rotation: the hand then FOLLOWS the forearm
@@ -372,6 +397,15 @@ MEDAL_MID_REF = [                  # the hold points' midpoint, REFEREE frame (x
 ]
 # (2026-11-25 review: let go, his hands came forward and down to the lifter's belt. Now they lift off, draw back toward
 #  his own chest and drop to his sides, never nearer the lifter than ~0.6 (pairqa release_gap).)
+if MUSCLE:
+    # the lifter's neck joint stands at another height: everything from the rise up to the let-go moves with it (all of
+    # it over the head, where the ribbon must pass; the resting hold at the start stays)
+    _neck = 4.60 * CLASS_H                # (fk.py: the v2 skeleton's neck joint, every class)
+    MEDAL_LIFT = _neck - 4.70
+    # (a bigger head on a heavier class, 2026-12-11: the ribbon goes that much higher over it, back down at the neck)
+    _over = 1.2 * (S._LH.get("CLASS_HEAD", 1.0) - 1.0)
+    MEDAL_MID_REF = [(t, v + Vector((0, MEDAL_LIFT * (0.0 if t <= 0.3 else 0.6 if t < 1.0 else 1.0)
+                                        + _over * (1.0 if 0.7 < t < 1.6 else 0.0), 0))) for t, v in MEDAL_MID_REF]
 MEDAL_RELEASE_HAND = [(2.20, Vector((0.03, 0.08, 0.22))),      # (from the let-go spot: up off him, back)
                       (2.48, P(0.98, 3.95, -2.02)),            # back toward his own chest (x: out from his middle)
                       (2.75, P(1.35, 2.90, -1.55))]            # down past his own belly, out to the side
@@ -442,6 +476,14 @@ LIFTER_LEAN = [(0.0, 0.0), (0.93, 0.0), (1.12, -4.0), (1.3, -4.0), (1.75, 0.0), 
 PROUD_ARM = {"raise": 6.0, "swing": -3.0, "twist": 0.0, "elbow": 10.0}
 
 
+# How far in front of this lifter the referee stands (fitted by art/scripts/muscle_moves/ceremony_fit.py: his fists 0.03 off
+# the chest as the ribbon lands), and the extra bow that brings the head under the ribbon from there.
+MEDAL_D = float(os.environ.get("CER_MEDAL_D", "3.257"))
+BOW = math.degrees(math.asin(max(0.0, min(0.4, (MEDAL_D - 3.257) / (2.35 * CLASS_H))))) if MUSCLE else 0.0
+if BOW:
+    LIFTER_LEAN = [(t, v - (BOW if 1.1 < t < 1.35 else BOW * 0.5 if 1.5 < t < 1.8 else 0.0)) for t, v in LIFTER_LEAN]
+
+
 def medal_lifter():
     use(DEFAULT_JOINTS)
     poses = {}
@@ -464,6 +506,20 @@ def medal_lifter():
 D_SHAKE = 3.55
 SHAKE_X = 0.55                      # the referee's root this far to the lifter's right (nominal)
 SHAKE_MEET = P(0.275, 3.42, -1.775)  # the palms' meeting point (lifter frame, nominal Fit placement)
+SHAKE_FLOOR_Y = 3.42
+# The referee's side of it never changes: the palms meet at this spot in HIS frame.
+SHAKE_REF = l2r(SHAKE_MEET, D_SHAKE, SHAKE_X)
+SHAKE_PLACE = (SHAKE_X, D_SHAKE)
+if MUSCLE:
+    # where the hands meet for this lifter: the same height, in front of him at 85% of his arm's reach, a third of the
+    # way out to his shoulder; the referee is stood so that his own hand is there
+    _sh = Vector(S.JOINTS["RightShoulder"][2]) + sum((Vector(S.JOINTS[j][2]) for j in ("Root", "Waist")), Vector())
+    _reach = sum((Vector(S.JOINTS[j][2]) - Vector(S.JOINTS[k][3])).length for j, k in
+                 (("RightElbow", "RightShoulder"), ("RightWrist", "RightElbow"))) + 0.22 * HAND_L
+    _x, _y = 0.34 * abs(_sh.x), SHAKE_FLOOR_Y - HRP_L
+    _z = math.sqrt(max(0.5, (0.80 * _reach) ** 2 - (abs(_sh.x) - _x) ** 2 - (_sh.y - _y) ** 2))
+    SHAKE_MEET = Vector((_x, _y, -_z))
+    SHAKE_PLACE = (_x + SHAKE_REF.x, _z - SHAKE_REF.z)
 SHAKE_ANGLE = 18.0                  # each hand's fingers turned this far toward its own left (degrees)
 SHAKE_PUMPS = (0.85, 1.55, 3)       # pumps: from, to, how many
 
@@ -488,7 +544,7 @@ def shake_clip(who):
         s = HAND_SIZE[REF_BUILD]
     else:
         use(DEFAULT_JOINTS)
-        s = HAND_SIZE["Fit"]
+        s = HAND_L if MUSCLE else HAND_SIZE["Fit"]
     arms = Arms()
     poses = {}
     a_ = math.radians(SHAKE_ANGLE)
@@ -499,7 +555,7 @@ def shake_clip(who):
     # hand), onto the contact point, pumps, off and back down
     def contact(t):
         c = shake_meet_lifter(t)
-        return c if who == "lifter" else l2r(c, D_SHAKE, SHAKE_X)
+        return c if who == "lifter" else SHAKE_REF + Vector((0.0, _pump(t), 0.0))
     pre_off = Vector((0.06, -0.10, 0.12))        # (own frame: a hand's width short, lower, nearer himself)
     pulls = [(0.0, Vector((-0.2, -0.5, 1.0))), (0.3, Vector((-0.4, -1.0, 0.3))), (2.0, Vector((-0.4, -1.0, 0.3))),
              (SHAKE_LENGTH, Vector((-0.2, -0.5, 1.0)))]
@@ -706,7 +762,7 @@ def step_clip():
     use(DEFAULT_JOINTS)
     global STAND_SOLE
     STAND_SOLE = 0.0
-    w0 = S.forward_kinematics(S.T((0, HRP_Y, 0)), F._body(F.planted(dict(E.STAND, arm=dict(F.HANG))), Vector()))
+    w0 = S.forward_kinematics(S.T((0, HRP_L, 0)), F._body(F.planted(dict(E.STAND, arm=dict(F.HANG))), Vector()))
     # (the block-rig feet the solver knows sit this far off the floor standing: kept, so standing is the root at 0, as
     #  in every other lifter clip; only pointed toes lift the body)
     STAND_SOLE = min(E.sole_low(w0, f) for f in ("LeftFoot", "RightFoot"))
@@ -720,7 +776,7 @@ def step_clip():
         pose = F._body(planted, planted["root"])
         for side in ("Left", "Right"):
             pose[side + "Ankle"] = pose[side + "Ankle"] @ S.rx(p["pitch"])
-        w = S.forward_kinematics(S.T((0, HRP_Y, 0)), pose)
+        w = S.forward_kinematics(S.T((0, HRP_L, 0)), pose)
         low = min(E.sole_low(w, f) for f in ("LeftFoot", "RightFoot")) - STAND_SOLE
         return planted, planted["root"] + Vector((0, -low, 0))
     r_launch = floor_root(step_params(STEP_LAUNCH))[1]
@@ -740,7 +796,7 @@ def step_clip():
         arm = {"raise": p["raise"], "swing": p["swing"], "twist": 0.0, "elbow": p["elbow"]}
         pose.update(E.one_arm("Left", arm))
         pose.update(E.one_arm("Right", arm))
-        w = S.forward_kinematics(S.T((0, HRP_Y, 0)), pose)
+        w = S.forward_kinematics(S.T((0, HRP_L, 0)), pose)
         low = min(E.sole_low(w, f) for f in ("LeftFoot", "RightFoot"))
         info.append((t, low, p["thigh"], p["shin"] - p["thigh"], root.y))
         poses[t] = pose
@@ -748,7 +804,9 @@ def step_clip():
 
 
 # ---------------------------------------------------------------- export (meet_end_animations.export, parametrised)
-def export(name, poses, hip=2.0, looped=False, joints=None):
+def export(name, poses, hip=None, looped=False, joints=None):
+    if hip is None:                      # (the hip height the clip is written for: the lifter's own, the referee's 2.0)
+        hip = S.AUTHORED_HIP_HEIGHT if MUSCLE and joints is None else 2.0
     use(joints or DEFAULT_JOINTS)
     refs = iter(range(1, 1_000_000))
     out = ['<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
@@ -807,6 +865,12 @@ def build_all(only=None):
     def want(n):
         return not only or any(o in n for o in only)
     ref_joints = joint_table(build_rest(REF_BUILD))
+    if MUSCLE:
+        for n, (p, w), j in (("Ceremony_Ref_PlaceMedal", medal_ref(), ref_joints), ("Ceremony_Lifter_ReceiveMedal", medal_lifter(), None),
+                             ("Ceremony_Lifter_Handshake", shake_clip("lifter"), None), ("Ceremony_Lifter_StepUp", (step_clip()[0], {}), None)):
+            done[n] = export(n, p, joints=j) + (w,)
+        print("PLACEMENT medal lift %.3f  handshake x %.3f d %.3f" % ((MEDAL_LIFT,) + SHAKE_PLACE))
+        return done
     if want("Medal"):
         p, w = medal_ref()
         done["Ceremony_Ref_PlaceMedal"] = export("Ceremony_Ref_PlaceMedal", p, joints=ref_joints) + (w,)

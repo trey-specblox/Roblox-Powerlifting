@@ -272,14 +272,19 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 	end
 	-- (the sumo deadlift's own rep and set-ups, same stage times: StationAnimationConfig.Sumo)
 	-- (A LIVE MUSCLE BODY lifts its own rep, solved for its weight class: MuscleLiftAnimations, 2026-12-09. The cartoon
-	-- body's animations do not fit its skeleton. It has no sumo rep yet, so on it a sumo puller pulls conventional.)
+	-- body's animations do not fit its skeleton. A sumo puller gets the body's own sumo rep and set-ups; while they are
+	-- not uploaded for it, it pulls conventional.)
 	local muscle = MuscleLiftAnimations.forCharacter(character)
 	local muscleRep = muscle and muscle.reps[lift]
 	if muscleRep == nil or muscleRep == "" then
 		muscle, muscleRep = nil, nil
 	end
 	handle.muscle = muscle
-	local sumo = muscle == nil and pullsSumo(character, lift)
+	local muscleSumo = if muscle then muscle.reps.DeadliftSumo else nil
+	local sumo = pullsSumo(character, lift) and (muscle == nil or (muscleSumo ~= nil and muscleSumo ~= ""))
+	if sumo and muscleSumo then
+		muscleRep = muscleSumo
+	end
 	handle.sumo = sumo
 	handle.track = load(if muscleRep then muscleRep
 		elseif sumo then StationAnimationConfig.Sumo.animationId
@@ -295,10 +300,13 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 	end
 
 	local sumoSetups = StationAnimationConfig.Sumo.setups
-	local setup = if sumo and #sumoSetups > 0 then sumoSetups[math.random(1, #sumoSetups)] else setupOf(lift)
+	local sumoPick = if sumo and #sumoSetups > 0 then math.random(1, #sumoSetups) else 0
+	local setup = if sumoPick > 0 then sumoSetups[sumoPick] else setupOf(lift)
 	if muscle then
 		-- (its own set-up: the same length and bar moment as the cartoon one, made by the same script; none = no set-up)
-		local muscleSetup = muscle.setups[lift]
+		local muscleSetup = muscle.setups[if sumoPick == 1 then "DeadliftSumo"
+			elseif sumoPick > 1 then "DeadliftSumo_B"
+			else lift]
 		setup = if setup and muscleSetup and muscleSetup ~= ""
 			then { id = muscleSetup, length = setup.length, barHeldAt = setup.barHeldAt }
 			else nil
@@ -498,7 +506,14 @@ end
 -- `fail` for `handle`'s lift: a sumo lifter gets the sumo version of the same fail (it is itself when already sumo).
 function MeetLiftAnimation.failFor(handle: Handle?, fail: StationAnimationConfig.Fail?): StationAnimationConfig.Fail?
 	if fail and handle and handle.sumo then
-		return StationAnimationConfig.sumoFailFor(fail)
+		fail = StationAnimationConfig.sumoFailFor(fail)
+	end
+	-- (a muscle body's own version of it: the same length, release and catch, solved for its skeleton)
+	if fail and handle and handle.muscle then
+		local own = MuscleLiftAnimations.failFor(handle.character, StationAnimationConfig.failKey(fail))
+		if own then
+			return { id = own, length = fail.length, release = fail.release, catch = fail.catch }
+		end
 	end
 	return fail
 end
@@ -576,12 +591,14 @@ function MeetLiftAnimation.getUp(handle: Handle?): number
 	local rackValue = character:FindFirstChild(RACK_VALUE)
 	local rack = if rackValue and rackValue:IsA("ObjectValue") then rackValue.Value else nil
 	local approach = if rack and rack:IsA("Model") then MeetLiftAnimation.approachFor(rack, "Bench") else nil
-	if rerackAnim == nil or rerackAnim.id == "" or root == nil or animator == nil or approach == nil then
+	-- (a muscle body gets up with its own re-rack, the same timing; without one he walks off as before)
+	local getUpId = if handle.muscle then handle.muscle.reracks.Bench else rerackAnim and rerackAnim.id
+	if rerackAnim == nil or getUpId == nil or getUpId == "" or root == nil or animator == nil or approach == nil then
 		return 0
 	end
 	local animation = Instance.new("Animation")
 	animation.Name = "MeetGetUp_Bench"
-	animation.AnimationId = rerackAnim.id
+	animation.AnimationId = getUpId
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)

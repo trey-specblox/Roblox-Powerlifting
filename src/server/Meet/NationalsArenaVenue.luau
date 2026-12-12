@@ -48,6 +48,7 @@ local BuildParts = require(WorldFolder:WaitForChild("BuildParts"))
 local RoomProps = require(WorldFolder:WaitForChild("RoomProps"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
 local EventBannerArt = require(WorldFolder:WaitForChild("EventBannerArt"))
+local MeetBannerArt = require(WorldFolder:WaitForChild("MeetBannerArt"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig"))
 local LifterDisplay = require(script.Parent:WaitForChild("LifterDisplay"))
@@ -155,9 +156,12 @@ local ANNOUNCE_Y, ANNOUNCE_LIGHT_Y, ANNOUNCE_LIGHT_Z = -11.5, -27, 38
 -- each BENCH_SCALE as big (11 long: 44 of bench for 10 x 4.4 of lifters), from 20 on the stage's -X side to 24 on its
 -- +X side, so 8 stay open between one platform's row and the next. It stands back from the chalk stand's spot and the
 -- coach behind it (y 33.2 and 35.2), its back clear of the white line's wall.
-local BENCH_Y, BENCH_XS, BENCH_SCALE = 39.2, { -14.5, -3.5, 7.5, 18.5 }, 1.1
+-- (2026-12-11, user "120 kg at 7.2": the trained 120 kg muscle body is 4.92 hand to hand, so the seats are 5.2 apart, the
+--  row of 10 runs from -21.4 to 25.4 and its four benches stand 12 apart (one stud between them) to carry it; 5 stay open
+--  between one platform's row and the next)
+local BENCH_Y, BENCH_XS, BENCH_SCALE = 39.2, { -15.5, -3.5, 8.5, 20.5 }, 1.1
 local BENCH_LENGTH, BENCH_DEPTH, BENCH_SEAT_TOP = 10 * BENCH_SCALE, 2 * BENCH_SCALE, 1.8 * BENCH_SCALE
-local SEATS_PER_PLATFORM, SEAT_GAP, SEAT_FIRST_X = 10, 4.4, -17.8
+local SEATS_PER_PLATFORM, SEAT_GAP, SEAT_FIRST_X = 10, 5.2, -21.4
 -- A walk to or from a seat goes by the point this far out in front of where its lifter stands up (LocalMeetVenue
 -- .Platform.seatLane), 4.3 from the seat's middle: THE LANE, a line along the row at y 34.9. Measured in Studio
 -- 2026-11-18: a sitting lifter reaches 2.01 in front of the seat's middle (hands and feet), a walking one is up to
@@ -437,7 +441,8 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 			end
 		end
 		for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
-			EventBannerArt.draw(bannerCloth, face, { title = "NATIONALS", top = "CENTRAL", ribbon = "POWERLIFTING CHAMPIONSHIP  2027" })
+			-- (the approved Roville banner picture, user 2026-12-09 "Yes, put them up"; GAME_DESIGN §44.9)
+			MeetBannerArt.show(bannerCloth, face, "Nationals")
 		end
 	end
 
@@ -459,7 +464,7 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 					old.CastShadow = false
 				end
 			end
-			EventBannerArt.draw(backdrop, Enum.NormalId.Front, { title = "NATIONALS", top = "CENTRAL", ribbon = "POWERLIFTING CHAMPIONSHIP  2027" })
+			MeetBannerArt.show(backdrop, Enum.NormalId.Front, "Nationals")
 		end
 		local holder = Instance.new("Folder")
 		holder.Name = "Platform_" .. i

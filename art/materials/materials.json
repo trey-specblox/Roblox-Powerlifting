@@ -3312,6 +3312,70 @@
    "ids": {
     "image": "rbxassetid://102410254782480"
    }
+  },
+  "MeetBanner_Local": {
+   "about": "Local meet banner (Roville badge, plates row), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_local_wide_1024.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://73881446869539"
+   }
+  },
+  "MeetBadge_Local": {
+   "about": "Local meet badge alone (transparent), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_local_badge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://130777788608675"
+   }
+  },
+  "MeetBanner_Regionals": {
+   "about": "Regionals meet banner (Roville badge, plates row), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_regional_wide_1024.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://111356093089305"
+   }
+  },
+  "MeetBadge_Regionals": {
+   "about": "Regionals meet badge alone (transparent), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_regional_badge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://79930015402178"
+   }
+  },
+  "MeetBanner_State": {
+   "about": "State meet banner (Roville badge, plates row), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_state_wide_1024.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://83074540579083"
+   }
+  },
+  "MeetBadge_State": {
+   "about": "State meet badge alone (transparent), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_state_badge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://134818040661698"
+   }
+  },
+  "MeetBanner_Nationals": {
+   "about": "Nationals meet banner (Roville badge, plates row), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_nationals_wide_1024.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://79812067972756"
+   }
+  },
+  "MeetBadge_Nationals": {
+   "about": "Nationals meet badge alone (transparent), approved 2026-12-09; art/scripts/meet_banners/make_badges4.py",
+   "file": "art/exports/meet_banners/MeetBanner_nationals_badge.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://124459993120695"
+   }
   }
  },
  "sounds": {

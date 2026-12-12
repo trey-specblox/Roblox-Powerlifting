@@ -37,6 +37,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
+local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
@@ -105,7 +106,7 @@ local function playOn(model: Model, id: string, priority: Enum.AnimationPriority
 		animator = made
 	end
 	local animation = Instance.new("Animation")
-	animation.AnimationId = id
+	animation.AnimationId = MuscleMoveAnimations.swap(humanoid.Parent, id)
 	local ok, track = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)

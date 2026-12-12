@@ -57,6 +57,21 @@ _HEAD_HOLD = {}
 
 def head_hold():
     """{"arm", "wrist"} with both hands on top of the head, for an upright key (solved once in the chest's frame)."""
+    if not _HEAD_HOLD and F.MUSCLE:
+        # (the muscle body: the hands on the upper sides of its own head, 1.0 wide and tall over the neck at 59 kg. A
+        #  fully grown or a fat heavy body can't get its arms up there cleanly: its hands go to its waist instead)
+        if max(S._LH["CLASS_THICK"] * F._LEVEL, S.FAT_V2) > 0.35:
+            _HEAD_HOLD.update(F.hips_hold(None))
+        else:
+            body = F.standing_body_pose(stand())
+            w = S.forward_kinematics(Matrix.Identity(4), body)
+            neck = S.joint_point(w, "Neck")
+            n = Vector((-0.8, 0.6, 0.0)).normalized()
+            # (2026-12-10: the GAME'S head is the same 1.2 on every weight class; scaled with the class, the 53 kg
+            #  starter's hands were solved for a 1.08 head and sank inside the real one)
+            skin = neck + Vector((-0.46, 0.84, 0.0))
+            _HEAD_HOLD.update(F.place_hand(body, skin + n * S.HAND_HALF, n, (0.5, 0.75, 0.25), (-1.0, 0.1, -0.35),
+                                           turns=(-60.0, -30.0, 0.0, 30.0, 60.0)))
     if not _HEAD_HOLD:
         body = F.standing_body_pose(stand())
         w = S.forward_kinematics(Matrix.Identity(4), body)
@@ -76,6 +91,17 @@ def bent_over(neck=10.0):
     bar; 2026-11-15: a squat-stance key here slid the planted feet 0.4). The wrists rest just above the knees on the
     front of the thighs, palms on them, fingers down toward the knees, elbows a little out."""
     torso, thigh, shin = -42.0, 18.0, -14.0
+    if F.MUSCLE:                                      # (shorter arms: bent lower, the hands laid on its own thighs)
+        torso, thigh, shin = -62.0, 30.0, -26.0
+        body = S._deadlift_body(torso, thigh, shin)
+        w = S.forward_kinematics(Matrix.Identity(4), body)
+        knee, hip = S.joint_point(w, "LeftKnee"), S.joint_point(w, "LeftHip")
+        up = (hip - knee).normalized()
+        front = (Vector((0, 0, -1)) + up * up.z).normalized()
+        a = F.skin_hold(body, knee + up * 0.3 * S._LH["CLASS_HEIGHT"] + front * 0.35 * S._LH["CLASS_WIDTH"], -up, front,
+                        (-1.0, 0.1, 0.0), turns=(-60.0, -30.0, 0.0, 30.0, 60.0))
+        return {"mode": "deadlift", "torso": torso, "thigh": thigh, "shin": shin, "held": False, "arm": a["arm"],
+                "neck": neck, "grip": 0.0, "wrist": a["wrist"]}
     body = S._deadlift_body(torso, thigh, shin)
     w = S.forward_kinematics(Matrix.Identity(4), body)
     knee, hip = S.joint_point(w, "LeftKnee"), S.joint_point(w, "LeftHip")
@@ -179,7 +205,7 @@ def grinder_bench_2():
 
 def grinder_deadlift_1():
     b = F._dl_bottom()
-    inch = dl(0.9, torso_add=-8.0, thigh_add=-b[1] * 0.25, shin_add=-b[2] * 0.25)
+    inch = F.on_floor(dl(0.9, torso_add=-8.0, thigh_add=-b[1] * 0.25, shin_add=-b[2] * 0.25), 0.16)
     return [(0.0, dl(1.0)), (0.4, dl(1.0, torso_add=-4.0)), (2.0, inch), (2.4, inch), (2.8, dl(1.0)),
             (3.5, dl(0.0, held=False)), (4.0, dl(0.0, held=False, **F.dl_hips(), neck=-20.0)),
             (4.8, dl(0.0, held=False, **F.dl_hips(), neck=-24.0))]
@@ -212,7 +238,9 @@ def bailout_bench_2():
 
 
 def bailout_deadlift_1():
-    return [(0.0, dl(1.0)), (0.4, dl(0.97, torso_add=-4.0)), (0.8, dl(1.0)), (1.5, dl(0.0, held=False)),
+    # (muscle body: the bar is down and still when the hands let go at 0.9, not already coming up with him)
+    down = [(0.9, dl(1.0))] if F.MUSCLE else []
+    return [(0.0, dl(1.0)), (0.4, dl(0.97, torso_add=-4.0)), (0.8, dl(1.0))] + down + [(1.5, dl(0.0, held=False)),
             (2.2, dl(0.0, held=False, arm=SHAKE_OUT, neck=-6.0)), (3.4, dl(0.0, held=False, **F.dl_hips(),
                                                                           neck=-20.0))]
 
@@ -231,8 +259,8 @@ def dramatic_squat_1():
     slap_up = dict(kneel, arm={"raise": 14.0, "swing": 105.0, "twist": 0.0, "elbow": 70.0}, neck=4.0)
     return [(0.0, keys[0][1]), (0.6, by_time[0.6]), (1.1, by_time[1.1]), (1.45, by_time[1.45]), (1.8, kneel),
             (2.15, slap_up), (2.4, kneel), (2.75, slap_up), (3.0, kneel), (3.6, dict(kneel, neck=-10.0)),
-            (4.4, sq(1.0, torso_add=-14.0, arm={"raise": 10.0, "swing": 55.0, "twist": 0.0, "elbow": 25.0},
-                     neck=10.0)),
+            (4.4, by_time[3.7] if F.MUSCLE else
+             sq(1.0, torso_add=-14.0, arm={"raise": 10.0, "swing": 55.0, "twist": 0.0, "elbow": 25.0}, neck=10.0)),
             (5.0, stand()), (5.6, head_hands())]
 
 
@@ -269,8 +297,9 @@ def dramatic_bench_2():
 
 def dramatic_deadlift_1():
     b = F._dl_bottom()
-    stuck = dl(0.95, torso_add=-6.0, thigh_add=-b[1] * 0.4, shin_add=-b[2] * 0.4)
-    return [(0.0, dl(1.0)), (0.5, stuck), (1.4, stuck), (1.8, dl(1.0)), (2.2, stuck), (2.8, dl(1.0)),
+    stuck = F.on_floor(dl(0.95, torso_add=-6.0, thigh_add=-b[1] * 0.4, shin_add=-b[2] * 0.4), 0.06)
+    down = [(3.0, dl(1.0))] if F.MUSCLE else []              # (as bailout_deadlift_1: let go at 3.0)
+    return [(0.0, dl(1.0)), (0.5, stuck), (1.4, stuck), (1.8, dl(1.0)), (2.2, stuck), (2.8, dl(1.0))] + down + [
             (3.5, dl(0.0, held=False)), (4.1, dl(0.0, held=False, **head_hold(), neck=18.0)),
             (4.8, dl(0.0, held=False, **head_hold(), neck=16.0))]
 
@@ -281,6 +310,8 @@ def dramatic_deadlift_2():
     # (2026-11-16: raise 18 -> 28, swing -20 -> -5, elbow 5 -> 15: with the hands nearer the knees they swung through
     #  the singlet shorts on the way down)
     down = {"raise": 28.0, "swing": -5.0, "twist": 0.0, "elbow": 15.0}
+    if F.MUSCLE:                             # (its thighs are closer to its arms: further out and forward on the way)
+        down = {"raise": 44.0, "swing": 30.0, "twist": 0.0, "elbow": 25.0}
     return [(0.0, dl(0.70)), (0.5, dl(0.72, **soft)), (1.0, dl(0.62, torso_add=-4.0, shin_add=-4.0)),
             (1.3, dl(0.75, **soft)), (1.45, dl(0.76, **soft)), (1.8, dl(0.76, held=False, neck=0.0, **soft)),
             (2.3, dl(0.0, held=False, arm=down, neck=-12.0)), (3.0, bent_over()), (3.9, bent_over(6.0))]

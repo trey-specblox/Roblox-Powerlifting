@@ -300,6 +300,40 @@ function StationAnimationConfig.sumoFailFor(fail: Fail): Fail
 	return fail
 end
 
+-- Which missed lift `fail` is, "<Style>_<Lift>_<part>" (Default_Squat_1, Grinder_DeadliftSumo_2), or nil when it is not
+-- one of ours: a muscle body plays its own version of it (MuscleLiftAnimations.failFor).
+function StationAnimationConfig.failKey(fail: Fail): string?
+	local function find(list: { Fail }, name: string): string?
+		for part, candidate in ipairs(list) do
+			if candidate.id == fail.id then
+				return string.format("%s_%d", name, part)
+			end
+		end
+		return nil
+	end
+	for lift, list in pairs(StationAnimationConfig.Fails) do
+		local key = find(list, "Default_" .. lift)
+		if key then
+			return key
+		end
+	end
+	for style, set in pairs(StationAnimationConfig.FailStyles) do
+		for lift, list in pairs(set.fails) do
+			local key = find(list, style .. "_" .. lift)
+			if key then
+				return key
+			end
+		end
+	end
+	for style, list in pairs(StationAnimationConfig.Sumo.fails) do
+		local key = find(list, style .. "_DeadliftSumo")
+		if key then
+			return key
+		end
+	end
+	return nil
+end
+
 -- Every rep animation of `lift` (the deadlift's conventional and sumo ones, and the muscle bodies' own reps:
 -- MuscleLiftAnimations, the same loop and bar windows), for telling which is playing.
 function StationAnimationConfig.repIdsFor(lift: string): { string }

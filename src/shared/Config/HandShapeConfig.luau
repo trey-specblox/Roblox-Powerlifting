@@ -212,6 +212,19 @@ do
 	end
 end
 
+-- The Hercules Hold (2026-12-11): the hands stay closed round the two handles until they are dragged out of them (a
+-- muscle body's hand rests OPEN: without this it would hold the columns with open palms).
+do
+	local HerculesHoldConfig = require(script.Parent:WaitForChild("HerculesHoldConfig"))
+	local hold, drop = digits(HerculesHoldConfig.Animations.Hold), digits(HerculesHoldConfig.Animations.Drop)
+	if hold then
+		HandShapeConfig.ByAnimation[hold] = { both(0.0, 99, "Grip") }
+	end
+	if drop then
+		HandShapeConfig.ByAnimation[drop] = { both(0.0, 0.25, "Grip") }
+	end
+end
+
 -- The sumo deadlift (StationAnimationConfig.Sumo, 2026-11-28): the grip while the hands are on the bar, from
 -- art/scripts/sumo_animations.py (rep 1.3-4.4; setup A left from 4.4 and right from 4.5; setup B a first grip 2.3-2.7
 -- before the reset, then left from 4.75 and right from 4.8).
@@ -229,6 +242,24 @@ do
 	local setupB = digits(sumo.setups[2] and sumo.setups[2].id)
 	if setupB then
 		HandShapeConfig.ByAnimation[setupB] = { both(2.3, 2.7, "Grip"), left(4.75, 99, "Grip"), right(4.8, 99, "Grip") }
+	end
+end
+
+-- A muscle body's own version of any of those animations (MuscleMoveAnimations) takes the same timeline: the move and
+-- its timing are the same, only the body it was solved for differs.
+do
+	local MuscleMoveAnimations = require(script.Parent:WaitForChild("MuscleMoveAnimations"))
+	local own: { [string]: { Span } } = {}
+	for key, spans in pairs(HandShapeConfig.ByAnimation) do
+		for _, id in ipairs(MuscleMoveAnimations.versionsOf("rbxassetid://" .. key)) do
+			local version = digits(id)
+			if version then
+				own[version] = spans
+			end
+		end
+	end
+	for version, spans in pairs(own) do
+		HandShapeConfig.ByAnimation[version] = spans
 	end
 end
 

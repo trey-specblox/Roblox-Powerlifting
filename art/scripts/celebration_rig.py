@@ -54,6 +54,9 @@ def place(parent_world, joint, transform):
 
 STAND_TOES = 12.0                  # standing toes-out, as the hype moves
 KNEE_ON_FLOOR = 0.5                # the knee joint's height with the shin flat on the floor (half the leg's depth)
+if S.RIG == "v2":
+    # (a muscle body's leg is as deep as its weight class is wide: at 0.5 the 120 kg knee was 0.16 under the floor)
+    KNEE_ON_FLOOR = 0.5 * S._LH["CLASS_WIDTH"]
 _STAND_WORLD = S.forward_kinematics(HRP_M, {})
 STAND_ANKLE = {side: _STAND_WORLD[side + "Foot"] @ _C1V[side + "Ankle"] for side in ("Left", "Right")}
 # The left hand hanging, from the root part's centre (entrance_animations): an arm's length below the shoulder.
@@ -185,8 +188,43 @@ def _hip(side, g):
 def _arm_chain(upper, side, a, wrist=(0.0, 0.0)):
     ua = place(upper, side + "Shoulder", _shoulder(side, a))
     la = place(ua, side + "Elbow", rx(a["elbow"]))
-    hand = place(la, side + "Wrist", rx(wrist[0]) @ ry(wrist[1]))
+    # (wrist: the clip's two angles, or a whole turn: approved_wrist, the muscle body's hand direction)
+    hand = place(la, side + "Wrist", wrist if isinstance(wrist, Matrix) else rx(wrist[0]) @ ry(wrist[1]))
     return ua, la, hand
+
+
+# THE MUSCLE BODY'S HAND DIRECTION (2026-12-10, art/scripts/muscle_hand_direction.py): a muscle-body clip's hands are
+# turned as in the approved cartoon clip (or as that tool's CORRECTED table says), not by the clip's own wrist angles,
+# which were tuned for the cartoon arm. The tool sets the wrists in the finished file; here the solver uses the same
+# turn while it keeps the hands out of the body, so the hand it clears is the hand the game will show.
+_HAND_REF = {}
+
+
+def _hand_tool():
+    if "tool" not in _HAND_REF:
+        spec = importlib.util.spec_from_file_location("muscle_hand_direction", os.path.join(_HERE, "muscle_hand_direction.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _HAND_REF["tool"] = mod
+    return _HAND_REF["tool"]
+
+
+def approved_hands(name):
+    """The approved cartoon clip's keyframes for Celebrate_<name>, or None (not on the muscle skeleton, no such file)."""
+    if S.RIG != "v2":
+        return None
+    if name not in _HAND_REF:
+        path = os.path.join(os.environ.get("HAND_REF_DIR") or os.path.join(os.path.dirname(os.path.dirname(_HERE)), "art", "animations"),
+                            f"Celebrate_{name}.rbxmx")
+        _HAND_REF[name] = _hand_tool().keyframes(open(path, encoding="utf-8").read()) if os.path.exists(path) else None
+    return _HAND_REF[name]
+
+
+def approved_wrist(name, frames, t, side, pose):
+    import numpy as np
+    arm = np.array(pose[side + "Shoulder"].to_3x3()) @ np.array(pose[side + "Elbow"].to_3x3())
+    wrist, _bend = _hand_tool().wrist_turn("Celebrate_" + name, frames, t, side + "Hand", arm)
+    return Matrix(wrist.tolist()).to_4x4()
 
 
 def _leg_chain(lower, side, g):
@@ -231,6 +269,32 @@ def _descend(params, keys, cost, steps=STEPS):
                     if c < best - 1e-7:
                         a, best, improved = b, c, True
     return a, best
+
+
+V2_MAX_PUSH = 0.35              # the furthest a muscle body's hand is moved out of its clothes in one frame
+V2_REACH = S._straight_arm_reach(S.JOINTS) * 0.97      # how far a muscle arm reaches with the elbow still a little bent
+
+
+def within_v2_reach(upper, side, target):
+    """THE MUSCLE ARM IS SHORTER than the cartoon arm the clips' targets were written for (59 kg: 1.81 from the shoulder
+    against 2.41), and it never stretches (rule 0). A target past its reach left the arm locked straight and the hand
+    short of it (hand miss 0.41 bent over in OneKneeFistPumps). So such a target is brought inside the reach: first
+    toward the body (its distance in front of the chest shortened, to no less than 0.55 of it: a clap stays a clap
+    in front of the chest and its hands still meet), then, if that is not enough, along the line to the shoulder."""
+    sh = (upper @ _C0[side + "Shoulder"]).to_translation()
+    rot = upper.to_3x3()
+    local = rot.inverted() @ (target - sh)
+    if local.length <= V2_REACH:
+        return target
+    # (a LOW hand, hanging bent over or down by the thighs, comes up the line to the shoulder instead: drawn toward
+    #  the chest's plane it went into the thighs of the big bodies and was pushed 1.3 to 1.7 back out)
+    room = V2_REACH * V2_REACH - local.x * local.x - local.y * local.y
+    z = math.sqrt(room) if room > 0 else 0.0
+    if abs(local.y) <= 0.5 * V2_REACH and z >= abs(local.z) * 0.55:
+        local.z = math.copysign(z, local.z)
+    else:
+        local = local * (V2_REACH / local.length)
+    return sh + rot @ local
 
 
 def _hand_at(upper, side, a, wrist):
@@ -461,7 +525,8 @@ def _envelope():
                 for shape in HAND_SHAPES:
                     if len(arm[side][shape]) == len(fore):
                         arm[side][shape] = arm[side]["Open"]       # (a shape this build has no mesh for)
-            _ENVELOPE[build] = {"J": J, "parts": parts, "arm": arm, "upper_r": d.get("upper_r")}
+            _ENVELOPE[build] = {"J": J, "parts": parts, "arm": arm, "upper_r": d.get("upper_r"),
+                                "rest_allow": bool(data.get("rest_allow")), "_rest": {}}
     return _ENVELOPE
 
 
@@ -481,6 +546,54 @@ def build_frames(J, pose, parts=_BUILD_ORDER):
     return world
 
 
+def _point_deficit(env, world, inv, p, margin):
+    """(how far point p sits inside the clothes + margin, the body part it is nearest, the clothes' normal there), or
+    None when it is near nothing."""
+    best = None
+    for name in CLOTHED_PARTS:
+        local = inv[name] @ p
+        tree, pts = env["parts"][name]
+        co, i, dist = tree.find(local)
+        if co is not None and (best is None or dist < best[0]):
+            best = (dist, name, local, i)
+    if best is None or best[0] > 0.6:
+        return None
+    dist, name, local, i = best
+    sp, n, layer = env["parts"][name][1][i]
+    s = (local - sp).dot(n)
+    # (thick layers (the belt) shift more as the body bends: a share extra)
+    return layer + CLOTHED_LAYER_EXTRA * max(0.0, layer - 0.13) + margin - s, name, n
+
+
+# (tried 2026-12-10 and taken out: counting the game's head as a body for the hand and forearm, a rounded box on the
+#  neck. It pushed hands that rest on the head off it, round after round up to the cap, and the pushed arms then
+#  read 0.23 inside the body on the way down: the 59 kg hands-on-head, which passed, failed with it.)
+
+
+def _rest_allowance(env, side, shapes, margin):
+    """A MUSCLE BODY'S OWN ARM RESTS AGAINST ITS BODY: the trained 120 kg arm hangs on its lats and thigh, inside the
+    clothes + margin before any move begins. Read as "inside the clothes", the hanging arm was thrown out at every
+    frame (start off 1.28, hands moved 3.9, a 56 minute solve). So per arm point: how deep it sits at REST and on
+    which body part; against that same part it may always be that deep (the idle looks that way in the game)."""
+    key = (side, tuple(shapes), margin)
+    if key not in env["_rest"]:
+        points = [pt for shape in shapes for pt in env["arm"][side][shape]]
+        rows = [{} for _ in points]
+        # (two rests: the body's own, every joint unturned, and the solver's hanging arm, REST = START_ARM, a little
+        #  raised and bent: 0.2 from the first, and on the trained 120 kg body deeper against the thigh)
+        hang = {s_ + "Shoulder": _shoulder(s_, START_ARM) for s_ in ("Left", "Right")}
+        hang.update({s_ + "Elbow": rx(START_ARM["elbow"]) for s_ in ("Left", "Right")})
+        for pose in ({}, hang):
+            world = build_frames(env["J"], pose)
+            inv = {p: world[p].inverted() for p in CLOTHED_PARTS}
+            for k, (part, q) in enumerate(points):
+                got = _point_deficit(env, world, inv, world[part] @ q, margin)
+                if got and got[0] > 0:
+                    rows[k][got[1]] = max(rows[k].get(got[1], 0.0), got[0])
+        env["_rest"][key] = rows
+    return env["_rest"][key]
+
+
 def clothed_deficit(pose, side, margin=CLOTHED_MARGIN, shapes=("Open",)):
     """The worst over every build of how far this arm's hand / forearm far half sits inside the clothes + margin:
     (deficit, outward normal (Roblox world axes), how far along the forearm that point is (1 = the hand), build)."""
@@ -497,26 +610,19 @@ def clothed_deficit(pose, side, margin=CLOTHED_MARGIN, shapes=("Open",)):
         sh = world[side + "UpperArm"].to_translation()
         axis = world[side + "UpperArm"] @ (env["J"][side + "LowerArm"] - env["J"][side + "UpperArm"]) - sh
         profile = (env.get("upper_r") or {}).get(side)
-        for part, q in [pt for shape in shapes for pt in env["arm"][side][shape]]:
+        allow = _rest_allowance(env, side, shapes, margin) if env.get("rest_allow") else None
+        for k, (part, q) in enumerate([pt for shape in shapes for pt in env["arm"][side][shape]]):
             p = world[part] @ q
             if profile:
                 u = (p - sh).dot(axis) / axis.length_squared
                 if 0.0 <= u < 1.0 and (p - (sh + axis * u)).length < profile[int(u * 6)]:
                     continue        # (inside its own upper arm: not the clothes' business; anim_qa skips it too)
-            best = None
-            for name in CLOTHED_PARTS:
-                local = inv[name] @ p
-                tree, pts = env["parts"][name]
-                co, i, dist = tree.find(local)
-                if co is not None and (best is None or dist < best[0]):
-                    best = (dist, name, local, i)
-            if best is None or best[0] > 0.6:
+            got = _point_deficit(env, world, inv, p, margin)
+            if got is None:
                 continue
-            dist, name, local, i = best
-            sp, n, layer = env["parts"][name][1][i]
-            s = (local - sp).dot(n)
-            deficit = layer + CLOTHED_LAYER_EXTRA * max(0.0, layer - 0.13) + margin - s     # (thick layers (the belt) shift more
-            #                                                               as the body bends: a share extra)
+            deficit, name, n = got
+            if allow is not None:
+                deficit -= allow[k].get(name, 0.0)
             if deficit > worst[0]:
                 along = max(0.35, min(1.0, (p - elbow).length / max(reach, 1e-3)))
                 worst = (deficit, (world[name].to_3x3() @ n).normalized(), along, build)
@@ -548,18 +654,93 @@ def clear_of_clothes(pose, upper, side, angles, wrist, rounds=14, shapes=("Open"
         push.normalize()
         step = push * ((deficit + 0.005) / max(0.35, push.dot(normal)))     # (a forearm point: several small rounds,
         #                                               not one hand move of deficit / along: that overshot 0.9 stud)
-        angles = _reach(upper, side, hand + step, angles, wrist, 16)
-        moved += _hand_at(upper, side, angles, wrist) - hand
+        tried = _reach(upper, side, hand + step, angles, wrist, 16)
+        gone = moved + _hand_at(upper, side, tried, wrist) - hand
+        if S.RIG == "v2" and gone.length > V2_MAX_PUSH:
+            # (a muscle body's arm lies against its own body; a hand coming down past the trained 120 kg belly was
+            #  pushed 2.2 studs, round after round: it is moved this far at most and may brush the cloth)
+            break
+        angles, moved = tried, gone
     pose[side + "Shoulder"] = _shoulder(side, angles)
     pose[side + "Elbow"] = rx(angles["elbow"])
     return angles, moved.length
 
 
-def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
+# THE MUSCLE BODY'S UPPER ARMS AND ITS HEAD (2026-12-10). The head sits low between big shoulders and the upper arms
+# are thick, so arms raised beside the head or brought together in front pressed 0.2 to 0.4 into it (anim_qa
+# upper_in_head, limit 0.12) on the trained 83 and 120 kg bodies. Per frame: where the upper arm (its own thickness
+# along it, from this body's shape file) reaches into the head (the game's head: 1.2 across on every class, standing
+# on the neck), the ELBOW is swung away from the head about the line from the shoulder to the hand, so the hand
+# stays where it is; an arm too straight to swing moves its hand out instead.
+HEAD_K = S._LH.get("CLASS_HEAD", 1.0) if S.RIG == "v2" else 1.0   # (the head grows with the class, 2026-12-11)
+HEAD_R = 0.62 * HEAD_K         # the game's head as a ball on the neck (1.2 x HEAD_K across, corners rounded)
+HEAD_LET_IN = 0.06             # how far an upper arm may press into it (half of anim_qa's limit)
+HEAD_MAX_MOVE = 0.45
+
+
+def head_deficit(pose, upper, side, angles, wrist):
+    """(how far the upper arm presses into the head beyond HEAD_LET_IN, the direction away from the head there)."""
+    env = _envelope().get("Skinny") if S.RIG == "v2" else None
+    profile = ((env or {}).get("upper_r") or {}).get(side)
+    if not profile:
+        return 0.0, None
+    head = place(upper, "Neck", pose.get("Neck", Matrix.Identity(4)))
+    centre = upper @ _C0V["Neck"] + (head.to_3x3() @ Vector((0, 1, 0))) * 0.6 * HEAD_K
+    ua, la, _hand = _arm_chain(upper, side, angles, wrist)
+    sh = upper @ _C0V[side + "Shoulder"]
+    el = la @ _C1V[side + "Elbow"]
+    axis = el - sh
+    worst, away = 0.0, None
+    for i in range(1, 9):
+        u = i / 8
+        p = sh + axis * u
+        if (p - sh).length < 0.75:              # (anim_qa counts the upper arm from 0.75 past the shoulder)
+            continue
+        gap = (p - centre).length - HEAD_R - profile[min(5, int(u * 6))]
+        if -gap - HEAD_LET_IN > worst:
+            worst = -gap - HEAD_LET_IN
+            away = (p - centre).normalized()
+    return worst, away
+
+
+def clear_of_head(pose, upper, side, angles, wrist, rounds=8):
+    """The arm's angles with its upper arm out of the head (see above). Returns (angles, how far the hand moved)."""
+    start_hand = _hand_at(upper, side, angles, wrist)
+    hand = start_hand.copy()
+    for _ in range(rounds):
+        deficit, away = head_deficit(pose, upper, side, angles, wrist)
+        if deficit <= 1e-3:
+            break
+        sh = upper @ _C0V[side + "Shoulder"]
+        el = _arm_chain(upper, side, angles, wrist)[1] @ _C1V[side + "Elbow"]
+        line = (hand - sh).normalized()
+        if angles["elbow"] > 25:
+            # swing the elbow: its place off the shoulder-hand line, moved away from the head
+            off = (el - sh) - line * (el - sh).dot(line) + away * (deficit + 0.02) * 2.0
+            off = off - line * off.dot(line)
+            if off.length > 1e-4:
+                pole = upper.to_3x3().inverted() @ off.normalized()
+                angles, _c = solve_arm(upper, side, hand, tuple(pole), angles, wrist, True)
+                continue
+        if (hand - start_hand).length > HEAD_MAX_MOVE:
+            break
+        hand = hand + away * (deficit + 0.02)
+        angles = _reach(upper, side, hand, angles, wrist, 16)
+    pose[side + "Shoulder"] = _shoulder(side, angles)
+    pose[side + "Elbow"] = rx(angles["elbow"])
+    return angles, (_hand_at(upper, side, angles, wrist) - start_hand).length
+
+
+def export_envelope(path=ENVELOPE_PATH, spacing=0.07, only=None, worn=None):
     """(Inside Blender, art/blender/CartoonBodies_05_Rigged.blend open.) Writes the envelope: every build's rest joints,
     its torso and thigh skin sampled every `spacing` with outward normals and the outfit's stacked thickness there, and
     its forearm far half + hand points (open hand and fist). The outfit is the game's (art/exports Cartoon{Clothes,Gear}05_
-    <build>.glb), the same items and layer stacking anim_qa.py measures against."""
+    <build>.glb), the same items and layer stacking anim_qa.py measures against.
+    THE MUSCLE BODY (2026-12-09; GAME_DESIGN 38.2, 38.8): its preview files hold one muscle body as the build "Skinny"
+    beside left-over cartoon rigs, and its clothes are fitted per body (muscle_singlet_fit_01.py, muscle_belt_fit_01.py),
+    not exported per build. `only` = the builds to write (("Skinny",) there); `worn` = the outfit taken from the scene
+    instead of the cartoon exports: every mesh named "<build>_<a name in worn>..." ("MuscleSinglet", "MuscleBelt"). Its
+    cloth spans the grooves between muscles, so the first layer is looked for further off the skin (0.30)."""
     import json
     import bpy
     from mathutils.bvhtree import BVHTree
@@ -568,17 +749,21 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
     items = ["Tee", "WornSinglet_Black", "WornSinglet_Red", "WornSinglet_Shorts", "WornSinglet_Trim",
              "WornLeverBelt_Outer", "WornLeverBelt_Lining", "WornLeverBelt_Lever"]
     first, gap, most = 0.15, 0.08, 0.35          # anim_qa OUTFIT_FIRST / OUTFIT_GAP / OUTFIT_MAX
+    if worn:
+        first = 0.30
     dg = None
     out = {"note": "celebration_rig.export_envelope: rest, Roblox space; skin rows (x, y, z, nx, ny, nz, layer) "
                    "relative to their part's joint; arm rows (part, (x, y, z) relative to the part's joint, shape)",
-           "spacing": spacing, "builds": {}}
+           "spacing": spacing, "rest_allow": bool(worn), "builds": {}}
     builds = [o.name[:-3] for o in bpy.data.objects if o.type == "ARMATURE" and o.name.endswith("Rig")]
+    if only:
+        builds = [b for b in builds if b in only]
     for b in builds:
         rig = bpy.data.objects[b + "Rig"]
         for pb in rig.pose.bones:
             pb.matrix_basis = Matrix.Identity(4)
         before = set(bpy.data.objects)
-        for kind in ("Clothes", "Gear"):
+        for kind in (() if worn else ("Clothes", "Gear")):
             found = sorted(glob.glob(os.path.join(root, "art", "exports", f"Cartoon{kind}[0-9][0-9]_{b}.glb")))
             p = found[-1] if found else ""   # (the newest outfit export: the highest version number on disk)
             if os.path.exists(p):
@@ -597,6 +782,8 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
                     if m.type == "ARMATURE":
                         m.object = rig
                 cloth.append(o)
+        fitted = [o for o in bpy.data.objects if o.type == "MESH" and worn
+                  and any(o.name.startswith(f"{b}_{w}") for w in worn)]
         bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get()
         rinv = rig.matrix_world.inverted()
@@ -614,7 +801,7 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
                 polys += [tuple(base + i for i in p.vertices) for p in me.polygons]
                 ev.to_mesh_clear()
             return verts, polys
-        cv, cp = mesh_of(cloth)
+        cv, cp = mesh_of(cloth + fitted)
         cloth_t = BVHTree.FromPolygons(cv, cp) if cp else None
         J = {bone.name: to_b @ bone.head_local for bone in rig.data.bones}
         skin = {}
@@ -648,6 +835,17 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
                             r = to_r(loc) - J[part]
                             rn = (to_b.to_3x3() @ (rinv.to_3x3() @ nrm)).normalized()
                             rows.append([round(x, 4) for x in (*r, *rn)] + [round(min(layer, most), 4)])
+            if worn:
+                # (a muscle body's mesh is far finer than `spacing`: every small triangle gave three points, 100,000 a
+                #  part; one a cell of `spacing` and facing is plenty, and the solve is quick again)
+                seen, thin = set(), []
+                for r in rows:
+                    cell = (round(r[0] / spacing), round(r[1] / spacing), round(r[2] / spacing),
+                            r[3] > 0, r[4] > 0, r[5] > 0)
+                    if cell not in seen:
+                        seen.add(cell)
+                        thin.append(r)
+                rows = thin
             skin[part] = rows
         arm, upper_r = {}, {}
         for side in ("Left", "Right"):
@@ -666,6 +864,14 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
                     if (r - elbow).length < 0.6:          # (anim_qa: the hand and the forearm's far half)
                         continue
                     rows.append([part, [round(x, 4) for x in (r - J[part])], shape])
+            if worn:
+                seen, thin = set(), []
+                for r in rows:
+                    cell = (r[0], r[2], round(r[1][0] / 0.05), round(r[1][1] / 0.05), round(r[1][2] / 0.05))
+                    if cell not in seen:
+                        seen.add(cell)
+                        thin.append(r)
+                rows = thin
             arm[side] = rows
             # the upper arm's thickness along it (6 bins shoulder -> elbow, 70th percentile of the skin's distance from
             # the bone): a forearm point inside it is the upper arm's business, as anim_qa skips it (a fist pumped up
@@ -684,7 +890,7 @@ def export_envelope(path=ENVELOPE_PATH, spacing=0.07):
         out["builds"][b] = {"J": {k: [round(x, 5) for x in v] for k, v in J.items()}, "skin": skin, "arm": arm,
                             "upper_r": upper_r}
         print(f"[Envelope] {b}: skin " + ", ".join(f"{k} {len(v)}" for k, v in skin.items()) +
-              f"; arm points {len(arm['Left'])}/{len(arm['Right'])}; outfit pieces {len(cloth)}")
+              f"; arm points {len(arm['Left'])}/{len(arm['Right'])}; outfit pieces {len(cloth) + len(fitted)}")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     json.dump(out, open(path, "w"))
     print("[Envelope] wrote", path)
@@ -785,6 +991,8 @@ class Clip:
                     solved.append(dict(spec[1]))
                     continue
                 target = resolve_hand(spec, upper)
+                if S.RIG == "v2":
+                    target = within_v2_reach(upper, side, target)
                 if self.contact:
                     to_root = HRP_M.inverted()
                     target = HRP_M @ S.contact_out(to_root @ target, {"UpperTorso": to_root @ upper,
@@ -855,8 +1063,19 @@ class Clip:
                 #  anim_qa with open hands and with the game's shapes, and a swap a frame early or late is safe)
                 shapes = ("Open",) + tuple(sh for t0, t1, sh in (self.hand_spans or {}).get(side, ())
                                            if t0 - 0.05 <= t < t1 + 0.05 and sh != "Open")
-                _angles, moved = clear_of_clothes(pose, upper, side, dict(out_prev[s + "arm"]), ch[s + "w"],
+                ref = approved_hands(self.name)
+                wrist = ch[s + "w"]
+                if ref is not None:
+                    wrist = approved_wrist(self.name, ref, t, side, pose)
+                    pose[side + "Wrist"] = wrist
+                arm_now = dict(out_prev[s + "arm"])
+                if S.RIG == "v2" and not os.environ.get("CELEB_NO_HEAD_CLEAR"):
+                    arm_now, _m = clear_of_head(pose, upper, side, arm_now, wrist)
+                    out_prev[s + "arm"] = dict(arm_now)
+                _angles, moved = clear_of_clothes(pose, upper, side, arm_now, wrist,
                                                   shapes=shapes)
+                if ref is not None:           # (the arm may have moved: the same hand direction on the arm as it is now)
+                    pose[side + "Wrist"] = approved_wrist(self.name, ref, t, side, pose)
                 if moved > self.clothed_moved:
                     self.clothed_moved, self.clothed_moved_at = moved, (t, side)
         return pose, out_prev
@@ -1068,4 +1287,9 @@ if __name__ == "__main__":
     import sys
     _argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if _argv and _argv[0] == "envelope":
-        export_envelope(_argv[1] if len(_argv) > 1 else ENVELOPE_PATH)
+        # ("-- envelope <out.json> muscle": one muscle body's own envelope, from a preview file that holds the body with
+        #  its fitted singlet and belt; pass it to the generators with CELEB_ENVELOPE)
+        if len(_argv) > 2 and _argv[2] == "muscle":
+            export_envelope(_argv[1], only=("Skinny",), worn=("MuscleSinglet", "MuscleBelt"))
+        else:
+            export_envelope(_argv[1] if len(_argv) > 1 else ENVELOPE_PATH)

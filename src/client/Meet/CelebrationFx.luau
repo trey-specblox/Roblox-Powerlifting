@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(Shared:WaitForChild("Config"):WaitForChild("EntranceConfig"))
+local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local CelebrationCinema = require(script.Parent:WaitForChild("CelebrationCinema"))
@@ -334,7 +335,8 @@ local function trackOf(figure: Model, animationId: string, wait: number): Animat
 	repeat
 		for _, track in ipairs((animator :: Animator):GetPlayingAnimationTracks()) do
 			local animation = track.Animation
-			if animation and animation.AnimationId == animationId and track.TimePosition > 0 then
+			-- (a muscle body plays its own version of the move under another id: MuscleMoveAnimations)
+			if animation and MuscleMoveAnimations.sameMove(animation.AnimationId, animationId) and track.TimePosition > 0 then
 				return track
 			end
 		end

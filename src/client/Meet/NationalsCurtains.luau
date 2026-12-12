@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local NationalsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("NationalsConfig"))
+local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 
 local NationalsCurtains = {}
 
@@ -148,7 +149,7 @@ local function reaching(character: Model): boolean
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
 		local animation = track.Animation
-		if animation and animation.AnimationId == id then
+		if animation and MuscleMoveAnimations.sameMove(animation.AnimationId, id) then
 			return true
 		end
 	end

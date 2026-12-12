@@ -141,6 +141,17 @@ def _natural_hold(name, local, elbow_dir, palm, ext=WRIST_EXT):
     return _natural_hold(name, local, elbow_dir, palm, ext)
 
 
+def own_reach(local):
+    """A free hand's spot written for the cartoon's long arms (chest frame), at the same share of this body's reach."""
+    if not M.MUSCLE:
+        return local
+    J = F.S.JOINTS
+    c = Vector(J["LeftShoulder"][2])
+    reach = -(J["LeftElbow"][2][1] - J["LeftElbow"][3][1]) - J["LeftWrist"][2][1] + J["LeftShoulder"][3][1]
+    k = reach / 2.341                      # (the cartoon's shoulder-to-wrist; its shoulder joint sat 1.0 out, 0.76 up)
+    return tuple(c + (Vector(local) - Vector((-1.0, 0.76, 0.0))) * k)
+
+
 def hold(name):
     if name == "hang":
         return {"arm": dict(M.HANG_ARM), "wrist": Quaternion()}
@@ -151,9 +162,9 @@ def hold(name):
     if name == "shakeout":                # bail-out: the arms out from the sides, shaken loose (fail_styles.SHAKE_OUT)
         return {"arm": dict(FS.SHAKE_OUT), "wrist": Quaternion()}
     if name == "shrug":                   # the smiling shrug after a no-break (304:25): forearms out, palms up
-        return _natural_hold("shrug", (-1.95, -0.72, -0.95), (-0.45, -1.0, 0.25), (0.0, 1.0, 0.0))
+        return _natural_hold("shrug", own_reach((-1.95, -0.72, -0.95)), (-0.45, -1.0, 0.25), (0.0, 1.0, 0.0))
     if name == "wide":                    # arms thrown wide in disbelief (312:21.5): out to the sides, palms up/forward
-        return _natural_hold("wide", (-2.75, -0.35, -0.85), (0.0, -1.0, 0.3), (0.15, 0.75, -0.65))
+        return _natural_hold("wide", own_reach((-2.75, -0.35, -0.85)), (0.0, -1.0, 0.3), (0.15, 0.75, -0.65))
     raise ValueError(name)
 
 
@@ -241,6 +252,8 @@ def pull_pose(spec, shake=0.0):
     hip, pitch, waist, neck = M.pull_state(spec["u"])
     hip = hip + Vector((0.0, spec["dhy"], spec["dhz"]))
     state = (hip, pitch + spec["dpitch"] + shake, waist + spec["dwaist"], neck + spec["dneck"])
+    if M.MUSCLE:                          # (the muscle body's bar stays in front of its own thighs, as in its rep)
+        return M._grip_arms_at(state, M._SOLVED["SET"]["arms"], bar_z=M.pull_bar_z(spec["u"]))[0]
     return M._grip_arms_at(state, M._SOLVED["SET"]["arms"])[0]
 
 
@@ -336,9 +349,9 @@ def stand_seg(t0, t1, bkeys, akeys, feet):
 #   chest up -> 0.5-2.2 pulling, shaking, the hips edging up -> 2.2-2.5 gives up, the hips settle -> 2.55 the bar is
 #   down: lets go -> 2.55-3.35 stands up in the stance -> 3.35-3.9 the smiling shrug, palms up (304:25) -> 3.9-4.6 the
 #   arms drop, the right foot then the left step back in -> 4.8 standing, feet together.
-_D1_STRAIN = floor_key(hy=1.552, waist=13.0, ahead=0.13, neck=15.0, bar=1.012)
-_D1_TOP = floor_key(hy=1.57, waist=12.0, ahead=0.14, neck=16.0, bar=1.015)
-_D1_DOWN = floor_key(hy=1.515, waist=14.0, ahead=0.11, neck=4.0)
+_D1_STRAIN = floor_key(hy=M.hy(1.552), waist=13.0, ahead=0.13, neck=15.0, bar=1.012)
+_D1_TOP = floor_key(hy=M.hy(1.57), waist=12.0, ahead=0.14, neck=16.0, bar=1.015)
+_D1_DOWN = floor_key(hy=M.hy(1.515), waist=14.0, ahead=0.11, neck=4.0)
 DEFAULT_1 = SumoFail("Fail_DeadliftSumo_1", 1, 4.8, 2.55, [
     ("floor", 0.0, 2.55, [(0.0, SET_FLOOR), (0.5, _D1_STRAIN), (2.2, _D1_TOP), (2.5, _D1_DOWN), (2.55, _D1_DOWN)]),
     ("letgo", 2.55, 3.35, _D1_DOWN, -10.0),
@@ -358,7 +371,7 @@ _D2_NEAR2 = pull_key(0.83, dpitch=-5.0, dhz=0.02, dneck=6.0)
 _D2_SOFT = pull_key(0.74, dhy=-0.04, dpitch=-7.0, dhz=0.0, dneck=6.0)
 _D2_AGAIN = pull_key(0.81, dpitch=-6.0, dhz=0.02, dneck=4.0)
 _D2_OUT = pull_key(0.70, dpitch=-6.0, dneck=0.0)
-_D2_DOWN = floor_key(hy=1.5, waist=14.0, ahead=0.10, neck=2.0)
+_D2_DOWN = floor_key(hy=M.hy(1.5), waist=14.0, ahead=0.10, neck=2.0)
 DEFAULT_2 = SumoFail("Fail_DeadliftSumo_2", 2, 3.8, 1.85, [
     ("pull", 0.0, 1.4, [(0.0, pull_key(U0)), (0.6, _D2_NEAR), (1.0, _D2_NEAR2), (1.15, _D2_SOFT), (1.3, _D2_AGAIN),
                         (1.4, _D2_OUT)]),
@@ -373,8 +386,8 @@ DEFAULT_2 = SumoFail("Fail_DeadliftSumo_2", 2, 3.8, 1.85, [
 # 1 (3.4 s, release 0.9, as Fail_Bailout_Deadlift_1): one squeeze, it doesn't move, gives up at once (the "wave-off",
 #   56:47-56:50.5; "or jumps back up out of the stance", 7.4): 0.0-0.35 squeeze -> 0.35-0.85 settles -> 0.9 lets go ->
 #   0.9-1.5 up quickly -> 1.5-2.4 shakes the arms out loose, steps back in -> 3.4 hands on the hips, head down.
-_B1_SQ = floor_key(hy=1.53, waist=14.0, ahead=0.12, neck=14.0, bar=1.006)
-_B1_DOWN = floor_key(hy=1.51, waist=14.0, ahead=0.10, neck=6.0)
+_B1_SQ = floor_key(hy=M.hy(1.53), waist=14.0, ahead=0.12, neck=14.0, bar=1.006)
+_B1_DOWN = floor_key(hy=M.hy(1.51), waist=14.0, ahead=0.10, neck=6.0)
 BAILOUT_1 = SumoFail("Fail_Bailout_DeadliftSumo_1", 1, 3.4, 0.9, [
     ("floor", 0.0, 0.9, [(0.0, SET_FLOOR), (0.35, _B1_SQ), (0.85, _B1_DOWN), (0.9, _B1_DOWN)]),
     ("letgo", 0.9, 1.5, _B1_DOWN, -6.0),
@@ -386,7 +399,7 @@ BAILOUT_1 = SumoFail("Fail_Bailout_DeadliftSumo_1", 1, 3.4, 0.9, [
 # 2 (3.0 s, release 0.5; the conventional bail-out lets go at 0.35 above the knees and the bar falls, 0.65 to land):
 #   gives up at once and puts it straight back down, quick but lowered with the hands, sitting back into the stance:
 #   0.0-0.45 down -> 0.5 lets go -> 0.5-1.1 up -> 1.1-1.75 steps back in, hands to the hips -> 3.0 head down.
-_B2_DOWN = floor_key(hy=1.5, waist=14.0, ahead=0.10, neck=4.0)
+_B2_DOWN = floor_key(hy=M.hy(1.5), waist=14.0, ahead=0.10, neck=4.0)
 BAILOUT_2 = SumoFail("Fail_Bailout_DeadliftSumo_2", 2, 3.0, 0.5, [
     ("pull", 0.0, 0.45, [(0.0, pull_key(U0)), (0.45, pull_key(0.0))]),
     ("floor", 0.45, 0.5, [(0.45, SET_FLOOR), (0.5, _B2_DOWN)]),
@@ -400,10 +413,10 @@ BAILOUT_2 = SumoFail("Fail_Bailout_DeadliftSumo_2", 2, 3.0, 0.5, [
 #   slow squeeze, 7.2 beat 13; the hips rising a little, 7.4), stuck there shaking, then sinks back down:
 #   0.0-0.4 squeeze -> 0.4-2.0 creeps up 0.12 shaking hard, hips rising -> 2.0-2.4 stuck -> 2.4-2.85 sinks back ->
 #   2.9 lets go -> 2.9-3.6 stands -> 3.6-4.0 hands on the hips, head down -> 4.0-4.6 steps back in -> 4.8.
-_G1_SQ = floor_key(hy=1.53, waist=14.0, ahead=0.12, neck=14.0, bar=1.005)
-_G1_UP = floor_key(hy=1.60, waist=12.0, ahead=0.12, neck=17.0, bar=1.12)
-_G1_UP2 = floor_key(hy=1.61, waist=11.0, ahead=0.13, neck=18.0, bar=1.125)
-_G1_DOWN = floor_key(hy=1.52, waist=14.0, ahead=0.11, neck=2.0)
+_G1_SQ = floor_key(hy=M.hy(1.53), waist=14.0, ahead=0.12, neck=14.0, bar=1.005)
+_G1_UP = floor_key(hy=M.hy(1.60), waist=12.0, ahead=0.12, neck=17.0, bar=1.12)
+_G1_UP2 = floor_key(hy=M.hy(1.61), waist=11.0, ahead=0.13, neck=18.0, bar=1.125)
+_G1_DOWN = floor_key(hy=M.hy(1.52), waist=14.0, ahead=0.11, neck=2.0)
 GRINDER_1 = SumoFail("Fail_Grinder_DeadliftSumo_1", 1, 4.8, 2.9, [
     ("floor", 0.0, 2.9, [(0.0, SET_FLOOR), (0.4, _G1_SQ), (2.0, _G1_UP), (2.4, _G1_UP2), (2.85, _G1_DOWN),
                          (2.9, _G1_DOWN)]),
@@ -421,7 +434,7 @@ _G2 = [(0.0, pull_key(U0)), (0.5, pull_key(0.515, dpitch=-3.0, dneck=3.0)), (0.7
        (1.1, pull_key(0.70, dpitch=-5.0, dhz=0.01, dneck=5.0)), (1.3, pull_key(0.71, dpitch=-5.5, dhz=0.01, dneck=6.0)),
        (1.7, pull_key(0.86, dpitch=-5.0, dhz=0.02, dneck=6.0)),
        (2.2, pull_key(0.84, dhy=-0.03, dpitch=-6.0, dhz=0.01, dneck=6.0))]
-_G2_DOWN = floor_key(hy=1.5, waist=14.0, ahead=0.10, neck=2.0)
+_G2_DOWN = floor_key(hy=M.hy(1.5), waist=14.0, ahead=0.10, neck=2.0)
 GRINDER_2 = SumoFail("Fail_Grinder_DeadliftSumo_2", 2, 3.9, 2.7, [
     ("pull", 0.0, 2.2, _G2),
     ("pull", 2.2, 2.65, [(2.2, _G2[-1][1]), (2.65, pull_key(0.0))]),
@@ -437,10 +450,10 @@ GRINDER_2 = SumoFail("Fail_Grinder_DeadliftSumo_2", 2, 3.9, 2.7, [
 #   0.0-0.5 effort 1, hips rising -> 0.5-1.3 shaking -> 1.3-1.8 the hips sink again, chest up (a new wedge) -> 1.8-2.5
 #   effort 2, harder -> 2.5-2.95 gives up -> 3.0 lets go -> 3.0-3.7 stands -> 3.7-4.15 both hands on the head, looking
 #   up -> 4.15-4.75 steps back in, hands still on the head -> 4.8.
-_R1_E1 = floor_key(hy=1.56, waist=13.0, ahead=0.13, neck=16.0, bar=1.012)
-_R1_RE = floor_key(hy=1.505, waist=16.0, ahead=0.10, neck=12.0)
-_R1_E2 = floor_key(hy=1.58, waist=12.0, ahead=0.14, neck=18.0, bar=1.015)
-_R1_DOWN = floor_key(hy=1.53, waist=13.0, ahead=0.11, neck=0.0)
+_R1_E1 = floor_key(hy=M.hy(1.56), waist=13.0, ahead=0.13, neck=16.0, bar=1.012)
+_R1_RE = floor_key(hy=M.hy(1.505), waist=16.0, ahead=0.10, neck=12.0)
+_R1_E2 = floor_key(hy=M.hy(1.58), waist=12.0, ahead=0.14, neck=18.0, bar=1.015)
+_R1_DOWN = floor_key(hy=M.hy(1.53), waist=13.0, ahead=0.11, neck=0.0)
 DRAMATIC_1 = SumoFail("Fail_Dramatic_DeadliftSumo_1", 1, 4.8, 3.0, [
     ("floor", 0.0, 3.0, [(0.0, SET_FLOOR), (0.5, _R1_E1), (1.3, _R1_E1), (1.8, _R1_RE), (2.5, _R1_E2),
                          (2.95, _R1_DOWN), (3.0, _R1_DOWN)]),
@@ -457,7 +470,7 @@ DRAMATIC_1 = SumoFail("Fail_Dramatic_DeadliftSumo_1", 1, 4.8, 3.0, [
 _R2 = [(0.0, pull_key(U0)), (0.5, pull_key(0.80, dpitch=-5.0, dhz=0.02, dneck=4.0)),
        (0.7, pull_key(0.70, dhy=-0.05, dpitch=-6.0, dneck=6.0)), (0.9, pull_key(0.80, dpitch=-5.0, dhz=0.02, dneck=5.0)),
        (1.05, pull_key(0.69, dhy=-0.05, dpitch=-7.0, dneck=6.0)), (1.3, pull_key(0.62, dpitch=-6.0, dneck=0.0))]
-_R2_DOWN = floor_key(hy=1.5, waist=14.0, ahead=0.10, neck=0.0)
+_R2_DOWN = floor_key(hy=M.hy(1.5), waist=14.0, ahead=0.10, neck=0.0)
 DRAMATIC_2 = SumoFail("Fail_Dramatic_DeadliftSumo_2", 2, 3.9, 1.8, [
     ("pull", 0.0, 1.3, _R2),
     ("pull", 1.3, 1.75, [(1.3, _R2[-1][1]), (1.75, pull_key(0.0))]),

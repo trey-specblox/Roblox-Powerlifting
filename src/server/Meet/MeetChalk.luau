@@ -13,11 +13,16 @@
 	round loads and later destroys its tracks, so nothing builds up over a meet.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
+
 local FADE_SECONDS = 0.25
 
 local MeetChalk = {}
 
 -- Plays looped animation `id` on a figure (a player, a computer lifter or a coach). Nil when it can't: not R15, no id.
+-- A muscle body plays its own version of it (MuscleMoveAnimations), where there is one.
 function MeetChalk.play(figure: Model?, id: string): AnimationTrack?
 	local humanoid = figure and figure:FindFirstChildOfClass("Humanoid")
 	if humanoid == nil or humanoid.RigType ~= Enum.HumanoidRigType.R15 or id == "" then
@@ -31,7 +36,7 @@ function MeetChalk.play(figure: Model?, id: string): AnimationTrack?
 	end
 	local animation = Instance.new("Animation")
 	animation.Name = "MeetChalk"
-	animation.AnimationId = id
+	animation.AnimationId = MuscleMoveAnimations.swap(figure, id)
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)

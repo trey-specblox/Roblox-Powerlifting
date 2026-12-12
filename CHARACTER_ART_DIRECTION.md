@@ -1391,3 +1391,30 @@ only a small knob shows from below when the arm lifts; the chest stays a closed,
   the game data and re-fitted on all eight class bodies, then: "Nah what we had original was better ... just revert
   back to normal". Reverted the same day; the game data equals the last commit.
 - Still true: the 0.20 bar is thicker than the ring of the grip hand's fingers on small bodies and runs through them.
+
+## 14. The coaches on muscle bodies (2026-12-11) [OWNER BUILD APPROVED: user "B, with the belly"; the other three shown, no change asked]
+
+The user (2026-12-11): "Change the coach bodies, Why are they all the same height? you can go against the player character
+rules and give them their own unique body", then "Give the gym owner thicker arms", then on his thick arms over a small torso
+"Fix the gym owners build", and picked version B. Each coach is the live muscle body (MuscleBody.templatesFor at a class and
+levels) given HIS OWN lengths from the approved concept sheets (section 13): the legs scaled about the hips, the torso about the
+hips, the arms about the shoulders, each with its own width; feet and hands keep their own proportion; then the whole coach
+scaled. Built in Studio for the pictures `art/previews/Coaches_own_bodies_v3.png` and `Owner_torso_options.png` (B); NOT in
+the game yet (needs a per-coach skeleton in the game and the coach clips solved on it).
+
+Numbers (studs from the floor; widths against the class body; the class bodies' 2026-12-11 growth, (kg/59)^0.14, is taken
+back out of the widths so the coaches keep these sizes):
+
+| coach | class, levels (sq/dl/bn) | hips | neck | wrist | torso width / depth | legs | arms | hands | whole |
+|---|---|---|---|---|---|---|---|---|---|
+| Squatavious | 120, 1/1/1 | 1.30 | 3.20 | 1.75 | 1.08 / 1.05 | 1.12 | 1.00 | 1.00 | x1 |
+| Benchamin | 105, 0.25/0.85/1 | 2.60 | 5.15 | 3.10 | 1.05 / 1.00 | 0.74 | 1.05 | 1.05 | x1 |
+| Gym Owner (B) | 120, 0.22/0.28/0.32 | 2.45 | 5.80 | 3.30 | 1.32 / 1.24 | 1.14 | 1.36 | 1.12 | x1.13 |
+| Sumo | 66, 0.6/0.9/0.4 | 4.30 | 6.25 | 3.70 | 0.92 / 0.90 | 0.82 | 0.85 | 0.85 | x1.07 |
+
+Heights to the top of the head: Squatavious ~4.7 (6.3 with his spikes), Benchamin ~7.6 with the cap, Owner ~8.3, Sumo ~8.3
+with his hair; the lifters 5.8 (59 kg) to 7.2 (trained 120 kg). The Owner's chest is 3.4 across, 3.0 deep; his belly stays
+(low lift levels = fat).
+
+**Squatavious stays as in the table (user 2026-12-11: "nevermind we can just keep the before").** Tried and turned down the same day: longer arms with a smaller hand tucked into the forearm, extra fat on full muscle, straight sides with no waist groove, slimmer legs (pictures `art/previews/Squatavious_build_options.png`, `_v2.png`, `_v3.png`). The options built for that remain in `CoachBodyConfig` (fat, handTuck, waistWidth, straightSides, legEase, beltClear), all unused; do not re-propose a Squatavious build change unless the user brings it up.
+

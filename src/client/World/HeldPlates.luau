@@ -14,7 +14,10 @@
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 
 local HeldPlates = {}
 
@@ -36,7 +39,8 @@ local function carryPlaying(humanoid: Humanoid, animationId: string): boolean
 		return false
 	end
 	for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
-		if track.Animation and track.Animation.AnimationId == animationId and track.WeightCurrent > 0.95 then
+		if track.Animation and MuscleMoveAnimations.sameMove(track.Animation.AnimationId, animationId)
+			and track.WeightCurrent > 0.95 then
 			return true
 		end
 	end

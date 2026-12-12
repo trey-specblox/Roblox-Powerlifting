@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EntranceConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("EntranceConfig"))
+local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local MeetWalkPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("MeetWalkPath"))
 local CelebrationRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 local Workspace = game:GetService("Workspace")
@@ -31,10 +32,12 @@ function MeetEntrance.randomComputerId(): string
 	return ids[random:NextInteger(1, #ids)]
 end
 
--- The walk to play and its speed: nil, nil for Roblox's own walk at the meet's usual speed.
-function MeetEntrance.walkOf(entrance: EntranceConfig.Entrance?): (string?, number?)
+-- The walk to play and its speed: nil, nil for Roblox's own walk at the meet's usual speed. `character`: the walker; a
+-- muscle body gets its own version of the walk and the speed that one was made for (its legs are longer, so the same
+-- stride covers more floor: at the cartoon walk's speed its feet would slide).
+function MeetEntrance.walkOf(entrance: EntranceConfig.Entrance?, character: Instance?): (string?, number?)
 	if entrance and EntranceConfig.hasWalk(entrance) then
-		return entrance.walkAnimationId, entrance.walkSpeed
+		return MuscleMoveAnimations.walk(character, entrance.walkAnimationId :: string, entrance.walkSpeed)
 	end
 	return nil, nil
 end
@@ -124,7 +127,8 @@ function MeetEntrance.playHype(character: Model?, entrance: EntranceConfig.Entra
 	end
 	local animation = Instance.new("Animation")
 	animation.Name = "MeetEntranceHype"
-	animation.AnimationId = entrance.hypeAnimationId
+	-- (a muscle body's own version of the move, solved for its build, when there is one)
+	animation.AnimationId = MuscleMoveAnimations.swap(character, entrance.hypeAnimationId)
 	local ok, loaded = pcall(function()
 		return (animator :: Animator):LoadAnimation(animation)
 	end)

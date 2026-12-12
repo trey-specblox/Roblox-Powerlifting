@@ -118,6 +118,122 @@ GRIP_X = float(os.environ.get("SUMO_GRIP_X", "1.0"))          # each grip point 
 SHOULDER_AHEAD = float(os.environ.get("SUMO_SHOULDER_AHEAD", "0.10"))  # shoulders this far in front of the bar
 SET_HIP_Y = float(os.environ.get("SUMO_SET_HIP_Y", "1.5"))   # the hip joints' height at the set (knees ~1.0)
 
+# THE MUSCLE BODY (LIFTER_RIG=v2, 2026-12-09): the numbers in this file are the cartoon body's short legs and wide
+# shoulders. A muscle body takes the SAME sumo (stance, knee bend, stages) on its own lengths: the stance and grip by its
+# width, every hip height by how much of its straight leg is left (hy below), the bar in front of its own thighs and
+# belly (pull_bar_z). The default rig is untouched.
+MUSCLE = S.RIG == "v2"
+_W = S._LH["CLASS_WIDTH"] if MUSCLE else 1.0
+_HIP_X = 0.5 * _W
+_LEG = 1.745
+if MUSCLE:
+    # (2026-12-11, user on the 120 kg set, side view: "look like body is leaning back instead of standing up straight
+    #  with legs"): knees bending straight out sideways (90) can't come forward over the toes, so with the hips 0.9-1.1
+    #  behind the ankles every muscle body's shins leaned 0.45-0.57 BACK. Knees out over the toes (60; toes 45) and the
+    #  hips sunk to cartoon 1.25 (0.25-0.35 above the knees) stand the shins vertical (within 0.1) with the back ~35 deg
+    #  from vertical (was 47-57) on 83 and 120 kg alike (scratch refit/wrist/sumo_probe.py).
+    KNEE_YAW = float(os.environ.get("SUMO_KNEE_YAW", "60"))
+    SET_HIP_Y = float(os.environ.get("SUMO_SET_HIP_Y", "1.25"))
+    _rest = S.forward_kinematics(T((0, STAND_Y, 0)), {})
+    _LEG = S.joint_point(_rest, "LeftHip").y - S.joint_point(_rest, "LeftAnkle").y
+    ANKLE_X = float(os.environ.get("SUMO_ANKLE_X", "1.35")) * _W
+    GRIP_X = float(os.environ.get("SUMO_GRIP_K", "1.0")) * abs(S.joint_point(_rest, "LeftShoulder").x)
+_LEG_UP0 = math.sqrt(1.714 ** 2 - 0.85 ** 2)                                  # (the cartoon's hips over its ankles, stance)
+_LEG_UP = math.sqrt((_LEG * 1.714 / 1.745) ** 2 - (ANKLE_X - _HIP_X) ** 2)
+
+
+def hy(cartoon):
+    """This body's hip height for a cartoon hip height in the stance: the same share of its straight legs."""
+    return ANKLE_Y + (cartoon - 0.252) * _LEG_UP / _LEG_UP0 if MUSCLE else cartoon
+
+
+SET_HIP_Y = hy(SET_HIP_Y)
+_PULL_Z = {}
+
+
+def skin_front(pose, y, half):
+    """(muscle body) the frontmost z of the posed thighs, hips and belly at height y, out to `half` from the middle."""
+    if "skin" not in _PULL_Z:
+        MS = _load("muscle_surface")
+        rest = S.forward_kinematics(T((0, STAND_Y, 0)), {})
+        level = float(os.environ.get("LIFTER_STATS", "0") or 0)
+        _PULL_Z["skin"] = {n: (rest[n].inverted(), [Vector(p) for p in P]) for n, (P, _N) in
+                           MS.surface(S._LH["CLASS_KG"], level).items()
+                           if n in ("UpperTorso", "LowerTorso", "LeftUpperLeg", "RightUpperLeg")}
+    w, front = world_of(pose), 9.0
+    for n, (back, pts) in _PULL_Z["skin"].items():
+        m = w[n] @ back
+        for p in pts:
+            q = m @ p
+            if abs(q.y - y) < 0.12 and abs(q.x) < half and q.z < front:
+                front = q.z
+    return front
+
+
+# (the hands may press into the thighs this much at most: 0.08 at 59 kg, more for the big hands of a big body)
+HAND_IN_THIGH = 0.08 * (((_W ** 2 * S._LH["CLASS_HEIGHT"]) ** (1 / 3)
+                         * (1 + S._LH["CLASS_FIST_GROW"] * float(os.environ.get("LIFTER_STATS", "0") or 0)))
+                        if MUSCLE else 1.0)
+
+
+def hand_depth(pose):
+    """(muscle body) how deep the hands are in the posed thighs and hips (the true inside test, muscle_surface data)."""
+    import numpy as np
+    if "mesh" not in _PULL_Z:
+        MS = _load("muscle_surface")
+        rest = S.forward_kinematics(T((0, STAND_Y, 0)), {})
+        big = MS.M.parse_body(MS.M.folder_bytes(os.path.join(MS.M.ECO, "MuscleBodyData")))[1]
+        skin = MS.surface(S._LH["CLASS_KG"], float(os.environ.get("LIFTER_STATS", "0") or 0))
+        _PULL_Z["mesh"] = (MS.M.winding, {n: (np.array(rest[n].inverted()), skin[n][0], big[n]["T"]) for n in
+                           ("LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LowerTorso")})
+    winding, parts = _PULL_Z["mesh"]
+    w, at = world_of(pose), {}
+    for n, (back, P, _t) in parts.items():
+        m = np.array(w[n]) @ back
+        at[n] = P @ m[:3, :3].T + m[:3, 3]
+    worst = 0.0
+    for side in ("Left", "Right"):
+        hand = at[side + "Hand"][::2]
+        for n in (side + "UpperLeg", "LowerTorso"):
+            inside = np.abs(winding(hand, at[n], parts[n][2])) > 0.5
+            if inside.any():
+                q = hand[inside]
+                worst = max(worst, float(np.sqrt(((q[:, None] - at[n]) ** 2).sum(2)).min(1).max()))
+    return worst
+
+
+def pull_bar_z(u):
+    """(muscle body) the bar's z along the pull, u 0 (set) .. 1 (lockout): from the floor line back to resting against its
+    own thighs, never inside the skin in between."""
+    if not MUSCLE or u <= 0.0:
+        return BAR_Z
+    if "table" not in _PULL_Z:
+        clear, table = S.BAR_RADIUS if hasattr(S, "BAR_RADIUS") else 0.07, []
+        for i in range(13):
+            v = i / 12.0
+            state, z = pull_state(v), BAR_Z
+            for _ in range(4):
+                pose, _a, gy, _m = bar_grip_arms(state[0], state[1], _SOLVED["SET"]["arms"], None, state[2], state[3],
+                                                 bar_z=z)
+                z = skin_front(pose, gy, GRIP_X + 0.35 * _W) - clear - 0.02
+            for _ in range(8):                  # (room for the hands between the bar and the thighs)
+                pose = bar_grip_arms(state[0], state[1], _SOLVED["SET"]["arms"], None, state[2], state[3], bar_z=z)[0]
+                deep = hand_depth(pose)
+                if deep <= HAND_IN_THIGH + 0.005:
+                    break
+                z -= max(0.02, 0.8 * (deep - HAND_IN_THIGH))
+            table.append(z)
+        end = table[-1]
+        table = [min(z, lerp(BAR_Z, end, smooth(i / 12.0))) for i, z in enumerate(table)]
+        table[0] = BAR_Z                                     # (the floor line; then one smooth curve, no wobble)
+        for _ in range(4):
+            table = [table[0]] + [(a + 2 * b + c) / 4 for a, b, c in zip(table, table[1:], table[2:])] + [table[-1]]
+        _PULL_Z["table"] = table
+        print("SUMO BAR Z along the pull", [round(z, 2) for z in _PULL_Z["table"]])
+    t = _PULL_Z["table"]
+    i = min(11, int(u * 12))
+    return lerp(t[i], t[i + 1], u * 12 - i)
+
 
 def foot_spot(side, x=None, z=None):
     sx = -1 if side == "Left" else 1
@@ -174,17 +290,19 @@ def joint(w, name):
     return S.joint_point(w, name)
 
 
-def bar_grip_arms(hip, pitch, start, bar_y=None, waist=0.0, neck=0.0, feet=None, x_t=None, elbow=0.0):
+def bar_grip_arms(hip, pitch, start, bar_y=None, waist=0.0, neck=0.0, feet=None, x_t=None, elbow=0.0,
+                  bar_z=None):
     """Both straight arms on the bar line (z BAR_Z): the left grip at x -x_t (and at bar_y if given, else wherever the
     straight arm reaches), the right grip level with the left one. Returns (pose, arms, left grip y, miss)."""
     x_t = GRIP_X if x_t is None else x_t
+    bar_z = BAR_Z if bar_z is None else bar_z
     arms = {s: dict(start[s]) for s in ("Left", "Right")}
 
     def left_res(v):
         a = dict(arms)
         a["Left"] = arm(v[0], v[1], 0.0, elbow)
         g = S.grip_point(world_of(pose_of(hip, pitch, a, waist, neck, (1, 1), feet)), "Left")
-        return [g.x + x_t, g.z - BAR_Z] + ([g.y - bar_y] if bar_y is not None else [])
+        return [g.x + x_t, g.z - bar_z] + ([g.y - bar_y] if bar_y is not None else [])
     v, r = solve(left_res, [arms["Left"]["raise"], arms["Left"]["swing"]])
     arms["Left"] = arm(v[0], v[1], 0.0, elbow)
     gy = S.grip_point(world_of(pose_of(hip, pitch, arms, waist, neck, (1, 1), feet)), "Left").y
@@ -193,7 +311,8 @@ def bar_grip_arms(hip, pitch, start, bar_y=None, waist=0.0, neck=0.0, feet=None,
         a = dict(arms)
         a["Right"] = arm(v[0], v[1], 0.0, elbow)
         g = S.grip_point(world_of(pose_of(hip, pitch, a, waist, neck, (1, 1), feet)), "Right")
-        return [g.y - gy, g.z - BAR_Z]
+        # (muscle body: the right hand stays at the grip's width too, it never slides along the bar)
+        return [g.y - gy, g.z - bar_z] + ([0.5 * (g.x - x_t)] if MUSCLE else [])
     v2, r2 = solve(right_res, [arms["Right"]["raise"], arms["Right"]["swing"]])
     arms["Right"] = arm(v2[0], v2[1], 0.0, elbow)
     pose = pose_of(hip, pitch, arms, waist, neck, (1, 1), feet)
@@ -259,11 +378,34 @@ SUMO_PHASES = (0.5, 1.3, 1.8, 2.2, 2.9, 3.3, 4.2, 4.4, 5.2)
 SUMO_BAR_HELD = (1.6, 4.3)            # = DEADLIFT_BAR_HELD (the hands are on the bar 1.3-4.4)
 SUMO_MEET_STAGES = {"setup": (0.5, 1.8), "phases": ((1.8, 2.2), (2.2, 2.2)), "finish": (2.2, 4.2)}
 
-STAND = {"hy": 1.74, "hz": 0.0, "pitch": 0.0, "waist": 0.0, "neck": -8.0}
-HIGH = {"hy": 1.70, "waist": 4.0, "ahead": 0.28, "neck": 18.0}            # wedge stage 1: hips high, chest over the bar
+STAND = {"hy": hy(1.74), "hz": 0.0, "pitch": 0.0, "waist": 0.0, "neck": -8.0}
+HIGH = {"hy": hy(1.70), "waist": 4.0, "ahead": 0.28, "neck": 18.0}            # wedge stage 1: hips high, chest over the bar
 SET = {"hy": SET_HIP_Y, "waist": 15.0, "ahead": 0.10, "neck": 12.0}        # wedge stage 2 done: hips sunk, chest up
-STALL = {"hy": 1.64, "hz": 0.12, "pitch": -16.0, "waist": 6.0, "neck": 6.0}   # just above the knees (t 2.2)
-LOCK = {"hy": 1.74, "hz": 0.16, "pitch": 1.0, "waist": 0.0, "neck": -4.0}   # tall, hips through, shoulders back
+# (muscle body, 2026-12-11) each body sinks its hips to the height that stands ITS shins vertical at the set (the knee
+# SUMO_SHIN in front of the ankle): one cartoon height left the 120 kg every-stat-max body's shins 0.62 forward while the
+# untrained ones stood straight. SUMO_SET_HIP_Y given = that height instead.
+SUMO_SHIN = float(os.environ.get("SUMO_SHIN", "0.03"))
+
+
+def _shin_at(cart):
+    s = solve_set(hy(cart), waist=SET["waist"], ahead=SET["ahead"], neck=SET["neck"],
+                  start=[BAR_Z + 0.8, -30.0, -10.0, 25.0])
+    return numbers(s["pose"])["Left"]["shin_side_lean"]
+
+
+if MUSCLE and "SUMO_SET_HIP_Y" not in os.environ:
+    _lo, _hi = 0.95, 1.7                       # (cartoon hip heights: lower = shins further forward)
+    for _ in range(14):
+        _mid = 0.5 * (_lo + _hi)
+        if _shin_at(_mid) > SUMO_SHIN:
+            _lo = _mid
+        else:
+            _hi = _mid
+    SET_HIP_Y = hy(0.5 * (_lo + _hi))
+    SET["hy"] = SET_HIP_Y
+    print("SUMO SET hips: cartoon %.3f -> %.3f up, shin %.3f" % (0.5 * (_lo + _hi), SET_HIP_Y, _shin_at(0.5 * (_lo + _hi))))
+STALL = {"hy": hy(1.64), "hz": 0.12, "pitch": -16.0, "waist": 6.0, "neck": 6.0}   # just above the knees (t 2.2)
+LOCK = {"hy": hy(1.74), "hz": 0.16, "pitch": 1.0, "waist": 0.0, "neck": -4.0}   # tall, hips through, shoulders back
 HANG_ARM = {"raise": 8.0, "swing": 0.0, "twist": 0.0, "elbow": 6.0}       # standing: out from the splayed thighs
 _SOLVED = {}
 
@@ -304,9 +446,9 @@ U_STALL = smooth((P_STALL - P_SET) / (P_LOCK - P_SET))         # where the one s
 _ARMS_PREV = {}
 
 
-def _grip_arms_at(state, start, bar_y=None):
+def _grip_arms_at(state, start, bar_y=None, bar_z=None):
     hip, pitch, waist, neck = state
-    return bar_grip_arms(hip, pitch, start, bar_y, waist, neck)
+    return bar_grip_arms(hip, pitch, start, bar_y, waist, neck, bar_z=bar_z)
 
 
 def _floor_set(hy, ahead, waist, neck, start=None):
@@ -317,7 +459,7 @@ def _floor_set(hy, ahead, waist, neck, start=None):
 
 # The reach (and the let-go, reversed): the grip point goes from the hanging hand, in front of the knees at grip width,
 # down onto the bar (a curve: never straight through the thighs), the arm solved with a free elbow (straight at the bar).
-REACH_FRONT = Vector((GRIP_X, 1.62, BAR_Z - 0.18))     # (left hand: x mirrored) the curve's middle control point
+REACH_FRONT = Vector((GRIP_X, hy(1.62), BAR_Z - 0.18 * _W - (0.25 * S.FAT_V2 if MUSCLE else 0.0)))     # (left hand: x mirrored) the curve's middle control point
 
 
 def hang_grip(state, side, start_arm=None, feet=None):
@@ -381,6 +523,21 @@ def station_pose(t):
                       start=list(body_set_v()))         # (always the same start: the export is deterministic)
         if t < P_RELEASE:
             return s["pose"]
+        if MUSCLE:
+            # (2026-12-11) the way down reversed: the hands stay on the floor bar while the hips rise to the high-hip
+            # wedge (4.4-4.65), then the hands come up in front of the thighs as the body stands (4.65-5.2). Rising
+            # straight from the lower, shins-vertical set swung the hands through the thighs (anim_qa arm_in_body
+            # 0.15-0.53 at 4.7-4.8 on the 83-120 kg bodies).
+            p_mid = P_RELEASE + 0.25
+            if t < p_mid:
+                u = smooth((t - P_RELEASE) / (p_mid - P_RELEASE))
+                spec = {k: lerp(SET[k], HIGH[k], u) for k in ("hy", "waist", "ahead", "neck")}
+                return solve_set(spec["hy"], waist=spec["waist"], ahead=spec["ahead"], neck=spec["neck"],
+                                 start=list(body_set_v()))["pose"]
+            u = smooth((t - p_mid) / (P_UP - p_mid))
+            state = blend_state(body_state("HIGH"), body_state("STAND"), u)
+            v = 1.0 - smooth((t - p_mid) / (P_UP - p_mid - 0.1))
+            return reach_pose(state, v, _SOLVED["HIGH"]["arms"])
         # 4.4-5.2: let go and stand up in the stance, the hands back up in front of the thighs and out to hanging
         u = smooth((t - P_RELEASE) / (P_UP - P_RELEASE))
         state = blend_state((s["hip"], s["pitch"], s["waist"], spec["neck"]), body_state("STAND"), u)
@@ -395,7 +552,7 @@ def station_pose(t):
         u = 1.0 - smooth((t - P_HOLD) / (P_DOWN - P_HOLD))
     state = pull_state(u)
     start = _SOLVED["SET"]["arms"]
-    pose, arms, gy, miss = _grip_arms_at(state, start)
+    pose, arms, gy, miss = _grip_arms_at(state, start, bar_z=pull_bar_z(u))
     return pose
 
 
@@ -420,7 +577,7 @@ def export_station():
 # Authored in the station frame (the root part stands at the lift's spot all along, as Setup_Deadlift; the walk ends
 # here, feet together, 0.6 behind the bar: spec beat 2 "stops ~0.5 m behind the bar"). Each ends EXACTLY on
 # station_pose(P_SET) (1.8 s), so the meet's rep carries straight on. The bar stays on the floor (barHeldAt = length).
-START_FEET_X = 0.5                         # the walk's end: feet under the hips
+START_FEET_X = _HIP_X                         # the walk's end: feet under the hips
 START_ARM = {"raise": 4.0, "swing": 0.0, "twist": 0.0, "elbow": 2.0}   # (Setup_Deadlift's first frame: DL_HANG_OUT)
 GUN_ARM = {"raise": 17.0, "swing": 3.0, "twist": 14.0, "elbow": 26.0}   # gunslinger: out from the sides, elbows bent
 
@@ -481,8 +638,8 @@ def standing_hip(feet, extra_drop=0.0, z=0.0):
     mid = (feet["Left"][0].x + feet["Right"][0].x) / 2     # (the hips over the middle of the feet: the weight shifts
     for side, (ankle, _r, _k) in feet.items():              #  onto the planted foot while the other one steps out)
         sx = -1 if side == "Left" else 1
-        d = Vector((ankle.x - (mid + sx * 0.5), 0, ankle.z - z))
-        reach = 1.714 if abs(ankle.x) > 0.8 else 1.738
+        d = Vector((ankle.x - (mid + sx * _HIP_X), 0, ankle.z - z))
+        reach = (1.714 if abs(ankle.x) > 0.8 * _W else 1.738) * _LEG / 1.745
         h = ANKLE_Y + math.sqrt(max(0.0, reach * reach - d.length_squared))
         best = h if best is None else min(best, h)
     return Vector((mid, best - extra_drop, z))
@@ -514,8 +671,8 @@ def floor_spec_pose(spec):
     return solve_set(spec["hy"], waist=spec["waist"], ahead=spec["ahead"], neck=spec["neck"], start=list(body_set_v()))
 
 
-TOUCH = {"hy": 1.44, "waist": 18.0, "ahead": 0.02, "neck": 14.0}          # first touch from a squat (men: straight down)
-TOUCH_B = {"hy": 1.46, "waist": 16.0, "ahead": 0.06, "neck": 16.0}       # women: upright, squat-like first touch
+TOUCH = {"hy": hy(1.44), "waist": 18.0, "ahead": 0.02, "neck": 14.0}          # first touch from a squat (men: straight down)
+TOUCH_B = {"hy": hy(1.46), "waist": 16.0, "ahead": 0.06, "neck": 16.0}       # women: upright, squat-like first touch
 
 
 def spec_mix(a, b, u):

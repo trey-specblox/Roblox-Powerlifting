@@ -148,6 +148,8 @@ Muscle body (v2, user 2026-12-07): its fitted BenchGrip read as "a bunch of bunc
 Muscle body bench grip width and lockout (v2, user 2026-12-09 on a game picture of the 53 kg body: "hands are facing up and it's phasing through the bar"): the cartoon grip of 2.2 put the small body's forearms 42 degrees out and the Grip's tunnel 35-38 degrees ACROSS the bar. Every muscle body now grips at its own width, 1.85 x its shoulder joints' half-width untrained up to 2.05 x on the 120 kg every-stat-max body (BENCH_GRIP_SHOULDERS_V2); the wrist may tilt SIDEWAYS up to 20 degrees (never forward or back) so the tunnel lies exactly along the bar (bench_straight_wrist, BENCH_WRIST_TILT_V2); the lockout is each body's own straight reach (was the cartoon arm's fixed height: elbows 24-64 degrees bent at the "lockout"); the bench hooks sit 0.25 under that lockout (BAR_REST_BENCH_Y, MuscleLiftAnimations benchBarRest, StationVisuals.hookRaise). Check: top-view close-up, the fist square across the bar.
 Fat muscle bodies (v2, FAT_V2 = class thickness x (1 - lift level), 2026-12-09): the deadlift lockout is UPRIGHT (DL_FAT_LEAN: 2 degrees of lean at full fat, 12 at none) and the bar PRESSES INTO the fat (DL_FAT_PRESS 0.35 of the thighs' fat layer, DL_FAT_PRESS_BELLY 0.5 of the belly's): held clear of the whole belly the arms reached 46 degrees forward (user: "not like a normal deadlift"); now 26, a regular body's is 29. Approved by the user on GAME pictures from behind, the front and both sides ("Yes, looks right"). The bar keeps its thickness (user: "Keep the bar"). Judge fat-body looks on game captures with a dark skin tint, never on the fat preview renders alone; measure the bar from Bar_Shaft, not the Barbell model's pivot (0.056 above the shaft).
 Same day, that Grip's thumb: flattened FROM THE SIDE ONLY (thin_grip_thumb_01.py, run by muscle_grip_points_01.py): seen from the deadlift's three-quarter angle its whole side read as "that wide area of skin"; its front width was right (an even thinning was rejected). When the user marks a shape on one view, change it only in the direction that view shows.
+2026-12-11, user on the bench pictures: "Make sure all bench grips have a straight wrist, look like the wrist are sliding more down while the arm is straight." The sideways tilt above (BENCH_WRIST_TILT_V2) had reached its 13-20 degree cap at the lockout on every 66-120 kg body, so the hand bent visibly off the forearm. It is now 0 on every bench clip (station, set-up, re-rack, the bench misses): the hand stays exactly in line with the forearm and only turns about it; at the lockout the bar crosses the fist a little askew instead. Check: hand-vs-forearm angle 0 in every frame, close-ups from the side and top.
+**Sumo, muscle body (2026-12-11, user on the 120 kg set, side view: "look like body is leaning back instead of standing up straight with legs"):** the knees bent straight out sideways (KNEE_YAW 90), so they could not come forward over the toes, and the hips sat 0.9-1.1 behind the ankles: every body's shins leaned 0.45-0.57 BACK at the set. Now the knees point out over the toes (60, toes 45) and each body sinks its hips to the height that stands its own shins vertical (sumo_animations SUMO_SHIN 0.03 forward, solved per body): hips 0.27-0.61 above the knees, back 31-37 degrees from vertical (was 47-57), as Sheffield V 7.1 ("shins vertical", heavy men "a little more upright"). The conventional deadlift was checked the same day and is unchanged (shins upright, back 46-48).
 Future, not built: in a bench shirt the arms stay out in front from sitting down until the grip.
 
 ### 3.2 Contact
@@ -680,6 +682,40 @@ over, and over, and over again"):
    (2026-12-08, muscle bodies only: the elbow-fold zone not counted as arm_in_body is the body's own forearm radius at the
    elbow +10%, never under 0.45: that forearm ends in a ball inside the upper arm by design, and a straight 120 kg arm read
    0.46-0.70 standing still. Everything further from the elbow still counts.)
+   (2026-12-10, muscle bodies above 59 kg, celebrations: **a big body's own bulk touching itself, accepted by the user
+   from pictures** ("All but the last", `art/previews/MuscleAnim_stillfailing_1..2.png`). On the trained bodies the
+   big shoulder muscle is part of the rigid upper-arm piece and meets the head whenever the arm is raised or brought
+   forward and in; the fat body's forearm folds against its own upper arm. The body is never reshaped for it (rule 0).
+   Accepted, each for THIS body and THIS clip only, as `QA_FAIL_LIMITS`: 83 kg trained MissHandsOnHead arm_in_body
+   0.28 and upper_in_head 0.24; 83 kg trained OneKneeFistPumps upper_in_head 0.16; 120 kg fat ChalkClapPump
+   arm_in_body 0.26; 120 kg trained ChalkClapPump upper_in_head 0.42; 120 kg trained OneKneeFistPumps upper_in_head
+   0.40. **A lighter body of the same kind may read up to the nearest heavier accepted body's value for the same clip**
+   (user 2026-12-10, on the in-between classes: "heavier bodies are fine we can continue"): trained bodies up to
+   83 kg take the 83 kg values, trained bodies above it the 120 kg ones, untrained bodies the 120 kg fat one. A NEW
+   clip over a limit, or a body over its heavier neighbour's value, is still shown to the user at its worst moment
+   before it gets an allowance.
+   **NOT accepted: the 120 kg trained body's hands on its head** (the arms closed over the head and the face was gone).
+   A body whose upper arm is thicker than 0.72, or whose forearm is thicker than 0.40 (trained 93, 105 and 120 kg),
+   THROWS ITS ARMS WIDE, palms up, looking up, then drops them and hangs and shakes its head: accepted by the user
+   from pictures ("Yes, carry on"). Turned down on the way: hands on the forehead (lifting both arms in front hides
+   the head on these bodies) and arms kept low (user: "i dont really see a change, or know what it is supposed to
+   be"). On these bodies a gesture must go OUT TO THE SIDES to read.)
+   (2026-12-11, after the bodies grew to the weight-class size rule, "120 kg at 7.2": every 66-120 kg clip was
+   re-solved. Real elbow flips (20-90 degrees) were fixed first by fitting a lighter body's version. The user then saw
+   every remaining overlap at its worst moment (`art/previews/Overlaps_66-120_moves_1..3.png`,
+   `Overlaps_66-120_chalk_curtain_crate.png`; deepest: Trap Slap hand in head 0.35, Sky Finger crossed arms in chest
+   0.49) and said **"Keep them all"**. The values, plus elbow over-straightening under 1 degree past the 10 degree
+   limit, are written into `ACCEPTED` in `art/scripts/muscle_moves/qa_all.py`.)
+   (2026-12-11 evening, LIFTS on the new sizes, after the sumo shins and the bench straight wrists: the user saw
+   `art/previews/Overlaps_66-120_lifts_1..2.png` and `Sumo_bench_new_overlaps_worst.png` and said **"keep and upload"**.
+   Accepted, each for that body and clip: the fat 93-120 kg arms against their sides at the squat and bench bottoms
+   (0.20-0.27); sumo arms against the big bodies' own thighs (lift 0.21-0.32, set-ups up to 0.50 on 120 kg trained,
+   0.34 on 105 kg trained); the trained 93/120 kg forearm folding into its own biceps at the bench bottom (0.18-0.19,
+   the bench misses the same); the 120 kg missed lifts (sit-down squat 0.47-0.51, deadlift/sumo elbows 0.76-0.78);
+   the 53/59 kg dramatic sumo miss 0.17-0.19.)
+   (2026-12-10, anim_qa on muscle bodies: the stand-in head is drawn at the game's real size, 1.2 across on every
+   weight class (measured in Studio); arm_in_body tests one closed body piece at a time; `QA_SHAPES` takes "Open".
+   Numbers from before that day on the 53, 83 and bigger bodies are not comparable.)
 15. **What the player sees in Roblox is the test.** Blender QA pictures prove the animation file; the game's own
    systems (hand swaps, bar attach and rack/unrack, walk speed, facing) must be read in code and checked against
    these rules too, before saying something is done. Never claim it works in game without a Studio test.
@@ -698,6 +734,15 @@ over, and over, and over again"):
    (limit 0.03). Run with QA_BUILDS=Skinny,Fat,Muscular,BigBuff for contact moves.
 18. **The mirror shows the real body** (user 2026-11-16): the gym mirror copies each character as one rigid piece
    (MirrorController); never per-part reflection, which warped the skinned body and clothes.
+19. **Hands face the way the gesture needs, in every clip** (user 2026-12-10, on the first muscle-body celebrations:
+   "the hands are all in the wrong direction ... its supposed to be hands on head but you put the backhand on the
+   head ... make sure every celebration walkout or anything the correct hand position is placed"; and "a lot of these
+   dont have hands"). Hands on the head or body = the PALM on it, never the back of the hand; a clap = palms pressed
+   together; a slap = the open palm landing flat. Every muscle-body clip is run through
+   `art/scripts/muscle_hand_direction.py` (the approved clip's hand direction on the muscle arm, with its CORRECTED
+   table for clips whose approved direction was itself wrong: the cartoon hands-on-head had its palms up), and every
+   contact moment gets a hand CLOSE-UP (`QA_FOCUS`) looked at before a picture is sent. Every picture must draw the
+   hands (`QA_SHAPES` with `Open` spans on muscle bodies).
 
 Tool: `art/scripts/anim_qa.py` (read-only, headless Blender):
 

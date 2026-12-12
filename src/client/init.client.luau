@@ -223,6 +223,10 @@ task.spawn(MeetCheerBar.start)
 local AdminPanel = require(script:WaitForChild("UI"):WaitForChild("AdminPanel"))
 task.spawn(AdminPanel.start)
 
+-- Worn gear on muscle bodies: turns the half-turn hip joints the cloth rides on. Looks only; idle until a body wears
+-- such gear (src/server/Economy/MuscleGear.luau).
+task.spawn(require(script:WaitForChild("World"):WaitForChild("MuscleGearJoints")).start)
+
 --[[
 	TEMPORARY. There is no rack, barbell or attempt-selection UI yet, so a complete
 	lift is started from the keyboard. Deleting the Dev folder and these two lines

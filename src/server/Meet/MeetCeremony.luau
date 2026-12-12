@@ -28,12 +28,15 @@ local Workspace = game:GetService("Workspace")
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local CeremonyConfig = require(ConfigFolder:WaitForChild("CeremonyConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
+local MuscleCeremonyConfig = require(ConfigFolder:WaitForChild("MuscleCeremonyConfig"))
+local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 local MeetChalk = require(script.Parent:WaitForChild("MeetChalk"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local PodiumFloat = require(script.Parent:WaitForChild("PodiumFloat"))
+local MuscleMedalFit = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleMedalFit"))
 
 local T = CeremonyConfig.Times
 local FALLBACK_BUILD = "Fit"
@@ -119,6 +122,19 @@ end
 local function buildOf(model: Model): string
 	local build = model:GetAttribute("LifterBodyBuild")
 	return if typeof(build) == "string" and CeremonyConfig.Worn[build] then build else FALLBACK_BUILD
+end
+
+-- Where the referee stands for `lifter` (from the lifter's root: x to its right, d in front of it), for the medal and for
+-- the handshake. A MUSCLE BODY (2026-12-11) has its own distances, once its own ceremony clips are in the game.
+type Place = { x: number, d: number }
+local function placesFor(lifter: Model): (Place, Place)
+	local own = MuscleCeremonyConfig.forCharacter(lifter)
+	if own then
+		return { x = 0, d = own.medal }, { x = own.shakeX, d = own.shakeD }
+	end
+	local build = buildOf(lifter)
+	local medal = (CeremonyConfig.Place.Medal :: any)[build] or (CeremonyConfig.Place.Medal :: any)[FALLBACK_BUILD]
+	return medal, (CeremonyConfig.Place.Handshake :: any)[build] or { x = 0.35, d = 3.45 }
 end
 
 local function rootOf(model: Model): BasePart?
@@ -211,7 +227,15 @@ local function placeMedal(referee: Model, lifter: Model, place: number, folder: 
 	if open then
 		open.Transparency = 1
 	end
-	local refTrack = play(referee, CeremonyConfig.Animations.RefPlaceMedal)
+	-- (the referee reaches as high as this lifter's head: a muscle body's own version of his clip)
+	local refTrack = play(referee, MuscleMoveAnimations.swap(lifter, CeremonyConfig.Animations.RefPlaceMedal))
+	-- a muscle body's medal is fitted to it (MuscleMedalFit), made while he lifts the ribbon
+	local fitted: MuscleMedalFit.Fit? = nil
+	local fitting = true
+	task.spawn(function()
+		fitted = MuscleMedalFit.fit(lifter)
+		fitting = false
+	end)
 	play(lifter, CeremonyConfig.Animations.LifterReceiveMedal)
 	local started = os.clock()
 	local worn: { BasePart } = {}
@@ -244,6 +268,10 @@ local function placeMedal(referee: Model, lifter: Model, place: number, folder: 
 		end
 	end)
 	waitUntil(wornAt, going)
+	local fitUntil = os.clock() + 3
+	while fitting and os.clock() < fitUntil and going() do
+		RunService.Heartbeat:Wait() -- (a body seen for the first time: the held medal waits in his hands a moment)
+	end
 	beat:Disconnect()
 	for _, part in ipairs({ held, open, disc, text }) do
 		if part then
@@ -252,11 +280,21 @@ local function placeMedal(referee: Model, lifter: Model, place: number, folder: 
 	end
 	-- On the neck: each piece welded to the UpperTorso at its build's offset.
 	local torso = lifter:FindFirstChild("UpperTorso")
-	local offsets = CeremonyConfig.Worn[buildOf(lifter)]
+	local own = fitted :: MuscleMedalFit.Fit?
+	local offsets = own or CeremonyConfig.Worn[buildOf(lifter)]
 	if torso and torso:IsA("BasePart") and offsets then
 		for _, spec in ipairs({ { "WornMedal_Disc", paints.Disc, offsets.Disc }, { "WornMedal_Text", paints.Text, offsets.Text },
 			{ "WornMedal_Ribbon_" .. buildOf(lifter), paints.Ribbon, offsets.Ribbon } }) do
-			local part = piece(spec[1], spec[2], lifter)
+			local part: BasePart? = nil
+			if own and spec[2] == paints.Ribbon and spec[3] == own.Ribbon then
+				part = own.ribbon
+				own.ribbon.Name = "WornMedal_Ribbon"
+				own.ribbon.CastShadow = false
+				paint(own.ribbon, paints.Ribbon)
+				own.ribbon.Parent = lifter
+			else
+				part = piece(spec[1], spec[2], lifter)
+			end
 			if part then
 				part.Anchored = false
 				part.CFrame = torso.CFrame * spec[3]
@@ -409,11 +447,10 @@ function MeetCeremony.run(args: Args): () -> ()
 			continue
 		end
 		-- The front of the line steps up to the referee (its build's medal reach in front of him), facing him.
-		local build = buildOf(lifter)
+		local spot, shake = placesFor(lifter)
 		local trophy = trophyWins and entry.place == 1
 		-- (user 2026-11-27: the trophy is no longer handed over, it floats over their head on the block: PodiumFloat; the
 		-- medal is put on everyone, 1st too, 2026-11-28)
-		local spot = (CeremonyConfig.Place.Medal :: any)[build] or (CeremonyConfig.Place.Medal :: any)[FALLBACK_BUILD]
 		local awardAt = (refHome * CFrame.new(spot.x, 0, -spot.d)).Position
 		local awardSpot = CFrame.lookAt(awardAt, awardAt - refHome.LookVector)
 		notify({ kind = "CeremonyFocus", lifter = lifter, referee = referee })
@@ -432,7 +469,6 @@ function MeetCeremony.run(args: Args): () -> ()
 				table.insert(made, part)
 			end
 			-- The handshake: half a step to its own spot first.
-			local shake = (CeremonyConfig.Place.Handshake :: any)[build] or { x = 0.35, d = 3.45 }
 			local shakeAt = awardSpot * CFrame.new(shake.x, 0, -shake.d) * CFrame.Angles(0, math.pi, 0)
 			local before = floorOf(referee)
 			local started = os.clock()

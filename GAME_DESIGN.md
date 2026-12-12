@@ -7268,11 +7268,21 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   cartoon body (the hooked deadlift wrist on it, reported the same day, is not fixed for that reason). The switch
   (`ClothesConfig.MuscleLiveEnabled`) goes on only once the muscle body's lifts work in the game: turned on before
   that, every lift plays the cartoon animation on the wrong skeleton and the bar runs through the body (Studio play
-  test, 2026-12-09). Work order in DEVELOPMENT_STATUS.md, "MUSCLE BODIES ONLY". The coaches keep their own approved
-  bodies (2026-12-01) unless the user says otherwise.
+  test, 2026-12-09). Work order in DEVELOPMENT_STATUS.md, "MUSCLE BODIES ONLY".
+- **The coaches too (user, 2026-12-09, later the same day):** "I dont want players to keep cartoon bodies, i want cartoon
+  bodies completely gone from the game, i want everything to be used with muscle bodies, Coach bodies as well, we can
+  remake them and give them their own suitable bodies." The four coaches (and the Gym Owner) are remade on muscle
+  bodies, each with a body that suits them; their approved looks (hair, clothes, CENTRAL logos, voices) carry over.
+  This replaces the 2026-12-01 coach bodies. Nothing in the finished game uses a cartoon body.
 - **Open hands when idle (user, 2026-12-08):** "make sure you inputting the open hand as its idle, i dont want everyone
   walking around with just balled up fist." The muscle body's hand at rest is the open hand; fists, grips and the
   other hand shapes only show when an animation asks for them.
+- **The big trained lifters' arms are 30% slimmer (user, 2026-12-10: "We can lessen the size of the big muscluar people
+  arms, if its too big and causing a lot of issues", "i do see that it is unporportionally huge", then "B, 30% slimmer" on
+  `art/previews/SlimmerArms_120kg.png`).** Thickness only: the length, the muscles, the round shoulders, the joints and the
+  hands stay. Fully trained: 120 kg 30%, 105 kg 25%, 93 kg 21%, 83 kg 17%, less below, none at 59 kg and under or on an
+  untrained body. Every lifter can now hold their head in a celebration with the face in view; the arms-wide stand-in
+  for the biggest arms is no longer used.
 - **Untrained heavy lifters are fat, not small (user, 2026-12-08):** "There should be no reason a untrained 120kg, looks
   so much smaller than a trained 120kg." Body SIZE follows bodyweight: an untrained lifter fills about the same space as
   a trained one of the same weight, the difference being fat (round belly pushing forward, softer chest, sides, back,
@@ -7303,6 +7313,24 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   and plates for everyone (plates x1.15, 2026-12-06); the racks' J-cups adjust to each lifter like a real rack; the lift
   animations that touch the floor bar are made per class by the same scripts (same moves, each class's own lengths);
   bigger lifters grip wider, never narrower.
+
+- **BIGGER STEPS BETWEEN CLASSES (user, 2026-12-11, "120 kg at 7.2"; REPLACES the table above).** On the fully trained
+  bodies side by side the 120 kg was only ~10% taller than the 59 kg (the head did not grow): "120kg should be taller ...
+  when a lifter grows to a different weight class, they will be getting bigger in all aspects". The user's percentages
+  stacked (x2.03 in every direction: a 120 kg twice a 59 kg's height, 11.6 studs) and option C (120 kg 7.8 studs) were
+  shown and judged too big; the user picked the version where a fully trained 120 kg stands 7.2 studs (head included)
+  against the 59 kg's 5.8 (picture `art/previews/WeightClass_smaller_C.png`). With m = kg / 59:
+
+  | class | 59 | 66 | 74 | 83 | 93 | 105 | 120 |
+  |---|---|---|---|---|---|---|---|
+  | height (and the HEAD) | x1.00 | x1.03 | x1.07 | x1.11 | x1.15 | x1.19 | x1.24 |
+  | width and depth | x1.00 | x1.06 | x1.14 | x1.21 | x1.29 | x1.38 | x1.49 |
+  | hands (cube root) | x1.00 | x1.05 | x1.11 | x1.18 | x1.24 | x1.31 | x1.40 |
+
+  (height = m^0.30, width = depth = m^0.56: today's body x m^0.14 in every direction; the head grows with the height,
+  so it is no longer one size on every class.) 53 and 59 kg are unchanged (below 59 kg the body stays kg / 59 in every
+  direction). Everything made for the classes above 59 kg (lift, celebration, walk-out and ceremony animations, the
+  racks' J-cups, seat spacing) is made again for the new sizes.
 
 - **The 53 kg starter is the smallest body; a 59 kg lifter is bigger overall (user, 2026-12-07).** "The starter class is
   53kg and the jump between 53-59 is 11.32% so a maxed out 59kg lifter should be 11.32% all around bigger then the beginner
@@ -7446,6 +7474,36 @@ after two shoulder fixes the user approved: **"Yes, looks good."** This replaces
   thighs and glutes; bench: chest, shoulders, triceps; deadlift: back, traps, forearms), growing a little at a time.
 - **Dropped:** the realistic MPFB body (LifterBody_01), its realistic clothes shapes and the 70% head. The clothes
   system's code (outfit, gear toggle, save v25, menu) stays and is fitted to the new bodies.
+
+### 38.8 Clothes on the muscle body (user, 2026-12-09)
+
+User: "Yes players will always have to have shorts on, they have no shirt if they choose too, we will have catalogs
+of clothing soon, for shirts, pants, shorts, maby hoodies later, Players can choose to walk out with gear or just
+normal cloths, but players will have to have a singlet on during meets they can choose if shirt or no shirt probably
+in a setting."
+
+- **Shorts are always on.** A lifter on the muscle body is never without shorts (or, later, pants). This is the
+  one garment nobody can take off.
+- **The shirt is the player's choice:** a player may go without one.
+- **Clothing catalogs are coming soon:** shirts, pants and shorts first, maybe hoodies later (the clothing stores
+  of §38.6).
+- **Gear or normal clothes outside a meet is the player's choice** (the gear toggle of §38.6 stays).
+- **A singlet is required during meets.** Whether a shirt is worn under it is the player's choice, probably as a
+  setting. This confirms Claude's default at the end of §38.6 (gear on for the meet, back to the player's choice
+  after), with the singlet as the part that is not optional.
+- **How it is built (Claude, 2026-12-09):** muscle bodies have no fixed builds, so their clothes are not one model
+  per build. Each garment is one design that the game fits to every body itself (`MuscleGearFit.luau`, a copy of
+  the Blender tools `muscle_singlet_fit_01.py` and `muscle_belt_fit_01.py`) and builds as one bendable piece
+  (`MuscleGear.luau`). The shorts are the singlet's own lower half, so a singlet replaces the shorts rather than
+  going over them. Wired to muscle bodies 2026-12-09 (user: "Yes, wire them"; `MuscleWear.luau`): shorts in the
+  outfit's bottom colour, a worn singlet or suit in its shop colours instead, a worn belt over either. Shirts,
+  shoes, sleeves and wraps are not built yet; see DEVELOPMENT_STATUS.md.
+- **Shorts length (user, 2026-12-09: "also make shorts longer"):** the shorts end three quarters of the way from hip
+  to knee; the singlet's legs stay at half. **Approved from pictures (user, 2026-12-09: "Yes, length good").**
+- **At a meet (built 2026-12-09):** while a lifter is in a running meet the saved singlet or suit is on even with the
+  gear toggle off; the rest of the gear follows the toggle. **Claude's default, for the user to confirm:** a lifter
+  who owns no singlet wears a plain one in their shorts' colour for the meet; it is a look only, not a gear item,
+  and gives no bonus.
 
 ## 39. Nationals (user, 2026-11-17, picked from options)
 
@@ -8891,6 +8949,28 @@ extremely out of place." Choices the user picked:
 - **The Hall of Fame space now, its data later:** the Hall of Fame wall, portrait frames, plaques and leaderboard boards
   are built now (one board shows the live treadmill leaderboard); saved global leaderboards (State Champions, best
   totals) are their own job with their own plan for the user to approve.
+
+### 44.9 Meet banners: Roville badges (user, 2026-12-09, approved round 6: "Looks right")
+- Every meet is held in **ROVILLE**, the game's own Roblox-style city (the user turned down real host cities:
+  "lets just have it like roblox themed, The city name can be Roville").
+- One badge per meet in a flat sports-badge style (references: national federation event badges, style only):
+  the small CENTRAL crest on top, a blocky Roville skyline with studs on the roofs, a blocky lifter in a
+  **singlet** doing that meet's lift, and the meet's name on a **studded brick**, then ROVILLE, a line, 20 ★ 27.
+  - Local Meet (orange): a back squat at the bottom, the bar on the upper back BEHIND the neck.
+  - Regionals (blue): a bench press, lying flat, the whole head showing, face up to the bar.
+  - State (red/navy): a deadlift lockout with a belt.
+  - Nationals (purple/gold): the champion holding the trophy overhead, under a gold starburst.
+- The banner background: the meet's colour, thin speed lines, and on each side a FAINT (low opacity) row of the
+  game's real plates (25, 20, 15, 10, 5), each sized to its real diameter, lined up on one centre line, the
+  biggest by the badge. No full bar across ("why would you connect the two bars together").
+- Files: `art/exports/meet_banners/MeetBanner_<meet>_wide.png` (2400 x 800) and `_badge.png`; source
+  `art/scripts/meet_banners/`. UPLOADED 2026-12-09 ("Yes, upload them"; group images, ids in
+  `art/materials/materials.json` images MeetBanner_* / MeetBadge_*: banners 1024 x 341). ON THE VENUES 2026-12-09
+  ("Yes, put them up"; `src/server/World/MeetBannerArt.luau`): each Local/Regional hall's wall banner shows its NEXT
+  meet's picture and switches with the level (its written board stays underneath, hidden; the scoreboard and the
+  desk keep the meet number and pay); State: the backdrop in each rack's gantry; Nationals: the hanging banner (both
+  sides) and the four stage backdrops (the badge on purple, they are tall). A cloth wider than 3 : 1 gets the
+  picture centred on its own colour, never stretched.
 
 ## 45. The strongman beach: Hercules Hold, the rare strongman, Experiments 861-863 (user, 2026-12-07)
 

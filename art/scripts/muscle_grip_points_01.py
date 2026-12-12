@@ -102,8 +102,7 @@ def class_size(kg):
     if kg < 59:                                          # (the 53 kg starter: one factor in every direction)
         return max(kg, 53) / 59.0, max(kg, 53) / 59.0
     m = kg / 59.0
-    h = m ** 0.16
-    return math.sqrt(m / h), h
+    return m ** 0.56, m ** 0.30          # (GAME_DESIGN 38.2, user 2026-12-11 "120 kg at 7.2": height m^0.30, width m^0.56; was m^0.16 / sqrt(m/h))
 
 
 def fist_grow(kg):

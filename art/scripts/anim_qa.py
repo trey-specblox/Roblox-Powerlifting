@@ -59,7 +59,7 @@ BAR_REST = Vector((0, 4.19, -1.32)) if "Squat" in ANIM else Vector((0, 1.0, -0.6
 # at 4.31; defaults unchanged)
 V2_GEAR = os.environ.get("QA_V2_GEAR") == "1"
 if V2_GEAR:
-    _qa_h = (int(os.environ.get("QA_CLASS", "59")) / 59.0) ** 0.16      # (QA_CLASS: a weight class, GAME_DESIGN 38.2)
+    _qa_h = (int(os.environ.get("QA_CLASS", "59")) / 59.0) ** 0.30      # (QA_CLASS: a weight class, GAME_DESIGN 38.2, 2026-12-11)
     if int(os.environ.get("QA_CLASS", "59")) < 59:      # (the 53 kg starter: x kg / 59 in every direction, 2026-12-07)
         _qa_h = max(int(os.environ.get("QA_CLASS", "59")), 53) / 59.0
     BAR_REST = Vector((0, 4.25 * _qa_h - 0.11, -1.32)) if "Squat" in ANIM else Vector((0, 1.0, -0.6))   # (2026-12-08: the game's bar lies 1.0 up on every body; was 1.15)
@@ -361,10 +361,35 @@ if MUSCLE:
     _GRP = os.environ.get("QA_GRIPS") or r"D:/ClaudeScratch/keys_v3/grips.npz"
     _GR = __import__("numpy").load(_GRP) if os.path.exists(_GRP) else None
     _kg = int(os.environ.get("QA_CLASS", "59"))
-    _ch = (_kg / 59.0) ** 0.16
-    _cw = ((_kg / 59.0) / _ch) ** 0.5
+    _ch = (_kg / 59.0) ** 0.30                           # (GAME_DESIGN 38.2, user 2026-12-11 "120 kg at 7.2": height m^0.30, width m^0.56; was m^0.16 / sqrt(m/h))
+    _cw = (_kg / 59.0) ** 0.56
     if _kg < 59:                                        # (the 53 kg starter: one factor, MuscleBody.classSize)
         _ch = _cw = max(_kg, 53) / 59.0
+
+
+if MUSCLE and os.environ.get("QA_GAME_HEAD", "1") == "1":
+    # THE GAME'S HEAD DOES NOT GROW WITH THE WEIGHT CLASS (measured in a Studio play test 2026-12-10: the Head part is
+    # 1.2 x 1.2 x 1.2 with HeadScale 1 on the 59, 83 and 120 kg bodies alike), but the preview bodies' stand-in head
+    # does: 1.39 across at 83 kg, 1.62 at 120 kg. Against that head a 120 kg arm read 0.23 "inside the head" just
+    # swinging in a walk. So the stand-in is drawn at the game's size here, standing on the same neck.
+    # (QA_GAME_HEAD=0: the preview's own head, for a "before".)
+    bpy.context.view_layer.update()
+    for _o in [o for o in bpy.data.objects if o.name.endswith("_StandInHead") and o.type == "MESH"]:
+        _mw = _o.matrix_world.copy()
+        _pts = [_mw @ v.co for v in _o.data.vertices]
+        _lo = [min(p[i] for p in _pts) for i in range(3)]
+        _hi = [max(p[i] for p in _pts) for i in range(3)]
+        # (either way: the 53 kg starter's stand-in is 1.08 across, SMALLER than the game's head, so hands that looked
+        #  fine on it sank into the real head; found by the lifts session, 2026-12-10)
+        _kh = 1.0 if _kg < 59 else (_kg / 59.0) ** 0.30        # (the game's head grows with the class, 2026-12-11)
+        if abs((_hi[0] - _lo[0]) - 1.2 * _kh) > 0.02:
+            _base = Vector(((_lo[0] + _hi[0]) / 2, (_lo[1] + _hi[1]) / 2, _lo[2]))
+            _k = (1.2 * _kh / (_hi[0] - _lo[0]), 1.02 * _kh / (_hi[1] - _lo[1]), 1.2 * _kh / (_hi[2] - _lo[2]))
+            _inv = _mw.inverted()
+            for v, p in zip(_o.data.vertices, _pts):
+                v.co = _inv @ (_base + Vector(((p[0] - _base[0]) * _k[0], (p[1] - _base[1]) * _k[1], (p[2] - _base[2]) * _k[2])))
+            _o.data.update()
+            print("[AnimQA] stand-in head drawn at the game's size: %s was %.2f across" % (_o.name, _hi[0] - _lo[0]))
 
 
 def muscle_hole(side, shape):
@@ -559,6 +584,10 @@ def set_hands(b, fist, t=None):
                 shape = sh
         if MUSCLE and shape is None:
             shape = "Fist"                    # (the muscle body's own hand is its fist)
+        if shape == "Open":
+            # (QA_SHAPES "Open": the body's own open hand, which the game shows when no swap is on. Without this the
+            #  own hand was hidden and nothing drawn in its place: arms with no hands, user 2026-12-10)
+            shape = None
         bpy.data.objects["%s_%sHand" % (b, side)].hide_render = shape is not None
         for s in ("Fist", "Grip", "SquatGrip", "BenchGrip", "Point", "ThumbsUp"):
             o = bpy.data.objects.get("%s_%s%s" % (b, s, side))
@@ -610,23 +639,29 @@ def inside_depth(points, tree, skip=None):
     worst = 0.0
     if tree is None:
         return worst
+    # (MUSCLE BODY, 2026-12-10: `tree` may be a LIST, one tree a body piece. Its pieces are separate closed shells
+    #  that overlap, with closing faces inside one another, so counting ray hits through all of them at once called a
+    #  point "inside" that hung in clear air: a fist in front of the thighs of the 59 kg body read 0.64, then 0.40
+    #  deep, more than any limb of that body is thick. Counted one closed piece at a time the test is exact.)
+    trees = [t for t in tree if t is not None] if isinstance(tree, list) else [tree]
     for p in points:
         if skip and skip(p):
             continue
-        votes = 0
-        for d in RAY_DIRS:
-            o, n = p, 0
-            for _ in range(24):
-                hit = tree.ray_cast(o, d, 20.0)
-                if hit[0] is None:
-                    break
-                n += 1
-                o = hit[0] + d * 1e-4
-            votes += n % 2
-        if votes >= 2:
-            loc, _n, _i, dist = tree.find_nearest(p, 2.0)
-            if loc is not None:
-                worst = max(worst, dist)
+        for tr in trees:
+            votes = 0
+            for d in RAY_DIRS:
+                o, n = p, 0
+                for _ in range(24):
+                    hit = tr.ray_cast(o, d, 20.0)
+                    if hit[0] is None:
+                        break
+                    n += 1
+                    o = hit[0] + d * 1e-4
+                votes += n % 2
+            if votes >= 2:
+                loc, _n, _i, dist = tr.find_nearest(p, 2.0)
+                if loc is not None:
+                    worst = max(worst, dist)
     return worst
 
 
@@ -705,6 +740,8 @@ def mesh_numbers(b, world, bar_r):
         other = "Right" if side == "Left" else "Left"
         rest = [part(b, n) for n in names if n != side + "LowerArm"] + [visible_hand(b, other)] + ([head] if head else [])
         tree, _r = surface(rest)
+        if MUSCLE:
+            tree = [surface([o])[0] for o in rest]         # (one closed piece at a time: inside_depth)
         _t, pts = surface([part(b, side + "LowerArm"), visible_hand(b, side)])
         elbow = to_blender(b, at(b, world, side + "LowerArm", J[b][side + "LowerArm"]))
         fold = 0.45
@@ -941,6 +978,9 @@ def pose_all(folder, t, view):
 
 
 # ---------------------------------------------------------------- the numbers over every keyframe
+MESH_EVERY = max(1, int(os.environ.get("QA_MESH_EVERY", "1")))
+
+
 def all_numbers(folder):
     IK_ON[0] = folder.endswith("@ik")
     G["ANIMS"] = folder[:-3] if IK_ON[0] else folder
@@ -949,6 +989,7 @@ def all_numbers(folder):
     place("front")
     rows = []
     prev = {}
+    mesh_was = {}
     for t, frames0 in keys:
         row = {"t": t}
         for b in BUILDS:
@@ -959,7 +1000,11 @@ def all_numbers(folder):
             fist = {s: gripping(b, world, s, bar) for s in ("Left", "Right")}
             set_hands(b, fist, t)
             bpy.context.view_layer.update()
-            n = mesh_numbers(b, world, bar)
+            # (QA_MESH_EVERY=3, for checking hundreds of files: how deep anything is in the body is measured on every third
+            #  keyframe only, the rest of the numbers on every one; the default measures every keyframe)
+            if len(rows) % MESH_EVERY == 0 or b not in mesh_was:
+                mesh_was[b] = mesh_numbers(b, world, bar)
+            n = dict(mesh_was[b])
             n.update(mechanics(b, world, bar))
             n["hand_to_bar"] = max([Vector((0, (grip_at(b, world, s) - bar).y, (grip_at(b, world, s) - bar).z)).length
                                     for s in ("Left", "Right") if fist[s]] or [0.0])

@@ -62,6 +62,7 @@ local WorldFolder = ServerFolder:WaitForChild("World")
 local BuildParts = require(WorldFolder:WaitForChild("BuildParts"))
 local RoomProps = require(WorldFolder:WaitForChild("RoomProps"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
+local MeetBannerArt = require(WorldFolder:WaitForChild("MeetBannerArt"))
 local MockMeetArena = require(script.Parent:WaitForChild("MockMeetArena"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local LifterDisplay = require(script.Parent:WaitForChild("LifterDisplay"))
@@ -1116,6 +1117,15 @@ function LocalMeetVenue.setLevel(v: Venue, label: string, perks: { string }, hal
 	if v.banner then
 		v.banner.setTag(string.format("MEET %d  ·  %s", hallIndex, label))
 		v.banner.setLines(perks)
+		-- THE MEET'S BANNER PICTURE (user 2026-12-09 "Yes, put them up"; GAME_DESIGN §44.9): the hall banner shows the
+		-- next meet's approved Roville banner (Local, Regional or State), switching with the level; its written board
+		-- underneath is kept but hidden (the scoreboard and the sign-up desk still say the meet number and its pay).
+		local gui = v.banner.gui
+		local cloth = (gui.Adornee or gui.Parent) :: Instance?
+		if cloth and cloth:IsA("BasePart") then
+			gui.Enabled = false
+			MeetBannerArt.show(cloth, gui.Face, MeetBannerArt.keyForLabel(label))
+		end
 	end
 	if v.deskScreen then
 		v.deskScreen.setTag(if label == "LOCAL MEET" then "MEET " .. hallIndex else label)
@@ -1275,11 +1285,12 @@ end
 	§37.5, StationVisuals): no bench for squat, the J-cups at the lift's height,
 	the bar where the lift starts. Deadlift: no rack at all, only the bar on the
 	floor. Nil: the free look.
+	`character`: whose lift it is. A muscle body's hooks are set to ITS height (StationVisuals.hookRaise), as in training.
 ]]
-function LocalMeetVenue.rackFor(platform: Platform, lift: string?)
+function LocalMeetVenue.rackFor(platform: Platform, lift: string?, character: Model?)
 	local rack = platform.rack
 	if rack and rack.Parent then
-		StationVisuals.show(rack, lift, true)
+		StationVisuals.show(rack, lift, true, character)
 	end
 	LocalMeetVenue.standSpotters(platform, lift)
 end

@@ -32,12 +32,17 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
+local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachBodyConfig"))
 local ClothesRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
 
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
+local MuscleWear = require(script.Parent:WaitForChild("MuscleWear"))
+local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
+local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
 
 local LifterBodyService = {}
 
@@ -486,6 +491,18 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 	if not LifterBodyService.enabled() then
 		return false
 	end
+	-- A COACH ON HIS OWN MUSCLE BODY (CoachBodyConfig, user 2026-12-11), dressed by MuscleWear in his colours until his
+	-- own outfit is made for this body. Falls back to his cartoon body if the muscle body cannot be made.
+	local coachSpec = CoachBodyConfig.Bodies[build]
+	if coachSpec and CoachBodyConfig.Enabled and MuscleBody.available() and not LifterBodyService.hasBody(figure) then
+		local own = MuscleBody.coachTemplates(build)
+		if own and swapBody(figure, build, figure.Name, own) then
+			local wear = coachSpec.wear
+			task.spawn(MuscleWear.dress, figure, { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping,
+				belt = wear.belt })
+			return true
+		end
+	end
 	if not LifterBodyService.hasBody(figure) and not swapBody(figure, build, figure.Name) then
 		return false
 	end
@@ -600,7 +617,9 @@ function swapBody(character: Model, build: string, label: string, muscle: Muscle
 	humanoid:BuildRigFromAttachments()
 	local headScale = humanoid:FindFirstChild("HeadScale")
 	if headScale and headScale:IsA("NumberValue") then
-		headScale.Value = ClothesConfig.Bodies[build].headScale or ClothesConfig.HeadScale
+		-- (a muscle body's head grows with its weight class's height, user 2026-12-11: MuscleBody.headScale)
+		headScale.Value = (ClothesConfig.Bodies[build].headScale or ClothesConfig.HeadScale)
+			* (if muscle and not muscle.coach then MuscleBody.headScale(muscle.classKg) else 1)
 	end
 	-- (a coach's body stands on his own skeleton: ClothesConfig.Bodies[build].hipHeight)
 	humanoid.HipHeight = (ClothesConfig.Bodies[build].hipHeight or ClothesConfig.HipHeight) * t.scale.Y
@@ -619,7 +638,57 @@ function swapBody(character: Model, build: string, label: string, muscle: Muscle
 	character:SetAttribute(ClothesConfig.MuscleBodyAttribute, if muscle then true else nil)
 	character:SetAttribute(ClothesConfig.MuscleStatsAttribute, if muscle then muscle.levels else nil)
 	character:SetAttribute(ClothesConfig.MuscleClassAttribute, if muscle then muscle.classKg else nil)
+	character:SetAttribute(CoachBodyConfig.Attribute, if muscle then muscle.coach else nil)
 	return true
+end
+
+--[[
+	The live muscle body's clothes (GAME_DESIGN §38.8): SHORTS ARE ALWAYS ON, in the outfit's bottom colour; a worn
+	singlet or suit (gear toggle on) replaces them, in its shop colours; a worn belt goes over either. The garments are
+	fitted to the body by the game (MuscleWear). No shirt, shoes, sleeves or wraps for this body yet.
+
+	AT A MEET A SINGLET IS REQUIRED (§38.8), whatever the gear toggle says: while the lifter is in a running meet
+	(the meets' own player attributes below) the saved singlet or suit goes on even with gear off, and a lifter with
+	none wears a plain one in their shorts' colour (a look only: it is no gear item and gives nothing). The rest of
+	the gear still follows the toggle. LifterBodyService.start redresses the lifter when a meet starts and ends.
+]]
+local MUSCLE_SHORTS_COLOUR = Color3.fromRGB(24, 24, 27)
+local MEET_ATTRIBUTES = { LocalMeetConfig.PlatformAttribute, MockMeetConfig.SlotAttribute }
+local function atMeet(player: Player): boolean
+	for _, attribute in ipairs(MEET_ATTRIBUTES) do
+		if player:GetAttribute(attribute) ~= nil then
+			return true
+		end
+	end
+	return false
+end
+local function dressMuscle(player: Player, character: Model, worn: { [string]: string })
+	local gearOn = PlayerDataService.getGearOn(player) ~= false
+	local meet = atMeet(player)
+	local saved = if meet then PlayerDataService.getWorn(player) else nil
+	local singletId = if gearOn then worn.Singlet elseif saved then saved.Singlet else nil
+	local singlet = if singletId then ShopConfig.find(singletId) else nil
+	local belt = if gearOn and worn.Belt then ShopConfig.find(worn.Belt) else nil
+	local want: MuscleWear.Want
+	if singlet then
+		-- (a singlet's shop colours are Black / Red / Trim, a suit's Body / Panel / Trim: main, side panel, edges)
+		local c = singlet.colours
+		local main = c.Black or c.Body or MUSCLE_SHORTS_COLOUR
+		local panel = c.Red or c.Panel or main
+		want = { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel }
+	else
+		local outfit = PlayerDataService.getOutfit(player)
+		local choice = if outfit then outfit.Bottom else nil
+		local colour = if choice then ClothesConfig.colour(choice.colour) else nil
+		local main = if colour then colour.colour else MUSCLE_SHORTS_COLOUR
+		-- (the waistband and hems a shade off the cloth, lighter on dark shorts and darker on light ones)
+		local grey = main.R * 0.3 + main.G * 0.59 + main.B * 0.11
+		local band = if grey < 0.25 then main:Lerp(Color3.new(1, 1, 1), 0.16) else main:Lerp(Color3.new(0, 0, 0), 0.28)
+		want = { cut = if meet then "singlet" else "shorts", main = main, panel = main, piping = band }
+	end
+	want.belt = if belt then belt.colours else nil
+	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
+	task.spawn(MuscleWear.dress, character, want)
 end
 
 --[[
@@ -630,6 +699,10 @@ end
 	2026-11-29).
 ]]
 function LifterBodyService.dressOutfit(player: Player, character: Model, worn: { [string]: string })
+	if character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+		dressMuscle(player, character, worn)
+		return
+	end
 	local old = character:FindFirstChild(ClothesConfig.FolderName)
 	if old then
 		old:Destroy()
@@ -825,6 +898,21 @@ function LifterBodyService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil
 	end)
+	-- A muscle body's clothes change when its meet starts and ends (dressMuscle: a singlet is required at a meet).
+	local function watchMeets(player: Player)
+		for _, attribute in ipairs(MEET_ATTRIBUTES) do
+			player:GetAttributeChangedSignal(attribute):Connect(function()
+				local character = player.Character
+				if redress and character and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+					redress(player)
+				end
+			end)
+		end
+	end
+	Players.PlayerAdded:Connect(watchMeets)
+	for _, player in ipairs(Players:GetPlayers()) do
+		watchMeets(player)
+	end
 	if LifterBodyService.enabled() then
 		task.spawn(getTemplates, ClothesConfig.DefaultBuild)
 	end

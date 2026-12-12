@@ -41,6 +41,7 @@ local LocalMeetVenue = require(script.Parent:WaitForChild("LocalMeetVenue"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local MeetChalk = require(script.Parent:WaitForChild("MeetChalk"))
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
+local MuscleBody = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleBody"))
 
 local NationalsScenes = {}
 
@@ -92,6 +93,15 @@ end
 function NationalsScenes.bodyWidth(character: Model?): number
 	local build = if character then character:GetAttribute(ClothesConfig.StudioBuildAttribute) else nil
 	local width = (if typeof(build) == "string" then LIFT_OFF.BodyWidths[build] else nil) or LIFT_OFF.WidestBodyStuds
+	-- a muscle body is as wide as its own build (its class and levels; it still carries the old build name "Skinny")
+	local levels = if character then character:GetAttribute(ClothesConfig.MuscleStatsAttribute) else nil
+	local classKg = if character then character:GetAttribute(ClothesConfig.MuscleClassAttribute) else nil
+	if typeof(levels) == "Vector3" and typeof(classKg) == "number" then
+		local t = MuscleBody.templatesFor(levels.X, levels.Y, levels.Z, classKg)
+		if t then
+			width = MuscleBody.restExtent(t)
+		end
+	end
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if character and root and root:IsA("BasePart") then
 		for _, item in ipairs(character:GetChildren()) do
