@@ -38,6 +38,7 @@ local AdminConfig = require(ConfigFolder:WaitForChild("AdminConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local EntranceConfig = require(ConfigFolder:WaitForChild("EntranceConfig"))
+local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -516,6 +517,12 @@ function AdminPanel.start()
 	-- Back to Unranked, to test the whole ladder again (titles and coins stay).
 	pageButton("ResetRank", "RESET RANK", function()
 		ask("ResetRank", { userId = targetUserId })
+	end)
+	-- (2026-12-11, user: "how do i activate sumo") Coach Sumo's bond to the level that unlocks the sumo deadlift
+	-- (AdminService BondPoints); then pick it in Coach Sumo's talk screen, "Deadlift stance".
+	pageButton("UnlockSumo", "UNLOCK SUMO", function()
+		ask("BondPoints", { userId = targetUserId, coach = CoachingConfig.Sumo.Coach,
+			points = CoachingConfig.Sumo.Level * CoachingConfig.Bond.PointsPerLevel })
 	end)
 	-- Their coins, on a row of their own.
 	local coinsY = gridTop + math.ceil(slot / 3) * STATS_ROW_HEIGHT + 4
