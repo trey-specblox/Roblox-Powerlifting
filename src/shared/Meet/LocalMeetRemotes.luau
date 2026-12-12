@@ -177,6 +177,20 @@ export type LobbyState = {
 	-- How far a meet could raise each lift's CN right now (8.5 = +8.5%), for THIS player's current
 	-- class; absent for a class with no allowance.
 	allowancePercent: { [string]: number },
+	-- This player's State ladder this season in their class (the MEET picker's ladder card), when their data is loaded.
+	ladder: { classKey: string, points: number, target: number, qualified: boolean }?,
+	-- The Local meet room's join zones (GAME_DESIGN §46), when the room is open.
+	zones: { ZoneRow }?,
+}
+
+-- One of the Local meet room's join zones, as the MEET picker sees it.
+export type ZoneRow = {
+	index: number,
+	levelLabel: string,
+	potMultiplier: number,
+	seated: number,
+	maxSeats: number,
+	startsAt: number?,
 }
 
 -- A meet's next level is Regional or State: which meet, its level, pot multiplier and when it starts / sign-ups close (server time).

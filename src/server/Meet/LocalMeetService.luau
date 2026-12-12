@@ -331,10 +331,16 @@ type Hall = {
 	-- The Nationals hall (GAME_DESIGN §39; also `state`, as it runs the same way: racks on their own, turns, benches): no
 	-- timetable (NationalsService starts its meet), placed per weight class, its own walk-out from behind the curtain.
 	nationals: boolean,
+	-- A room zone's meet is being started in this hall (LocalMeetService.startZoneMeet).
+	starting: boolean?,
 }
 
 -- Filled when the venue is built; empty until then.
 local halls: { Hall } = {}
+-- The Local & Regional meet ROOM (LocalRoomService, GAME_DESIGN §46): set once it starts. Local and Regional meets then
+-- start from its join zones (startZoneMeet), not on the halls' timetable. `returnTo`: where a zone's players go back to
+-- when they leave their hall (the room, not the seat they sat on).
+local zoneLink: { room: any?, returnTo: { [Player]: CFrame } } = { room = nil, returnTo = {} }
 -- The warm-up rooms' working racks, every hall's (made once the venue is built).
 local warmUp: LocalMeetWarmUp.WarmUp? = nil
 local remotes: LocalMeetRemotes.RemoteSet? = nil
@@ -442,6 +448,11 @@ local function startAfter(time: number, hall: Hall): number
 	-- The State meet is on no fixed clock: the next one is a full wait after this moment (user 2026-11-06).
 	if hall.state then
 		return time + cycle
+	end
+	-- (Local halls run when a room zone starts them: no timetable)
+	if LocalMeetConfig.UseJoinZones then
+		-- (far off but finite: clocks and countdowns must still be able to print it)
+		return time + 10 ^ 7
 	end
 	local offset = (hall.index - 1) * cycle / LocalMeetConfig.HallCount
 	return (math.floor((time - offset) / cycle) + 1) * cycle + offset
@@ -601,6 +612,8 @@ local function refreshEntranceSigns()
 		if hall.state then
 			StateArenaVenue.setEntranceLines({ "State Championship",
 				if hall.meet then "State meet LIFTING NOW" else "Next State meet in " .. clockFor(hall.nextStartAt - t) })
+		elseif LocalMeetConfig.UseJoinZones then
+			continue
 		elseif hall.meet then
 			table.insert(lines, string.format("MEET %d  ·  LIFTING NOW", hall.index))
 			table.insert(colours, SIGN_GREEN)
@@ -611,6 +624,10 @@ local function refreshEntranceSigns()
 			table.insert(lines, string.format("MEET %d  ·  %s", hall.index, clockFor(hall.nextStartAt - t)))
 			table.insert(colours, SIGN_WHITE)
 		end
+	end
+	local room = zoneLink.room
+	if room then
+		lines, colours = room.signLines()
 	end
 	if #lines > 0 then
 		LocalMeetVenue.setEntranceLines(lines, colours)
@@ -649,6 +666,18 @@ local function sendLobby(player: Player)
 		minimumLifters = minimumLifters(),
 		maxLifters = LocalMeetConfig.MaxLifters,
 	}
+	-- The room's zones (the MEET picker's REGIONAL tag).
+	local room = zoneLink.room
+	if room then
+		state.zones = room.lobbyZones()
+	end
+	-- The MEET picker's ladder card (GAME_DESIGN §46): this player's State ladder in their class this season.
+	local data = PlayerDataService.getData(player)
+	local classKey = data and ProfileOperations.getActiveClassKey(data)
+	if data and classKey then
+		local ladder = ProfileOperations.getLadder(data, classKey, os.time())
+		state.ladder = { classKey = classKey, points = ladder.points, target = ladder.target, qualified = ladder.qualified }
+	end
 	remotes.lobby:FireClient(player, state)
 end
 
@@ -679,6 +708,12 @@ local function rollLevel(hall: Hall)
 		-- Always State, with nothing to announce: it comes round on its own timetable.
 		hall.nextLevel = "State"
 		LocalMeetVenue.setLevel(hall.venue, MeetLevelConfig.Levels.State.label, perksOf("State"), hall.index)
+		return
+	end
+	if LocalMeetConfig.UseJoinZones then
+		-- (the room's zones roll their own levels; a hall takes its zone's level when its meet starts)
+		hall.nextLevel = "Local"
+		LocalMeetVenue.setLevel(hall.venue, MeetLevelConfig.Levels.Local.label, perksOf("Local"), hall.index)
 		return
 	end
 	local forced = if RunService:IsStudio() then Workspace:GetAttribute("ForceMeetLevel") else nil
@@ -4980,7 +5015,8 @@ enterVenue = function(player: Player, point: BasePart?, toHall: Hall?): (boolean
 		return false, "Finish your lift first."
 	end
 	entering[player] = true
-	local returnTo = body.root.CFrame
+	local returnTo = zoneLink.returnTo[player] or body.root.CFrame
+	zoneLink.returnTo[player] = nil
 	local arrival = v.arrival * CFrame.new(0, standingHeight(body), 0)
 	pcall(function()
 		player:RequestStreamAroundAsync(arrival.Position, STREAM_TIMEOUT_SECONDS)
@@ -5014,6 +5050,15 @@ end
 
 -- Through the doors: `player` must be standing near the entrance `point`. Returns whether they went.
 function LocalMeetService.enter(player: Player, point: BasePart): boolean
+	local room = zoneLink.room
+	if room then
+		-- (the doors lead to the Local meet room now: GAME_DESIGN §46)
+		local went, problem = room.enter(player)
+		if problem then
+			notify(player, problem)
+		end
+		return went
+	end
 	local went, problem = enterVenue(player, point)
 	if problem then
 		notify(player, problem)
@@ -5037,7 +5082,21 @@ end
 
 -- The TELEPORT menu (TeleportService): into the venue from anywhere. Returns whether they went, and why not.
 function LocalMeetService.teleportIn(player: Player): (boolean, string?)
+	local room = zoneLink.room
+	if room then
+		return room.enter(player)
+	end
 	return enterVenue(player, nil)
+end
+
+-- The MEET picker's State card (TeleportService, GAME_DESIGN §46): into the State arena from anywhere.
+function LocalMeetService.teleportInState(player: Player): (boolean, string?)
+	for _, hall in ipairs(halls) do
+		if hall.state then
+			return enterVenue(player, nil, hall)
+		end
+	end
+	return false, "The State arena is closed right now."
 end
 
 --[[
@@ -5045,7 +5104,9 @@ end
 	of the venue without sending them back (they stay on any sign-up list). A
 	lifter in the running meet must press LEAVE first. Returns whether they may go.
 ]]
-function LocalMeetService.teleportOut(player: Player): (boolean, string?)
+-- `sendBack`: back to where they came in first (the MEET picker going from one hall of the venue to another, so the
+-- next EXIT leads out to the campus, not into the hall they left).
+function LocalMeetService.teleportOut(player: Player, sendBack: boolean?): (boolean, string?)
 	if visits[player] == nil then
 		return true, nil
 	end
@@ -5053,7 +5114,7 @@ function LocalMeetService.teleportOut(player: Player): (boolean, string?)
 	if current and not current.final and lifter then
 		return false, "You are lifting in this meet. Press LEAVE first."
 	end
-	leaveVenue(player, false)
+	leaveVenue(player, sendBack == true)
 	return true, nil
 end
 
@@ -5075,6 +5136,9 @@ local function toggleSignUp(player: Player, hall: Hall)
 	if signedUpAt(player) == hall then
 		removeSignUp(player)
 		notify(player, "You took your name off the list.")
+	elseif zoneLink.room and not hall.state then
+		notify(player, "Join a zone in the Local meet room to lift in a Local or Regional meet.")
+		return
 	elseif hall.state and Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
 		notify(player, "This is a Nationals server, so there is no State meet here.")
 		return
@@ -5494,6 +5558,73 @@ end
 	number of lifters). Refused while it runs or with too few signed up. Returns whether it starts
 	and what to tell the admin. SERVER-ONLY: AdminService checks the admin list first.
 ]]
+--[[
+	THE ROOM'S ZONES (LocalRoomService, GAME_DESIGN §46). `setRoom` hooks the room in: { enter(player) -> (went, why),
+	lobbyZones() -> the zones for the MEET picker, signLines() -> (lines, colours) for the entrance building's sign }.
+	`startZoneMeet` runs a zone's meet in a free Local hall: its players (in seat order), at its level ("Local" or
+	"Regional"); each goes back to `returnTo` when they leave the hall. Returns false when every hall is busy.
+]]
+function LocalMeetService.setRoom(room: any)
+	zoneLink.room = room
+end
+
+-- A short message on `player`'s screen (the room's zones use the meet's notice), and the MEETS / picker data again.
+function LocalMeetService.tell(player: Player, message: string)
+	notify(player, message)
+end
+
+function LocalMeetService.refreshLobby()
+	broadcastLobby()
+end
+
+function LocalMeetService.freeHalls(): number
+	local count = 0
+	for _, hall in ipairs(halls) do
+		if not hall.state and not hall.nationals and hall.meet == nil and not hall.starting then
+			count += 1
+		end
+	end
+	return count
+end
+
+function LocalMeetService.startZoneMeet(players: { Player }, level: string, returnTo: CFrame): boolean
+	local free: Hall? = nil
+	for _, hall in ipairs(halls) do
+		if not hall.state and not hall.nationals and hall.meet == nil and not hall.starting then
+			free = hall
+			break
+		end
+	end
+	if free == nil or MeetLevelConfig.Levels[level] == nil then
+		return false
+	end
+	local hall = free
+	hall.starting = true
+	for _, player in ipairs(players) do
+		removeSignUp(player)
+		zoneLink.returnTo[player] = returnTo
+	end
+	hall.signUps = table.clone(players)
+	hall.nextLevel = level
+	local info = MeetLevelConfig.Levels[level]
+	LocalMeetVenue.setLevel(hall.venue, info.label, perksOf(level), hall.index)
+	log("a room zone starts %s in meet %d with %d players", info.label, hall.index, #players)
+	task.spawn(function()
+		local ok, problem = pcall(tryStartMeet, hall)
+		if not ok then
+			warn("[LocalMeetService] zone meet start failed: " .. tostring(problem))
+		end
+		hall.starting = nil
+		-- (anyone who did not make it in stays out of the list: they can join a zone again)
+		table.clear(hall.signUps)
+		for _, player in ipairs(players) do
+			zoneLink.returnTo[player] = nil
+		end
+		broadcastLobby()
+	end)
+	return true
+end
+
 function LocalMeetService.adminStartNow(hallIndex: any): (boolean, string)
 	local hall = hallFromClient(hallIndex)
 	if hall == nil then

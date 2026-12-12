@@ -161,11 +161,21 @@ local function teleport(player: Player, destinationId: any, hallIndex: any): (bo
 	busy[player] = true
 	lastTeleport[player] = time
 	local ok, why
-	if destination.venue then
+	if destination.venue and destination.state then
+		-- (out of the Local meet halls first: the State arena is another hall of the same venue)
+		ok, why = LocalMeetService.teleportOut(player, true)
+		if ok then
+			ok, why = LocalMeetService.teleportInState(player)
+		end
+	elseif destination.venue then
 		if hallIndex ~= nil then
 			ok, why = LocalMeetService.watchMeet(player, hallIndex)
 		else
-			ok, why = LocalMeetService.teleportIn(player)
+			-- (from the State arena, also a hall of the venue: out first, MEET picker 2026-12-11)
+			ok, why = LocalMeetService.teleportOut(player, true)
+			if ok then
+				ok, why = LocalMeetService.teleportIn(player)
+			end
 		end
 	else
 		-- Out of the Local meet venue first (a lifter in the running meet stays).

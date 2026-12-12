@@ -607,12 +607,21 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 	end
 
 	-- ---------------------------------------------------------------- the shell
+	-- A SPORTS CENTRE hall like the Local meet room (user 2026-12-12: "remake the actual meet room thing according to our
+	-- room, with the stands warmup area meet racks etc."): a pale maple floor, greige painted-brick walls and gables, a
+	-- white corrugated roof deck (the project's Poly Haven / ambientCG materials), royal blue padding round the outer
+	-- walls; the stands, platforms, racks, boards and warm-up room are as before. MeetHallDetail_01 adds the windows,
+	-- ducts, strip lights and CENTRAL lettering (below).
+	local hallWall: StarterGymConfig.Look = { material = looks.HallWallBrick.material, variant = looks.HallWallBrick.variant,
+		color = Color3.fromRGB(214, 210, 196) }
+	local hallFloor: StarterGymConfig.Look = { material = looks.MassageFloor.material, variant = looks.MassageFloor.variant,
+		color = Color3.fromRGB(255, 232, 196) }
 	box(model, "Floor", Vector3.new(xLeft - WALL, -WALL, Z_FRONT - WALL), Vector3.new(xRight + WALL, 0, Z_END + WALL),
-		looks.MaxBlack)
-	box(model, "Wall_Left", Vector3.new(xLeft - WALL, 0, Z_FRONT), Vector3.new(xLeft, EAVE, Z_END), looks.MaxBlack)
-	box(model, "Wall_Right", Vector3.new(xRight, 0, Z_FRONT), Vector3.new(xRight + WALL, EAVE, Z_END), looks.MaxBlack)
+		hallFloor)
+	box(model, "Wall_Left", Vector3.new(xLeft - WALL, 0, Z_FRONT), Vector3.new(xLeft, EAVE, Z_END), hallWall)
+	box(model, "Wall_Right", Vector3.new(xRight, 0, Z_FRONT), Vector3.new(xRight + WALL, EAVE, Z_END), hallWall)
 	-- The hall's right wall, between it and the corridor, up into the sloping ceiling.
-	box(model, "Wall_Corridor", Vector3.new(hx, 0, Z_LOBBY), Vector3.new(hx + WALL, ceilingAt(hx) + WALL, Z_BACK), looks.MaxBlack)
+	box(model, "Wall_Corridor", Vector3.new(hx, 0, Z_LOBBY), Vector3.new(hx + WALL, ceilingAt(hx) + WALL, Z_BACK), hallWall)
 
 	-- A cross wall (inner face at z, `out` = the side its inner face looks at) with openings { x0, x1 } of
 	-- OPENING_H, and its gable: two wedges from the eaves up to the ridge.
@@ -620,17 +629,17 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 		local z0, z1 = if out > 0 then z - WALL else z, if out > 0 then z else z + WALL
 		local x = xLeft - WALL
 		for index, gap in ipairs(openings) do
-			box(model, string.format("%s_%d", name, index), Vector3.new(x, 0, z0), Vector3.new(gap[1], EAVE, z1), looks.MaxBlack)
+			box(model, string.format("%s_%d", name, index), Vector3.new(x, 0, z0), Vector3.new(gap[1], EAVE, z1), hallWall)
 			box(model, string.format("%s_Over%d", name, index), Vector3.new(gap[1], OPENING_H, z0), Vector3.new(gap[2], EAVE, z1),
-				looks.MaxBlack)
+				hallWall)
 			x = gap[2]
 		end
-		box(model, name .. "_End", Vector3.new(x, 0, z0), Vector3.new(xRight + WALL, EAVE, z1), looks.MaxBlack)
+		box(model, name .. "_End", Vector3.new(x, 0, z0), Vector3.new(xRight + WALL, EAVE, z1), hallWall)
 		for _, side in ipairs({ -1, 1 }) do
 			-- A WedgePart rises toward its +Z; turned a quarter so it rises toward the ridge.
 			local wedge = BuildParts.placed(model, string.format("%s_Gable%d", name, side), Vector3.new(WALL, rise, span),
 				CFrame.new(centre + Vector3.new(cx + side * span / 2, EAVE + rise / 2, (z0 + z1) / 2))
-					* CFrame.Angles(0, -side * math.pi / 2, 0), looks.MaxBlack, "WedgePart")
+					* CFrame.Angles(0, -side * math.pi / 2, 0), hallWall, "WedgePart")
 			wedge.CastShadow = false
 		end
 	end
@@ -652,20 +661,28 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 		BuildParts.placed(model, "Ceiling_" .. (if side < 0 then "Left" else "Right"),
 			Vector3.new(length + 2, WALL, Z_END - Z_FRONT + 2 * WALL + 2),
 			CFrame.new(centre + Vector3.new(cx + side * span / 2, EAVE + rise / 2 + WALL / 2, (Z_FRONT + Z_END) / 2))
-				* CFrame.Angles(0, 0, -side * tilt), looks.MaxBlack)
+				* CFrame.Angles(0, 0, -side * tilt), looks.HallRoof)
 	end
-	-- The gym's red competition stripe round the outer walls, and a carpet.
-	decor("Stripe_Front", Vector3.new(xLeft, 2.9, Z_FRONT), Vector3.new(xRight, 3.5, Z_FRONT + 0.06), looks.PlateRed)
-	decor("Stripe_End", Vector3.new(xLeft, 2.9, Z_END - 0.06), Vector3.new(xRight, 3.5, Z_END), looks.PlateRed)
-	decor("Stripe_Left", Vector3.new(xLeft, 2.9, Z_FRONT), Vector3.new(xLeft + 0.06, 3.5, Z_END), looks.PlateRed)
-	decor("Stripe_Right", Vector3.new(xRight - 0.06, 2.9, Z_FRONT), Vector3.new(xRight, 3.5, Z_END), looks.PlateRed)
-	decor("Carpet", Vector3.new(xLeft, 0, Z_FRONT), Vector3.new(xRight, 0.04, Z_END), looks.FrontCharcoal)
+	-- Royal blue wall padding round the outer walls, 4.5 high (the room's look; the front wall's exit stays clear).
+	local padding: StarterGymConfig.Look = { material = Enum.Material.Fabric, color = Color3.fromRGB(28, 84, 196) }
+	decor("Padding_FrontL", Vector3.new(xLeft, 0, Z_FRONT), Vector3.new(-5.5, 4.5, Z_FRONT + 0.3), padding)
+	decor("Padding_FrontR", Vector3.new(5.5, 0, Z_FRONT), Vector3.new(xRight, 4.5, Z_FRONT + 0.3), padding)
+	decor("Padding_End", Vector3.new(xLeft, 0, Z_END - 0.3), Vector3.new(xRight, 4.5, Z_END), padding)
+	decor("Padding_Left", Vector3.new(xLeft, 0, Z_FRONT), Vector3.new(xLeft + 0.3, 4.5, Z_END), padding)
+	decor("Padding_Right", Vector3.new(xRight - 0.3, 0, Z_FRONT), Vector3.new(xRight, 4.5, Z_END), padding)
 
 	-- Steel rafters under the ceiling, the gym's I-beam stretched (Steel_01), and a ridge beam front to back.
 	local function beam(name: string, from: Vector3, to: Vector3, size: number)
 		local copy = RoomProps.propCopy("SteelBeam", 1, Vector3.new(size, size, (to - from).Magnitude))
 		if copy then
 			copy.Name = name
+			-- (white-painted steel, as the Local meet room and the user's sports-centre photo)
+			for _, piece in ipairs(copy:GetDescendants()) do
+				if piece:IsA("BasePart") then
+					piece.Color = Color3.fromRGB(236, 238, 240)
+					piece.Material = Enum.Material.Metal
+				end
+			end
 			local mid = centre + (from + to) / 2
 			copy:PivotTo(CFrame.lookAt(mid, mid + (to - from)) * CFrame.new(0, -size / 2, 0))
 			copy.Parent = model
@@ -853,7 +870,7 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 
 	-- The scoreboard on the left wall over the stands, facing the hall, and the venue's banner on the right wall.
 	local scoreboard = wallBoard("Scoreboard", "MeetBoard", "MeetBoard_Screen", 1, Vector3.new(-hx + 0.06, 0, 0),
-		Vector3.xAxis, Vector3.new(-hx, 18, -27), "LOCAL MEET", { "Sign up at the desk", "A meet every 10 minutes" }, "star", 30)
+		Vector3.xAxis, Vector3.new(-hx, 18, -27), "LOCAL MEET", { "Join a zone in the meet room", "Your meet runs in this hall" }, "star", 30)
 	local banner = wallBoard("Banner", "MeetBanner", "MeetBanner_Cloth", 1, Vector3.new(hx, 0, 0), -Vector3.xAxis,
 		Vector3.new(hx, 16, -27), "LOCAL MEET", { "Everyone lifts together", "Most points win" }, "dots", 30)
 
@@ -867,14 +884,14 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 		local monitor = desk:FindFirstChild("MeetDesk_MonitorScreen", true) :: BasePart?
 		if monitor then
 			deskScreen = StyledScreen.build(monitor, StyledScreen.faceToward(monitor, Vector3.zAxis), "SIGN-UP",
-				{ "Local meet desk", "Every 10 minutes" }, "bar", 120)
+				{ "Local meet desk", "Join in the meet room" }, "bar", 120)
 		end
 	else
 		box(model, "SignUpDesk", Vector3.new(deskX - 5, 0, deskZ - 1), Vector3.new(deskX + 5, 3.2, deskZ + 1), looks.FrontCharcoal)
 	end
 	local signUpPoint = point("SignUpPoint", Vector3.new(deskX, 0, deskZ - 4))
 	wallBoard("SignUpBoard", "MeetBoard", "MeetBoard_Screen", BOARD_SCALE, Vector3.new(xLeft + 0.06, 0, 0), Vector3.xAxis,
-		Vector3.new(xLeft, 9, deskZ - 2), "SIGN UP HERE", { "The desk by the doors", "Then wait in the hall" }, "bar", 30)
+		Vector3.new(xLeft, 9, deskZ - 2), "HOW TO LIFT", { "Join a zone in the meet room", "Your meet runs in a hall" }, "bar", 30)
 
 	-- The way out: a dark doorway in the front wall with a board over it, and the exit prompt in front of it.
 	-- (0.05 proud of the red stripe it crosses: the hall is long, and from its far end a thinner step can shimmer.)
@@ -955,6 +972,38 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 	panels({ (Z_FRONT + Z_LOBBY) / 2 }, { -80, -40, 0, 40, 80 }, 2.4)
 	panels({ 50, 70 }, { -78, -26, 26, 78 }, 3)
 	panels({ -40, 10 }, { hx + CORRIDOR_W / 2 }, 1.6)
+	-- The sports-centre detail (MeetHallDetail_01, art/scripts/build_meet_hall_detail_01.py; one mesh set for every hall):
+	-- clerestory windows, two spiral ducts, LED strip lights, CENTRAL logo pads and the big CENTRAL over the screens.
+	local detail = RoomProps.propCopy("MeetHallDetail", 1)
+	if detail then
+		local paint: { [string]: StarterGymConfig.Look } = {
+			WindowGlow = { material = Enum.Material.Neon, color = Color3.fromRGB(196, 220, 240) },
+			WindowFrames = { material = Enum.Material.Metal, color = Color3.fromRGB(236, 238, 240) },
+			Ducts = { material = Enum.Material.Metal, color = Color3.fromRGB(244, 244, 242) },
+			DuctHangers = { material = Enum.Material.Metal, color = Color3.fromRGB(236, 238, 240) },
+			LampHousings = { material = Enum.Material.Metal, color = Color3.fromRGB(236, 238, 240) },
+			LampGlow = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 250, 240) },
+			LogoPads = { material = Enum.Material.Fabric, color = Color3.fromRGB(20, 22, 26) },
+			Letters = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(28, 84, 196) },
+		}
+		detail.Name = "SportsCentreDetail"
+		-- (its box: x -103.9..115.9, depth -95..79, from the floor up: the pivot is the box's bottom middle)
+		detail:PivotTo(CFrame.new(centre + Vector3.new(6, 0, -8)))
+		for _, piece in ipairs(detail:GetDescendants()) do
+			if piece:IsA("BasePart") then
+				local look = paint[string.sub(piece.Name, #"MeetHallDetail_" + 1)]
+				if look then
+					piece.Material = look.material
+					piece.Color = look.color
+				end
+				piece.CanCollide = false
+				piece.CanTouch = false
+				piece.CanQuery = false
+				piece.CastShadow = false
+			end
+		end
+		detail.Parent = model
+	end
 
 	-- ---------------------------------------------------------------- the awards stage (kept out until the end)
 	-- The 1-2-3 podium in front of platforms 4 and 5, the LOCAL CENTRAL MEET backdrop behind it standing on their
@@ -1002,10 +1051,107 @@ local entranceSign: StyledScreen.FloatingHandle? = nil
 	(campus plan 2026-12-07) and stands with its front-most point (the landing)
 	LocalMeetConfig.EntranceFrontStuds from the campus ring's middle, facing it.
 ]]
+--[[
+	THE SPORTS CENTRE (GAME_DESIGN §46, user 2026-12-12 with a photo of a real sports centre's front, "for the outside
+	building"): the Local meet building is a long brick sports centre with a metal-clad entrance bay. The brick walls and
+	the low-pitched roof are textured parts (Poly Haven red_brick_03, the corrugated deck); LocalMeetHouse_01
+	(art/scripts/build_local_meet_house_01.py) adds the bay's cladding and gable, the blue CENTRAL / SPORTS CENTRE /
+	LOCAL & REGIONAL MEETS letters, the windows, the glass double doors, the canopy on its columns, the trims and the
+	landing. Built in its own frame (front toward -Z, the brick front at z = 0, the landing's edge at z = -16), then turned
+	onto the ring like the old building. nil when the model is not uploaded yet: the old hall is used then.
+]]
+local HOUSE_W, HOUSE_D, HOUSE_EAVE, HOUSE_RIDGE = 65, 96, 28, 36
+local HOUSE_BAY_W, HOUSE_BAY_OUT, HOUSE_BAY_EAVE, HOUSE_BAY_RIDGE = 22, 7, 44, 52
+local HOUSE_FRONT_MOST = -16
+
+local function buildSportsCentre(): BasePart?
+	local house = RoomProps.propCopy("LocalMeetHouse", 1)
+	if house == nil then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = ENTRANCE_NAME
+	local brick = looks.ExteriorBrick
+	local function part(name: string, size: Vector3, at: CFrame, look: StarterGymConfig.Look): BasePart
+		return BuildParts.placed(model, name, size, at, look)
+	end
+	-- the brick body and the bay's brick (its front below the canopy, where the doors are)
+	part("Body", Vector3.new(2 * HOUSE_W, HOUSE_EAVE, HOUSE_D), CFrame.new(0, HOUSE_EAVE / 2, HOUSE_D / 2), brick)
+	part("Bay", Vector3.new(2 * HOUSE_BAY_W, HOUSE_BAY_EAVE, HOUSE_BAY_OUT), CFrame.new(0, HOUSE_BAY_EAVE / 2, -HOUSE_BAY_OUT / 2), brick)
+	-- the main roof: two low slopes, the ridge along the building over its middle
+	local half = HOUSE_D / 2
+	local rise = HOUSE_RIDGE - HOUSE_EAVE
+	local slope = math.atan2(rise, half)
+	local length = math.sqrt(half * half + rise * rise) + 1.5
+	for k, sign in ipairs({ -1, 1 }) do
+		local z = half + sign * half / 2
+		local roof = part("Roof_" .. k, Vector3.new(2 * HOUSE_W + 2, 0.6, length),
+			CFrame.new(0, HOUSE_EAVE + rise / 2 + 0.3, z) * CFrame.Angles(sign * slope, 0, 0), looks.HallRoof)
+		roof.CastShadow = true
+	end
+	-- the detail model on top: its pivot is its box's bottom middle (x 0, z from -16 to 96.4)
+	house.Name = "SportsCentre"
+	house:PivotTo(CFrame.new(0, 0, (HOUSE_FRONT_MOST + 96.4) / 2))
+	local paint: { [string]: StarterGymConfig.Look } = {
+		Cladding = { material = Enum.Material.Metal, color = Color3.fromRGB(196, 200, 204) },
+		BayRoof = looks.HallRoof,
+		BayBack = brick,
+		Letters = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(32, 86, 200) },
+		Glass = { material = Enum.Material.Glass, color = Color3.fromRGB(120, 150, 170), transparency = 0.3 },
+		Frames = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(240, 240, 236) },
+		Canopy = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(232, 224, 198) },
+		Columns = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(240, 240, 236) },
+		Trims = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(240, 240, 236) },
+		Landing = { material = Enum.Material.Concrete, color = Color3.fromRGB(190, 188, 182) },
+	}
+	for _, piece in ipairs(house:GetDescendants()) do
+		if piece:IsA("BasePart") then
+			local look = paint[string.sub(piece.Name, #"LocalMeetHouse_" + 1)]
+			if look then
+				piece.Material = look.material
+				piece.MaterialVariant = look.variant or ""
+				piece.Color = look.color
+				piece.Transparency = look.transparency or 0
+			end
+			piece.CanCollide = false
+			piece.CanTouch = false
+		end
+	end
+	house.Parent = model
+	-- hidden solids: the landing (walkable) and the canopy's columns stay walk-through (decor)
+	local landing = part("Landing_Solid", Vector3.new(2 * HOUSE_W - 4, 0.3, -HOUSE_FRONT_MOST),
+		CFrame.new(0, 0.15, HOUSE_FRONT_MOST / 2), looks.Glass)
+	landing.Transparency = 1
+	landing.CastShadow = false
+	-- the name and the meets' timers floating over the middle of the roof (as the old building)
+	local signScale = LocalMeetConfig.EntranceSignScale
+	-- (high enough that the timers stacked under the name clear the entrance bay's roof, Studio 2026-12-12)
+	entranceSign = StyledScreen.floatAbove(model, Vector3.new(0, 0, HOUSE_D / 2), HOUSE_BAY_RIDGE + 18, "LOCAL MEET",
+		{ "Meets against other players" }, "star", 56 * signScale, 34 * signScale, 14 * signScale, 1200)
+	-- the prompt's point in front of the glass doors (player-sized)
+	local doorPoint = BuildParts.box(model, "DoorPoint", Vector3.new(-1.5, 0.3, -HOUSE_BAY_OUT - 4),
+		Vector3.new(1.5, 4.3, -HOUSE_BAY_OUT - 1), looks.Glass)
+	doorPoint.Transparency = 1
+	doorPoint.CanCollide = false
+	doorPoint.CanQuery = false
+	doorPoint.CastShadow = false
+	doorPoint:AddTag(LocalMeetConfig.EntranceTag)
+	-- onto the ring: the landing's front edge on ENTRANCE_FRONT, facing the ring's middle
+	local facing = ENTRANCE_FACING.Unit
+	model.WorldPivot = CFrame.new(0, 0, HOUSE_FRONT_MOST)
+	model:PivotTo(CFrame.new(ENTRANCE_FRONT) * CFrame.Angles(0, math.atan2(-facing.X, -facing.Z), 0))
+	model.Parent = Workspace
+	return doorPoint
+end
+
 function LocalMeetVenue.buildEntrance(): BasePart?
 	local existing = Workspace:FindFirstChild(ENTRANCE_NAME)
 	if existing then
 		return existing:FindFirstChild("DoorPoint") :: BasePart?
+	end
+	local sportsCentre = buildSportsCentre()
+	if sportsCentre then
+		return sportsCentre
 	end
 	local hall = RoomProps.propCopy("MeetHallBig", 1)
 	if hall == nil then

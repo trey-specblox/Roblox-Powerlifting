@@ -126,6 +126,10 @@ LocalMeetConfig.RefereeCommands = {
 	reward from a real player. All numbers [PROVISIONAL].
 ]]
 LocalMeetConfig.FillToLifters = 4
+
+-- Local and Regional meets start from the Local meet ROOM's join zones (LocalRoomService, GAME_DESIGN §46, user
+-- 2026-12-11), not on the halls' 10-minute timetable; the halls only run them. The State arena keeps its timetable.
+LocalMeetConfig.UseJoinZones = true
 LocalMeetConfig.ComputerLifters = {
 	-- Each copies a real lifter's Competition Numbers times a random factor in this range ("near your level").
 	StrengthSpread = { 0.92, 1.08 },

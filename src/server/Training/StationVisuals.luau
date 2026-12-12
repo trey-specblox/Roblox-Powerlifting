@@ -428,9 +428,12 @@ end
 	cartoon bodies are on, the taller ones (StationLayout tall*).
 ]]
 local function hookRaise(layout: StationLayout.Layout, lift: string?, lifter: Model?): number
-	-- (a rack nobody is lifting on rests at its own height, where it has one: StationLayout.freeBarRest)
-	if lift == nil and layout.freeBarRest ~= nil then
-		return layout.freeBarRest - layout.barRest.Y
+	-- A rack nobody is lifting on (or whose lifter has not picked a lift yet) stands as a SQUAT rack at a 59 kg
+	-- lifter's squat height, its bench still in place (user 2026-12-12: "by default can you just make it a squat rack
+	-- instead, with the height of how a 59kg lifter would squat it ... the bench is there"; racks looked small set for
+	-- the bench). The same rule as a 59 kg muscle body's squat below.
+	if lift == nil then
+		return 4.25 * MuscleBody.classSize(59).Y - 0.11 - layout.barRest.Y
 	end
 	if lifter ~= nil and lifter:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
 		local kg = lifter:GetAttribute(ClothesConfig.MuscleClassAttribute)

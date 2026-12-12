@@ -2998,6 +2998,30 @@
    "ids": {
     "model": "rbxassetid://109993235833767"
    }
+  },
+  "LocalRoom_01": {
+   "about": "The Local & Regional meet ROOM's sports-centre detail (GAME_DESIGN 46, user 2026-12-12 with a reference photo, References/Local Meet Room): royal blue padding, white steel pilasters/trusses/purlins, clerestory windows, glass entrance doors, timber slat back wall, CENTRAL on the back gable, LOCAL & REGIONAL MEETS over the doors, LED strip lights, two spiral ducts, four ceiling-hung hoops, black logo pads. Floor/walls/roof are textured parts in LocalRoomVenue. art/scripts/build_local_room_01.py, art/blender/LocalRoom_01.blend, CHECK PASSED, 14,570 triangles. User: \"its fine just upload\" 2026-12-12.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\LocalRoom_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://128366073781716"
+   }
+  },
+  "LocalMeetHouse_01": {
+   "about": "The Local meet building's OUTSIDE on the campus (GAME_DESIGN 46, user 2026-12-12 with a reference photo of a sports centre's front): metal-clad entrance bay with its gable, blue CENTRAL / SPORTS CENTRE / LOCAL & REGIONAL MEETS letters, windows, two pairs of glass double doors, canopy on white columns, trims, landing. Brick body and roof are textured parts in LocalMeetVenue.buildEntrance. art/scripts/build_local_meet_house_01.py, art/blender/LocalMeetHouse_01.blend, CHECK PASSED, 6,890 triangles. User: \"its fine just upload\" 2026-12-12.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\LocalMeetHouse_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://72392916412534"
+   }
+  },
+  "MeetHallDetail_01": {
+   "about": "The Local meet HALLS' sports-centre detail (GAME_DESIGN 46, user 2026-12-12: 'remake the actual meet room thing according to our room, with the stands warmup area meet racks etc.', 'its fine just upload'): clerestory windows, two spiral ducts, LED strip lights, CENTRAL logo pads, big CENTRAL over the platforms' screens. One mesh set shared by every hall, placed by LocalMeetVenue.build. art/scripts/build_meet_hall_detail_01.py, CHECK PASSED, 8,146 triangles.",
+   "file": "D:\\Powerlifting Roblox\\art\\exports\\MeetHallDetail_01.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://118913291951493"
+   }
   }
  },
  "images": {

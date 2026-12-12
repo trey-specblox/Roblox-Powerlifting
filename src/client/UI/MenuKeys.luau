@@ -44,7 +44,7 @@ local MenuKeys = {}
 -- The side menus' screens (their ScreenGui names): ADMIN, MEETS, COINS, STATS, TELEPORT, GEAR, EMOTES, and the shop.
 -- Also the boost and luck chips (BoostBar, "Boosts"), the cow's luck screen ("Luck") and the quest tracker.
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
-	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker" }
+	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue" }
 
 -- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the screen being on
 -- with anything in it showing) or the name of the frame in it that is the panel (a screen that stays on all game and
@@ -52,6 +52,7 @@ local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport",
 local BAR_BLOCKERS: { [string]: string } = {
 	MockMeet = "", LocalMeet = "", LocalMeetWarmUp = "", NationalsMeetUI = "", TrainingMenu = "Panel", Luck = "Picks",
 	Kitchen = "", SuitCutscene = "", ChefLine = "", ChefSceneSkip = "", CardioRhythm = "",
+	LocalRoomZone = "Panel",
 }
 -- What steps aside for them: the bottom menu bar and the boost / luck chips.
 local BAR_SCREENS = { "HudBar", "Boosts" }

@@ -1,0 +1,35 @@
+{
+ "about": "The MEET picker's card art (user's pictures, References/Meet Joining UI; the user has the lifters' permission). Upload: python art/scripts/upload_group_images.py art/ui/meetpicker/meet_picker_cards.json",
+ "images": {
+  "CardLocalRegional": {
+   "file": "art/ui/meetpicker/CardLocalRegional.png",
+   "ids": {
+    "image": "rbxassetid://104240645650340"
+   }
+  },
+  "CardState": {
+   "file": "art/ui/meetpicker/CardState.png",
+   "ids": {
+    "image": "rbxassetid://112723338598071"
+   }
+  },
+  "CardNationals": {
+   "file": "art/ui/meetpicker/CardNationals.png",
+   "ids": {
+    "image": "rbxassetid://99608057221333"
+   }
+  },
+  "CardWorlds": {
+   "file": "art/ui/meetpicker/CardWorlds.png",
+   "ids": {
+    "image": "rbxassetid://97176538321534"
+   }
+  },
+  "CardSheffield": {
+   "file": "art/ui/meetpicker/CardSheffield.png",
+   "ids": {
+    "image": "rbxassetid://83973467591314"
+   }
+  }
+ }
+}

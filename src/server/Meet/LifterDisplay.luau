@@ -67,7 +67,7 @@ export type Card = {
 
 -- What a screen says while nobody is on it (the Local meet's words unless a venue gives its own: Nationals).
 export type Idle = { name: string, line: string, facts: { string } }
-local LOCAL_IDLE: Idle = { name = "OPEN", line = "SIGN UP AT THE DESK TO LIFT HERE",
+local LOCAL_IDLE: Idle = { name = "OPEN", line = "JOIN A ZONE IN THE MEET ROOM TO LIFT HERE",
 	facts = { "LOCAL MEET", "EVERYONE LIFTS TOGETHER", "MOST POINTS WIN" } }
 
 export type Handle = {

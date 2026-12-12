@@ -130,6 +130,9 @@ MockMeetController.start()
 -- The Local meet: the venue screen (countdown, sign-up, standings) and the lifter's meet screen.
 local LocalMeetController = require(MeetFolder:WaitForChild("LocalMeetController"))
 task.spawn(LocalMeetController.start)
+-- The Local meet room's join zones: the seated player's own panel (GAME_DESIGN §46).
+local LocalRoomController = require(MeetFolder:WaitForChild("LocalRoomController"))
+task.spawn(LocalRoomController.start)
 -- Your chosen coach at your meets, on your screen only (GAME_DESIGN §40.5).
 task.spawn(require(MeetFolder:WaitForChild("MeetCoachLook")).start)
 -- The podium's floating trophy and place numbers turn and bob on this screen (server PodiumFloat).

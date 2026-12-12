@@ -9046,3 +9046,22 @@ extremely out of place." Choices the user picked:
 - Local Meet x2.25 (about 135 x 127, ridge ~74, front at r 190); W Chews x1.7 (about 136 x 73 x 46, front r 200);
   State Arena x1.25 (about 138 round, front r 190); Nationals x1.08 about its door (about 172 x 76; already the widest,
   coming forward would force it smaller). The Gym and the Community Center are walk-in and unchanged.
+
+## 46. Joining a meet: MEET button, picker, join zones, Nationals queue (user, 2026-12-11; NOT BUILT)
+
+Replaces signing up from the MEETS list (§29.10 "Five meets at once", §36.4, §39 sign-up parts). Pictures: `References/Meet Joining UI/`.
+
+- **MEET button:** bigger than the other HUD buttons, in the MIDDLE of the bottom bar. The MEETS tab goes; LOCAL MEET leaves the TELEPORT screen.
+- **Picker:** MEET opens a full-screen picker copied from `Picker_layout_reference.webp` (section title + subtitle, big rounded art cards with a glowing frame, a progress card beside them, red X). Cards use the user's art: Local & Regional, State, Nationals; Worlds and Sheffield come after release. Never the old boxy navy panels.
+- **Local & Regional room:** 5 join zones (Meet 1-5), each with 8 chairs (the Local maximum). Over each zone: how full it is, its timer and the player list.
+  - The first player in a zone is the HOST. The host can start with only themselves (solo with bots) and can kick players and invite friends. No player-limit setting.
+  - If the host never presses start, the meet starts by itself when the zone's timer runs out.
+  - Local and Regional meets always fill with bots. A random zone turns Regional each round (coloured zone + Regional sign).
+  - Players sit in their zone's chairs until the start, then go into their meet hall.
+  - A zone RESETS the moment its meet starts, so the next players can walk up and join without waiting. Many meets can run at once (even 40 solo meets).
+- **Spectating:** a panel at the joining area lists every running meet (Meet 1..N, its players, a SPECTATE button). Spectate cards get their own pictures from the user.
+- **State room:** one zone with 40 chairs; ladder-points qualification stays; starts on its timer; NO bots.
+- **Nationals:** a QUEUE button; a banner stays on screen while queued and the player is free to do anything. A fixed global schedule every 2 hours that starts by itself. Players are matched by GL points (made from their Competition Numbers) and by region. Shown as place names like other games ("Texas, United States"); Roblox only tells a game the player's COUNTRY, so a city can only be the server's location.
+- **Picker cards (user, 2026-12-12):** no side progress cards; each level is one big art card with its one number on it (the State ladder points for Local, the next meet's countdown for State and Nationals).
+- **Rewards while waiting (user, 2026-12-12):** players sitting in a zone waiting for their meet see that meet's rewards on the zone's screens.
+- **Numbers picked (user, 2026-12-11):** a zone starts by itself 60 s after its first player sits; bots fill a Local/Regional meet to 4 lifters (as before); up to 12 meet halls exist at once, each built when its meet starts and removed when it ends (when all 12 are busy the zone shows when the next hall is free); Nationals matches by the player's country/continent and shows the Nationals server's own location ("Dallas, United States") from one outside location lookup when that server starts.

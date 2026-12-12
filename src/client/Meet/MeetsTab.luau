@@ -34,7 +34,7 @@ export type Tab = {
 	setCountdown: (text: string?) -> (),
 }
 
-function MeetsTab.build(onToggle: () -> ()): Tab
+function MeetsTab.build(onToggle: () -> (), isOpen: (() -> boolean)?): Tab
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "MeetsTab"
 	gui.ResetOnSpawn = false
@@ -54,15 +54,17 @@ function MeetsTab.build(onToggle: () -> ()): Tab
 	tab.Parent = gui
 	UIStyle.stroke(tab, C.yellow, 2)
 	local label = UIStyle.text(tab, "Text", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), SIZES.body, C.white, UIStyle.heading())
-	label.Text = "MEETS"
+	label.Text = "MEET"
 	local keyHint = UIStyle.text(tab, "Key", UDim2.new(0, 10, 1, 2), UDim2.fromOffset(100, 16), SIZES.small, C.muted)
 	keyHint.Text = "[" .. OPEN_KEY.Name .. "]"
 	keyHint.Visible = not UIStyle.isTouchOnly()
 
 	tab.Activated:Connect(onToggle)
 	-- (the button is on the bottom menu bar now: HudBar, user 2026-11-29)
-	HudBar.add(tab, { id = "Meets", label = "MEETS", key = OPEN_KEY, order = 1, accent = Color3.fromRGB(226, 46, 56),
-		onPress = onToggle })
+	-- MEET: bigger, in the MIDDLE of the bar (user 2026-12-11, GAME_DESIGN §46: three buttons each side), opening the
+	-- full-screen meet picker (MeetPicker).
+	HudBar.add(tab, { id = "Meets", label = "MEET", key = OPEN_KEY, order = 4.5, accent = Color3.fromRGB(226, 46, 56),
+		onPress = onToggle, isOpen = isOpen, big = true })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if gui.Enabled and MenuKeys.allowed(gameProcessed) and input.KeyCode == OPEN_KEY then
 			onToggle()
@@ -75,7 +77,7 @@ function MeetsTab.build(onToggle: () -> ()): Tab
 			gui.Enabled = visible
 		end,
 		setCountdown = function(text: string?)
-			label.Text = text or "MEETS"
+			label.Text = text or "MEET"
 			label.TextColor3 = if text then C.yellow else C.white
 			HudBar.setLabel("Meets", text, if text then C.yellow else nil)
 		end,

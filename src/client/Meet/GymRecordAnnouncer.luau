@@ -160,13 +160,31 @@ function GymRecordAnnouncer.start()
 	layout.Parent = stack
 	gui.Parent = playerGui
 
-	-- Below the lift banner while it shows.
+	-- Below the lift banner while it shows, and below the Nationals queue banner (MeetPicker, 2026-12-12: the lines ran
+	-- over it; nothing may overlap).
 	local function followBanner()
 		local bannerGui = playerGui:FindFirstChild("LiftAttemptBanner")
 		local banner = bannerGui and bannerGui:FindFirstChild("Banner")
 		local up = banner ~= nil and banner:IsA("GuiObject") and banner.Visible
-		stack.Position = UDim2.new(0.5, 0, 0, if up then TOP_DURING_LIFT else TOP)
+		local top = if up then TOP_DURING_LIFT else TOP
+		local queueGui = playerGui:FindFirstChild("NationalsQueue")
+		local queue = queueGui and queueGui:FindFirstChild("Banner")
+		if queueGui and queueGui:IsA("ScreenGui") and queueGui.Enabled and queue and queue:IsA("GuiObject") and queue.Visible then
+			-- (measured from its own screen's top: both screens ignore Roblox's top bar, Studio 2026-12-12)
+			top = math.max(top, queue.AbsolutePosition.Y - queueGui.AbsolutePosition.Y + queue.AbsoluteSize.Y + 6)
+		end
+		stack.Position = UDim2.new(0.5, 0, 0, top)
 	end
+	task.spawn(function()
+		local queueGui = playerGui:WaitForChild("NationalsQueue", 60)
+		local queue = queueGui and queueGui:WaitForChild("Banner", 5)
+		if queueGui and queueGui:IsA("ScreenGui") and queue and queue:IsA("GuiObject") then
+			queue:GetPropertyChangedSignal("Visible"):Connect(followBanner)
+			queue:GetPropertyChangedSignal("AbsoluteSize"):Connect(followBanner)
+			queueGui:GetPropertyChangedSignal("Enabled"):Connect(followBanner)
+			followBanner()
+		end
+	end)
 	task.spawn(function()
 		local bannerGui = playerGui:WaitForChild("LiftAttemptBanner", 30)
 		local banner = bannerGui and bannerGui:WaitForChild("Banner", 5)

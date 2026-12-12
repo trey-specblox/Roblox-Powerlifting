@@ -27,6 +27,8 @@ export type Destination = {
 	face: Vector3?,
 	tag: string?,
 	venue: boolean?,
+	-- The State arena (with venue): LocalMeetService.teleportInState.
+	state: boolean?,
 	-- Not a tile in the TELEPORT menu: only a news WATCH / GO button sends players there.
 	hidden: boolean?,
 }
@@ -42,7 +44,10 @@ TeleportConfig.Destinations = {
 	{ id = "Lobby", label = "LOBBY", group = "MAIN AREAS", room = "Lobby" },
 	{ id = "Shop", label = "SHOP", group = "MAIN AREAS", room = "Shop" },
 	{ id = "MockMeet", label = "MOCK MEET DESK", group = "MAIN AREAS", room = "MockMeet" },
-	{ id = "LocalMeet", label = "LOCAL MEET", group = "MAIN AREAS", venue = true },
+	-- (not a tile any more: the MEET button's picker sends players to the meets, user 2026-12-11, GAME_DESIGN §46)
+	{ id = "LocalMeet", label = "LOCAL MEET", group = "MAIN AREAS", venue = true, hidden = true },
+	-- The State arena, from the MEET picker's State card (GAME_DESIGN §46).
+	{ id = "StateArena", label = "STATE ARENA", group = "MAIN AREAS", venue = true, state = true, hidden = true },
 	-- The Kitchen's pan hall (GAME_DESIGN §40.7): KitchenBuilding tags its arrival spot.
 	{ id = "Kitchen", label = "KITCHEN", group = "MAIN AREAS", tag = "KitchenArrive" },
 	-- The strongman beach, in front of the rare strongman's rig (GAME_DESIGN §45): only the "he's here" news's GO

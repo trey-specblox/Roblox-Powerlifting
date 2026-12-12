@@ -75,6 +75,9 @@ LocalMeetService.start()
 -- The way into the State Championship arena, which LocalMeetService runs as a hall (GAME_DESIGN §36).
 local StateArenaService = require(MeetFolder:WaitForChild("StateArenaService"))
 StateArenaService.start()
+-- The Local & Regional meet room's join zones (GAME_DESIGN §46): Local and Regional meets start from them.
+local LocalRoomService = require(MeetFolder:WaitForChild("LocalRoomService"))
+LocalRoomService.start()
 
 -- Nationals, step 1 (GAME_DESIGN §39): the sign-up list shared by every server and the gathering into one Nationals
 -- server, with the State arena as its stand-in venue. Not Live yet (NationalsConfig.Live): admins only in live servers.

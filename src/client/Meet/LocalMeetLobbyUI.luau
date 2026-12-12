@@ -468,8 +468,14 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			local untilStart = meet.nextStartAt - serverNow
 			local closesIn = meet.signUpClosesAt - serverNow
 			local lifters = string.format("%d/%d", meet.signedUpCount, meet.maxLifters)
+			-- With the Local meet room's join zones (GAME_DESIGN §46) a Local hall only runs the meet a zone started: no
+			-- sign-up here, just whether it is lifting (to watch).
+			if lobby.zones and not meet.state then
+				row.signUp.Visible = false
+				row.status.Text = if meet.running then "LIFTING NOW" else "FREE  ·  JOIN A ZONE IN THE MEET ROOM"
+				row.status.TextColor3 = if meet.running then OPEN_GREEN else C.muted
 			-- A Nationals server runs no State meet (GAME_DESIGN §39; the server refuses State sign-ups there).
-			if meet.state and Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
+			elseif meet.state and Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
 				row.status.Text = "NOT AT NATIONALS"
 				row.status.TextColor3 = C.muted
 				row.signUp.Visible = false

@@ -45,11 +45,14 @@ export type Options = {
 	accent: Color3?,
 	onPress: () -> (),
 	isOpen: (() -> boolean)?,
+	-- A bigger button standing taller than the rest (MEET, in the middle of the bar: user 2026-12-11, GAME_DESIGN §46).
+	big: boolean?,
 }
 
 -- (wide enough for INVENTORY and TELEPORT at the same type size as the rest: shrunk to fit, they were tiny, 2026-11-29;
 -- taller for each button's picture above its name)
 local WIDTH, SIZE, GAP = 112, 104, 8
+local BIG_WIDTH, BIG_SIZE = 150, 136
 local LABEL_SIZE = 16
 local LABEL_H = 26
 
@@ -126,11 +129,18 @@ local function layoutNow()
 			table.insert(shown, entry)
 		end
 	end
-	local width = #shown * WIDTH + math.max(0, #shown - 1) * GAP
-	holder.Size = UDim2.fromOffset(math.max(width, 1), SIZE + 24)
-	for index, entry in ipairs(shown) do
-		entry.button.Position = UDim2.fromOffset((index - 1) * (WIDTH + GAP), 24)
+	-- (the big MEET button stands taller; every button's foot is on one line)
+	local tallest = SIZE
+	for _, entry in ipairs(shown) do
+		tallest = math.max(tallest, entry.button.Size.Y.Offset)
 	end
+	local x = 0
+	for _, entry in ipairs(shown) do
+		local size = entry.button.Size
+		entry.button.Position = UDim2.fromOffset(x, 24 + tallest - size.Y.Offset)
+		x += size.X.Offset + GAP
+	end
+	holder.Size = UDim2.fromOffset(math.max(x - GAP, 1), tallest + 24)
 end
 local fit: () -> ()
 local function layout()
@@ -162,7 +172,7 @@ function fit()
 		local small = math.min(view.X, view.Y) <= 500
 		local reserve = if small then 165 else 235
 		local room = math.max(view.X - 2 * reserve, view.X * 0.4)
-		base = math.min(room / width, view.Y * 0.17 / SIZE, 1)
+		base = math.min(room / width, view.Y * 0.17 / math.max(holder.Size.Y.Offset - 24, SIZE), 1)
 	else
 		base = math.clamp(view.Y / DESIGN_HEIGHT, 0.45, 1)
 		base = math.min(base, view.X * 0.92 / width)
@@ -238,7 +248,8 @@ local function ensure(): (ScreenGui, Frame)
 end
 
 local function makeButton(holder: Frame, options: Options): (TextButton, UIStroke, UIScale, Frame)
-	local button = make("TextButton", { Name = options.id, Size = UDim2.fromOffset(WIDTH, SIZE), BackgroundTransparency = 1,
+	local width, height = if options.big then BIG_WIDTH else WIDTH, if options.big then BIG_SIZE else SIZE
+	local button = make("TextButton", { Name = options.id, Size = UDim2.fromOffset(width, height), BackgroundTransparency = 1,
 		Text = "", AutoButtonColor = false, Parent = holder })
 	local scale = make("UIScale", { Parent = button })
 	local inner = make("Frame", { Name = "Tile", Size = UDim2.fromScale(1, 1), BackgroundColor3 = TILE,
@@ -253,6 +264,10 @@ local function makeButton(holder: Frame, options: Options): (TextButton, UIStrok
 	UIFancy.corner(foot, UDim.new(0, 10))
 	make("Frame", { Name = "FootTop", Position = UDim2.new(0, 0, 1, -10), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = accent,
 		BorderSizePixel = 0, Parent = inner })
+	-- (the big button glows in its colour, so the way into the meets is the first thing a player sees)
+	if options.big then
+		UIFancy.glow(inner, accent, 22, 0.3)
+	end
 	-- the picture, then the name under it (a button without a picture puts its name in the middle)
 	local icon = ICONS[options.id]
 	if icon then
@@ -261,17 +276,18 @@ local function makeButton(holder: Frame, options: Options): (TextButton, UIStrok
 		local touch = UIStyle.isTouchOnly()
 		local labelRoom = if touch then 0 else LABEL_H
 		local grow = PICTURE_SCALE[options.id] or 1
-		local height = (SIZE - labelRoom - 18 + OVERFLOW) * grow
+		local pictureHeight = (height - labelRoom - 18 + OVERFLOW) * grow
 		local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = icon,
 			ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 1),
 			Position = UDim2.new(0.5, 0, 1, -(labelRoom + if touch then 14 else 8)),
-			Size = UDim2.new(0, (WIDTH - 14) * math.min(grow, 1.15), 0, height), ZIndex = 2, Parent = inner })
+			Size = UDim2.new(0, (width - 14) * math.min(grow, 1.15), 0, pictureHeight), ZIndex = 2, Parent = inner })
 		-- (STATS: just the headshot, no round frame round it: user 2026-11-29)
 	end
 	local words = make("TextLabel", { Name = "Label", BackgroundTransparency = 1,
 		Position = if icon then UDim2.new(0, 4, 1, -(LABEL_H + 10)) else UDim2.fromOffset(4, 6),
 		Size = if icon then UDim2.new(1, -8, 0, LABEL_H) else UDim2.new(1, -8, 1, -20), FontFace = HEAVY,
-		Text = options.label, TextColor3 = WHITE, TextSize = LABEL_SIZE, TextWrapped = true, ZIndex = 3, Parent = inner })
+		Text = options.label, TextColor3 = WHITE, TextSize = if options.big then LABEL_SIZE + 6 else LABEL_SIZE, TextWrapped = true,
+		ZIndex = 3, Parent = inner })
 	UIFancy.outline(words, 1.5, INK)
 	-- on a touch screen the name only shows while it says something else (MEETS' countdown)
 	words.Visible = not (icon and UIStyle.isTouchOnly())

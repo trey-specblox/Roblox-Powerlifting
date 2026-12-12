@@ -829,6 +829,18 @@ StarterGymConfig.PropAssets = {
 	{ id = 109833209867192 }, -- StrongmanBeach_01 (2026-12-07, user "Yes, upload them"; GAME_DESIGN 45): 40 strongman
 	-- beach items (implements, competition props, beach filler; see the colourways). Placed by StrongmanBeach.luau.
 	-- art/scripts/build_strongman_beach_01.py, CHECK PASSED, 36,396 triangles.
+	{ id = 128366073781716 }, -- LocalRoom_01 (2026-12-12, user "its fine just upload"; GAME_DESIGN 46): the Local & Regional
+	-- meet room's sports-centre detail (item LocalRoom: padding, white steel, windows, doors, slats, letters, strip lights,
+	-- ducts, hoops, logo pads). Placed and painted by LocalRoomVenue. art/scripts/build_local_room_01.py, CHECK PASSED,
+	-- 14,570 triangles.
+	{ id = 72392916412534 }, -- LocalMeetHouse_01 (2026-12-12, same OK): the Local meet building's outside after the
+	-- user's sports-centre photo (item LocalMeetHouse: cladded entrance bay, letters, windows, glass doors, canopy,
+	-- columns, trims, landing). Placed by LocalMeetVenue.buildEntrance. art/scripts/build_local_meet_house_01.py,
+	-- CHECK PASSED, 6,890 triangles.
+	{ id = 118913291951493 }, -- MeetHallDetail_01 (2026-12-12, user "remake the actual meet room thing according to our room",
+	-- "its fine just upload"): the Local meet halls' sports-centre detail (item MeetHallDetail: windows, ducts, strip lights,
+	-- logo pads, CENTRAL letters), one copy per hall. Placed by LocalMeetVenue.build. art/scripts/build_meet_hall_detail_01.py,
+	-- CHECK PASSED, 8,146 triangles.
 } :: { PropAsset }
 
 -- The colours a prop piece can take (material SmoothPlastic unless named here).

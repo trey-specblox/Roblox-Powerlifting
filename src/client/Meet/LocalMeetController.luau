@@ -41,6 +41,7 @@ local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
 local MeetChalkShot = require(script.Parent:WaitForChild("MeetChalkShot"))
 local MeetRitualShot = require(script.Parent:WaitForChild("MeetRitualShot"))
 local MeetsTab = require(script.Parent:WaitForChild("MeetsTab"))
+local MeetPicker = require(script.Parent:WaitForChild("MeetPicker"))
 
 local LocalMeetController = {}
 
@@ -273,8 +274,9 @@ function LocalMeetController.start()
 		end
 	end
 
-	-- Elsewhere in the game, the MEETS tab can open the list (user 2026-11-06).
-	local listOpen = false
+	-- Elsewhere in the game, the MEET button opens the full-screen meet picker (user 2026-12-11, GAME_DESIGN §46; it
+	-- replaced the MEETS list there). In a venue the venue's own screen stays as before.
+	local picker = MeetPicker.build()
 	local tab: MeetsTab.Tab
 	local function refresh()
 		local inVenue = player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil
@@ -282,10 +284,10 @@ function LocalMeetController.start()
 		if not inVenue then
 			standings = nil
 		else
-			listOpen = false
+			picker.close()
 		end
 		tab.setVisible(not inVenue)
-		ui.setMode(inVenue, lifting, listOpen)
+		ui.setMode(inVenue, lifting, false)
 		ui.drawStandings(standings)
 		holdFooting(lifting)
 		if not lifting then
@@ -296,13 +298,12 @@ function LocalMeetController.start()
 		end
 	end
 	tab = MeetsTab.build(function()
-		listOpen = not listOpen
-		if listOpen then
+		if not picker.isOpen() then
 			remotes.lobbyRequest:FireServer()
 			nationalsRemotes.request:FireServer()
 		end
-		refresh()
-	end)
+		picker.toggle()
+	end, picker.isOpen)
 	remotes.state.OnClientEvent:Connect(function(state: MockMeetRemotes.MeetState)
 		-- The weight panel sits to the right now, so the standings stay beside it, on a phone too (user 2026-11-06).
 		ui.setClearView(state.phase == "Ready" or state.phase == "Lifting")
@@ -313,10 +314,12 @@ function LocalMeetController.start()
 
 	remotes.lobby.OnClientEvent:Connect(function(newLobby: LocalMeetRemotes.LobbyState)
 		lobby = newLobby
+		picker.setLobby(newLobby)
 	end)
 	nationalsRemotes.state.OnClientEvent:Connect(function(view: NationalsRemotes.View)
 		nationals = view
 		ui.drawNationals(nationals, Workspace:GetServerTimeNow())
+		picker.setNationals(view)
 	end)
 	remotes.standings.OnClientEvent:Connect(function(newStandings: LocalMeetRemotes.Standings)
 		standings = newStandings
