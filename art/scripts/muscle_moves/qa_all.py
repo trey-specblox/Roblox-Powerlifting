@@ -114,6 +114,20 @@ ACCEPTED = {
     (0, 'Nationals_CurtainPart'): [(120, {'arm_in_body': 0.19})],
     (1, 'Nationals_CurtainPart'): [(120, {'upper_in_head': 0.25})],
 }
+# (2026-12-11, the 85%-flatter chest: the chest-touching moves re-solved on the trained bodies; the user saw
+#  art/previews/Chest85_overlaps_to_accept.png and said "Keep and upload". Raised to those values + 0.01, elbows + 0.1.)
+for _key, _extra in {
+    (1, 'Celebrate_AreYouNotEntertained'): {'arm_in_body': 0.20},
+    (1, 'Celebrate_BowAndRise'): {'arm_in_body': 0.57},
+    (1, 'Celebrate_DisbeliefPrayer'): {'arm_in_body': 0.30, 'elbow_hyper': 10.61},
+    (1, 'Celebrate_SkyFingerArmsCrossed'): {'arm_in_body': 0.51, 'upper_in_head': 0.29, 'elbow_hyper': 11.39},
+    (1, 'Celebrate_ThankYouWave'): {'upper_in_head': 0.26},
+}.items():
+    _rows = ACCEPTED.setdefault(_key, [(120, {})])
+    _last = dict(_rows[-1][1])
+    for _kind, _v in _extra.items():
+        _last[_kind] = max(_last.get(_kind, 0.0), _v)
+    _rows[-1] = (_rows[-1][0], _last)
 
 
 def timelines():
@@ -175,7 +189,8 @@ def blend_of(x):
     kg, st = x.split("_")
     b = "max" if st == "1" else "plain"
     got = "%s/bodies/c%s_%s.blend" % (R, kg, b)
-    for k in ("bodies_mid", "bodies_fat", "bodies_game"):
+    # (bodies_flat: the trained bodies with the 85%-flatter chest, 2026-12-11, flatten_chest.py; last wins)
+    for k in ("bodies_mid", "bodies_fat", "bodies_game", "bodies_flat"):
         p = "%s/%s/c%s_%s.blend" % (R, k, kg, b)
         if os.path.exists(p):
             got = p

@@ -383,6 +383,18 @@ end
 ]]
 function MeetCeremony.run(args: Args): () -> ()
 	local runStarted = os.clock()
+	-- (user 2026-12-11, live game: "at awards there was a few akward pauses") Each muscle body's medal is fitted to it
+	-- NOW, while the referee is fetched and the lifters line up: fitted only when the referee reached them, it held the
+	-- medal still in his hands for up to 3 s, once per lifter. MuscleMedalFit keeps each fit, so placeMedal's own
+	-- call then finds it made; the copy made here is thrown away.
+	for _, entry in ipairs(args.lifters) do
+		task.spawn(function()
+			local early = MuscleMedalFit.fit(entry.model)
+			if early and early.ribbon then
+				early.ribbon:Destroy()
+			end
+		end)
+	end
 	loadPieces()
 	local folder = Instance.new("Folder")
 	folder.Name = "MeetCeremony"

@@ -1096,6 +1096,11 @@ BENCH_KEEP_V2 = float(os.environ.get("BENCH_KEEP_V2", "0.01"))   # (v2: stay nea
 #  body and 0.93 on the big 120 kg one (0.81 before the whole-body rework); with the old 0.81 the bar hung 0.2 over the
 #  lean chest and sank 0.12 into the big one)
 CHEST_FRONT = body_dim(0.55, 0.60, 0.93)
+# (2026-12-11, user: the chest "looks like boobs", picked "85% flatter": art/scripts/flatten_chest.py drew the part of
+#  the chest in front of the stomach line 85% back toward it, so the fronts measured the same way are now 0.52 plain,
+#  0.50 lean max, 0.69 big max. CHEST_OLD=1 for the old chest.)
+if os.environ.get("CHEST_OLD") != "1":
+    CHEST_FRONT = body_dim(0.52, 0.50, 0.69)
 if RIG == "v2":
     # (2026-12-09, the fat body: its chest under the bar is a little thicker; the bar sat 0.04 inside the fat 120 kg
     #  body's chest at the touch, Studio, class width 1.35)

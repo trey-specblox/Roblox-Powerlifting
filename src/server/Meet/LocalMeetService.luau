@@ -1667,7 +1667,10 @@ local function startChalk(lifter: Lifter, lift: string, ritual: boolean?)
 	MeetFigures.showClipboard(LocalMeetVenue.coachFigure(platform), not onBack)
 	lifter.coachHere, lifter.coachLine = false, nil
 	LocalMeetVenue.coachSays(platform, nil)
-	coachWalk(lifter, if onBack then platform.coachBackSpot else platform.coachFrontSpot, function(coach: Model)
+	-- (moved back until the coach's and the lifter's own bodies are clear of each other, NationalsScenes.clearOf)
+	coachWalk(lifter, NationalsScenes.clearOf(if onBack then platform.coachBackSpot else platform.coachFrontSpot,
+		characterOf(lifter), NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player))
+			or LocalMeetVenue.coachFigure(platform), if onBack then 0.4 else 0.9), function(coach: Model)
 		lifter.coachTrack = MeetChalk.play(coach, if onBack then chalk.CoachBackAnimationId else chalk.CoachTalkAnimationId)
 		lifter.coachHere = true
 		LocalMeetVenue.coachSays(platform, lifter.coachLine)
@@ -1699,7 +1702,9 @@ local function coachSendOff(lifter: Lifter, line: string)
 		wide = floor + platform.chalkOut * RITUAL_COACH_WIDE_STUDS
 			+ (if away.Magnitude > 1e-3 then away.Unit * RITUAL_COACH_BACK_STUDS else Vector3.zero)
 	end
-	coachWalk(lifter, platform.coachBackSpot, function(coach: Model)
+	coachWalk(lifter, NationalsScenes.clearOf(platform.coachBackSpot, characterOf(lifter),
+		NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player)) or coachFigure, 0.4),
+		function(coach: Model)
 		-- (Still chalking up: the walk out may have begun while they came round.)
 		if lifter.chalkTrack == nil then
 			return

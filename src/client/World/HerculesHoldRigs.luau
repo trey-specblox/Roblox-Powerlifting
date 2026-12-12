@@ -25,6 +25,22 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HerculesHoldConfig = require(Shared:WaitForChild("Config"):WaitForChild("HerculesHoldConfig"))
 local HerculesHoldPose = require(Shared:WaitForChild("World"):WaitForChild("HerculesHoldPose"))
+local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
+
+-- (user 2026-12-11, live game: "the handles are not in the hand but get put in random places") Where the holder's
+-- fist really closes: on a muscle body the hand piece itself is hidden during the hold and its "Grip" shape shows,
+-- welded at a place of its own that grows with the fist and the class, with its bar point (the BarPoint attribute, in
+-- its own frame) where a bar sits in the fingers. The hand piece's middle, used before, missed that by a different
+-- amount on every body. A body without the shape (the NPC, an old body) keeps the hand's middle.
+local function gripPoint(holder: Instance, sideName: string, hand: BasePart): Vector3
+	local shapes = holder:FindFirstChild(HandShapeConfig.FolderName)
+	local part = if shapes then shapes:FindFirstChild(HandShapeConfig.Grip .. "_" .. sideName) else nil
+	local point = if part then part:GetAttribute("BarPoint") else nil
+	if part and part:IsA("BasePart") and typeof(point) == "Vector3" then
+		return part.CFrame:PointToWorldSpace(point)
+	end
+	return hand.Position
+end
 
 local Cfg = HerculesHoldConfig
 local M = Cfg.Model
@@ -140,8 +156,9 @@ local function update(rig: Rig, now: number)
 			then holder:FindFirstChild(if sd.side < 0 then "LeftHand" else "RightHand") :: BasePart?
 			else nil
 		local wanted: CFrame
-		if hand then
-			local up = (eye - hand.Position)
+		if hand and holder then
+			local fist = gripPoint(holder, if sd.side < 0 then "Left" else "Right", hand)
+			local up = (eye - fist)
 			up = if up.Magnitude > 1e-3 then up.Unit else Vector3.yAxis
 			local look = hand.CFrame.LookVector
 			local right = look:Cross(up)
@@ -151,7 +168,7 @@ local function update(rig: Rig, now: number)
 			right = right.Unit
 			local back = right:Cross(up).Unit
 			-- the grip's middle (0.49 above the handle's pivot, its bottom) in the fist
-			wanted = CFrame.fromMatrix(hand.Position - up * 0.49 * s, right, up, back)
+			wanted = CFrame.fromMatrix(fist - up * 0.49 * s, right, up, back)
 			sd.handleCF = wanted
 		else
 			local rest = restCF(rig, sd.side)

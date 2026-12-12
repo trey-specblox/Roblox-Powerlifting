@@ -713,6 +713,13 @@ over, and over, and over again"):
    0.34 on 105 kg trained); the trained 93/120 kg forearm folding into its own biceps at the bench bottom (0.18-0.19,
    the bench misses the same); the 120 kg missed lifts (sit-down squat 0.47-0.51, deadlift/sumo elbows 0.76-0.78);
    the 53/59 kg dramatic sumo miss 0.17-0.19.)
+   (2026-12-11 night, THE 85%-FLATTER CHEST (user: the chest "looks like boobs", picked "85% flatter", then "85% + redo
+   those"): art/scripts/flatten_chest.py draws the part of the chest in front of the stomach line 85% back, on the game
+   data and on the scratch key files and preview bodies the solvers read. The trained bodies' bench (touch from the key
+   files) and the six chest-touching moves were re-solved so the bar and the hands land on the new chest. The user saw
+   `art/previews/Chest85_overlaps_to_accept.png` and said **"Keep and upload"**: the bench bottom's forearm into its own
+   biceps 0.18-0.26 on 83-120 kg trained (bench misses the same), and the moves' values written into `ACCEPTED`
+   (qa_all.py). The fat bodies' chest layer was not changed.)
    (2026-12-10, anim_qa on muscle bodies: the stand-in head is drawn at the game's real size, 1.2 across on every
    weight class (measured in Studio); arm_in_body tests one closed body piece at a time; `QA_SHAPES` takes "Open".
    Numbers from before that day on the 53, 83 and bigger bodies are not comparable.)

@@ -252,6 +252,19 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 		animator:Destroy()
 	end
 	copy.Name = "YourCoach"
+	-- (user 2026-12-11, live game: the coach "not talking with their body") A muscle body's own hand piece is a fist;
+	-- its open hand is the "Open" shape (HandShapeAnimator shows it on a body with an animator, and this copy has none),
+	-- so the talking coach's hands stayed clenched. The copy shows its open hands for good.
+	local shapes = copy:FindFirstChild("HandShapes") -- (HandShapeConfig.FolderName)
+	if shapes then
+		for _, side in ipairs({ "Left", "Right" }) do
+			local open, hand = shapes:FindFirstChild("Open_" .. side), copy:FindFirstChild(side .. "Hand")
+			if open and open:IsA("BasePart") and hand and hand:IsA("BasePart") then
+				hand.Transparency = 1
+				open.Transparency = 0
+			end
+		end
+	end
 	local joints = jointPairs(copy, figure)
 	local mine, theirs = clipboardParts(copy), clipboardParts(figure)
 	-- A short coach stands lower, a long-legged one higher: each on his own legs, the same floor.

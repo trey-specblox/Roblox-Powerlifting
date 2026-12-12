@@ -118,6 +118,62 @@ function NationalsScenes.bodyWidth(character: Model?): number
 	return math.min(width, LIFT_OFF.MaxBodyWidthStuds)
 end
 
+-- How deep a muscle body is front to back at rest (studs): a player's or computer lifter's from its class and levels,
+-- a coach's from his own body (CoachBodyConfig). Nil for anything else.
+function NationalsScenes.bodyDepth(character: Model?): number?
+	if character == nil then
+		return nil
+	end
+	local coach = character:GetAttribute("CoachMuscleBody") -- (CoachBodyConfig.Attribute)
+	local t = nil
+	if typeof(coach) == "string" then
+		t = MuscleBody.coachTemplates(coach)
+	else
+		local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+		local classKg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)
+		if typeof(levels) == "Vector3" and typeof(classKg) == "number" then
+			t = MuscleBody.templatesFor(levels.X, levels.Y, levels.Z, classKg)
+		end
+	end
+	if t == nil then
+		return nil
+	end
+	local _width, depth = MuscleBody.restExtent(t)
+	return depth
+end
+
+-- The coach a player SEES: their screen draws their active coach's own figure (ReplicatedStorage.CoachFigures, by
+-- lift or "Owner"; client MeetCoachLook) over the platform's plain coach, which the server moves. `coaching` is
+-- PlayerDataService.getCoaching's; nil (a computer lifter) gives nil.
+function NationalsScenes.coachShown(coaching: any): Model?
+	if typeof(coaching) ~= "table" then
+		return nil
+	end
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild("CoachFigures") -- (CoachingConfig.FiguresFolder)
+	local figure = if folder then folder:FindFirstChild(tostring(coaching.active or "Owner")) else nil
+	return if figure and figure:IsA("Model") then figure else nil
+end
+
+--[[
+	(user 2026-12-11, live game: "the coaches get extremely close") The coach's `spot` (facing the lifter) moved
+	straight away from the lifter until the two bodies stand `gap` apart, front to back. The spots were set for the old
+	cartoon bodies (the chalk's coach two studs behind the lifter, centre to centre); the coaches' and the bigger
+	classes' muscle bodies are much deeper. A spot already far enough stays as it is.
+]]
+function NationalsScenes.clearOf(spot: CFrame, lifter: Model?, coach: Model?, gap: number): CFrame
+	local root = if lifter then lifter:FindFirstChild("HumanoidRootPart") else nil
+	if not (root and root:IsA("BasePart")) then
+		return spot
+	end
+	local need = ((NationalsScenes.bodyDepth(lifter) or 1.0) + (NationalsScenes.bodyDepth(coach) or 1.0)) / 2 + gap
+	local away = Vector3.new(spot.Position.X - root.Position.X, 0, spot.Position.Z - root.Position.Z)
+	local have = away.Magnitude
+	if have < 1e-3 or have >= need then
+		return spot
+	end
+	return spot + away.Unit * (need - have)
+end
+
 --[[
 	Where tied lifters of these body `widths` stand for the lift-off's judge: side by side and shoulder to shoulder in
 	their platform's lifters' zone, facing the curtain (LiftOffLineUp, user 2026-11-18). Spot 1 is the one nearest the

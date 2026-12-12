@@ -21,6 +21,7 @@ local CelebrationConfig = require(Config:WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(Config:WaitForChild("EntranceConfig"))
 local ClothesConfig = require(Config:WaitForChild("ClothesConfig"))
 local EmoteConfig = require(Config:WaitForChild("EmoteConfig"))
+local CeremonyConfig = require(Config:WaitForChild("CeremonyConfig"))
 local MuscleLiftAnimations = require(Config:WaitForChild("MuscleLiftAnimations"))
 local MuscleMoveAnimations = require(Config:WaitForChild("MuscleMoveAnimations"))
 local NationalsConfig = require(Config:WaitForChild("NationalsConfig"))
@@ -91,6 +92,22 @@ local function allIds(): { string }
 	end
 	for _, emote in ipairs(EmoteConfig.List) do
 		add(emote.animationId)
+	end
+	-- (user 2026-12-11, live game: "at awards there was a few akward pauses", the coach after the meet "delayed") the
+	-- coach's after-meet pats and the awards' clips, each body's own version too: none was loaded ahead, so each one's
+	-- first play stood still in its pose while it downloaded
+	for _, group in ipairs({ LocalMeetConfig.MeetEnd.PatVersions, LocalMeetConfig.MeetEnd.WalkPatVersions }) do
+		for _, version in pairs(group) do
+			add(version.animationId)
+		end
+	end
+	for _, id in pairs(CeremonyConfig.Animations) do
+		add(id)
+		local player = Players.LocalPlayer
+		local character = if player then player.Character else nil
+		if character then
+			add(MuscleMoveAnimations.swap(character, id))
+		end
 	end
 	return ids
 end
