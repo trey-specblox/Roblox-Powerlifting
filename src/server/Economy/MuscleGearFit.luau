@@ -38,6 +38,13 @@ local PIPE = 0.032
 local LEG_LENGTH = 0.50
 local SHORTS_LEG = 0.75 -- the shorts' legs are longer than the singlet's (user 2026-12-09: "also make shorts longer")
 local HIP_EASE = 0.015
+-- (the always-on shorts get more room at the hips: with 0.015 the tops of the thighs came through the front of the shorts
+--  in the standing pose, user 2026-12-14 "why am i seeing spikes growing from the side")
+local SHORTS_HIP_EASE = 0.06
+local SHORTS_LEG_SPAN = 0.06 -- (x class height: only small hollows on the thighs are bridged, so the cloth follows the muscles)
+local SHORTS_EDGE_EASE = 0.006 -- (studs: the shorts' waistband and hems sit this close on the skin, no gap to see into)
+local SHORTS_BACK_ROOM = 0.25 -- (share of the shorts' extra hip room at the back; all of it at the front)
+local SHORTS_ROOM_DOWN = 0.14 -- (x class height: how far below the crotch the extra room has faded out)
 local DZ_TRUNK = 0.14
 local DZ_LEG = 0.09
 local UNDER = 0.014
@@ -45,7 +52,8 @@ local KU = 24 -- (the hidden thigh covers: enough points round that their flat f
 local COVER_STEP = 0.09
 local BOWL_EASE = 0.018
 local KB = 8
-local SHORTS_TOP = 0.02 -- the shorts' waistband ends this far above the waist joint (x class height)
+local SHORTS_TOP = 0.02 -- the shorts' waistband ends this far above the waist joint (x class height; 0.30 covered the
+-- bottom ab row, user 2026-12-14 "now your covering the bottom abb": the LowerTorso's top is tucked in instead, MuscleBody)
 local SHORTS_BAND = 0.07 -- the waistband's height (x class height)
 local CHORD_SAMPLES = 3
 local CHORD_KEEP = 0.009 -- how much of the sheet's ease a flat face may lose
@@ -56,7 +64,7 @@ local FILL = 0.06 -- the body's big triangles are filled with points this far ap
 local FRONT, BACK = -math.pi / 2, math.pi / 2
 local TAU = 2 * math.pi
 
-type Outline = { cx: number, cy: number, z0: number, n: number, rows: { { number } } }
+type Outline = { cx: number, cy: number, z0: number, n: number, rows: { { number } }, raw: { { number } }? }
 type UV = { number } -- { u, v }
 type Poly = { UV }
 type Grid = { pts: { { Vector3 } }, wrap: boolean, rows: number, cols: number, rigid: string?, leg: string? }
@@ -86,9 +94,23 @@ local function piecePoints(part: MeshPart, restAt: Vector3): { Vector3 }
 	-- (a piece resized after it was made, a coach's own body: its mesh drawn at the part's size)
 	local grow = if part.MeshSize.Magnitude > 0 then part.Size / part.MeshSize else Vector3.one
 	for _, id in ipairs(em:GetVertices()) do
-		local p = em:GetPosition(id) * grow + restAt
-		at[id] = p
-		table.insert(out, Vector3.new(-p.X, p.Z, p.Y))
+		at[id] = em:GetPosition(id) * grow + restAt
+	end
+	-- (only points of real surfaces: MuscleBody.tuckLowerTop keeps the LowerTorso's box with two invisible specks at
+	--  its old corners, and the shorts wrapped round them, a bulge where the old glutes were, user 2026-12-14)
+	local real: { [number]: boolean } = {}
+	for _, face in ipairs(em:GetFaces()) do
+		local ids = em:GetFaceVertices(face)
+		local pa, pb, pc = at[ids[1]], at[ids[2]], at[ids[3]]
+		if math.max((pb - pa).Magnitude, (pc - pb).Magnitude, (pa - pc).Magnitude) > 1e-3 then
+			real[ids[1]], real[ids[2]], real[ids[3]] = true, true, true
+		end
+	end
+	for _, id in ipairs(em:GetVertices()) do
+		if real[id] then
+			local p = at[id]
+			table.insert(out, Vector3.new(-p.X, p.Z, p.Y))
+		end
 	end
 	for _, face in ipairs(em:GetFaces()) do
 		local ids = em:GetFaceVertices(face)
@@ -190,7 +212,43 @@ local function mirrored(row: { number }): { number }
 end
 
 -- Radii round a vertical axis: rows DZ_FINE apart from z0; hollows bridged along the height.
-local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, z1: number, mirror: boolean, hf: number): Outline
+-- `star`: each slice read as the furthest point at each angle (follows the muscles' shape round the leg) instead of
+-- its convex hull (a rubber band round it: the shorts' legs came out "extremely round", user 2026-12-14); `span`
+-- overrides SPAN.
+local function starRow(pts: { { number } }, cx: number, cy: number): { number }
+	local out = table.create(KF, 0)
+	for _, p in ipairs(pts) do
+		local dx, dy = p[1] - cx, p[2] - cy
+		local k = math.floor(((math.atan2(dy, dx) / TAU) % 1) * KF + 0.5) % KF
+		out[k + 1] = math.max(out[k + 1], math.sqrt(dx * dx + dy * dy))
+	end
+	-- (empty angles: the nearest filled ones either side, blended)
+	local filled = table.clone(out)
+	for k = 1, KF do
+		if out[k] <= 0 then
+			local a, b, da, db = 0, 0, 0, 0
+			for d = 1, KF // 2 do
+				if a <= 0 and out[(k - 1 - d) % KF + 1] > 0 then
+					a, da = out[(k - 1 - d) % KF + 1], d
+				end
+				if b <= 0 and out[(k - 1 + d) % KF + 1] > 0 then
+					b, db = out[(k - 1 + d) % KF + 1], d
+				end
+			end
+			filled[k] = if a > 0 and b > 0 then (a * db + b * da) / (da + db) else math.max(a, b)
+		end
+	end
+	-- (a light smoothing that never goes inside the points)
+	local sm = table.create(KF, 0)
+	for k = 1, KF do
+		local v = (filled[(k - 2) % KF + 1] + 2 * filled[k] + filled[k % KF + 1]) / 4
+		sm[k] = math.max(filled[k], v)
+	end
+	return sm
+end
+
+local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, z1: number, mirror: boolean, hf: number,
+	star: boolean?, span: number?): Outline
 	local n = math.ceil((z1 - z0) / DZ_FINE) + 1
 	local buckets: { { { number } } } = table.create(n)
 	for i = 1, n do
@@ -208,7 +266,7 @@ local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, 
 	local known: { number } = {}
 	for i = 1, n do
 		if #buckets[i] >= 6 then
-			rows[i] = radial(hull(buckets[i]), cx, cy)
+			rows[i] = if star then starRow(buckets[i], cx, cy) else radial(hull(buckets[i]), cx, cy)
 			table.insert(known, i)
 		end
 	end
@@ -234,7 +292,7 @@ local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, 
 		end
 		t = even
 	end
-	local w = math.max(1, math.floor(SPAN * hf / DZ_FINE / 2 + 0.5))
+	local w = math.max(1, math.floor((span or SPAN) * hf / DZ_FINE / 2 + 0.5))
 	local function window(src: { { number } }, pick: (number, number) -> number): { { number } }
 		local out: { { number } } = table.create(n)
 		for i = 1, n do
@@ -259,7 +317,7 @@ local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, 
 		end
 		closed[i] = out
 	end
-	return { cx = cx, cy = cy, z0 = z0, n = n, rows = closed }
+	return { cx = cx, cy = cy, z0 = z0, n = n, rows = closed, raw = t }
 end
 
 local function radius(o: Outline, angle: number, z: number): number
@@ -467,7 +525,23 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			end
 		end
 	end
+	-- (the hips read like a band round each height, as before: following every dip, the shorts showed the groove between
+	--  the glutes as two humps with a gap, user 2026-12-14 "a wider gap between the two points that stick out"; the
+	--  shorts' LEGS still follow the thighs' own shape)
 	local trunk = newOutline(trunkPts, 0, cy, zC - 0.1, zTop, true, hf)
+	-- (the same, without the hollows bridged: the shorts' waistband sits on the waist itself, not on the hips below it;
+	--  it stood off the body and you could see down inside, user 2026-12-14 "fill in these pants gap")
+	-- (read round each height like a band, so it skips the fold between belly and thigh: following every dip it dipped
+	--  in there and its inside showed as a black sliver)
+	-- (and from the torso alone: the thighs' hidden tops reach up inside the hips and are wider than a thin waist, so the
+	--  band stood far off the 59 kg waist with a wide grey ring inside it, user 2026-12-14 "the pants are thicker than
+	--  the body")
+	local torsoPts: { Vector3 } = {}
+	for _, list in ipairs({ pLower, pUpper }) do
+		table.move(list, 1, #list, #torsoPts + 1, torsoPts)
+	end
+	local trunkRaw: Outline = if cut == "shorts" then newOutline(torsoPts, 0, cy, zC - 0.1, zTop, true, hf, false, 0.01)
+		else trunk
 	task.wait()
 	local legs: { [string]: Outline } = {}
 	for _, side in ipairs(sides) do
@@ -479,7 +553,8 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				yLo, yHi = math.min(yLo, p.Y), math.max(yHi, p.Y)
 			end
 		end
-		legs[side] = newOutline(low, if side == "Left" then hip.X else -hip.X, (yLo + yHi) / 2, zHem - 0.15, zC + 0.1, false, hf)
+		legs[side] = newOutline(low, if side == "Left" then hip.X else -hip.X, (yLo + yHi) / 2, zHem - 0.15, zC + 0.1, false, hf,
+			cut == "shorts", if cut == "shorts" then SHORTS_LEG_SPAN else nil)
 	end
 	-- (the two thighs made even: the left one's radii mirrored onto the right)
 	for i = 1, legs.Left.n do
@@ -552,9 +627,20 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		local half = panelW * r * math.sin(t * math.pi / 2)
 		return math.min(half - across, armCz - p.Z, p.Z - zPanel)
 	end
-	local function easeAt(z: number): number
+	local function easeAt(z: number, angle: number?): number
 		local t = clamp01((hip.Z + 0.55 * hf - z) / (0.25 * hf))
 		local h = clamp01((z - zHem) / (0.18 * hf))
+		if shorts then
+			-- (the extra room mostly at the FRONT, where the thighs' tops came through: all round, it stood the cloth
+			--  off the glutes as a bump at the back, user 2026-12-14 "it still just sticks out, I dont want a bump")
+			local front = if angle then math.max(0, -math.sin(angle)) else 1
+			local share = SHORTS_BACK_ROOM + (1 - SHORTS_BACK_ROOM) * front
+			-- (the shorts' extra room only at the top of the thighs, where they came through in the standing pose; down
+			--  the leg the cloth follows the thigh: with the room all the way down the legs looked "extremely round",
+			--  user 2026-12-14 "make the shorts form around the legs")
+			local top = clamp01((z - (zC - SHORTS_ROOM_DOWN * hf)) / (0.10 * hf))
+			return EASE + SHORTS_HIP_EASE * share * t * t * (3 - 2 * t) * top * top * (3 - 2 * top)
+		end
 		return EASE + HIP_EASE * t * t * (3 - 2 * t) * h * h * (3 - 2 * h)
 	end
 
@@ -564,6 +650,9 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	while zs[#zs] < zTop - 1e-6 do
 		local z = zs[#zs]
 		local step = if z < zPit - dz then dz elseif z < zShoulder - 0.18 * hf then dz * 0.55 else dz * 0.25
+		if shorts and z > zBand - 5 * SHORTS_BAND * hf then
+			step = math.min(step, dz * 0.3) -- (finer rings where the shorts go from the hips in to the waist)
+		end
 		table.insert(zs, math.min(z + step, zTop))
 		if shorts and zs[#zs] > zBand then -- (shorts: one ring above the waistband is enough)
 			break
@@ -590,7 +679,7 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 						local z = row[q].Z
 						local a = ang[i] + f
 						local r = math.max(radius(o, a, z - low), radius(o, a, z), radius(o, a, z + high))
-						need = math.max(need, (r + easeAt(z) - CHORD_KEEP) / flat)
+						need = math.max(need, (r + easeAt(z, a) - CHORD_KEEP) / flat)
 					end
 				end
 				scale[i], scale[j] = math.max(scale[i], need), math.max(scale[j], need)
@@ -615,8 +704,22 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			-- just under it, so the cloth from it down to the legs stays outside)
 			low, extra = 0.1, legEase
 		end
+		-- (from loose over the hips to close on the waist over a tall stretch: a sudden step left a shelf at the front
+		--  of each hip that showed as a black sliver inside the band)
+		local bandW = 0
+		if cut == "shorts" then
+			local u = clamp01((z - (zBand - 4 * SHORTS_BAND * hf)) / (2.5 * SHORTS_BAND * hf))
+			bandW = u * u * (3 - 2 * u)
+		end
 		for k = 0, K - 1 do
-			row[k + 1] = point(trunk, FRONT + TAU * k / K, z, easeAt(z) + extra, math.pi / K, low, high)
+			local a = FRONT + TAU * k / K
+			local loose = point(trunk, a, z, easeAt(z, a) + extra, math.pi / K, low, high)
+			if bandW > 0 then
+				local close = point(trunkRaw, a, z, SHORTS_EDGE_EASE, math.pi / K, 0, 0)
+				row[k + 1] = loose:Lerp(close, bandW)
+			else
+				row[k + 1] = loose
+			end
 		end
 		trunkRows[i] = if z < hip.Z + 0.55 * hf then clearChords(trunk, row, low, high) else row
 	end
@@ -635,6 +738,30 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		panelPolys, mainPolys = split(trunkGrid, bodyPolys, fPanel, 0)
 	end
 	add("Piping", trunkGrid, pipePolys)
+	if shorts then
+		-- THE WAISTBAND'S INNER LIP (user 2026-12-14: "fill in these pants gap where u can see underneath the shorts"):
+		-- from the band's top edge in to the skin just under it, all the way round, so looking down past the band you
+		-- never see into the shorts (at the front of each hip the band can't follow the groove, a black sliver showed)
+		local skin: Outline = { cx = trunk.cx, cy = trunk.cy, z0 = trunk.z0, n = trunk.n, rows = trunk.raw or trunk.rows }
+		local lipTop, lipIn = table.create(K), table.create(K)
+		for k = 0, K - 1 do
+			local a = FRONT + TAU * k / K
+			-- (exactly on the band's own top edge, and from there in almost flat: sloping down, the skin got in under its
+			--  edge and showed as a thin line between band and lip)
+			--  (and a little outside and above it: the band's edge is cut between two rings and lands a little off, so
+			--  the lip rolls over it like the band's rolled top, the same grey)
+			lipTop[k + 1] = point(trunkRaw, a, zBand + 0.003 * hf, SHORTS_EDGE_EASE + 0.02, math.pi / K, 0, 0)
+			local zi = zBand - 0.008 * hf
+			local top = lipTop[k + 1]
+			local rTop = math.sqrt((top.X - skin.cx) ^ 2 + (top.Y - skin.cy) ^ 2)
+			-- (well in under the skin: placed just at the skin, a thin gap stayed at the front of each hip where the
+			--  thigh's top moves in the standing pose; the part under the skin is hidden)
+			local r = math.max(0.1, rTop - 0.18)
+			lipIn[k + 1] = Vector3.new(skin.cx + math.cos(a) * r, skin.cy + math.sin(a) * r, zi)
+		end
+		local lip = newGrid({ lipTop, lipIn }, true)
+		add("Piping", lip, quads(lip, false))
+	end
 	add("Panel", trunkGrid, panelPolys)
 	add("Main", trunkGrid, mainPolys)
 	task.wait()
@@ -693,8 +820,9 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			local row = table.create(#top)
 			for i, t in ipairs(top) do
 				local zz = math.min((1 - c) * (t.Z - (n + 1) * dzl) + c * z, t.Z - 0.3 * dzl)
-				row[i] = point(o, angs[i], zz, easeAt(zz) + (legEase or 0), math.pi / #angs, if n + 1 < #legZs then dzl / 2 else 0,
-					dzl / 2)
+				local hemRow = cut == "shorts" and n + 1 == #legZs
+				row[i] = point(o, angs[i], zz, if hemRow then SHORTS_EDGE_EASE else easeAt(zz, angs[i]) + (legEase or 0), math.pi / #angs,
+					if n + 1 < #legZs then dzl / 2 else 0, if hemRow then dzl / 6 else dzl / 2)
 			end
 			table.insert(rows, clearChords(o, row, if n + 1 < #legZs then dzl / 2 else 0, dzl / 2))
 		end
@@ -762,6 +890,11 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				table.insert(above, p)
 			end
 		end
+		if shorts then
+			-- (never up to the waistband: its tip poked out inside the band as a black hook once the band sat close on
+			--  the waist, user 2026-12-14 "fill in these pants gap")
+			zCap = math.min(zCap, zBand - 1.5 * SHORTS_BAND * hf)
+		end
 		local cx = if side == "Left" then hip.X else -hip.X
 		local ccy = legs[side].cy
 		local o = newOutline(above, cx, ccy, zLow, zCap, false, hf)
@@ -802,6 +935,9 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		end
 		ball += BALL_EASE
 		local zT, zB = zC + 0.14 * hf, hip.Z - ball
+		if shorts then
+			zT = math.min(zT, zBand - 1.5 * SHORTS_BAND * hf) -- (never up inside the waistband: a black sliver showed there)
+		end
 		if legEase then
 			-- (a coach's short thigh: the ball reaches below the hem, and this hidden layer hung out under it as yellow
 			-- bulbs with skin between them; it stops at the hem)
@@ -911,6 +1047,11 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			end
 		else
 			local upper = smooth((p.Z - (waist - waistBlend)) / (2 * waistBlend))
+			if shorts then
+				-- (the shorts' band sits on the UpperTorso's skin: it follows that fully, easing into the hips below; half
+				--  and half, the standing pose's lean opened a gap at the front of each hip, user 2026-12-14)
+				upper = smooth((p.Z - (zBand - 4 * SHORTS_BAND * hf)) / (3.5 * SHORTS_BAND * hf))
+			end
 			local row: { number } = {}
 			if upper > 1e-3 then
 				table.insert(row, jointIndex.UpperTorso)
@@ -930,6 +1071,200 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			LeftHipHalf = { ["in"] = "LowerTorso", half_of = "LeftUpperLeg", at = { -hip.X, hip.Z, hip.Y } },
 			RightHipHalf = { ["in"] = "LowerTorso", half_of = "RightUpperLeg", at = { hip.X, hip.Z, hip.Y } },
 		},
+	}
+end
+
+-- ---------------------------------------------------------------- the bench shirt's body
+
+local SHIRT_EASE = 0.006 -- under the singlet (EASE 0.022): the shirt is worn under it (GAME_DESIGN §35.12)
+local SHIRT_HEM = 0.10 -- the hem, above the waist joint (x class height): under the belt and the singlet
+-- (REDESIGNED from the user's photos 2026-12-12: "it still just looks like a normal shirt". A real bench shirt has a
+--  wide, low opening: across the upper chest, over the tops of the shoulders and round the upper back, so the traps
+--  and the top of the chest are bare and the singlet's straps lie on the bare traps. One solid colour.)
+local SHIRT_COLLAR = 0.045 -- the binding along the opening's edge (x class height), the body colour a shade darker
+local SHIRT_OPEN_WIDE = 0.86 -- the opening's half-width, x the shoulder joint's distance from the middle
+local SHIRT_OPEN_FRONT = 0.20 -- its low point in front, under the shoulder joints (x class height): the upper chest
+local SHIRT_OPEN_BACK = 0.13 -- its low point behind (x class height)
+local SHIRT_OPEN_TOP = 0.03 -- where it opens straight up, above the shoulder joints (x class height)
+local SHIRT_ROLL = 0.006 -- how far the binding stands proud of the shirt, in studs (0.010 x class height plus 0.011 of ease
+-- came through the singlet's chest, user 2026-12-12: ease + roll must stay well under the singlet's EASE)
+
+--[[
+	The bench shirt's body (2026-12-12): the singlet's own outline and rings, from the hem under the belt up to a high crew
+	neck with a thick dark collar, no armholes (the sleeves, MuscleGearLimbs.shirtSleeve, cover the arms and lie over the
+	shoulders). Every point stands at the same angle and height as the singlet's, SHIRT_EASE off the outline instead of
+	EASE, so the singlet over it never has the shirt come through. Colours: Body (the front), Panel (the back and sides),
+	Trim (the collar). Same arguments and result as `singlet` (its piece under `singlet`).
+]]
+function MuscleGearFit.benchShirt(body: Instance, rest: { [string]: CFrame }, jointAt: { [string]: Vector3 }, classWidth: number): Fitted?
+	local function piece(name: string): { Vector3 }?
+		local part = body:FindFirstChild(name)
+		local at = rest[name]
+		if part and part:IsA("MeshPart") and at then
+			return piecePoints(part, at.Position)
+		end
+		return nil
+	end
+	local pLower, pUpper = piece("LowerTorso"), piece("UpperTorso")
+	local pLeft, pRight = piece("LeftUpperLeg"), piece("RightUpperLeg")
+	if not (pLower and pUpper and pLeft and pRight) then
+		return nil
+	end
+	local function tool(p: Vector3): Vector3
+		return Vector3.new(-p.X, p.Z, p.Y)
+	end
+	local hip, arm = tool(jointAt.LeftHip), tool(jointAt.LeftShoulder)
+	local waist = jointAt.Waist.Y
+	local hf = waist / 2.76
+	local s = arm.X
+	-- (from here to the rings: the singlet's own steps, so the outline and the rings are the same as the singlet's)
+	local groinZ = math.huge
+	for _, p in ipairs(pLower) do
+		if math.abs(p.X) < 0.10 * hf then
+			groinZ = math.min(groinZ, p.Z)
+		end
+	end
+	local zC = groinZ + 0.02 * hf
+	local zTop = -math.huge
+	local mids: { number } = {}
+	for _, p in ipairs(pUpper) do
+		zTop = math.max(zTop, p.Z)
+		if math.abs(p.Z - (waist + 0.6 * hf)) < 0.2 then
+			table.insert(mids, p.Y)
+		end
+	end
+	table.sort(mids)
+	local cy = if #mids % 2 == 1 then mids[(#mids + 1) // 2] else (mids[#mids // 2] + mids[#mids // 2 + 1]) / 2
+	local trunkPts: { Vector3 } = {}
+	for _, list in ipairs({ pLower, pUpper }) do
+		table.move(list, 1, #list, #trunkPts + 1, trunkPts)
+	end
+	for _, list in ipairs({ pLeft, pRight }) do
+		for _, p in ipairs(list) do
+			if p.Z > zC - 0.1 then
+				table.insert(trunkPts, p)
+			end
+		end
+	end
+	local trunk = newOutline(trunkPts, 0, cy, zC - 0.1, zTop, true, hf)
+	task.wait()
+	local zPit = arm.Z - 0.40 * hf
+	local rHead, headZ = 0.6 * classWidth, jointAt.Neck.Y
+	local strapIn = 0.78 * rHead
+	local strapOut = math.max(0.93 * s, strapIn + 0.15 * s)
+	local xMid = (strapIn + strapOut) / 2
+	local zShoulder = arm.Z
+	for i = trunk.n - 1, 1, -1 do
+		if radius(trunk, 0, trunk.z0 + i * DZ_FINE) >= xMid then
+			zShoulder = trunk.z0 + i * DZ_FINE
+			break
+		end
+	end
+	local dz = DZ_TRUNK * hf
+	local zs = { zC }
+	while zs[#zs] < zTop - 1e-6 do
+		local z = zs[#zs]
+		local step = if z < zPit - dz then dz elseif z < zShoulder - 0.18 * hf then dz * 0.55 else dz * 0.25
+		table.insert(zs, math.min(z + step, zTop))
+	end
+	-- (the shirt's rings: the singlet's from the first one at or above the hem; above the hips the singlet's ease is
+	--  the plain EASE there, so the shirt at SHIRT_EASE stays EASE - SHIRT_EASE under it everywhere)
+	local zHem = math.max(waist + SHIRT_HEM * hf, hip.Z + 0.56 * hf)
+	local rows: { { Vector3 } } = {}
+	local ringZ: { number } = {}
+	for i, z in ipairs(zs) do
+		if z >= zHem - 1e-6 then
+			local low = if i > 1 then (z - zs[i - 1]) / 2 else 0
+			local high = if i < #zs then (zs[i + 1] - z) / 2 else 0
+			local row = table.create(K)
+			for k = 0, K - 1 do
+				row[k + 1] = point(trunk, FRONT + TAU * k / K, z, SHIRT_EASE, math.pi / K, low, high)
+			end
+			table.insert(rows, row)
+			table.insert(ringZ, z)
+		end
+	end
+	if #rows < 3 then
+		return nil
+	end
+	local grid = newGrid(rows, true)
+	-- the opening: a wide bowl round the neck, low over the upper chest in front, less low behind, out over the tops of
+	-- the shoulders (the singlet's neck hole, much wider and lower)
+	local dFront = radius(trunk, FRONT, arm.Z - 0.25 * hf)
+	local dBack = radius(trunk, BACK, arm.Z - 0.25 * hf)
+	local openIn = SHIRT_OPEN_WIDE * s
+	local openFront = arm.Z - SHIRT_OPEN_FRONT * hf
+	local openBack = arm.Z - SHIRT_OPEN_BACK * hf
+	local openC = arm.Z + SHIRT_OPEN_TOP * hf
+	local function fNeck(p: Vector3): number
+		local y = p.Y - cy
+		local t = (y + dFront) / (dFront + dBack)
+		local low = openFront + (openBack - openFront) * smooth(t)
+		local rz = math.max(openC - low, 0.02)
+		local dzN = math.min(0, p.Z - openC) / rz
+		return (math.sqrt((p.X / openIn) ^ 2 + dzN * dzN) - 1) * math.min(openIn, rz)
+	end
+	local kept = split(grid, quads(grid, false), fNeck, 0)
+	local bodyPolys, collarPolys = split(grid, kept, fNeck, SHIRT_COLLAR * hf)
+	local order = { "Body", "Trim" }
+	local groups = { bodyPolys, collarPolys }
+	local seenVert: { [string]: number } = {}
+	local vPos: { Vector3 } = {}
+	local outFaces: { number } = {}
+	for slot, polys in ipairs(groups) do
+		for _, poly in ipairs(polys) do
+			local vs: { number } = {}
+			for _, uv in ipairs(poly) do
+				local p = pos(grid, uv[1], uv[2])
+				local key = string.format("%.4f,%.4f,%.4f", round(p.X, 4) + 0, round(p.Y, 4) + 0, round(p.Z, 4) + 0)
+				local at = seenVert[key]
+				if at == nil then
+					if slot == 2 then
+						-- (the binding stands a little proud, a rolled edge: in one colour the opening reads by its shape)
+						local out = Vector3.new(p.X, p.Y - cy, 0)
+						if out.Magnitude > 1e-6 then
+							p += out.Unit * SHIRT_ROLL
+						end
+					end
+					table.insert(vPos, p)
+					at = #vPos
+					seenVert[key] = at
+				end
+				if #vs == 0 or (at ~= vs[#vs] and at ~= vs[1]) then
+					table.insert(vs, at)
+				end
+			end
+			for k = 2, #vs - 1 do
+				table.insert(outFaces, vs[1] - 1)
+				table.insert(outFaces, vs[k] - 1)
+				table.insert(outFaces, vs[k + 1] - 1)
+				table.insert(outFaces, slot - 1)
+			end
+		end
+	end
+	-- what each point follows (the singlet's waist blend), in the game's own frame
+	local JOINTS = { "LowerTorso", "UpperTorso" }
+	local waistBlend = WAIST_BLEND * hf
+	local points = table.create(#vPos * 3, 0)
+	local follow: { { number } } = table.create(#vPos)
+	for i, p in ipairs(vPos) do
+		points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -p.X, p.Z, p.Y
+		local upper = smooth((p.Z - (waist - waistBlend)) / (2 * waistBlend))
+		local row: { number } = {}
+		if upper > 1e-3 then
+			table.insert(row, 1)
+			table.insert(row, upper)
+		end
+		if 1 - upper > 1e-3 then
+			table.insert(row, 0)
+			table.insert(row, 1 - upper)
+		end
+		follow[i] = row
+	end
+	return {
+		singlet = { points = points, faces = outFaces, colours = order, follow = follow },
+		joints = JOINTS,
+		helpers = {},
 	}
 end
 

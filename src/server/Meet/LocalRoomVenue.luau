@@ -32,6 +32,7 @@ local BuildParts = require(WorldFolder:WaitForChild("BuildParts"))
 local RoomProps = require(WorldFolder:WaitForChild("RoomProps"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
 local MockMeetArena = require(script.Parent:WaitForChild("MockMeetArena"))
+local MeetBannerArt = require(WorldFolder:WaitForChild("MeetBannerArt"))
 
 local LocalRoomVenue = {}
 
@@ -214,6 +215,139 @@ function LocalRoomVenue.build(): Room?
 	-- (behind the glass doors: a lit lobby glow, as if daylight came through)
 	decor("DoorLight", Vector3.new(-9, 0, Z_FRONT - WALL - 0.2), Vector3.new(9, 12, Z_FRONT - WALL), looks.GlowWhite)
 	box(model, "Wall_Back", Vector3.new(-X_HALF - WALL, 0, Z_BACK), Vector3.new(X_HALF + WALL, EAVE, Z_BACK + WALL), wallLook)
+
+	--[[
+		THE ROAD TO ELITE MURALS (user 2026-12-13: "the meet room is bland like on the walls"). Painted on the side walls'
+		bare brick between the padding and the clerestory windows (6.9 to 16.3 up; the CENTRAL logo pads reach 6.5), flat
+		paint and nothing hung or standing: on 2026-12-12 the user had the hung banners and other room clutter taken out
+		("remove ... the other junk you put in the room"). Each side wall: THE ROAD TO ELITE, then the four meets' approved
+		Roville badges (MeetBannerArt, GAME_DESIGN §44.9) in painted roundels of their colours, LOCAL by the doors up to
+		NATIONALS by the zones, with painted chevrons between, over a royal blue and red stripe like the padding's.
+		SurfaceGuis lit like paint (LightInfluence 1) on thin invisible boards 0.06 in front of the brick (nothing flickers).
+		No models, lights or shadows: costs only the five pictures' memory.
+	]]
+	do
+		local MURAL_LOW, MURAL_HIGH = 6.9, 16.3
+		local PPS = 24
+		local ROYAL_BLUE = Color3.fromRGB(26, 78, 186)
+		local STRIPE_RED = Color3.fromRGB(196, 32, 40)
+		local PAINT_WHITE = Color3.fromRGB(246, 246, 248)
+		local MEETS = { { "Local", "LOCAL" }, { "Regional", "REGIONAL" }, { "State", "STATE" }, { "Nationals", "NATIONALS" } }
+		local paintFont = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+		for _, sideSign in ipairs({ 1, -1 }) do
+			local x = sideSign * (X_HALF - 0.06)
+			local board = decor(if sideSign > 0 then "Mural_Right" else "Mural_Left",
+				Vector3.new(x - 0.01, MURAL_LOW, Z_FRONT + 1), Vector3.new(x + 0.01, MURAL_HIGH, Z_BACK - 1), looks.Glass)
+			board.Transparency = 1
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "RoadToElite"
+			gui.Face = if sideSign > 0 then Enum.NormalId.Left else Enum.NormalId.Right
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = PPS
+			gui.LightInfluence = 1
+			gui.Brightness = 1
+			gui.ClipsDescendants = true
+			local length, tall = board.Size.Z, board.Size.Y
+			-- (s: studs along the wall from its door end; on the left wall the canvas runs from the back, so it is mirrored)
+			local function along(s: number): number
+				return if sideSign > 0 then s else length - s
+			end
+			local function frame(name: string, s0: number, s1: number, y0: number, y1: number, colour: Color3): Frame
+				local f = Instance.new("Frame")
+				f.Name = name
+				f.BorderSizePixel = 0
+				f.BackgroundColor3 = colour
+				local a, b = along(s0), along(s1)
+				f.Position = UDim2.fromOffset(math.min(a, b) * PPS, (tall - y1) * PPS)
+				f.Size = UDim2.fromOffset(math.abs(b - a) * PPS, (y1 - y0) * PPS)
+				f.Parent = gui
+				return f
+			end
+			local function paint(name: string, text: string, sMid: number, y0: number, y1: number, width: number, colour: Color3,
+				align: Enum.TextXAlignment?): TextLabel
+				local label = Instance.new("TextLabel")
+				label.Name = name
+				label.BackgroundTransparency = 1
+				label.Position = UDim2.fromOffset((along(sMid) - width / 2) * PPS, (tall - y1) * PPS)
+				label.Size = UDim2.fromOffset(width * PPS, (y1 - y0) * PPS)
+				label.FontFace = paintFont
+				label.TextScaled = true
+				label.TextColor3 = colour
+				label.TextXAlignment = align or Enum.TextXAlignment.Center
+				label.Text = text
+				label.Parent = gui
+				return label
+			end
+			-- the stripe along the bottom (y measured up from the board's bottom)
+			frame("StripeBlue", 0, length, 0.25, 0.85, ROYAL_BLUE)
+			frame("StripeRed", 0, length, 1.05, 1.25, STRIPE_RED)
+			-- the title near the doors (in front of the hoops, which are 22 to 28 from the doors)
+			paint("TitleSmall", "THE ROAD TO", 12.5, 7.5, 9.3, 13, ROYAL_BLUE)
+			paint("TitleBig", "ELITE", 12.5, 1.9, 7.4, 13, STRIPE_RED)
+			-- the four meets, every 19 studs from 33 (clear of the hoops at 22 to 28 from the doors)
+			for k, meet in ipairs(MEETS) do
+				local s = 33 + (k - 1) * 19
+				local art = MeetBannerArt.art(meet[1] :: any)
+				local roundel = Instance.new("Frame")
+				roundel.Name = "Roundel_" .. meet[1]
+				roundel.AnchorPoint = Vector2.new(0.5, 0.5)
+				roundel.Position = UDim2.fromOffset(along(s) * PPS, (tall - 5.95) * PPS)
+				roundel.Size = UDim2.fromOffset(6.7 * PPS, 6.7 * PPS)
+				roundel.BackgroundColor3 = art.bg
+				roundel.BorderSizePixel = 0
+				roundel.Parent = gui
+				local round = Instance.new("UICorner")
+				round.CornerRadius = UDim.new(0.5, 0)
+				round.Parent = roundel
+				local ring = Instance.new("UIStroke")
+				ring.Color = PAINT_WHITE
+				ring.Thickness = 0.35 * PPS
+				ring.Parent = roundel
+				local badge = Instance.new("ImageLabel")
+				badge.Name = "Badge"
+				badge.BackgroundTransparency = 1
+				badge.AnchorPoint = Vector2.new(0.5, 0.5)
+				badge.Position = UDim2.fromScale(0.5, 0.5)
+				badge.Size = UDim2.fromScale(0.9, 0.9)
+				badge.ScaleType = Enum.ScaleType.Fit
+				badge.Image = art.badge
+				badge.Parent = roundel
+				paint("Label_" .. meet[1], meet[2], s, 1.35, 2.5, 11, art.bg)
+				if k < #MEETS then
+					paint("Chevron_" .. k, if sideSign > 0 then "›" else "‹", s + 9.5, 3.2, 8.6, 4, ROYAL_BLUE)
+				end
+			end
+			gui.Parent = board
+		end
+	end
+	-- THE DOOR WALL (same request): this is the Local & Regional room, so each side of the doors carries that meet's
+	-- approved wide Roville banner picture (MeetBannerArt, 3 : 1) painted large on the brick, Local on the left as you
+	-- look at the doors and Regional on the right, clear of LOCAL & REGIONAL MEETS over the doors (x up to 20.4).
+	do
+		local W, H, Y0 = 54, 18, 5.5
+		for _, spec in ipairs({ { -48, "Local" }, { 48, "Regional" } }) do
+			local cx = spec[1] :: number
+			local key = spec[2] :: string
+			local board = decor("Mural_Door_" .. key, Vector3.new(cx - W / 2, Y0, Z_FRONT + 0.05), Vector3.new(cx + W / 2, Y0 + H, Z_FRONT + 0.07),
+				looks.Glass)
+			board.Transparency = 1
+			local gui = Instance.new("SurfaceGui")
+			gui.Name = "MeetMural"
+			gui.Face = Enum.NormalId.Back -- (+Z: into the room)
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+			gui.PixelsPerStud = 19
+			gui.LightInfluence = 1
+			gui.Brightness = 1
+			local image = Instance.new("ImageLabel")
+			image.Name = "Art"
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.ScaleType = Enum.ScaleType.Fit
+			image.Image = MeetBannerArt.art(key :: any).banner
+			image.Parent = gui
+			gui.Parent = board
+		end
+	end
 	for _, info in ipairs({ { "Wall_Front", Z_FRONT - WALL, Z_FRONT }, { "Wall_Back", Z_BACK, Z_BACK + WALL } }) do
 		local name, z0, z1 = info[1] :: string, info[2] :: number, info[3] :: number
 		-- the gable: two wedges from the eaves up to the ridge (the ridge runs front to back over the middle)

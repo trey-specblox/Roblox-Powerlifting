@@ -466,16 +466,32 @@ function MeetCeremony.run(args: Args): () -> ()
 		local awardAt = (refHome * CFrame.new(spot.x, 0, -spot.d)).Position
 		local awardSpot = CFrame.lookAt(awardAt, awardAt - refHome.LookVector)
 		notify({ kind = "CeremonyFocus", lifter = lifter, referee = referee })
+		local turnStarted = os.clock()
+		-- (user 2026-12-13, again: "delays and stuff" at the awards) the referee walks to this lifter's spot WHILE they
+		-- walk up, straight from where he stepped aside: before, he walked all the way back to his start between lifters
+		-- and only then did the next one set off, two walks one after the other each time.
+		local refAtEarly = if referee then awardSpot * CFrame.new(spot.x, 0, -spot.d) * CFrame.Angles(0, math.pi, 0) else nil
+		local refThere = referee == nil
+		if referee and refAtEarly then
+			local walker: Model = referee
+			local target: CFrame = refAtEarly
+			task.spawn(function()
+				ComputerLifters.walkBody(walker, {}, target, going)
+				setFloor(walker, target)
+				refThere = true
+			end)
+		end
 		ComputerLifters.walkBody(lifter, {}, awardSpot, going)
 		setFloor(lifter, awardSpot)
+		local waitedRef = os.clock()
+		while not refThere and going() and os.clock() - waitedRef < 6 do
+			RunService.Heartbeat:Wait()
+		end
 		-- The block it goes up onto: from in front of its face, facing it.
 		local faceZ = top.Position + crowd * 2.5
 		local hopFrom = CFrame.lookAt(Vector3.new(faceZ.X, floorY, faceZ.Z) + crowd * CeremonyConfig.StepFromFace,
 			Vector3.new(top.Position.X, floorY, top.Position.Z))
 		if referee then
-			local refAt = awardSpot * CFrame.new(spot.x, 0, -spot.d) * CFrame.Angles(0, math.pi, 0)
-			ComputerLifters.walkBody(referee, {}, refAt, going)
-			setFloor(referee, refAt)
 			-- (user 2026-11-28: 1st gets the medal like 2nd and 3rd, "They just get a trophy as a bonus")
 			for _, part in ipairs(placeMedal(referee, lifter, entry.place, folder, going)) do
 				table.insert(made, part)
@@ -544,11 +560,8 @@ function MeetCeremony.run(args: Args): () -> ()
 		else
 			toBlock()
 		end
-		-- (the referee back in his place for the next)
-		if referee and index < #order then
-			ComputerLifters.walkBody(referee, {}, refHome, going)
-			setFloor(referee, refHome)
-		end
+		-- (no walk back to his place between lifters: he goes straight to the next one as they walk up, above)
+		print(string.format("[MeetCeremony] lifter %d of %d: %.1f s", index, #order, os.clock() - turnStarted))
 	end
 	-- (everyone up on their block before the awards' moment)
 	local waitedFrom = os.clock()

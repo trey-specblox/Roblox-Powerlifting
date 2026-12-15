@@ -7498,6 +7498,29 @@ in a setting."
   going over them. Wired to muscle bodies 2026-12-09 (user: "Yes, wire them"; `MuscleWear.luau`): shorts in the
   outfit's bottom colour, a worn singlet or suit in its shop colours instead, a worn belt over either. Shirts,
   shoes, sleeves and wraps are not built yet; see DEVELOPMENT_STATUS.md.
+- **Knee gear, wrist wraps and the bench shirt on the muscle body (approved by the user 2026-12-12):** knee sleeves,
+  knee wraps and wrist wraps are fitted per body like the singlet (`MuscleGearLimbs.luau`). The **knee wraps** follow
+  the user's photos: a strap wound up the knee in leaning turns, each turn's edge standing out, lines along the strap,
+  a flat turn to start and finish, the loose end hanging at the outer side ("yea there good"). The **bench shirt**
+  follows the user's four photos: **one solid colour** (said twice) and a **wide, low opening** across the upper chest,
+  over the tops of the shoulders and round the upper back, so the traps and top of the chest are bare and the
+  singlet's straps lie on the bare traps; short sleeves over the shoulder caps to just above the elbow; worn under the
+  singlet without ever showing through it. A crew-neck shirt with dark sides was rejected ("just looks like a normal
+  shirt").
+- **Heavy classes have a thick waist (user 2026-12-12, "Yes, thicker waist"):** the user found the fully trained
+  120 kg body "extremely weird ... the waist is extremely small and looks like its getting compressed while the chest
+  is large and poking out". From 83 kg up the torso's sides run straighter from the chest to the hips (83 kg 72%,
+  93 kg 77%, 105 kg 82%, 120 kg 87% of the torso's widest, sideways only; `MuscleBody.WaistShare`); 74 kg and lighter
+  keep their own shape, and the coaches keep the bodies approved for them. **Revised the same day** ("too boxy, and the
+  back sticks out unproportionally"): not straight sides but a gentle curve from the hips to the chest (83 kg 70%,
+  93 kg 73%, 105 kg 76%, 120 kg 80% of their width), the belly and sides filling out and the back only a little.
+- **A rounder chest (user 2026-12-12):** "its just flat and flares out ... have a little bump on the middle chest area"
+  and "a little pinch crease". The chest's front curves back toward the sides so its middle is the forward-most point
+  (the bench bar still lands where the animations put it), and the fold along its lower edge is smoothed. Every
+  player class; the coaches keep theirs. Second pass the same day ("like you put a clay and flat it out ... the top part
+  ... like you can peel it off ... looks like a dent ... Give it a smooth small curve"): the chest's front is one smooth
+  small dome, highest in the middle, rolling back to the sides, up to the collarbones and down under the chest, with no
+  ledge at its top and a softer step under it.
 - **Shorts length (user, 2026-12-09: "also make shorts longer"):** the shorts end three quarters of the way from hip
   to knee; the singlet's legs stay at half. **Approved from pictures (user, 2026-12-09: "Yes, length good").**
 - **At a meet (built 2026-12-09):** while a lifter is in a running meet the saved singlet or suit is on even with the

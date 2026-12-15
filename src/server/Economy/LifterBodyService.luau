@@ -645,7 +645,9 @@ end
 --[[
 	The live muscle body's clothes (GAME_DESIGN §38.8): SHORTS ARE ALWAYS ON, in the outfit's bottom colour; a worn
 	singlet or suit (gear toggle on) replaces them, in its shop colours; a worn belt goes over either. The garments are
-	fitted to the body by the game (MuscleWear). No shirt, shoes, sleeves or wraps for this body yet.
+	fitted to the body by the game (MuscleWear), and so are worn knee sleeves / knee wraps and wrist wraps
+	(MuscleGearLimbs, 2026-12-12), and the bench shirt (MuscleGearFit.benchShirt + MuscleGearLimbs.shirtSleeve). No
+	plain shirt or shoes for this body yet.
 
 	AT A MEET A SINGLET IS REQUIRED (§38.8), whatever the gear toggle says: while the lifter is in a running meet
 	(the meets' own player attributes below) the saved singlet or suit goes on even with gear off, and a lifter with
@@ -687,6 +689,14 @@ local function dressMuscle(player: Player, character: Model, worn: { [string]: s
 		want = { cut = if meet then "singlet" else "shorts", main = main, panel = main, piping = band }
 	end
 	want.belt = if belt then belt.colours else nil
+	-- (the limb gear, refitted to the muscle body 2026-12-12: knee sleeves or knee wraps, wrist wraps; gear toggle on)
+	local knees = if gearOn and worn.KneeSleeves then ShopConfig.find(worn.KneeSleeves) else nil
+	want.knees = if knees then { kind = if knees.category == "KNEE WRAPS" then "wrap" else "sleeve", colours = knees.colours }
+		else nil
+	local wrists = if gearOn and worn.WristWraps then ShopConfig.find(worn.WristWraps) else nil
+	want.wrists = if wrists then wrists.colours else nil
+	local benchShirt = if gearOn and worn.BenchShirt then ShopConfig.find(worn.BenchShirt) else nil
+	want.benchShirt = if benchShirt then benchShirt.colours else nil
 	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
 	task.spawn(MuscleWear.dress, character, want)
 end

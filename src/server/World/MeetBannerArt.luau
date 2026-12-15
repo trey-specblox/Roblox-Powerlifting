@@ -26,6 +26,11 @@ local ART: { [string]: { banner: string, badge: string, bg: Color3 } } = {
 	Nationals = { banner = "rbxassetid://79812067972756", badge = "rbxassetid://124459993120695", bg = Color3.fromRGB(46, 18, 92) },
 }
 
+-- Meet `key`'s pictures and colour (the wide banner, the transparent badge, the banner's own background colour).
+function MeetBannerArt.art(key: MeetKey): { banner: string, badge: string, bg: Color3 }
+	return ART[key] or ART.Local
+end
+
 -- The meet a level label belongs to ("LOCAL MEET", "REGIONAL MEET", "STATE MEET", "NATIONALS"); Local if unknown.
 function MeetBannerArt.keyForLabel(label: string): MeetKey
 	local up = string.upper(label)

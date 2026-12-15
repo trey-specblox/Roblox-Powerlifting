@@ -26,6 +26,7 @@ local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("Coac
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 local MuscleGearFit = require(script.Parent:WaitForChild("MuscleGearFit"))
+local MuscleGearLimbs = require(script.Parent:WaitForChild("MuscleGearLimbs"))
 
 local MuscleWear = {}
 
@@ -35,6 +36,11 @@ export type Want = {
 	panel: Color3, -- the singlet's side panels (unused on shorts)
 	piping: Color3, -- the singlet's edges; the shorts' waistband and hems
 	belt: { [string]: Color3 }?, -- a lever belt in these colours (Outer, Lining, Stitch, Lever), or none
+	-- knee sleeves ("sleeve": Body, Stripes, Patch) or knee wraps ("wrap": Body, Stripes, Accent) on both knees, or none
+	knees: { kind: string, colours: { [string]: Color3 } }?,
+	wrists: { [string]: Color3 }?, -- wrist wraps on both wrists (Body, Stripes, Tail), or none
+	-- a bench shirt under the singlet, in its shop Body colour (one solid colour), or none
+	benchShirt: { [string]: Color3 }?,
 }
 
 local MAX_FITS = 60 -- fitted garments kept (each a few thousand numbers)
@@ -231,6 +237,86 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 			else
 				part:Destroy()
 			end
+		end
+	end
+	-- The limb gear (MuscleGearLimbs): one fit per body, side and kind, one built piece per fit and colours.
+	local function limb(name: string, fitKey: string, make: () -> any, palette: { [string]: Color3 }, anchor: string)
+		local cloth = fitOnce(body .. "|" .. fitKey, make)
+		if cloth == nil or character.Parent == nil or character:GetAttribute(SERIAL) ~= serial then
+			return
+		end
+		local names = {}
+		for key, colour in pairs(palette) do
+			table.insert(names, key .. hex(colour))
+		end
+		table.sort(names)
+		local part, limbCentre = copyOf(body .. "|" .. fitKey .. "|" .. table.concat(names), function()
+			return MuscleGear.build(cloth.piece, palette, cloth.joints, MuscleGear.bindPlaces(cloth.joints, t.rest, cloth.helpers))
+		end)
+		if part then
+			part.Name = name
+			if MuscleGear.attach(character, part, limbCentre, t.rest, anchor, cloth.joints, cloth.helpers) then
+				part.Parent = folder
+			else
+				part:Destroy()
+			end
+		end
+	end
+	local knees = want.knees
+	if knees then
+		local kind = if knees.kind == "wrap" then "wrap" else "sleeve"
+		local c = knees.colours
+		local body0 = c.Body or Color3.fromRGB(22, 22, 24)
+		-- (Edge: each knee-wrap turn's dark edge, the body colour in shadow)
+		local palette = { Body = body0, Stripes = c.Stripes or body0, Accent = c.Accent or c.Patch or c.Stripes or body0,
+			Edge = body0:Lerp(Color3.new(0, 0, 0), 0.55) }
+		for _, side in ipairs({ "Left", "Right" }) do
+			limb(side .. (if kind == "wrap" then "KneeWrap" else "KneeSleeve"), "knee" .. kind .. side, function()
+				return MuscleGearLimbs.knee(t.body, t.rest, t.joints :: any, side, kind)
+			end, palette, side .. "UpperLeg")
+		end
+	end
+	local wrists = want.wrists
+	if wrists then
+		local body0 = wrists.Body or Color3.fromRGB(22, 22, 24)
+		local palette = { Body = body0, Stripes = wrists.Stripes or body0, Tail = wrists.Tail or body0 }
+		for _, side in ipairs({ "Left", "Right" }) do
+			limb(side .. "WristWrap", "wrist" .. side, function()
+				return MuscleGearLimbs.wrist(t.body, t.rest, t.joints :: any, side)
+			end, palette, side .. "LowerArm")
+		end
+	end
+	-- The bench shirt (2026-12-12): its body fitted like the singlet (MuscleGearFit.benchShirt), its sleeves like the
+	-- limb gear (MuscleGearLimbs.shirtSleeve).
+	local shirt = want.benchShirt
+	if shirt then
+		-- (ONE SOLID COLOUR, user 2026-12-12, said twice: the opening's binding and the cuffs are the same colour too,
+		--  read only by their shape)
+		local main = shirt.Body or Color3.fromRGB(240, 120, 24)
+		local trim = main
+		local fittedShirt: MuscleGearFit.Fitted? = fitOnce(body .. "|benchshirt", function()
+			return MuscleGearFit.benchShirt(t.body, t.rest, jointAt, MuscleBody.classSize(classKg).X)
+		end)
+		if fittedShirt and character.Parent and character:GetAttribute(SERIAL) == serial then
+			local fs = fittedShirt
+			local part, shirtCentre = copyOf(string.format("%s|benchshirt|%s", body, hex(main)), function()
+				return MuscleGear.build(fs.singlet, { Body = main, Trim = trim }, fs.joints,
+					MuscleGear.bindPlaces(fs.joints, t.rest, fs.helpers))
+			end)
+			if part then
+				part.Name = "MuscleBenchShirt"
+				if MuscleGear.attach(character, part, shirtCentre, t.rest, "LowerTorso", fs.joints, fs.helpers) then
+					part.Parent = folder
+				else
+					part:Destroy()
+				end
+			end
+		end
+		local sleeves = { Shoulder = main, Trim = trim }
+		for _, side in ipairs({ "Left", "Right" }) do
+			limb(side .. "BenchShirtSleeve", "shirtsleeve" .. side, function()
+				return MuscleGearLimbs.shirtSleeve(t.body, t.rest, t.joints :: any, side)
+			end, sleeves, side .. "UpperArm")
 		end
 	end
 	if character.Parent == nil or character:GetAttribute(SERIAL) ~= serial then

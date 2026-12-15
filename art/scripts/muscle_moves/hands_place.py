@@ -165,6 +165,25 @@ def body_points(body):
         P, N, _t = R[p]
         k = slice(None, None, max(1, len(P) // 500))
         out[p] = (P[k] - J[joint[p]], N[k])
+    # (2026-12-12: the in-game chest (pass 3 + real pec slabs, MuscleBody.shapeChest) is not in the stored data the body
+    #  is built from. CHEST_DELTA = a delta_maps.txt exported from Studio: the chest's front-facing points go back by how
+    #  far the front moved there in the game, so a hand lands on the chest the player sees.)
+    df = os.environ.get("CHEST_DELTA")
+    if df and os.path.exists(df):
+        res, d, cur = 0.04, {}, None
+        for line in open(df):
+            t = line.split()
+            if t and t[0] == "body":
+                cur = t[1]; res = float(t[7])
+            elif t and cur == body:
+                d[(int(t[0]), int(t[1]))] = float(t[2])
+        if d:
+            P, N = out["UpperTorso"]
+            P = P.copy()
+            for n in range(len(P)):
+                if N[n][2] < -0.2:
+                    P[n, 2] += d.get((int(round(P[n, 0] / res)), int(round(P[n, 1] / res))), 0.0)
+            out["UpperTorso"] = (P, N)
     return out
 
 

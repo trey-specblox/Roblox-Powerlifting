@@ -32,6 +32,8 @@ local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local LocalRoomRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalRoomRemotes"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 
+local BattlePassConfig = require(ConfigFolder:WaitForChild("BattlePassConfig"))
+local ItemIconConfig = require(ConfigFolder:WaitForChild("ItemIconConfig"))
 local LocalRoomVenue = require(script.Parent:WaitForChild("LocalRoomVenue"))
 local LocalMeetService = require(script.Parent:WaitForChild("LocalMeetService"))
 local LiftAttemptService = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
@@ -43,13 +45,19 @@ local MOCK_MEET_ATTRIBUTE = "MockMeetSlot"
 local STREAM_TIMEOUT_SECONDS = 4
 
 type ZoneScreen = {
+	-- (the rewards as picture tiles, user 2026-12-13: "it needs to be like seen like the items, not just letters"; redrawn
+	-- only when the zone's level changes)
+	rewardsHolder: Frame,
+	rewardsLevel: string?,
+	-- the countdown floating over the board (user 2026-12-13: "make the timer float in the air so players know when
+	-- something starts")
+	float: TextLabel?,
 	title: TextLabel,
 	level: TextLabel,
 	levelPill: Frame,
 	count: TextLabel,
 	status: TextLabel,
 	names: { TextLabel },
-	rewards: TextLabel,
 	accent: { GuiObject },
 }
 
@@ -150,6 +158,172 @@ local function corner(target: GuiObject, radius: number)
 	c.Parent = target
 end
 
+-- The countdown floating in the air just over the zone's board, seen from the doors: "MEET n" and what happens next, one
+-- big outlined line (like the buildings' floating names). Over the boards there are only about 4 studs before the roof
+-- beams (Studio 2026-12-13: a taller sign with a tag ran into them), so it is one line FLOAT_H tall.
+local FLOAT_ABOVE_BOARD = 0.3
+local FLOAT_W, FLOAT_H = 24, 3.4
+local function buildFloat(zone: Zone): TextLabel?
+	local part = zone.parts.screen
+	if part == nil then
+		return nil
+	end
+	local frame = part:FindFirstAncestorOfClass("Model")
+	local top = if frame then frame:GetBoundingBox().Position.Y + frame:GetExtentsSize().Y / 2
+		else part.Position.Y + part.Size.Y / 2
+	local anchor = Instance.new("Part")
+	anchor.Name = "Zone" .. zone.parts.index .. "_TimerAnchor"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(1, 1, 1)
+	-- (a little in front of the board, toward the doors: the board faces -Z)
+	anchor.Position = Vector3.new(part.Position.X, top + FLOAT_ABOVE_BOARD + FLOAT_H / 2, part.Position.Z - 2)
+	anchor.Parent = part.Parent
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "ZoneTimer"
+	gui.Size = UDim2.fromScale(FLOAT_W, FLOAT_H)
+	gui.LightInfluence = 0
+	gui.Brightness = 1.3
+	gui.MaxDistance = 260
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	local text = Instance.new("TextLabel")
+	text.Name = "Text"
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	text.TextScaled = true
+	text.RichText = true
+	text.TextColor3 = WHITE
+	text.Text = ""
+	text.Parent = gui
+	local outline = Instance.new("UIStroke")
+	outline.Color = INK
+	outline.Thickness = 4
+	outline.Transparency = 0.1
+	outline.Parent = text
+	return text
+end
+
+-- The pictures on the rewards tiles: all already uploaded (the battle pass's coins, the menu bar's trophy and lights
+-- board, art/ui/hudbar/hud_bar_icons.json, and the rare squat suit's item picture).
+local REWARD_PICTURES = {
+	coins = BattlePassConfig.Icons.Coins,
+	trophy = "rbxassetid://95632793186163", -- (HudRanks)
+	lights = "rbxassetid://106990624717305", -- (HudMeets: three white lights, a 9 for 9)
+	suit = ItemIconConfig.Icons.suit_squat,
+}
+local GOLD = Color3.fromRGB(250, 206, 36)
+local MEDAL_COLOURS = { Color3.fromRGB(250, 206, 36), Color3.fromRGB(205, 212, 224), Color3.fromRGB(214, 128, 64) }
+
+-- One reward tile: a picture (or `draw` drawing one), a big value and a small caption under it, like an item card.
+local function rewardTile(parent: Instance, column: number, row: number, picture: string?, value: string, caption: string,
+	dim: boolean?, draw: ((holder: Frame) -> ())?)
+	local width, height, gap = 124, 170, 8
+	local tile = Instance.new("Frame")
+	tile.Name = "Tile_" .. caption
+	tile.Position = UDim2.fromOffset((column - 1) * (width + gap), (row - 1) * (height + gap))
+	tile.Size = UDim2.fromOffset(width, height)
+	tile.BackgroundColor3 = Color3.fromRGB(34, 24, 62)
+	tile.BackgroundTransparency = if dim then 0.5 else 0.1
+	tile.BorderSizePixel = 0
+	tile.Parent = parent
+	corner(tile, 14)
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 2
+	edge.Color = if dim then Color3.fromRGB(80, 70, 110) else Color3.fromRGB(120, 100, 180)
+	edge.Parent = tile
+	local holder = Instance.new("Frame")
+	holder.Name = "Picture"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0)
+	holder.Position = UDim2.new(0.5, 0, 0, 6)
+	holder.Size = UDim2.fromOffset(104, 98)
+	holder.Parent = tile
+	if picture then
+		local image = Instance.new("ImageLabel")
+		image.Name = "Image"
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.ScaleType = Enum.ScaleType.Fit
+		image.Image = picture
+		image.ImageTransparency = if dim then 0.55 else 0
+		image.Parent = holder
+	elseif draw then
+		draw(holder)
+	end
+	local big = label(tile, "Value", UDim2.fromOffset(4, 106), UDim2.new(1, -8, 0, 32), 30, if dim then MUTED else WHITE,
+		HEAVY)
+	big.TextXAlignment = Enum.TextXAlignment.Center
+	big.Text = value
+	big.TextScaled = true
+	local small = label(tile, "Caption", UDim2.fromOffset(4, 140), UDim2.new(1, -8, 0, 22), 19, if dim then MUTED else GOLD,
+		BOLD)
+	small.TextXAlignment = Enum.TextXAlignment.Center
+	small.Text = caption
+	small.TextScaled = true
+end
+
+-- Three medals (gold, silver, bronze) side by side, drawn: the place bonuses' picture.
+local function drawMedals(holder: Frame)
+	holder.Size = UDim2.fromOffset(108, 98)
+	for place = 1, 3 do
+		local ribbon = Instance.new("Frame")
+		ribbon.Name = "Ribbon" .. place
+		ribbon.BorderSizePixel = 0
+		ribbon.BackgroundColor3 = Color3.fromRGB(196, 30, 40)
+		ribbon.Position = UDim2.fromOffset((place - 1) * 36 + 13, 8 + (if place == 1 then 0 else 14))
+		ribbon.Size = UDim2.fromOffset(10, 34)
+		ribbon.Parent = holder
+		local disc = Instance.new("Frame")
+		disc.Name = "Medal" .. place
+		disc.BorderSizePixel = 0
+		disc.BackgroundColor3 = MEDAL_COLOURS[place]
+		disc.Position = UDim2.fromOffset((place - 1) * 36 + 1, 36 + (if place == 1 then 0 else 14))
+		disc.Size = UDim2.fromOffset(34, 34)
+		disc.Parent = holder
+		corner(disc, 17)
+		local shine = Instance.new("UIGradient")
+		shine.Rotation = 45
+		shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
+		shine.Parent = disc
+		local rim = Instance.new("UIStroke")
+		rim.Thickness = 2
+		rim.Color = INK
+		rim.Transparency = 0.4
+		rim.Parent = disc
+		local number = label(disc, "Place", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 20, INK, HEAVY)
+		number.TextXAlignment = Enum.TextXAlignment.Center
+		number.Text = tostring(place)
+	end
+end
+
+-- A gold name card reading TITLE: the titles' picture (titles are name cards, BattlePassConfig.icon has none).
+local function drawTitleCard(holder: Frame, dim: boolean)
+	holder.Size = UDim2.fromOffset(108, 98)
+	local card = Instance.new("Frame")
+	card.Name = "TitleCard"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.55)
+	card.Size = UDim2.fromOffset(104, 34)
+	card.BorderSizePixel = 0
+	card.BackgroundColor3 = if dim then Color3.fromRGB(90, 84, 110) else GOLD
+	card.Rotation = -4
+	card.Parent = holder
+	corner(card, 8)
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 3
+	edge.Color = INK
+	edge.Parent = card
+	local word = label(card, "Word", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 22, INK, HEAVY)
+	word.TextXAlignment = Enum.TextXAlignment.Center
+	word.Text = "TITLE"
+end
+
 -- The zone's screen, in the MEET picker's look (deep violet, rounded, bold white type; not the old navy panel).
 local function buildScreen(zone: Zone): ZoneScreen?
 	local part = zone.parts.screen
@@ -194,18 +368,18 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	local level = label(levelPill, "Text", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 30, WHITE, HEAVY)
 	level.TextXAlignment = Enum.TextXAlignment.Center
 	local count = label(bg, "Count", UDim2.fromOffset(40, 196), UDim2.fromOffset(360, 90), 84, WHITE, HEAVY)
-	local status = label(bg, "Status", UDim2.fromOffset(40, 292), UDim2.fromOffset(380, 200), 40, MUTED, BOLD)
+	local status = label(bg, "Status", UDim2.fromOffset(40, 292), UDim2.fromOffset(370, 200), 38, MUTED, BOLD)
 	status.TextWrapped = true
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
 	-- who is seated: two columns of four
-	local listTitle = label(bg, "SeatedTitle", UDim2.fromOffset(440, 40), UDim2.fromOffset(380, 40), 30, MUTED, HEAVY)
+	local listTitle = label(bg, "SeatedTitle", UDim2.fromOffset(430, 40), UDim2.fromOffset(320, 40), 30, MUTED, HEAVY)
 	listTitle.Text = "SEATED"
 	local names: { TextLabel } = {}
 	for i = 1, LocalRoomConfig.SeatsPerZone do
 		local column = (i - 1) // 4
 		local row = (i - 1) % 4
-		local name = label(bg, "Seat" .. i, UDim2.fromOffset(440 + column * 190, 90 + row * 96), UDim2.fromOffset(186, 80), 34,
+		local name = label(bg, "Seat" .. i, UDim2.fromOffset(430 + column * 162, 90 + row * 96), UDim2.fromOffset(156, 80), 30,
 			WHITE, BOLD)
 		name.TextTruncate = Enum.TextTruncate.AtEnd
 		table.insert(names, name)
@@ -214,8 +388,8 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	-- the rewards panel on the right
 	local panel = Instance.new("Frame")
 	panel.Name = "Rewards"
-	panel.Position = UDim2.fromOffset(830, 34)
-	panel.Size = UDim2.fromOffset(340, 452)
+	panel.Position = UDim2.fromOffset(762, 34)
+	panel.Size = UDim2.fromOffset(420, 452)
 	panel.BackgroundColor3 = Color3.fromRGB(8, 6, 18)
 	panel.BackgroundTransparency = 0.35
 	panel.BorderSizePixel = 0
@@ -227,40 +401,44 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	stroke.Parent = panel
 	local rewardsTitle = label(panel, "Title", UDim2.fromOffset(24, 18), UDim2.new(1, -48, 0, 44), 40, WHITE, HEAVY)
 	rewardsTitle.Text = "REWARDS"
-	local rewards = label(panel, "Lines", UDim2.fromOffset(24, 70), UDim2.new(1, -48, 1, -84), 31, WHITE, BOLD)
-	rewards.TextWrapped = true
-	rewards.TextYAlignment = Enum.TextYAlignment.Top
-	rewards.LineHeight = 1.15
-	rewards.RichText = true
+	local rewards = Instance.new("Frame")
+	rewards.Name = "Tiles"
+	rewards.BackgroundTransparency = 1
+	rewards.Position = UDim2.fromOffset(16, 66)
+	rewards.Size = UDim2.new(1, -32, 1, -76)
+	rewards.Parent = panel
 
 	gui.Adornee = part
 	gui.Parent = part
 	return { title = title, level = level, levelPill = levelPill, count = count, status = status, names = names,
-		rewards = rewards, accent = { accentBar, levelPill, stroke :: any } }
+		rewardsHolder = rewards, accent = { accentBar, levelPill, stroke :: any }, float = buildFloat(zone) }
 end
 
--- The rewards of a meet at `levelId`, for its screen (the same numbers the meet pays: CoinConfig.LocalMeet x the level's
--- pot, MeetLevelConfig.Ladder x the level's ladder multiplier).
-local function rewardsText(levelId: string): string
+-- The rewards of a meet at `levelId` as picture tiles on its screen (the same numbers the meet pays: CoinConfig.LocalMeet
+-- x the level's pot, MeetLevelConfig.Ladder x the level's ladder multiplier, the level's rare-suit chance).
+local function drawRewards(holder: Frame, levelId: string)
+	holder:ClearAllChildren()
 	local level = MeetLevelConfig.Levels[levelId]
 	local coins = CoinConfig.LocalMeet
 	local pot, ladder = level.potMultiplier, level.ladderMultiplier
 	local places = MeetLevelConfig.Ladder.PlacePoints
 	local finish = MeetLevelConfig.Ladder.FinishPoints
-	local lines = {
-		string.format("<font color=\"#FACE24\">%d</font> coins to finish", coins.FinishBonus * pot),
-		string.format("1st / 2nd / 3rd: +%d / +%d / +%d", coins.PlaceBonus[1] * pot, coins.PlaceBonus[2] * pot,
-			coins.PlaceBonus[3] * pot),
-		string.format("9/9: +%d coins", coins.PerfectBonus * pot),
-		string.format("Ladder: %d / %d / %d pts", (places[1] + finish) * ladder, (places[2] + finish) * ladder,
-			(places[3] + finish) * ladder),
-	}
-	if level.titles then
-		table.insert(lines, "<font color=\"#FACE24\">Top 3 earn titles</font>")
-	end
-	table.insert(lines, string.format("<font color=\"#B4ACCC\">Full rewards with %d+ players</font>",
-		MeetConfig.OfficialLocalMeetMinimumRealPlayers))
-	return table.concat(lines, "\n")
+	local bonus = coins.PlaceBonus
+	rewardTile(holder, 1, 1, REWARD_PICTURES.coins, string.format("+%d", coins.FinishBonus * pot), "TO FINISH")
+	rewardTile(holder, 2, 1, nil, string.format("+%d/%d/%d", bonus[1] * pot, bonus[2] * pot, bonus[3] * pot),
+		"COINS: TOP 3", nil, drawMedals)
+	rewardTile(holder, 3, 1, REWARD_PICTURES.lights, string.format("+%d", coins.PerfectBonus * pot), "COINS: 9 FOR 9")
+	rewardTile(holder, 1, 2, REWARD_PICTURES.trophy, string.format("%d pts", (places[1] + finish) * ladder), "LADDER: 1ST")
+	-- (user 2026-12-14: "instead of the rare suit drop thing just have it be a '??' so players know its rare")
+	rewardTile(holder, 2, 2, REWARD_PICTURES.suit, "??", "RARE DROP")
+	local titles = level.titles == true
+	rewardTile(holder, 3, 2, nil, if titles then "TOP 3" else "REGIONAL+", if titles then "EARN A TITLE" else "TITLES",
+		not titles, function(picture)
+			drawTitleCard(picture, not titles)
+		end)
+	local footer = label(holder, "Footer", UDim2.fromOffset(0, 352), UDim2.new(1, 0, 0, 22), 20, MUTED, BOLD)
+	footer.TextXAlignment = Enum.TextXAlignment.Center
+	footer.Text = string.format("Full rewards with %d+ players", MeetConfig.OfficialLocalMeetMinimumRealPlayers)
 end
 
 local function drawScreen(zone: Zone)
@@ -298,7 +476,27 @@ local function drawScreen(zone: Zone)
 			name.TextColor3 = Color3.fromRGB(90, 84, 120)
 		end
 	end
-	screen.rewards.Text = rewardsText(zone.level)
+	if screen.rewardsLevel ~= zone.level then
+		screen.rewardsLevel = zone.level
+		drawRewards(screen.rewardsHolder, zone.level)
+	end
+	-- the floating countdown over the board
+	local float = screen.float
+	if float then
+		local name = "<font color=\"#FFFFFF\">MEET " .. zone.parts.index .. "</font>"
+		local line
+		if zone.waitingForHall then
+			line = name .. "  <font color=\"#FACE24\">STARTING SOON</font>"
+		elseif zone.firstSitAt then
+			local seconds = math.max(0, math.ceil(zone.firstSitAt + startSeconds() - now()))
+			line = string.format("%s  <font color=\"#FACE24\">STARTS IN %d:%02d</font>", name, seconds // 60, seconds % 60)
+		else
+			line = name .. "  <font color=\"#C4BEDA\">WALK IN TO JOIN</font>"
+		end
+		if float.Text ~= line then
+			float.Text = line
+		end
+	end
 end
 
 local function paintFloor(zone: Zone)

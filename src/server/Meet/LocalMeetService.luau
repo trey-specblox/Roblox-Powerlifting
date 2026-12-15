@@ -1494,6 +1494,31 @@ local function coachWalk(lifter: Lifter, final: CFrame, onArrive: ((coach: Model
 		if onArrive and current() then
 			onArrive(coach)
 		end
+		-- KEEP CLEAR (user 2026-12-11 and again 2026-12-13: "the coach still gets extremely close"): the spots were made
+		-- clear of where the lifter stood when the coach was sent, but a lifter still walking (a round chosen all at
+		-- once, the walk back from the platform) ends up in the coach. While the coach stands here, every
+		-- COACH_CLEAR_CHECK_SECONDS: if the two bodies (their real depths, the figure this lifter SEES) are closer than
+		-- COACH_CLEAR_GAP apart, the coach steps straight back from the lifter until they are clear.
+		-- (this far clear of the lifter's body, checked this often, stepping back at most this far each time: a slide)
+		local COACH_CLEAR_GAP, COACH_CLEAR_CHECK_SECONDS, COACH_CLEAR_STEP_STUDS = 0.5, 0.2, 0.6
+		local character = characterOf(lifter)
+		local shown = NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player)) or coach
+		local need = ((NationalsScenes.bodyDepth(character) or 1.0) + (NationalsScenes.bodyDepth(shown) or 1.0)) / 2
+			+ COACH_CLEAR_GAP
+		while current() do
+			task.wait(COACH_CLEAR_CHECK_SECONDS)
+			character = characterOf(lifter)
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if not current() or not (root and root:IsA("BasePart")) then
+				continue
+			end
+			local at = ComputerLifters.positionOf(coach)
+			local away = Vector3.new(at.Position.X - root.Position.X, 0, at.Position.Z - root.Position.Z)
+			local have = away.Magnitude
+			if have > 1e-3 and have < need then
+				coach:PivotTo(coach:GetPivot() + away.Unit * math.min(need - have, COACH_CLEAR_STEP_STUDS))
+			end
+		end
 	end)
 end
 

@@ -2421,6 +2421,19 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
             if nm in ("Pec", "PecUpper"):
                 hh = hh * float(os.environ.get("PIECES_PEC_H", "1.0"))
                 bexp = float(os.environ.get("PIECES_PEC_EXP", str(BODY_EXP)))
+            # (2026-12-12, user: "its too boxy needs to be smaller ... use the references": the pec's tilt and the upper
+            #  part's height can be set apart; refs 125/58: the pec wider than tall, its outer side riding higher so the
+            #  lower edge sweeps up toward the armpit, the upper part low under the collarbone)
+            if nm == "Pec" and os.environ.get("PIECES_PEC_SLANT"):
+                slant = float(os.environ["PIECES_PEC_SLANT"])
+            # (2026-12-12, user on the rebuilt chest: "its just a pad ... does not look like my reference"; every size
+            #  in the refs shows the pec's TOP blending into the collarbone and only the lower edge as a hard line)
+            wedge = None
+            if nm == "Pec" and os.environ.get("PIECES_PEC_WEDGE"):   # "full below x, thin from x, top height share, lower-edge exponent"
+                wedge = tuple(float(x) for x in os.environ["PIECES_PEC_WEDGE"].split(","))
+            if nm == "PecUpper" and os.environ.get("PIECES_PECUP_GEO"):   # "height factor, slant"
+                _f, slant = (float(x) for x in os.environ["PIECES_PECUP_GEO"].split(","))
+                hh = hh * _f
             sv = ST_[stat]
             f = ss(sv / 0.35); g = f * (0.55 + 0.45 * sv)
             if only and nm not in only:
@@ -2451,11 +2464,21 @@ if _os.environ.get("PIECES_SCULPT", "1") == "1":   # (also with no pieces: the b
                 if R is None or abs(R - rp) > (0.05 if near else 0.35):   # (off the skin's edge, or onto another surface: its inner neighbour's size)
                     R = rp
                 R = R + (R0 - R) * stiff * max(z, 0.0) ** 0.7   # (a stiff piece's TOP keeps its own round shape over the skin's steps; its rim stays on the skin)
-                h = -sink + (H + 0.03 * R0 * f) * max(z, 0.0) ** bexp
+                if wedge is None:
+                    h = -sink + (H + 0.03 * R0 * f) * max(z, 0.0) ** bexp
+                else:
+                    # (PEC WEDGE: thick low down with a steep lower shelf, thinning to almost nothing at the top so it
+                    #  blends into the collarbone; x is the piece's own up axis, -1 bottom .. +1 top)
+                    xb, xt, tmin, ebot = wedge
+                    w_ = tmin + (1.0 - tmin) * ss((xt - x) / (xt - xb))
+                    e_ = ebot + (bexp - ebot) * ss((x + 1.0) / 1.0)
+                    h = -sink + (H + 0.03 * R0 * f) * w_ * max(z, 0.0) ** e_
                 if edge is not None:                 # (and its end tucks in under the hips' top, like a pillow under a belt)
                     h -= 0.06 * f * ss((edge + 0.08 - u) / 0.08)
                 return org + d * (R + h), R
             nsq = PIECE_SQ.get(nm, 2.0)
+            if nm == "Pec" and os.environ.get("PIECES_PEC_SQ"):           # (the pec's squareness: 3.5 read as a box)
+                nsq = float(os.environ["PIECES_PEC_SQ"])
             if nm == "Pec" and os.environ.get("PIECES_PEC_SQ"):
                 nsq = float(os.environ["PIECES_PEC_SQ"])
             stiff = PIECE_STIFF.get(nm, 0.0)

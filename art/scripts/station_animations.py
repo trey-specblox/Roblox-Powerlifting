@@ -1701,7 +1701,10 @@ def _bench_chest_bar_z():
     if not under.any():
         return None
     centre_up = float((-pts[under, 2] + np.sqrt(BAR_R_V2 ** 2 - along[under] ** 2)).max())
-    return -(centre_up + BENCH_TOUCH_CLEAR_V2)
+    # (2026-12-12, the in-game chest (pass 3 + real pec slabs, MuscleBody.shapeChest) is not in the key shapes: the old
+    #  pec pieces there stand further forward. BENCH_TOUCH_DROP = how far the chest's front under the bar moved back in
+    #  the game for this class and training (measured in Studio, studs); the bar comes down that much further.)
+    return -(centre_up + BENCH_TOUCH_CLEAR_V2 - float(os.environ.get("BENCH_TOUCH_DROP", "0")))
 
 
 if RIG == "v2" and os.environ.get("BENCH_TOUCH_BODY_V2", "1") == "1":

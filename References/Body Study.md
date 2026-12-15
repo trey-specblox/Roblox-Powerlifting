@@ -53,3 +53,51 @@ YOU TO DO IS STUDY HOW THE BODY CHANGES". **References only: our bodies are our 
   character; per-part thickness gives the steady climb.
 - Weight classes stay the limit (GAME_DESIGN §38.1): growth fills out the class, it never makes a 59 kg lifter look
   heavier than 59 kg.
+
+## Chest across sizes (2026-12-12, all 107 screenshots in D:/ClaudeScratch/body/refs, by size)
+
+User: "look at all of my chest references, stop using just one". Lean (58, 93, 125, 136, 243, 247), mid (139, 143,
+145, 149, 245, 248) and big (127, 131, 166, 222, 224, 229) all agree:
+
+1. The pec starts right at the collarbone: no flat strip under the neck, and no rim or ridge along its top. It flows into
+   the collarbone, traps and front delt.
+2. It is a wide plate, wider than tall. The outer side sweeps up into the armpit and runs under the front delt.
+3. Only the lower edge is a hard line: a curved shelf with a shadow under it, rising toward the armpit, at about armpit
+   height. The abs start right under it, with no bare gap.
+4. A narrow groove runs down the middle where the two pecs meet.
+5. Size changes thickness, not placement. Lean bodies get a defined but thinner plate, mid bodies a thick slab, big
+   bodies a massive slab with a deep lower shelf. On every size the top blends in and the pec sits high.
+
+What went wrong before: a dome raised all the way round its edge reads as a "pad" stuck on the chest. A thin version of
+it reads as flat. In the builder this is now the pec WEDGE (`PIECES_PEC_WEDGE`): thick low down, thinning away at the top.
+
+## Back across sizes (2026-12-14, all back, side and close-up screenshots)
+
+User: "Back looks terrible ... look at it from the side ... you'll never see muscles just being spiky and poking out the
+back, and being so stretched out that there is just a whole area of flat, nothingness." Straight-on: 245 (mid), 142,
+146 (big), 250, 93 (lean); side / three-quarter: the user's 4 side shots (2026-12-14), 73, 249, 251, 246, 223, 266, 271,
+272; close-ups 183-186, 224, 228, 235, 265, 269, 270.
+
+1. From the side the back is a THICK rounded hump: it bulges out behind the shoulder blades (as deep as the chest on big
+   bodies) and curves in toward the waist. Muscles add real depth, never a shallow carving.
+2. A FEW BIG plates per side, round and puffy, meeting in clean creases: never long thin strips, never spikes or fins.
+3. The layout (245, 142): upper traps rising from the shoulders into the neck; the trap diamond down the spine to about 40%
+   up; a big diagonal crease from the spine at ~40% up and out to the armpit; above it the shoulder-blade plate, below it
+   the huge lat (2-3 lobes on big bodies) wrapping round the side and bulging out behind the arm; thick columns either
+   side of a deep spine groove low down.
+4. No bare flat areas on the back OR the sides.
+5. Size changes depth, not layout: lean bodies the same plates, shallower (250, 93).
+
+## Front below the pecs (2026-12-14: reference 125 measured; the user's 5 extra front/back shots the same day)
+
+User: the separate ab blocks and side pieces "are literally sinking inside each other ... sticking out ... why would I see
+a corner piece, an edge crease for a body part". All front shots agree:
+
+1. The abs are a compact column NARROWER than the pecs: three rows of two rounded blocks (125: 24-35%, 14-23%, 4-14% up
+   the torso from the waistband; each block from a deep middle groove out to about half the half-width), the lowest row
+   narrowest, tapering to the waist. Deep horizontal creases between rows; no block edge ever stands proud.
+2. Beside them, under the pec's outer half: three short side fingers sloping down and in; below them the oblique, a
+   smooth low slab down to the hip. All LOW relief, blended into the body.
+3. Nothing is a separate piece: every muscle is a rounded rise of the one skin, meeting its neighbours in a crease.
+4. Back (the user's two back shots): sharp diagonal trap creases from the neck to mid-back, wide lats, a spine groove,
+   the lower back narrower with two column lumps at the bottom; the back reads fairly flat and faceted, not bulgy.
