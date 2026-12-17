@@ -371,9 +371,44 @@ function LifterBodyService.muscleEnabled(): boolean
 	return ClothesConfig.MuscleLiveEnabled
 end
 
+--[[
+	ADMIN BODY PREVIEW (the admin panel's BODY page, user 2026-12-16: "how do i check all builds can you build me a build
+	selector, or a slider"): an admin's own muscle body shown at a chosen weight class and training levels. Only the look:
+	nothing is saved and the admin's real bodyweight and lifts are untouched. It wins over everything else (also the
+	Studio test attributes) until it is cleared (nil) or the admin leaves. Set only by AdminService, which checks the
+	account; BodyRefreshService then grows the body in place.
+]]
+local preview: { [Player]: { classKg: number, levels: Vector3 } } = {}
+local previewCleanup: RBXScriptConnection? = nil
+
+function LifterBodyService.setPreview(player: Player, classKg: number?, levels: Vector3?)
+	if previewCleanup == nil then
+		previewCleanup = Players.PlayerRemoving:Connect(function(leaving)
+			preview[leaving] = nil
+		end)
+	end
+	if classKg == nil or levels == nil then
+		preview[player] = nil
+		return
+	end
+	preview[player] = {
+		classKg = math.clamp(classKg, 53, 120),
+		levels = Vector3.new(math.clamp(levels.X, 0, 1), math.clamp(levels.Y, 0, 1), math.clamp(levels.Z, 0, 1)),
+	}
+end
+
+-- The admin's body preview now ({ classKg, levels = squat, deadlift, bench }), or nil when they wear their own body.
+function LifterBodyService.getPreview(player: Player): { classKg: number, levels: Vector3 }?
+	return preview[player]
+end
+
 -- The player's muscle levels (squat, deadlift, bench; each 0..1): each lift's PP (LifterBuild.liftProximity) over
 -- ClothesConfig.MuscleFullAtPP. In Studio the workspace attribute ClothesConfig.MuscleStatsAttribute picks them.
 function LifterBodyService.muscleLevels(player: Player): (number, number, number)
+	local shown = preview[player]
+	if shown then
+		return shown.levels.X, shown.levels.Y, shown.levels.Z
+	end
 	if RunService:IsStudio() then
 		local picked = Workspace:GetAttribute(ClothesConfig.MuscleStatsAttribute)
 		if typeof(picked) == "Vector3" then
@@ -434,6 +469,10 @@ end
 -- The weight class the player's muscle body is sized for (GAME_DESIGN §38.2): its kg (59, 66 ... 120; 120+ = 120). In
 -- Studio the workspace attribute ClothesConfig.MuscleClassAttribute (a number) picks one.
 function LifterBodyService.muscleClass(player: Player): number
+	local shown = preview[player]
+	if shown then
+		return shown.classKg
+	end
 	if RunService:IsStudio() then
 		local picked = Workspace:GetAttribute(ClothesConfig.MuscleClassAttribute)
 		if typeof(picked) == "number" and picked == picked then
@@ -448,6 +487,11 @@ function LifterBodyService.muscleClass(player: Player): number
 	end
 	-- (the 53 kg starter is the smallest body, user 2026-12-07: below 59 kg the body follows the lifter's own bodyweight,
 	-- MuscleBody.classSize; from 59 kg up it is the class's size)
+	return LifterBodyService.classForKg(kg)
+end
+
+-- The muscle body's weight class for a bodyweight `kg` (muscleClass; computer lifters use it too).
+function LifterBodyService.classForKg(kg: number): number
 	if kg < 59 then
 		return math.clamp(math.floor(kg + 0.5), 53, 59)
 	end
@@ -473,13 +517,56 @@ function LifterBodyService.prepare(player: Player, character: Model): boolean
 	local build = LifterBodyService.buildFor(player)
 	if LifterBodyService.muscleEnabled() then
 		-- (the build stays the character's build, so everything keyed by it keeps working; only the pieces are live)
+		-- (MUSCLE BODIES ONLY, user 2026-12-16: "i dont want any more progression with the cartoon body i just want the
+		--  muscle bodies". A failed build (Roblox refusing a mesh when memory is full) is tried twice more before the
+		--  old cartoon body is used as the very last resort)
 		local sq, dl, bn = LifterBodyService.muscleLevels(player)
-		local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
-		if muscle and swapBody(character, build, player.Name, muscle) then
-			return true
+		for try = 1, 3 do
+			local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
+			if muscle and swapBody(character, build, player.Name, muscle) then
+				return true
+			end
+			if player.Character ~= character or character.Parent == nil then
+				return false
+			end
+			warn(string.format("[LifterBody] muscle body for %s failed (try %d of 3)", player.Name, try))
+			task.wait(1)
 		end
 	end
 	return swapBody(character, build, player.Name)
+end
+
+--[[
+	GROWS THE MUSCLE BODY IN PLACE (user 2026-12-14: "I hope its possible that it can be live progression and players
+	dont have to just reset to see their change"): the character the player is playing keeps going (no LoadCharacter,
+	no respawn, no camera reset); only its body pieces are swapped for the body its lifts and weight class call for now
+	(swapBody uses Humanoid:ReplaceBodyPartR15 and rebuilds the joints), then its clothes and gear are fitted again
+	(the redress callback: GearService). Returns whether it grew. Yields while a body is built for the first time.
+]]
+function LifterBodyService.regrow(player: Player): boolean
+	local character = player.Character
+	if character == nil or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true
+		or not LifterBodyService.muscleEnabled() then
+		return false
+	end
+	local build = LifterBodyService.buildFor(player)
+	if character:GetAttribute(ClothesConfig.BodyAttribute .. "Build") ~= build then
+		return false -- (a different build: that still needs the full remake)
+	end
+	local sq, dl, bn = LifterBodyService.muscleLevels(player)
+	local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
+	if muscle == nil or player.Character ~= character or character.Parent == nil then
+		return false
+	end
+	-- (the old clothes off and any dressing under way cancelled first: they belong to the old pieces; redress below)
+	MuscleWear.clear(character)
+	if not swapBody(character, build, player.Name, muscle) then
+		return false
+	end
+	if redress then
+		redress(player)
+	end
+	return true
 end
 
 --[[
@@ -528,6 +615,46 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 		end
 	end
 	return true
+end
+
+--[[
+	COMPUTER LIFTERS ON THE LIVE MUSCLE BODY (2026-12-15; everyone spawns on it since 2026-12-08 and the cartoon bodies
+	are retired). A computer lifter gets the body its own numbers call for, like a player: the weight class of its
+	bodyweight and a training level from its lifts' PP (muscleLevels), in its random meet gear (singlet, lever belt,
+	knee sleeves, wrist wraps) fitted by MuscleWear like a player's.
+	PERFORMANCE: every different body is built once (2-4 s on the server, about 25 MB in Studio) and kept in
+	MuscleBody's cache of 12, shared with the players. So a computer lifter's three lifts share ONE level, the average
+	of the three, rounded to FIGURE_LEVEL_STEP: a meet's computer lifters are planned from its real lifters (x0.85 to
+	x1.1), so a meet needs one or two bodies, built while the meet starts (warmFigureBodies), never one per lifter.
+]]
+local FIGURE_LEVEL_STEP = 0.25
+
+-- A computer lifter's muscle body: its training level (all three lifts) and weight class.
+function LifterBodyService.figureMuscle(bodyweightKg: number, numbers: { [string]: number }): (number, number)
+	local pp = LifterBuild.liftProximity(bodyweightKg, numbers)
+	local full = ClothesConfig.MuscleFullAtPP
+	local sum = 0
+	for _, lift in ipairs({ "Squat", "Bench", "Deadlift" }) do
+		sum += math.clamp((pp[lift] or 0) / full, 0, 1)
+	end
+	local level = math.clamp(math.floor(sum / 3 / FIGURE_LEVEL_STEP + 0.5) * FIGURE_LEVEL_STEP, 0, 1)
+	return level, LifterBodyService.classForKg(bodyweightKg)
+end
+
+-- Starts building (in the background) the bodies these computer lifters will need, once each.
+function LifterBodyService.warmFigureBodies(figures: { { bodyweightKg: number, competitionNumber: { [string]: number } } })
+	if not (LifterBodyService.enabled() and LifterBodyService.muscleEnabled()) then
+		return
+	end
+	local started: { [string]: boolean } = {}
+	for _, figure in ipairs(figures) do
+		local level, classKg = LifterBodyService.figureMuscle(figure.bodyweightKg, figure.competitionNumber)
+		local key = string.format("%.2f|%d", level, classKg)
+		if not started[key] then
+			started[key] = true
+			task.spawn(MuscleBody.templatesFor, level, level, level, classKg)
+		end
+	end
 end
 
 -- The body swap itself (see prepare). `label` names the character in warnings.
@@ -664,20 +791,38 @@ local function atMeet(player: Player): boolean
 	end
 	return false
 end
+-- A singlet's or suit's shop colours as muscle-body cloth (Black / Red / Trim or Body / Panel / Trim: main, side
+-- panel, edges).
+local function singletWant(singlet: any): MuscleWear.Want
+	local c = singlet.colours
+	local main = c.Black or c.Body or MUSCLE_SHORTS_COLOUR
+	local panel = c.Red or c.Panel or main
+	return { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel }
+end
+
+-- The worn limb and waist gear onto `want` (`worn`: slot -> ShopConfig id, only what is worn): the lever belt, knee
+-- sleeves or knee wraps (refitted to the muscle body 2026-12-12), wrist wraps, the bench shirt.
+local function addMuscleGear(want: MuscleWear.Want, worn: { [string]: string })
+	local belt = if worn.Belt then ShopConfig.find(worn.Belt) else nil
+	want.belt = if belt then belt.colours else nil
+	local knees = if worn.KneeSleeves then ShopConfig.find(worn.KneeSleeves) else nil
+	want.knees = if knees then { kind = if knees.category == "KNEE WRAPS" then "wrap" else "sleeve", colours = knees.colours }
+		else nil
+	local wrists = if worn.WristWraps then ShopConfig.find(worn.WristWraps) else nil
+	want.wrists = if wrists then wrists.colours else nil
+	local benchShirt = if worn.BenchShirt then ShopConfig.find(worn.BenchShirt) else nil
+	want.benchShirt = if benchShirt then benchShirt.colours else nil
+end
+
 local function dressMuscle(player: Player, character: Model, worn: { [string]: string })
 	local gearOn = PlayerDataService.getGearOn(player) ~= false
 	local meet = atMeet(player)
 	local saved = if meet then PlayerDataService.getWorn(player) else nil
 	local singletId = if gearOn then worn.Singlet elseif saved then saved.Singlet else nil
 	local singlet = if singletId then ShopConfig.find(singletId) else nil
-	local belt = if gearOn and worn.Belt then ShopConfig.find(worn.Belt) else nil
 	local want: MuscleWear.Want
 	if singlet then
-		-- (a singlet's shop colours are Black / Red / Trim, a suit's Body / Panel / Trim: main, side panel, edges)
-		local c = singlet.colours
-		local main = c.Black or c.Body or MUSCLE_SHORTS_COLOUR
-		local panel = c.Red or c.Panel or main
-		want = { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel }
+		want = singletWant(singlet)
 	else
 		local outfit = PlayerDataService.getOutfit(player)
 		local choice = if outfit then outfit.Bottom else nil
@@ -688,17 +833,44 @@ local function dressMuscle(player: Player, character: Model, worn: { [string]: s
 		local band = if grey < 0.25 then main:Lerp(Color3.new(1, 1, 1), 0.16) else main:Lerp(Color3.new(0, 0, 0), 0.28)
 		want = { cut = if meet then "singlet" else "shorts", main = main, panel = main, piping = band }
 	end
-	want.belt = if belt then belt.colours else nil
-	-- (the limb gear, refitted to the muscle body 2026-12-12: knee sleeves or knee wraps, wrist wraps; gear toggle on)
-	local knees = if gearOn and worn.KneeSleeves then ShopConfig.find(worn.KneeSleeves) else nil
-	want.knees = if knees then { kind = if knees.category == "KNEE WRAPS" then "wrap" else "sleeve", colours = knees.colours }
-		else nil
-	local wrists = if gearOn and worn.WristWraps then ShopConfig.find(worn.WristWraps) else nil
-	want.wrists = if wrists then wrists.colours else nil
-	local benchShirt = if gearOn and worn.BenchShirt then ShopConfig.find(worn.BenchShirt) else nil
-	want.benchShirt = if benchShirt then benchShirt.colours else nil
+	-- (the belt and limb gear only with the gear toggle on)
+	addMuscleGear(want, if gearOn then worn else {})
 	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
 	task.spawn(MuscleWear.dress, character, want)
+end
+
+--[[
+	Puts a computer lifter's `figure` (an R15 model, not yet in the world) on its muscle body, `build` kept as its build
+	(as for a player), and dresses it in `worn` (slot -> ShopConfig id). A meet singlet is always on: with none worn,
+	a plain one in `plain`. Returns false (nothing changed) when the muscle body is off or cannot be made; the caller
+	then gives it the cartoon body. Yields while its body is built for the first time.
+]]
+function LifterBodyService.prepareMuscleFigure(figure: Model, build: string, bodyweightKg: number,
+	numbers: { [string]: number }, worn: { [string]: string }, plain: Color3): boolean
+	if not (LifterBodyService.enabled() and LifterBodyService.muscleEnabled()) or LifterBodyService.hasBody(figure) then
+		return false
+	end
+	local level, classKg = LifterBodyService.figureMuscle(bodyweightKg, numbers)
+	local muscle = MuscleBody.templatesFor(level, level, level, classKg)
+	if muscle == nil or not swapBody(figure, build, figure.Name, muscle) then
+		return false
+	end
+	local singlet = if worn.Singlet then ShopConfig.find(worn.Singlet) else nil
+	local want: MuscleWear.Want = if singlet then singletWant(singlet)
+		else { cut = "singlet", main = plain, panel = plain, piping = plain:Lerp(Color3.new(1, 1, 1), 0.5) }
+	addMuscleGear(want, worn)
+	-- (MuscleWear dresses only a figure in the world, and the caller puts it there next: with the fit already made the
+	--  dress ran before that and gave up, a computer lifter in no clothes at all, Studio 2026-12-15)
+	task.spawn(function()
+		local deadline = os.clock() + 30
+		while figure.Parent == nil and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		if figure.Parent ~= nil then
+			MuscleWear.dress(figure, want)
+		end
+	end)
+	return true
 end
 
 --[[

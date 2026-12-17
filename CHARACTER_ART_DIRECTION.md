@@ -12,6 +12,8 @@ approved gameplay decisions**; this file holds art standards, findings and propo
 - **[EXPERIMENTAL]** = Claude's proposal or finding, NOT approved. Nothing marked experimental is built.
 - **[OPEN]** = a question for the user.
 
+**Muscle body, current rules (2026-12-14, APPROVED by the user piece by piece that day):** read [[References/Body Study]] "Whole-torso and leg rules" before changing the torso, hips, thighs or chest: one outline all round, muscles to the edges, overlapping seams, nothing sticking out at the waist, chest wider than tall, thighs as even columns, LeanBulk for light builds; the body also grows IN PLACE with training (no respawn).
+
 Related: [[References/Body Study]] (first reference pass), GAME_DESIGN.md §29.11, §38, memory
 `character-quality-standard`, `gear-fitting-architecture`. Investigation written by session "Character redesign
 investigation", 2026-11-12. Pictures of the current bodies: `art/previews/Redesign_Current_*.png`.
@@ -313,6 +315,29 @@ within those bodies. This covers the approved five (§38.2) plus Fat and Fit. **
   shared topology, and stable part names. **Each new body means one more fitted clothes model and gear model to
   check and upload**, which is why the body count matters (§9).
 - Tight clothes follow the big masses (delts, pecs, belly) but not the abs grooves; cuffs and waistbands make edges.
+- [WORKING PRACTICE 2026-12-15/16, from the user's walking and squatting screenshots; not a design decision] Clothes on the moving muscle
+  body: checked moving (walk, squat, bench, deadlift) on light, mid and heavy bodies, trained and untrained, from all
+  sides; a garment bends only in a short band at the joint (knee sleeves: kneecap helper that pushes out only while
+  the knee bends); where two body pieces overlap under cloth (a heavy body's belly "apron" over the hips) the cloth
+  shares both pieces' movement by how near each skin is and keeps a little room below the waist. Full rules:
+  `References/Body Study.md`, "Clothes and gear on the moving body".
+- [WORKING PRACTICE 2026-12-16, from the user's screenshots: "ALOT of holes, and STUFF STICKING OUT ... REMEMBER THIS IS
+  SKIN"; not a design decision] Skin is one closed surface: no holes, no slivers past the outline, from any side,
+  standing or moving. The back and stomach muscle sleeves go only on bodies trained enough to show them
+  (`MuscleBody.Back.minDefinition` 0.4: definition = training x leanness); untrained and fat bodies keep their own
+  smooth torso (the sleeves folded over themselves at the sides there). Check every body change with
+  `tools/studio/SkinHoleCheck.luau` (rays at the real meshes, read-only) on light, mid and heavy bodies, untrained,
+  half-trained and maxed, in the walk and the three lifts; a pale skin under bright light hides faults in pictures.
+- [WORKING PRACTICE 2026-12-16, from the user's screenshots of the untrained 120 and 53 kg bodies: "there should be a round
+  belly ... there should not be a noticible compression on any part of the body"; built, waiting for the user's look]
+  Untrained and fat bodies show no muscle edges: no pec slab (`Pec.minDefinition` 0.4), no press under the chest; the
+  stomach runs from under the chest into the belly as one forward curve (no dip in the side outline); the torso's top
+  never stands above the arm's top (one slope from the neck onto the delt); the hips' top and glutes sit inside the torso
+  so the shorts' band never stands out as a ring. Every one of these fades in with lost definition (1 - firm), so the
+  approved trained shapes stay. Check with ray outlines (front / side maps, the front depth profile) before pictures.
+  2026-12-17: the round belly and fuller back are made in the FAT SOURCE DATA (art/scripts/reshape_fat_torso_01.py,
+  designed at the 120 kg size the user sees), not by moving the sparse game mesh at runtime (that made folds and lumps);
+  the two lobes under the abs are folded away on every body (MuscleBody.LowerLobes).
 
 ### 6.6 Heads
 - Keep the player's own head at its normal size by default; make it read by integration (traps/shoulders wrap the lower

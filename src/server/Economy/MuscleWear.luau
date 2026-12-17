@@ -151,6 +151,20 @@ end
 	`want` says. Yields while a garment is fitted for the first time; call it in its own thread. Returns whether the
 	clothes went on. A later call for the same character overtakes an earlier one still fitting.
 ]]
+--[[
+	Takes `character`'s muscle-body clothes off and cancels any dressing still under way (its result is thrown away).
+	For a body about to be swapped where it stands (LifterBodyService.regrow): the clothes are welded to the old body
+	pieces and fell off with them, and a dress still fitting could land on the old pieces; once, after a regrow
+	overlapped a dress, the lifter wore its limb gear with no singlet and no shorts (Studio 2026-12-15).
+]]
+function MuscleWear.clear(character: Model)
+	character:SetAttribute(SERIAL, ((character:GetAttribute(SERIAL) :: number?) or 0) + 1)
+	local old = character:FindFirstChild(ClothesConfig.FolderName)
+	if old then
+		old:Destroy()
+	end
+end
+
 function MuscleWear.dress(character: Model, want: Want): boolean
 	local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
 	local classKg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)

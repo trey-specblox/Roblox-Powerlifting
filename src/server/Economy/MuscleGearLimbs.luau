@@ -39,7 +39,8 @@ local CLOSE = 2 -- rings each side bridged by the closing
 export type Cloth = {
 	piece: { points: { number }, faces: { number }, colours: { string }, follow: { { number } } },
 	joints: { string },
-	helpers: { [string]: { ["in"]: string, half_of: string, at: { number } } },
+	helpers: { [string]: { ["in"]: string, half_of: string, at: { number }, push: { number }?, pushFrom: number?,
+		pushTo: number?, share: number? } },
 	triangles: number,
 }
 
@@ -250,6 +251,37 @@ local function sample(o: LimbOutline, a: number, s: number, reach: number): (num
 	return r, o.cx[i0 + 1] * (1 - t) + o.cx[i0 + 2] * t, o.cy[i0 + 1] * (1 - t) + o.cy[i0 + 2] * t
 end
 
+-- Makes each angle's radius run STRAIGHT along the limb (the upper hull of radius against s): no dips between the
+-- bumps of the skin under it (a knee sleeve, user 2026-12-15: "a dent in between").
+local function straighten(o: LimbOutline)
+	for k = 1, KF do
+		local hull: { { number } } = {}
+		for i = 1, o.n do
+			local p = { (i - 1) * DS, o.rows[i][k] }
+			while #hull >= 2 do
+				local a, b = hull[#hull - 1], hull[#hull]
+				-- (b under the line from a to p: drop it)
+				if (b[1] - a[1]) * (p[2] - a[2]) - (b[2] - a[2]) * (p[1] - a[1]) >= 0 then
+					table.remove(hull)
+				else
+					break
+				end
+			end
+			table.insert(hull, p)
+		end
+		local j = 1
+		for i = 1, o.n do
+			local s = (i - 1) * DS
+			while j < #hull - 1 and hull[j + 1][1] < s do
+				j += 1
+			end
+			local a, b = hull[j], hull[math.min(j + 1, #hull)]
+			local t = if b[1] > a[1] then (s - a[1]) / (b[1] - a[1]) else 0
+			o.rows[i][k] = math.max(o.rows[i][k], a[2] + (b[2] - a[2]) * math.clamp(t, 0, 1))
+		end
+	end
+end
+
 -- ---------------------------------------------------------------- faces cut along a colour's own line
 
 type UV = { number }
@@ -318,7 +350,7 @@ type Ring = { s: number, off: number, fixed: number?, scale: number? } -- fixed:
 type Mark = { name: string, field: (number, number) -> number }
 
 local function tube(o: LimbOutline, origin: Vector3, down: Vector3, front: Vector3, side: Vector3, K: number, rings: { Ring },
-	marks: { Mark }, follow: (number) -> { number }, bump: ((number, number) -> number)?,
+	marks: { Mark }, follow: (number, number?) -> { number }, bump: ((number, number) -> number)?,
 	ringColours: { string }?): ({ number }, { number }, { string }, { { number } })
 	local grow = 1 / math.cos(math.pi / K) -- (a flat face between two points stays outside the round outline)
 	local reach = math.pi / K
@@ -393,11 +425,11 @@ local function tube(o: LimbOutline, origin: Vector3, down: Vector3, front: Vecto
 		if have then
 			return have
 		end
-		local p, _a, s = place(u, uv[2])
+		local p, a, s = place(u, uv[2])
 		table.insert(points, p.X)
 		table.insert(points, p.Y)
 		table.insert(points, p.Z)
-		table.insert(followOf, follow(s))
+		table.insert(followOf, follow(s, a))
 		local id = #points // 3 - 1
 		index[key] = id
 		return id
@@ -786,6 +818,41 @@ MuscleGearLimbs.BentReach = { top = 0.5, bottom = 1 } -- (top 0.5: no flared top
 --  length squeezed the back of the knee until it folded; the bend may spread past the cloth's ends, whose skin
 --  stays covered because the outline above is read with the same sharing. Read at fit time: tune from Studio)
 MuscleGearLimbs.BendSpan = { wrap = 0.55, sleeve = 0 } -- (0.55: no faces fold up to a 60 degree bend on the 120 kg body)
+-- KNEE SLEEVES RIDE THE LEG (user 2026-12-15: walking and squatting "the skin goes through the knee sleeves a lot of
+-- the time", and "the knee sleeves kind of makes the leg just look always bent ... morphing more forward"): the bend
+-- shared along the WHOLE sleeve turned its top with the shin and its bottom with the thigh, and the room fitted for
+-- that (the skin at 20 and 40 degree bends) was a forward bulge at the top that made a straight leg look bent; past
+-- 40 degrees the room ran out. Now the sleeve's top rides the thigh and its bottom the shin EXACTLY, as their skin
+-- does, and only a short band round the knee shares the bend (x thigh above, x shin below); the bent skin is fitted
+-- in that band alone (SleeveBends), and the band's cloth is two-sided for the deep bends past them.
+MuscleGearLimbs.SleeveBand = { top = 0.12, bottom = 0.12 }
+-- ROUND 3 (user 2026-12-15: still "two points of the leg stick out, and one dent in the middle ... it should be where
+-- the crater is"): round 2 moved the front of the band down below the thigh's end, so the front bent near the sleeve's
+-- BOTTOM: a rigid top that read as a kneecap (1), the real knee left as a dent (2), and the kneecap push at the bottom,
+-- sticking far out in a squat (3). Now the band is centred on the knee JOINT all round, long enough below it to reach
+-- past the thigh piece's end; nothing of any bend is built into the resting shape (no bent skin fitted: a straight
+-- tube); and the kneecap at the joint covers the bends, coming out as the knee bends.
+MuscleGearLimbs.SleeveBends = {} -- (20 and 45 degree skin fitted in made the bulges; 70+ all round a flap behind)
+-- STRAIGHT AT REST, A KNEECAP WHEN BENT (user 2026-12-15 on the first ride-the-leg sleeve: a bump at the top, "a dent in
+-- between", and at the bottom "another knee, sticking out"): the sleeve followed the skin's dip at the knee, and the
+-- room for deep bends was built into its resting shape (0.38 out over a 0.16-0.23 shin, 59 kg). Now its outline runs
+-- STRAIGHT along the leg at every angle (a hull along the limb: no dips), only the 20 and 45 degree bends are fitted
+-- in, and the deep bends are met by a KNEECAP helper at the front of the knee band that pushes the cloth out along the
+-- half-turned front only while the knee bends (none below SleeveCapFrom, all of it by SleeveCapTo), as far as the
+-- skin at SleeveCapBends needs (measured per body).
+MuscleGearLimbs.SleeveCapBends = { 20, 45, 70, 100, 135 }
+MuscleGearLimbs.SleeveCapFrom = math.rad(10)
+MuscleGearLimbs.SleeveCapTo = math.rad(135)
+MuscleGearLimbs.SleeveCapMax = 0.6 -- (studs: the most the kneecap may push, whatever the skin asks)
+-- (the band's points ride FIVE turns, the thigh's, a quarter, a half (or the kneecap), three quarters and the shin's,
+--  each point between the two nearest: blended between the thigh, the half and the shin the cloth shrank in at a deep
+--  bend, about 17% at 135 degrees, and the skin came through at the bottom of a squat)
+-- (the thigh piece reaches a third of a stud and more below the knee joint, and bent deep the front of the knee IS that
+--  thigh end: the shin's front turns down and away. So at the front the band moves down below that end (measured on
+--  each body), fading out toward the sides; at the back it shares the bend from the joint. Walk and squat bottom, Studio 2026-12-15)
+-- (the knee band's cloth is two-sided: bent, the back of the knee squeezes the cloth until it folds over itself, and a
+--  folded face, seen from behind, showed the skin through jagged holes; its back face now shows the cloth)
+MuscleGearLimbs.SleeveBackReach = 1.6 -- (x the band, round the knee)
 
 local function legFrame(rest: { [string]: CFrame }, joints: Joints, side: string)
 	local hip = jointPlace(rest, joints, side .. "Hip", side .. "UpperLeg")
@@ -829,35 +896,112 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	--  top and to the shin at the bottom. The old narrow blend, 0.05 to 0.22 studs, squeezed the back of the knee so
 	--  hard that its faces folded inside out: 167 of them at a 32 degree bend, against 9 now)
 	local span = MuscleGearLimbs.BendSpan[if wrap then "wrap" else "sleeve"] or 0
-	local bendTop = math.min(sTop, -span * f.thigh)
-	local bendBottom = math.max(sBottom, span * f.shin)
-	local function turnAt(s: number): number -- (how far, 0 .. 1 of the knee's bend, the cloth at s has turned)
-		return if s < 0 then 0.5 * (1 - math.clamp(s / bendTop, 0, 1)) else 0.5 + 0.5 * math.clamp(s / bendBottom, 0, 1)
-	end
-	local follow = function(s: number): { number }
-		if s < 0 then
-			local w = math.clamp(s / bendTop, 0, 1)
-			return if w <= 0 then { 2, 1 } elseif w >= 1 then { 0, 1 } else { 2, 1 - w, 0, w }
+	local bendTop = if wrap then math.min(sTop, -span * f.thigh) else -MuscleGearLimbs.SleeveBand.top * f.thigh
+	local bendBottom = if wrap then math.max(sBottom, span * f.shin) else MuscleGearLimbs.SleeveBand.bottom * f.shin
+	local backBottom = bendBottom -- (behind the knee the band stays short: see bottomAt)
+	if not wrap then
+		-- (the band reaches past the thigh piece's own end below the joint, front and sides: bent, that end is the
+		--  front of the knee, and below the band the cloth has turned all the way with the shin)
+		local lip = 0
+		for i = 1, thighCount do
+			local d = pts[i] - f.knee
+			if d:Dot(f.front) > -0.2 * d.Magnitude then
+				lip = math.max(lip, d:Dot(f.down))
+			end
 		end
-		local w = math.clamp(s / bendBottom, 0, 1)
-		return if w <= 0 then { 2, 1 } elseif w >= 1 then { 1, 1 } else { 2, 1 - w, 1, w }
+		bendBottom = math.min(math.max(bendBottom, lip + 0.05), sBottom * 0.85)
+	end
+	local function shifted(s: number, _a: number?): number -- (kept for the callers: the band is not moved any more)
+		return s
+	end
+	-- (how far below the joint the band reaches at angle a: past the thigh's end at the front and sides, only the short
+	--  band behind the knee: reaching down there too, the calf under cloth that had not turned all the way with the
+	--  shin came through the back of the sleeve walking and squatting, user 2026-12-15)
+	local function bottomAt(a: number?): number
+		if a == nil then
+			return bendBottom
+		end
+		return backBottom + (bendBottom - backBottom) * math.clamp(0.5 + math.cos(a), 0, 1)
+	end
+	local function turnAt(s: number, a: number?): number -- (how far, 0 .. 1 of the knee's bend, the cloth at s has turned)
+		s = shifted(s, a)
+		return if s < 0 then 0.5 * (1 - math.clamp(s / bendTop, 0, 1)) else 0.5 + 0.5 * math.clamp(s / bottomAt(a), 0, 1)
+	end
+	local function angleOf(p: Vector3): number
+		local d = p - f.knee
+		return math.atan2(d:Dot(f.side), d:Dot(f.front))
+	end
+	-- (the kneecap's share of the helpers at angle a: the front, fading out by the sides; none on a wrap)
+	local function capShare(a: number?): number
+		return if wrap or a == nil then 0 else math.clamp(1.25 * math.cos(a), 0, 1) -- (front and well round the sides)
+	end
+	-- (joints by how far they turn: thigh 0, quarter 0.25 (index 4), half 0.5 (2, or the kneecap 3), three quarters
+	--  0.75 (5), shin 1; a wrap has only the half)
+	local steps = if wrap then { { 0, 0 }, { 0.5, 2 }, { 1, 1 } } else { { 0, 0 }, { 0.25, 4 }, { 0.5, 2 }, { 0.75, 5 }, { 1, 1 } }
+	local follow = function(s: number, a: number?): { number }
+		local tau = turnAt(s, a)
+		local cap = capShare(a)
+		local out = {}
+		local function add(joint: number, w: number)
+			if w <= 0 then
+				return
+			end
+			if joint == 2 and cap > 0 then
+				table.insert(out, 3)
+				table.insert(out, w * cap)
+				w *= 1 - cap
+				if w <= 0 then
+					return
+				end
+			end
+			table.insert(out, joint)
+			table.insert(out, w)
+		end
+		for k = 1, #steps - 1 do
+			local lo, hi = steps[k], steps[k + 1]
+			if tau <= hi[1] or k == #steps - 1 then
+				local t = math.clamp((tau - lo[1]) / (hi[1] - lo[1]), 0, 1)
+				add(lo[2], 1 - t)
+				add(hi[2], t)
+				break
+			end
+		end
+		return out
+	end
+	-- (how far in the blended cloth stays at a bend: between two joints a step of the turn apart, the point sits on the
+	--  chord, not the arc)
+	local function shrinkAt(tau: number, bend: number): number
+		local step = 1 / (#steps - 1)
+		local t = (tau / step) % 1
+		return math.sqrt(t * t + (1 - t) * (1 - t) + 2 * t * (1 - t) * math.cos(bend * step))
 	end
 	-- (the skin at each of KNEE_BENDS, taken back to where it sits under the cloth at rest, joins the outline: the
 	--  calf turned about the knee, then everything turned back by as far as the cloth over it turns)
 	local bentPts: { Vector3 } = {}
 	local hinge = Vector3.xAxis -- (both knees: the lower leg turns about +X by minus the bend, as the game's idle does)
 	local reachTop, reachBottom = sTop * MuscleGearLimbs.BentReach.top, sBottom * MuscleGearLimbs.BentReach.bottom
-	for _, degrees in ipairs(MuscleGearLimbs.KneeBends) do
+	if not wrap then
+		reachTop, reachBottom = bendTop, bendBottom -- (a sleeve: only the knee band shares the bend)
+	end
+	local skinCount = #pts -- (the skin itself; the bent points follow)
+	-- (where the skin at a bend sits under the cloth at rest: the calf turned about the knee, then everything turned
+	--  back by as far as the cloth over it turns)
+	local function underCloth(p: Vector3, i: number, bend: number): Vector3
+		local q = if i > thighCount then f.knee + CFrame.fromAxisAngle(hinge, -bend):VectorToWorldSpace(p - f.knee) else p
+		local back = q
+		for _ = 1, 3 do
+			local s = (back - f.knee):Dot(f.down)
+			back = f.knee + CFrame.fromAxisAngle(hinge, bend * turnAt(s, angleOf(back))):VectorToWorldSpace(q - f.knee)
+		end
+		return back
+	end
+	for _, degrees in ipairs(if wrap then MuscleGearLimbs.KneeBends else MuscleGearLimbs.SleeveBends) do
 		local bend = math.rad(degrees)
-		for i, p in ipairs(pts) do
-			local q = if i > thighCount then f.knee + CFrame.fromAxisAngle(hinge, -bend):VectorToWorldSpace(p - f.knee) else p
-			local back = q
-			for _ = 1, 3 do
-				local s = (back - f.knee):Dot(f.down)
-				back = f.knee + CFrame.fromAxisAngle(hinge, bend * turnAt(s)):VectorToWorldSpace(q - f.knee)
-			end
+		for i = 1, skinCount do
+			local back = underCloth(pts[i], i, bend)
 			local sBack = (back - f.knee):Dot(f.down)
-			if sBack >= reachTop and sBack <= reachBottom then
+			local sBand = if wrap then sBack else shifted(sBack, angleOf(back))
+			if sBand >= reachTop and sBand <= reachBottom then
 				table.insert(bentPts, back)
 			end
 		end
@@ -871,6 +1015,37 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	end
 	local helper = side .. "KneeHalf"
 	local jointNames = { upperName, lowerName, helper }
+	local capHelper = side .. "KneeCap"
+	local quarter, threeQuarter = side .. "KneeQuarter", side .. "KneeThreeQuarter"
+	local capPush = 0
+	if not wrap then
+		straighten(o)
+		jointNames = { upperName, lowerName, helper, capHelper, quarter, threeQuarter }
+		-- (the kneecap's push: the most any front skin at SleeveCapBends stands out of the straight outline, over the
+		--  share of the push that bend gets and the point's share of the kneecap)
+		for _, degrees in ipairs(MuscleGearLimbs.SleeveCapBends) do
+			local bend = math.rad(degrees)
+			local share = math.clamp((bend - MuscleGearLimbs.SleeveCapFrom)
+				/ (MuscleGearLimbs.SleeveCapTo - MuscleGearLimbs.SleeveCapFrom), 0, 1)
+			for i = 1, skinCount do
+				local back = underCloth(pts[i], i, bend)
+				local d = back - f.knee
+				local sBack = d:Dot(f.down)
+				local a = angleOf(back)
+				local weight = math.max(0, 1 - math.abs(turnAt(sBack, a) - 0.5) / 0.25) * capShare(a) -- (the kneecap's own weight)
+				if weight > 0.25 and share > 0 and sBack >= sTop and sBack <= sBottom then
+					local _, cx, cy = sample(o, a, sBack, 0)
+					local x, y = d:Dot(f.front) - cx, d:Dot(f.side) - cy
+					local r = sample(o, math.atan2(y, x), sBack, 0) * shrinkAt(turnAt(sBack, a), bend)
+					local excess = math.sqrt(x * x + y * y) - r
+					if excess > 0 then
+						capPush = math.max(capPush, excess / (share * weight))
+					end
+				end
+			end
+		end
+		capPush = math.min(capPush, MuscleGearLimbs.SleeveCapMax)
+	end
 	local marks: { Mark } = {}
 	local bump: ((number, number) -> number)? = nil
 	local rings: { Ring }
@@ -904,10 +1079,49 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 		rings = ringsFor(sTop, sBottom, 0.045, SLEEVE_EASE, SLEEVE_LIP)
 	end
 	local points, faces, colours, followOf = tube(o, f.knee, f.down, f.front, f.side, K, rings, marks, follow, bump)
+	-- (back faces on the knee band: own copies of its points, so each side is lit as it faces)
+	local copies: { [number]: number } = {}
+	local reachUp, reachDown = bendTop * MuscleGearLimbs.SleeveBackReach, bendBottom * MuscleGearLimbs.SleeveBackReach
+	local function near(id: number): boolean -- (points: x, y, z of each point in turn; ids from 0)
+		local at = Vector3.new(points[id * 3 + 1], points[id * 3 + 2], points[id * 3 + 3])
+		local sAt = shifted((at - f.knee):Dot(f.down), angleOf(at))
+		return sAt >= reachUp and sAt <= reachDown
+	end
+	local function copied(id: number): number
+		local c = copies[id]
+		if c == nil then
+			table.insert(points, points[id * 3 + 1])
+			table.insert(points, points[id * 3 + 2])
+			table.insert(points, points[id * 3 + 3])
+			table.insert(followOf, followOf[id + 1])
+			c = #points // 3 - 1
+			copies[id] = c
+		end
+		return c
+	end
+	local frontFaces = #faces
+	for i = 1, frontFaces, 4 do
+		local a, b, c = faces[i], faces[i + 1], faces[i + 2]
+		if near(a) or near(b) or near(c) then
+			local colour = faces[i + 3]
+			table.insert(faces, copied(a))
+			table.insert(faces, copied(c))
+			table.insert(faces, copied(b))
+			table.insert(faces, colour)
+		end
+	end
+	local front = f.front * capPush
 	return {
 		piece = { points = points, faces = faces, colours = colours, follow = followOf },
 		joints = jointNames,
-		helpers = { [helper] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z } } },
+		helpers = {
+			[helper] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z } },
+			[capHelper] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z },
+				push = { front.X, front.Y, front.Z }, pushFrom = MuscleGearLimbs.SleeveCapFrom,
+				pushTo = MuscleGearLimbs.SleeveCapTo },
+			[quarter] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z }, share = 0.25 },
+			[threeQuarter] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z }, share = 0.75 },
+		},
 		triangles = #faces // 4,
 	}
 end

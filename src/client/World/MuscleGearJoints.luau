@@ -16,6 +16,12 @@ local RunService = game:GetService("RunService")
 
 local TAG = "MuscleGearHelper"
 local HALF_OF = "MuscleGearHalfOf"
+-- A KNEECAP helper (knee sleeves, 2026-12-15) also carries a push (Vector3, in its piece's frame) and a bend range
+-- (Vector2, radians): bent past the range's start it moves forward along the half-turned front, by all of the push
+-- at the range's end, so a straight leg's sleeve stays straight and a deep bend's knee stays covered.
+local PUSH = "MuscleGearPush"
+local SHARE = "MuscleGearTurnShare" -- (how much of the turn: 0.5 when not set; knee sleeves add 0.25 and 0.75)
+local PUSH_RANGE = "MuscleGearPushRange"
 local FAR = 220
 
 local MuscleGearJoints = {}
@@ -74,7 +80,18 @@ function MuscleGearJoints.start()
 			if home.Parent == nil or of.Parent == nil then
 				helpers[bone] = nil
 			elseif (home.Position - eye).Magnitude < FAR then
-				bone.CFrame = CFrame.new(helper.at) * CFrame.identity:Lerp(home.CFrame:ToObjectSpace(of.CFrame).Rotation, 0.5)
+				local turn = home.CFrame:ToObjectSpace(of.CFrame).Rotation
+				local share = bone:GetAttribute(SHARE)
+				local half = CFrame.identity:Lerp(turn, if typeof(share) == "number" then share else 0.5)
+				local push = bone:GetAttribute(PUSH)
+				local range = bone:GetAttribute(PUSH_RANGE)
+				if typeof(push) == "Vector3" and typeof(range) == "Vector2" and range.Y > range.X then
+					local _, angle = turn:ToAxisAngle()
+					local out = math.clamp((math.abs(angle) - range.X) / (range.Y - range.X), 0, 1)
+					bone.CFrame = CFrame.new(helper.at) * half * CFrame.new(push * out)
+				else
+					bone.CFrame = CFrame.new(helper.at) * half
+				end
 			end
 		end
 	end)

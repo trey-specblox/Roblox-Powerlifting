@@ -7,6 +7,9 @@
 	nothing else, so the startup sequence stays readable as the game grows.
 ]]
 
+-- (first of all: a new character stays hidden until its lifter body and clothes are on, Economy/SpawnHide)
+require(script:WaitForChild("Economy"):WaitForChild("SpawnHide")).start()
+
 local PlayerDataFolder = script:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 

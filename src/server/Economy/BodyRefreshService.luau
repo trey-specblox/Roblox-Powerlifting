@@ -41,7 +41,7 @@ local LifterBodyService = require(script.Parent:WaitForChild("LifterBodyService"
 local BodyRefreshService = {}
 
 local CHECK_SECONDS = 1
-local MIN_SECONDS_BETWEEN = 20
+local MIN_SECONDS_BETWEEN = 8 -- (was 20 with a full respawn; growing in place is light)
 -- Character attributes that mean "busy with a machine, a rack or a meet lift" (TeleportService uses the first two).
 -- Not "StationBarKg": that one only picks the rep sound and is never cleared, so it would block forever.
 local BUSY_ATTRIBUTES = { "CardioMachine", "StationPose", "MeetLift" }
@@ -78,8 +78,13 @@ local function isFree(player: Player): boolean
 	return true
 end
 
--- Makes the character again where it stands (the spawn path gives it the body of its weight now).
+-- Makes the character again where it stands (the spawn path gives it the body of its weight now). A muscle body that
+-- only grew (its lifts or weight class moved, same build) grows IN PLACE instead: no respawn (LifterBodyService.regrow).
 local function remake(player: Player)
+	lastRemade[player] = os.clock()
+	if LifterBodyService.regrow(player) then
+		return
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root == nil or not root:IsA("BasePart") then
@@ -142,6 +147,14 @@ local function recheck(player: Player)
 		pending[player] = nil
 		lastTried[player] = nil
 	end
+end
+
+-- The admin panel's BODY page changed what `player` should look like (LifterBodyService.setPreview): show it as soon as
+-- they are free, with no waiting gap (admins skip every cooldown) and even if that look was tried before.
+function BodyRefreshService.refreshNow(player: Player)
+	lastTried[player] = nil
+	lastRemade[player] = nil
+	recheck(player)
 end
 
 function BodyRefreshService.start()

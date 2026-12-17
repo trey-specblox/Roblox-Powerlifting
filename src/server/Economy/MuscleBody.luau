@@ -130,6 +130,30 @@ local lightLoading = false
 local cache: { [string]: Templates } = {}
 local cacheOrder: { string } = {}
 local building: { [string]: boolean } = {}
+-- (ROBLOX CAN REFUSE A NEW MESH when the server's mesh memory is full: "RbxStorage System Error", CreateContentResult
+--  Unknown, seen 2026-12-16 on the 120 kg torso in a long Studio test, and the player then got the old cartoon body.
+--  Tried again up to 3 times, each time after dropping the oldest cached body to free room: a dropped body is only
+--  built again when someone needs it)
+local function makeContent(em: EditableMesh): (Enum.CreateContentResult, Content)
+	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
+	local tries = 0
+	while result ~= Enum.CreateContentResult.Success and tries < 3 do
+		tries += 1
+		local oldest = table.remove(cacheOrder, 1)
+		if oldest then
+			local gone = cache[oldest]
+			cache[oldest] = nil
+			if gone then
+				gone.body:Destroy()
+			end
+		end
+		warn(string.format("[MuscleBody] mesh refused (%s; %d points, %d triangles), try %d after freeing a cached body",
+			tostring(result), #em:GetVertices(), #em:GetFaces(), tries))
+		task.wait(0.5)
+		result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
+	end
+	return result, content
+end
 
 local function dataFolder(slot: Slot): Instance?
 	return script.Parent:FindFirstChild(slot.folderName)
@@ -470,9 +494,19 @@ end
 
 -- One piece at these levels and size (`size` per axis; a hand shape also x `k`): its MeshPart (centred on its own
 -- bounds, placed at its rest place; a shape is placed by the caller) and its lowest point.
+-- EVEN LEGS (user 2026-12-16 "Mirror the legs"): each right leg piece and its joint is built from the left one's.
+local MIRROR_LEG: { [string]: string } = {
+	RightUpperLeg = "LeftUpperLeg",
+	RightLowerLeg = "LeftLowerLeg",
+	RightFoot = "LeftFoot",
+}
+
+-- (switch for tests: false builds the source body's own right leg, as before 2026-12-16)
+MuscleBody.EvenLegs = true
+
 local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: number, size: Vector3, k: number,
 	classKg: number?, lean: Data?, thick: number, fat: FatData?, fatAmt: number,
-	light: LightData?): (MeshPart?, number)
+	light: LightData?, mirrorName: string?): (MeshPart?, number)
 	local buf = d.buf
 	local P = table.create(part.nv, Vector3.zero)
 	local N = table.create(part.nv, Vector3.zero)
@@ -551,6 +585,17 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 			N[i] = N[i] * inv
 		end
 	end
+	-- (EVEN LEGS, user 2026-12-16 "Mirror the legs": the source body's right leg is a little different from its left
+	--  (2-4% of the thigh's width on 120 kg). A right leg is built from the LEFT leg's data turned over at the body's
+	--  middle, x = 0: points and shading x -1, its origin too, and each triangle's winding reversed so it faces out)
+	local origin = part.origin
+	if mirrorName then
+		for i = 1, part.nv do
+			P[i] = Vector3.new(-P[i].X, P[i].Y, P[i].Z)
+			N[i] = Vector3.new(-N[i].X, N[i].Y, N[i].Z)
+		end
+		origin = Vector3.new(-origin.X, origin.Y, origin.Z)
+	end
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	for i = 1, part.nv do
 		lo = lo:Min(P[i])
@@ -576,8 +621,11 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 	end
 	for t = 0, (if lightPart then lightPart.nt else part.nt) - 1 do
 		local q = triOff + t * 6
-		em:AddTriangle(ids[buffer.readu16(triBuf, q) + 1], ids[buffer.readu16(triBuf, q + 2) + 1],
-			ids[buffer.readu16(triBuf, q + 4) + 1])
+		local a, b, c = buffer.readu16(triBuf, q) + 1, buffer.readu16(triBuf, q + 2) + 1, buffer.readu16(triBuf, q + 4) + 1
+		if mirrorName then
+			a, b = b, a
+		end
+		em:AddTriangle(ids[a], ids[b], ids[c])
 	end
 	-- SKIN COLOUR (2026-12-08, user: "the torso is a different shade then arms ... the shade of skin a player picks for
 	-- their avatar is what is displayed"): Roblox paints a humanoid's body parts from one shared colour sheet, each part
@@ -595,7 +643,7 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 			end
 		end
 	end
-	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
+	local result, content = makeContent(em)
 	if result ~= Enum.CreateContentResult.Success then
 		em:Destroy()
 		warn("[MuscleBody] " .. part.name .. ": " .. tostring(result))
@@ -610,13 +658,13 @@ local function buildPiece(d: Data, part: Part, sq: number, dl: number, bn: numbe
 		return nil, 0
 	end
 	local piece = mp :: MeshPart
-	piece.Name = part.name
+	piece.Name = mirrorName or part.name
 	piece.Anchored = true
 	piece.CanCollide = false
 	piece.Material = Enum.Material.SmoothPlastic
 	piece.Color = SKIN
-	piece.CFrame = CFrame.new(part.origin * size + centre)
-	return piece, part.origin.Y * size.Y + lo.Y
+	piece.CFrame = CFrame.new(origin * size + centre)
+	return piece, origin.Y * size.Y + lo.Y
 end
 
 local function templatesFolder(): Folder
@@ -681,6 +729,23 @@ MuscleBody.ChestSmooth = 4
 MuscleBody.ChestCurve = 0.32 -- (how far back the dome goes at the band's top and bottom, x the band's half-height)
 MuscleBody.ChestFill = 0.12 -- (how far forward a dented point may come, x the class's height scale)
 MuscleBody.ChestUnder = 2.0 -- (the dome's curve below its middle, x ChestCurve)
+MuscleBody.LowerLobes = { enabled = true, below = -1.5, inside = 0.4, maxPoints = 80 } -- (THE TWO LOBES UNDER THE ABS, in shapeChestPieces)
+MuscleBody.ChestUnderFirm = { 0.3, 0.8 } -- (the dome below its middle: none at this definition, full at this one; ROUND BELLY)
+-- SHOULDERS INTO THE ARMS (in shapeChest): slope = the cap's rise per stud inward from the arm's inner top edge (the
+-- traps' own slope), drop = how far under the arm's top it meets it, reach = how far in from that edge it starts (fading
+-- in over fadeIn x it), smooth = Taubin rounds (height only) over the moved points and the ring round them, band = only points this far under the arm's top or higher, edgeBand = the arm's "top" for
+-- its inner edge, soft = the soft minimum's softness (all x the class's height scale)
+-- ONE ROUND BELLY (in shapeChest): column / row = the front's sample grid, out = only inside this share of the chest's
+-- half-width (fading over fadeOut), share = how much of the dent is filled; smooth = Taubin rounds (depth only) over the
+-- front from smoothAbove x the band's half-height above the chest's middle down (the folds and old shading)
+-- peak = where the dome is fullest (share of the way down), roundTop / roundBot = its fullness above / below (<1 fuller);
+-- backSlope = the most the back may fall per stud under its fullest point, easing back over the last backEase of it
+MuscleBody.BellyFill = { enabled = false, -- (off 2026-12-16: the round belly and fuller back are now in the fat data itself, art/scripts/reshape_fat_torso_01.py)
+	 column = 0.04, row = 0.03, out = 0.6, fadeOut = 0.35, share = 1.0, smooth = 6, smoothAbove = 0.6,
+	peak = 0.45, roundTop = 1.0, roundBot = 1.0, middle = 0.35, band = 0.1, backSlope = 0.22, backEase = 0.35,
+	creaseStrip = 0.06, creaseReach = 0.16, creaseGap = 0.008, keepBehind = 0.35 }
+MuscleBody.ShoulderSlope = { enabled = false, -- (replaced by ShoulderBlend 2026-12-16)
+	 slope = 0.62, drop = 0.02, reach = 0.6, fadeIn = 1.0, band = 0.6, edgeBand = 0.15, soft = 0.08, smooth = 5 }
 MuscleBody.ChestTuckGap = 0.08 -- (the pec and upper-chest pieces are folded into a point this far behind the torso shell's front, x the class's height scale)
 MuscleBody.ChestTuckBelow = -0.75 -- (pieces whose middle is above this place on the chest band (its v) are tucked ...)
 MuscleBody.ChestTuckShare = 1.01 -- (2026-12-12: 1.01 = every class, the same muscles on all (user); was 0.8 = flush ones only)
@@ -690,6 +755,7 @@ MuscleBody.ChestTuckOut = 0.85 -- (... and inside this share of the chest's half
 MuscleBody.Pec = { -- (the real pecs on the heavy builds: REAL PECS in shapeChestPieces; v = place on the chest band, s/u across)
 	lowV = -0.62, lowOutV = 0.15, lowPow = 2.6, -- (the lower edge: v at the middle, rising to lowOutV at the armpit) -- (the lower edge: v at the middle, rising to lowOutV at the armpit)
 	topV = 0.95, topOutV = 0.66, uOut = 0.92, -- (the top, and the outer edge as a share of the chest's half-width)
+	minDefinition = 0.4, -- (no slabs below this definition: untrained and fat bodies, user 2026-12-16 "clear line underneath the chest")
 	D = 0.17, -- (the shell goes back this far under them, x height scale)
 	groove = 0.11, grooveW = 0.07, -- (the groove down the middle: depth, and width as a share of each pec)
 	roll = 0.14, rollT = 0.24, -- (kept under D - so the shell never covers the pec's bottom: at 0.26 it showed as a bare band) -- (the lower edge rolls back this far over the lowest rollT of the pec)
@@ -736,7 +802,13 @@ MuscleBody.ChestLow = 1.35 -- (the dome reaches this much further below its midd
 -- three-quarter and above on 120 / 93 / 59 kg.
 MuscleBody.Back = {
 	enabled = true,
-	minPieces = 8, -- (only a body with this many old back pieces: the untrained and fat bodies keep their smooth back)
+	minPieces = 8, -- (only a body with this many old back pieces)
+	-- (ONLY A BODY TRAINED ENOUGH TO SHOW BACK MUSCLES gets the sleeve: definition (training x leanness, templatesFor) at
+	--  least this. The untrained and fat bodies keep their own smooth back, as meant: the fat ones still had their old
+	--  back pieces, so minPieces let the sleeve on, and with no muscles to show it only folded over itself at the sides
+	--  under the arms - jagged edges and see-through spots, user 2026-12-16 "ALOT of holes, and STUFF STICKING OUT".
+	--  Measured (rays from 9 sides): the sleeve tripled the inside-out skin on every untrained body, 53 to 120 kg)
+	minDefinition = 0.4,
 	NX = 64, NY = 72, -- (the sleeve's grid, round and up)
 	phiMax = 105, -- (degrees round from the spine it reaches; the muscles fade out over its last 14%)
 	Ylo = 0.01, Yhi = 0.97, lowFade = 0.05, topFade = 0.12, lowEdge = 0, outlineFloor = 0.2, softFrom = 0.10, softTo = 0.32, -- (2026-12-14: the muscles run down to the waist, under the shorts' waistband: "The back should not just stop ... a huge gap between the legs and the back")
@@ -876,7 +948,7 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local waist = if ownWaist then 0 else MuscleBody.waistShare(kg)
 	local key = string.format("%.2f_%.2f_%.2f_%d%s%s%s%s", sq, dl, bn, kg, if light then "_light" else "",
 		if fatOverride then string.format("_fat%.2f", fatOverride) else "", if waist > 0 then string.format("_w%.2f", waist) else "",
-		if ownWaist or not MuscleBody.RuntimeChest then "" else string.format("_c%.2f_d%.2f_u%.1f_f%.2f_l%.2f_n%.2f_b%.3f_h%.2f_g%.3f_p3r_t%.3f_%.2f_%.2f_%.2f_%.2f_pec16_back9_seat1_n2_v22g", MuscleBody.ChestArc, MuscleBody.ChestCurve, MuscleBody.ChestUnder, MuscleBody.ChestFill, MuscleBody.ChestLow, MuscleBody.ChestNarrow, MuscleBody.ChestBulge, MuscleBody.ChestHigh, MuscleBody.ChestGroove, MuscleBody.ChestTuckGap, MuscleBody.ChestTuckBelow, MuscleBody.ChestTuckOut, MuscleBody.ChestTuckShare, MuscleBody.ChestTuckPec))
+		if ownWaist or not MuscleBody.RuntimeChest then "" else string.format("_c%.2f_d%.2f_u%.1f_f%.2f_l%.2f_n%.2f_b%.3f_h%.2f_g%.3f_p3r_t%.3f_%.2f_%.2f_%.2f_%.2f_pec16_back9_seat1_n2_v41_uf%.2f_%.2f_pm%.2f_ss%.2f_tw_bf%.2f%s", MuscleBody.ChestArc, MuscleBody.ChestCurve, MuscleBody.ChestUnder, MuscleBody.ChestFill, MuscleBody.ChestLow, MuscleBody.ChestNarrow, MuscleBody.ChestBulge, MuscleBody.ChestHigh, MuscleBody.ChestGroove, MuscleBody.ChestTuckGap, MuscleBody.ChestTuckBelow, MuscleBody.ChestTuckOut, MuscleBody.ChestTuckShare, MuscleBody.ChestTuckPec, MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2], MuscleBody.Pec.minDefinition, if MuscleBody.ShoulderSlope.enabled then MuscleBody.ShoulderSlope.slope + MuscleBody.ShoulderSlope.soft * 10 + MuscleBody.ShoulderSlope.smooth else 0, if MuscleBody.BellyFill.enabled then MuscleBody.BellyFill.share * 100 + MuscleBody.BellyFill.smooth else 0, if MuscleBody.EvenLegs then "_legm" else ""))
 	while building[key] do
 		task.wait(0.1)
 	end
@@ -913,7 +985,14 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	shapesFolder.Name = "HandShapes"
 	shapesFolder.Parent = body
 	for _, part in ipairs(d.parts) do
-		local piece, lowest = buildPiece(d, part, sq, dl, bn, size, k, kg, lean, thick, fat, fatAmt, lightPick)
+		-- (EVEN LEGS: the right leg's three pieces are the left's, mirrored; see buildPiece)
+		local mirrorOf = if MuscleBody.EvenLegs then MIRROR_LEG[part.name] else nil
+		local source = if mirrorOf then d.byName[mirrorOf] else nil
+		if source and source.kind ~= part.kind then
+			source = nil
+		end
+		local piece, lowest = buildPiece(d, source or part, sq, dl, bn, size, k, kg, lean, thick, fat, fatAmt, lightPick,
+			if source then part.name else nil)
 		if piece == nil then
 			failed = true
 			break
@@ -970,11 +1049,19 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 		MuscleBody._waistY = if d.joints.Waist then (d.joints.Waist * size).Y else nil
 		shapeChest(body, rest, (d.joints.LeftShoulder * size).Y, size.Y, definition)
 		MuscleBody._waistY = nil
+		do
+			local lo, hi = MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2]
+			local t = math.clamp((definition - lo) / (hi - lo), 0, 1)
+			workspace:SetAttribute("MB_SHOULDER", MuscleBody.blendShoulders(body, rest, size.Y, t * t * (3 - 2 * t)))
+		end
 		local thighMsg = {}
 		for _, side in ipairs({ "Left", "Right" }) do
 			table.insert(thighMsg, MuscleBody.shapeThigh(body, rest, side, size.Y, definition))
 		end
 		workspace:SetAttribute("MB_THIGH", table.concat(thighMsg, " | "))
+		if d.joints.LeftHip then
+			workspace:SetAttribute("MB_HIPS", MuscleBody.tuckLowerBottom(body, rest, (d.joints.LeftHip * size).Y, size.Y))
+		end
 	end
 	-- each joint in its two pieces (the root's parent is the HumanoidRootPart, centred on the root node)
 	-- (the joints x the class size; the root part's centre stays 1.0 over the hips: Roblox's root part doesn't grow)
@@ -982,9 +1069,15 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local rootRaw = d.joints.Root or d.rootNode
 	local rootNode = rootRaw * size + (d.rootNode - rootRaw)
 	for partName, jointName in pairs(JOINT_OF) do
-		local raw = d.joints[jointName]
-		if raw and fat and fat.joints[jointName] then
-			raw += fat.joints[jointName] * fatAmt -- (the fat arm's elbow and wrist hang out with it)
+		-- (EVEN LEGS: the right hip, knee and ankle are the left's, mirrored, so the mirrored pieces bend where they should)
+		local mirrorJoint = if MuscleBody.EvenLegs and MIRROR_LEG[partName] then (string.gsub(jointName, "^Right", "Left")) else nil
+		local from = if mirrorJoint and d.joints[mirrorJoint] then mirrorJoint else jointName
+		local raw = d.joints[from]
+		if raw and fat and fat.joints[from] then
+			raw += fat.joints[from] * fatAmt -- (the fat arm's elbow and wrist hang out with it)
+		end
+		if raw and from ~= jointName then
+			raw = Vector3.new(-raw.X, raw.Y, raw.Z)
 		end
 		local at = if raw then raw * size else nil
 		local parentName = PARENT_OF[partName]
@@ -1095,7 +1188,7 @@ straightenTorso = function(body: Model, rest: { [string]: CFrame }, share: numbe
 				end
 			end
 		end
-		local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(piece.em))
+		local result, content = makeContent(piece.em)
 		piece.em:Destroy()
 		if result == Enum.CreateContentResult.Success then
 			local ok, mp = pcall(function()
@@ -1173,8 +1266,8 @@ end
 -- zigzags). This moves every small piece that was touched as ONE SOLID PIECE, by the move of the big shell's point
 -- nearest its middle, so it rides on the reshaped shell as it sat on the stored one. Returns each piece's middle and
 -- whether it was touched.
-local function ridePieces(pieces: { { number } }, main: number, from: { [number]: Vector3 }, to: { [number]: Vector3 })
-	: ({ [number]: Vector3 }, { [number]: boolean })
+local function ridePieces(pieces: { { number } }, main: number, from: { [number]: Vector3 }, to: { [number]: Vector3 },
+	keep: boolean?): ({ [number]: Vector3 }, { [number]: boolean })
 	local mids: { [number]: Vector3 } = {}
 	local touchedOf: { [number]: boolean } = {}
 	for i, list in ipairs(pieces) do
@@ -1187,7 +1280,10 @@ local function ridePieces(pieces: { { number } }, main: number, from: { [number]
 			end
 			mid /= #list
 			mids[i], touchedOf[i] = mid, touched
-			if touched then
+			-- (`keep`: the pieces keep their own point-by-point moves; the untrained / fat front's moves are smooth over
+			--  height, so a thin piece's two faces move alike and nothing folds, and riding as a block left its edges out
+			--  of line with the round belly, user 2026-12-16)
+			if touched and not keep then
 				local best, bestD = nil, math.huge
 				for _, id in ipairs(pieces[main]) do
 					local q = from[id]
@@ -1289,7 +1385,7 @@ thickenWaist = function(body: Model, rest: { [string]: CFrame }, share: number)
 				piece.em:SetPosition(id, to[id])
 			end
 		end
-		local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(piece.em))
+		local result, content = makeContent(piece.em)
 		piece.em:Destroy()
 		if result == Enum.CreateContentResult.Success then
 			local ok, mp = pcall(function()
@@ -2325,7 +2421,7 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 	armBack: number?, ltBack: ((y: number) -> number?)?)
 	local pieces, main, pieceOf = meshPieces(em, ids, at)
 	-- 1. every small piece the shaping touched moves as one solid piece riding the shell (ridePieces)
-	local mids, touchedOf = ridePieces(pieces, main, at, moved)
+	local mids, touchedOf = ridePieces(pieces, main, at, moved, definition < (MuscleBody.Pec.minDefinition or 0))
 	-- 2. fronts as height maps: at each place, the nearest forward-facing triangle of the shell (and of each chest piece)
 	local RES = 0.01 * height
 	local x0, y0 = math.huge, math.huge
@@ -2444,7 +2540,9 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 			end
 		end
 	end
-	if pecGone then
+	-- (not on untrained / fat bodies: there no muscle layer covers the skin under them, which sat up to 0.15 studs deeper
+	--  and showed as a notch in the belly's side, user 2026-12-16 "these fucking spikes"; they bend with the belly instead)
+	if pecGone and definition >= (MuscleBody.Pec.minDefinition or 0) then
 		for i, list in ipairs(pieces) do
 			if i ~= main and not tuck[i] and touchedOf[i] and #list < 45 then
 				local mid = mids[i]
@@ -2461,6 +2559,26 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 						tuck[i] = true
 						table.insert(report, string.format("side-rib piece folded away: %d pts v %.2f u %.2f", #list, v, u))
 					end
+				end
+			end
+		end
+	end
+	-- (THE TWO LOBES UNDER THE ABS go on every body, user 2026-12-17 circling them on a trained body: "Go through the
+	--  bodies and remove this part": a pair of small pieces at the bottom of the stomach, right above the crotch, stood out
+	--  as two round bulges under the abs (hidden by the shorts standing, bare in pictures and some poses). The skin under
+	--  them is the lower belly. MuscleBody.LowerLobes: pieces below this place on the chest band (v), inside this share
+	--  of the chest's half-width, of at most this many points.)
+	do
+		local K = MuscleBody.LowerLobes
+		for i, list in ipairs(pieces) do
+			local mid = mids[i]
+			if K.enabled and i ~= main and not tuck[i] and mid and #list <= K.maxPoints then
+				local _, wf, hwi = weights(mid)
+				local v = (mid.Y - centre) / (if mid.Y < centre then half * MuscleBody.ChestLow else half * MuscleBody.ChestHigh)
+				local u = if hwi > 0 then math.abs(mid.X) / hwi else 1
+				if v < K.below and u < K.inside and wf > 0.3 then
+					tuck[i] = true
+					table.insert(report, string.format("lower lobe folded away: %d pts v %.2f u %.2f", #list, v, u))
 				end
 			end
 		end
@@ -2513,7 +2631,11 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 	--    armpit, and the top and outer edges tucking just under the shell so they flow into the collarbone and delt with
 	--    no rim. The shell under them goes back by a smooth field (not point by point: that left jagged edges).
 	local slab = nil
-	if pecGone then
+	-- (UNTRAINED AND FAT BODIES GET NO PEC SLABS, user 2026-12-16 on the untrained 120 and 53 kg bodies: "there is a very
+	--  clear line underneath the chest, no reason why thats there remove it, its sticking out while underneath is getting
+	--  sucked in". The slab's lower edge drew that line even with its carving at zero; with no muscle to show, the chest
+	--  is the approved smooth surface itself, like THE BACK and THE STOMACH sleeves: MuscleBody.Pec.minDefinition)
+	if pecGone and definition >= (MuscleBody.Pec.minDefinition or 0) then
 		-- the obliques' tops, per side (the carved side surface runs down under them)
 		local obliqueTop: { [number]: number } = {}
 		local obliques: { { number } } = {}
@@ -2613,7 +2735,10 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 	local sleeveFrame: { number }? = nil -- (zMid, yLo, yHi read once, before anything folds: both sleeves use the same)
 	-- 6b. THE STOMACH (MuscleBody.Front): the front pieces under the pecs fold away and the sleeve goes over the front,
 	--     built by buildBack on the body mirrored front-to-back (z about the torso's middle) and mirrored back
-	if MuscleBody.Front.enabled and slab then
+	-- (the stomach's sleeve and the back's go together: its side edges tuck under the back's, so a body without the back's
+	--  (below Back.minDefinition: untrained or fat) keeps its own smooth stomach too; alone, its edges stood out and folded
+	--  at the sides, measured 2026-12-16: 3 to 20 times the inside-out skin on every such body)
+	if MuscleBody.Front.enabled and slab and definition >= (MuscleBody.Back.minDefinition or 0) then
 		local KF = MuscleBody.Front
 		local zLo, zHi, yLo, yHi = math.huge, -math.huge, math.huge, -math.huge
 		for _, id in ipairs(ids) do
@@ -2734,7 +2859,7 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 	end
 	-- 7. THE BACK (MuscleBody.Back): the old back pieces (their triangles facing back on the whole, behind the torso's
 	--    middle) fold away and the new muscled surface goes over the back
-	if MuscleBody.Back.enabled then
+	if MuscleBody.Back.enabled and definition >= (MuscleBody.Back.minDefinition or 0) then
 		local zLo, zHi, yLo, yHi, wide = math.huge, -math.huge, math.huge, -math.huge, 0
 		for _, id in ipairs(ids) do
 			local p = moved[id]
@@ -2969,7 +3094,7 @@ levelLowerBack = function(body: Model, rest: { [string]: CFrame },
 			end
 		end
 	end
-	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
+	local result, content = makeContent(em)
 	em:Destroy()
 	if result == Enum.CreateContentResult.Success then
 		local ok, mp = pcall(function()
@@ -3048,8 +3173,17 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 	--  (ChestNarrow, most at its outer edge, the back and sides untouched), the dome reaches the outer edge (the corners
 	--  that flared to the shoulders go back with it), the middle comes forward (ChestBulge), and the dome reaches higher
 	--  (ChestHigh) with a stronger curve above, so the top blends into the collarbones.)
-	local bulge = MuscleBody.ChestBulge * height
+	local firmLo, firmHi = MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2]
+	local firmT = math.clamp((definition - firmLo) / (firmHi - firmLo), 0, 1)
+	local firm = firmT * firmT * (3 - 2 * firmT)
+	local bulge = MuscleBody.ChestBulge * height * firm
 	local reachForward = MuscleBody.ChestFill * height + bulge
+	-- (ROUND BELLY, user 2026-12-16 on the untrained 120 and 53 kg bodies: "a dented gap in between the chest and the
+	--  stomach, so the stomach looks like its getting weirdly pinched forward ... there should be a round belly ... there
+	--  should not be a noticible compression on any part of the body". Under its middle the dome pressed the front back
+	--  (ChestUnder) on every body: on a trained one that is the edge of the pec, on an untrained or fat one it dug a
+	--  trench above the belly. That part now scales with the definition, ChestUnderFirm = {none at, full at}; trained
+	--  bodies keep the approved pass 3 exactly.)
 	local moved: { [number]: Vector3 } = {}
 	for _, id in ipairs(ids) do
 		local p = at[id]
@@ -3064,8 +3198,12 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 			--  surface with a groove, was turned down: "still lumpy still flat"; and every re-sculpt from the Dec 7 discs after
 			--  it came out too big. Back to pass 3 exactly, 2026-12-12 evening.)
 			local target = zc - bulge * (1 - u * u) * (1 - vv) + MuscleBody.ChestArc * hw * u * u + curve * half * v * v
-			local w = wf ^ 1.5 * wv
-			local dz = math.max(target - p.Z, -reachForward)
+			-- (all of it, not only under the chest: on an untrained body its narrowing and the back-turning outer edge dug a
+			--  crease beside the arm at the front of the armpit, user 2026-12-16)
+			local w = wf ^ 1.5 * wv * firm
+			-- (and an untrained chest is never pulled forward toward the dome: "instead of a belly its a weird poking out
+			--  chest", user 2026-12-16 on the untrained 53 kg body; trained bodies as approved)
+			local dz = math.max(target - p.Z, -reachForward * firm)
 			local narrow = 1 - MuscleBody.ChestNarrow * u ^ 1.5 * w
 			moved[id] = Vector3.new(p.X * narrow, p.Y, p.Z + dz * w)
 		else
@@ -3158,7 +3296,323 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 	local function ltBack(y: number): number?
 		return ltBins[math.floor(y / ltBin)]
 	end
+	-- ONE ROUND BELLY (user 2026-12-16 on the untrained 120 and 53 kg bodies: "we have the chest, then there is a dented
+	-- gap in between the chest and the stomach ... there should be a round belly, like the curve i drew"): measured from
+	-- the side, the front still sank up to 0.17 studs between the chest and the belly with the dome's press gone (the
+	-- untrained and fat shapes' own fold). On those bodies (1 - firm) every column of the front, from the chest's middle
+	-- down, is filled out to its own forward outline (its convex hull seen from the side: the dent filled, every bump kept),
+	-- so the stomach runs from under the chest into the belly as one curve. Forward only; trained bodies as approved.
+	local bellyMoved: { [number]: boolean } = {}
+	local BF = MuscleBody.BellyFill
+	if BF.enabled and firm < 1 then
+		local XB, YB = BF.column * height, BF.row * height
+		local cols: { [number]: { [number]: number } } = {}
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			local _, wf, hw = weights(p)
+			if p.Y < centre and wf > 0.5 and hw > 0 and math.abs(p.X) < BF.out * hw then
+				local cx, ry = math.floor(p.X / XB), math.floor(p.Y / YB)
+				local col = cols[cx] or {}
+				cols[cx] = col
+				col[ry] = math.min(col[ry] or math.huge, p.Z)
+			end
+		end
+		-- (ONE ROUND DOME, user 2026-12-16 after the first fill: "the body is still not round. you have a slant, to a slight
+		--  curve through sticking out the bottom belly, where it should be a whole belly". Each column's new front outline:
+		--  the straight line from its top (the chest's middle) to its bottom, out by a round dome that is as far forward at
+		--  its peak (BF.peak of the way down) as the belly is now, rising right under the chest and rounding back into the
+		--  waist. Every point of the column moves by the outline's change at its height, so pieces lying on the shell keep
+		--  their place on it.)
+		-- (THE FRONT'S REAL SURFACE, measured with rays on the torso mesh (it still has the shape these moves start from:
+		--  nothing above moves an untrained / fat front), strip by strip down the body. Each strip becomes its own ball: the
+		--  line from its top (the chest's middle) to its bottom, out by a round dome (quarter ellipses) as far forward at its
+		--  fullest as the belly is now. Every front point moves by how far its own strip's surface is from the ball at its
+		--  height, so ledges and folds in the old shape go (a ledge moved by a uniform push folded over itself and showed
+		--  as a line, user 2026-12-16 "these fucking spikes ... the stomach is still slanted"), and pieces lying on the skin
+		--  keep their place on it.)
+		local GX, GY = BF.column * height, BF.row * height
+		local surf: { [number]: { [number]: number } } = {}
+		local xLo, xHi = math.huge, -math.huge
+		local yBotAll = math.huge
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			xLo, xHi = math.min(xLo, p.X), math.max(xHi, p.X)
+			yBotAll = math.min(yBotAll, p.Y)
+		end
+		local function frontAt(x: number, y: number): number?
+			local o = (Vector3.new(x, y, -20) - origin) / grow
+			local face, hit = em:RaycastLocal(o, Vector3.new(0, 0, 40) / grow)
+			if face and hit then
+				local z = origin.Z + hit.Z * grow.Z
+				local bin = math.floor(y / BIN)
+				local zf, zb = front[bin], back[bin]
+				if zf and zb and z < (zf + zb) / 2 then
+					return z
+				end
+			end
+			return nil
+		end
+		-- (EVEN: each strip is read on both sides at once, the two depths averaged, and both sides get the same ball: read
+		--  apart, small differences gave the two sides different balls, up to 0.09 studs; bodies are always even)
+		local cx1 = math.floor(math.max(math.abs(xLo), math.abs(xHi)) / GX)
+		local ry0, ry1 = math.floor(yBotAll / GY), math.floor(centre / GY)
+		local ballDelta: { [number]: { [number]: number } } = {}
+		for cx = 0, cx1 do
+			local col: { [number]: number } = {}
+			local top, bot, zMin = -math.huge, math.huge, math.huge
+			for ry = ry0, ry1 do
+				local x, y = (cx + 0.5) * GX, (ry + 0.5) * GY
+				local zr, zl = frontAt(x, y), frontAt(-x, y)
+				local z = if zr and zl then (zr + zl) / 2 else nil
+				if z then
+					col[ry] = z
+					top, bot, zMin = math.max(top, ry), math.min(bot, ry), math.min(zMin, z)
+				end
+			end
+			surf[cx] = col
+			if top - bot >= 6 then
+				local zTop, zBot = col[top], col[bot]
+				local A = math.max(0, zTop + (zBot - zTop) * BF.peak - zMin)
+				local d: { [number]: number } = {}
+				for ry, z in pairs(col) do
+					local t = (top - ry) / (top - bot)
+					local e = if t < BF.peak then 1 - t / BF.peak else (t - BF.peak) / (1 - BF.peak)
+					local dome = math.sqrt(math.max(0, 1 - e * e)) ^ (if t < BF.peak then BF.roundTop else BF.roundBot)
+					d[ry] = zTop + (zBot - zTop) * t - A * dome - z
+				end
+				ballDelta[cx] = d
+			end
+		end
+		-- (blended from the four nearest samples: the surface's depth there, or the ball's change there)
+		local function blend(t: { [number]: { [number]: number } }, x: number, y: number): number?
+			local fx, fy = math.abs(x) / GX - 0.5, y / GY - 0.5
+			local cx, ry = math.floor(fx), math.floor(fy)
+			local tx, ty = fx - cx, fy - ry
+			local sum, wsum = 0, 0
+			for _, c in ipairs({ { 0, 0, (1 - tx) * (1 - ty) }, { 1, 0, tx * (1 - ty) }, { 0, 1, (1 - tx) * ty }, { 1, 1, tx * ty } }) do
+				local d = t[cx + c[1]]
+				local v = d and d[ry + c[2]]
+				if v and c[3] > 0 then
+					sum += v * c[3]
+					wsum += c[3]
+				end
+			end
+			return if wsum > 0.25 then sum / wsum else nil
+		end
+		local RB = BF.band * height
+		local function between(t: { [number]: number }, y: number): number?
+			local f = y / RB - 0.5
+			local r0 = math.floor(f)
+			local a, b = t[r0], t[r0 + 1]
+			if a and b then
+				return a + (b - a) * (f - r0)
+			end
+			return a or b
+		end
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			local _, wf, hw = weights(p)
+			if p.Y < centre and wf > 0.3 and hw > 0 then
+				local v, sz = blend(ballDelta, p.X, p.Y), blend(surf, p.X, p.Y)
+				if v and sz then
+					-- (onto the ball, keeping only BF.keepBehind of how far the point sat behind the old surface: a ledge's
+					--  back corner no longer ends up in front of its front corner, and a piece lying on the skin stays a
+					--  hair in front of it)
+					local behind = p.Z - sz
+					local goal = sz + v + (if behind > 0 then behind * BF.keepBehind else behind)
+					-- (the same weight for every point at one place on the body, whatever its depth: a weight that grew with
+					--  how far forward a point sat sheared the side pieces, whose edges sit between front and side, and folded
+					--  them into a notch; the fade to the sides is by the place across the body)
+					local u = math.abs(p.X) / hw
+					local tu = math.clamp((BF.out - u) / BF.fadeOut, 0, 1)
+					local tf = math.clamp((wf - 0.3) / 0.1, 0, 1)
+					local w = BF.share * (1 - firm) * tu * tu * (3 - 2 * tu) * tf
+					moved[id] = Vector3.new(p.X, p.Y, p.Z + (goal - p.Z) * w)
+					bellyMoved[id] = true
+				end
+			end
+		end
+		-- LESS ARCH IN THE BACK (user 2026-12-16: "The back should not have this weird arch thing, like the character is
+		-- thrusting its hips more foward"): measured on the untrained 120 kg body, the back went 0.43 studs forward from the
+		-- upper back down to the waist. Each column of the back, under its fullest point, is held out to at least a line
+		-- falling BF.backSlope per stud from that point (outward only; the upper back stays), easing back to its own place
+		-- over the last rows so it still meets the hips.
+		-- (one outline for the whole back, not column by column: per-column lines left ridges and bumps down the back and
+		--  differed left and right, user 2026-12-16 "why am i already seeing spikes forming at the back". The back's
+		--  outline is its furthest-back point per row across the middle; every back point moves by that one row's change,
+		--  fading out evenly to both sides)
+		local function backness(p: Vector3): (number, number)
+			local bin = math.floor(p.Y / BIN)
+			local zf, zb = front[bin] or p.Z, back[bin] or p.Z
+			local mid = (zf + zb) / 2
+			return (if zb > mid then math.clamp((p.Z - mid) / (zb - mid), 0, 1) else 0), widest[bin] or 0
+		end
+		local rowsBack: { [number]: number } = {}
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			local wb, hw = backness(p)
+			if wb > 0.5 and hw > 0 and math.abs(p.X) < 0.5 * hw then
+				local ry = math.floor(p.Y / RB)
+				rowsBack[ry] = math.max(rowsBack[ry] or -math.huge, p.Z)
+			end
+		end
+		local rMax, zMax, bot = nil, -math.huge, math.huge
+		for ry, z in pairs(rowsBack) do
+			bot = math.min(bot, ry)
+			if z > zMax then
+				rMax, zMax = ry, z
+			end
+		end
+		local rowDelta: { [number]: number } = {}
+		if rMax and rMax - bot >= 2 then
+			for ry, z in pairs(rowsBack) do
+				if ry < rMax then
+					local line = zMax - BF.backSlope * (rMax - ry) * RB
+					local tb = math.clamp((ry - bot) / (BF.backEase * (rMax - bot)), 0, 1)
+					rowDelta[ry] = math.max(0, line - z) * tb * tb * (3 - 2 * tb)
+				end
+			end
+		end
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			local wb, hw = backness(p)
+			if wb > 0.5 and hw > 0 then
+				local v = between(rowDelta, p.Y)
+				local sum, n = v or 0, if v then 1 else 0
+				if n > 0 and sum > 0 then
+					local u = math.abs(p.X) / hw
+					local tu = math.clamp((BF.out - u) / (BF.out - 0.3), 0, 1)
+					local tb = math.clamp((wb - 0.5) / 0.3, 0, 1)
+					local w = (1 - firm) * tu * tu * (3 - 2 * tu) * tb
+					moved[id] = Vector3.new(p.X, p.Y, p.Z + sum / n * w)
+					bellyMoved[id] = true
+				end
+			end
+		end
+		-- (then the small folds left on the front, a ridge and a line across the belly and the old shading round the
+		--  chest, are smoothed in depth only, so the outline stays, and the whole front is relit from its new shape)
+		local zoneTop = centre + BF.smoothAbove * half
+		local function zoneWeight(p: Vector3): number
+			local _, wf, hw = weights(p)
+			if p.Y > zoneTop or wf <= 0.3 or hw <= 0 then
+				return 0
+			end
+			local tu = math.clamp((BF.out - math.abs(p.X) / hw) / BF.fadeOut, 0, 1)
+			local tf = math.clamp((wf - 0.3) / 0.1, 0, 1)
+			local ty = math.clamp((zoneTop - p.Y) / (0.4 * half), 0, 1)
+			return (1 - firm) * tu * tu * (3 - 2 * tu) * tf * ty * ty * (3 - 2 * ty)
+		end
+		local keyOf: { [number]: string } = {}
+		local group: { [string]: { number } } = {}
+		local zoneKeys: { string } = {}
+		local zw: { [string]: number } = {}
+		for _, id in ipairs(ids) do
+			local a = at[id]
+			local k = string.format("%.4f,%.4f,%.4f", a.X, a.Y, a.Z)
+			keyOf[id] = k
+			if group[k] == nil then
+				group[k] = {}
+				local w = zoneWeight(moved[id])
+				if w > 0 then
+					table.insert(zoneKeys, k)
+					zw[k] = w
+				end
+			end
+			table.insert(group[k], id)
+		end
+		local near: { [string]: { string } } = {}
+		for _, k in ipairs(zoneKeys) do
+			local set: { [string]: boolean } = {}
+			for _, id in ipairs(group[k]) do
+				for _, other in ipairs(em:GetAdjacentVertices(id)) do
+					local ok = keyOf[other]
+					if ok and ok ~= k then
+						set[ok] = true
+					end
+				end
+			end
+			local list = {}
+			for k2 in pairs(set) do
+				table.insert(list, k2)
+			end
+			near[k] = list
+		end
+		for round = 1, 2 * BF.smooth do
+			local step = if round % 2 == 1 then 0.5 else -0.53
+			local newZ: { [string]: number } = {}
+			for _, k in ipairs(zoneKeys) do
+				local sum, n = 0, 0
+				for _, k2 in ipairs(near[k]) do
+					sum += moved[group[k2][1]].Z
+					n += 1
+				end
+				if n > 0 then
+					local z = moved[group[k][1]].Z
+					newZ[k] = z + (sum / n - z) * step * zw[k]
+				end
+			end
+			for k, z in pairs(newZ) do
+				for _, id in ipairs(group[k]) do
+					local p = moved[id]
+					moved[id] = Vector3.new(p.X, p.Y, z)
+				end
+			end
+		end
+		for _, k in ipairs(zoneKeys) do
+			for _, id in ipairs(group[k]) do
+				bellyMoved[id] = true
+			end
+		end
+		-- (and the lines where two pieces of the front meet, which smoothing cannot cross: a front point that sits behind
+		--  the line between the skin just above and just below it, in its own narrow strip, comes out to just behind that
+		--  line; bumps stay, and a piece lying on the skin keeps the skin a hair behind it)
+		local SX, W, gap = BF.creaseStrip * height, BF.creaseReach * height, BF.creaseGap * height
+		local strips: { [number]: { number } } = {}
+		for _, k in ipairs(zoneKeys) do
+			local id = group[k][1]
+			local cx = math.floor(moved[id].X / SX)
+			strips[cx] = strips[cx] or {}
+			table.insert(strips[cx], id)
+		end
+		local filled: { [number]: number } = {}
+		for _, k in ipairs(zoneKeys) do
+			local id = group[k][1]
+			local p = moved[id]
+			local cx = math.floor(p.X / SX)
+			local aY, aZ, bY, bZ = nil, math.huge, nil, math.huge
+			for dc = -1, 1 do
+				for _, other in ipairs(strips[cx + dc] or {}) do
+					local q = moved[other]
+					local dy = q.Y - p.Y
+					if dy > 0.02 * height and dy < W and q.Z < aZ then
+						aY, aZ = q.Y, q.Z
+					elseif dy < -0.02 * height and dy > -W and q.Z < bZ then
+						bY, bZ = q.Y, q.Z
+					end
+				end
+			end
+			if aY and bY then
+				local line = bZ + (aZ - bZ) * (p.Y - bY) / (aY - bY)
+				if p.Z > line + gap then
+					filled[id] = line + gap
+				end
+			end
+		end
+		for id, z in pairs(filled) do
+			for _, other in ipairs(group[keyOf[id]]) do
+				local p = moved[other]
+				local w = zw[keyOf[id]] or 0
+				moved[other] = Vector3.new(p.X, p.Y, p.Z + (z - p.Z) * math.min(1, w * 1.5))
+				bellyMoved[other] = true
+			end
+		end
+	end
 	local armBack: number? = nil
+	-- (each upper arm's top at rest, per slice across the depth: its height and the inner edge of its top: SHOULDERS INTO
+	--  THE ARMS below)
+	local SZ = 0.04 * height
+	local armTop: { [number]: { [number]: number } } = { [-1] = {}, [1] = {} }
+	local armPoints: { [number]: { Vector3 } } = { [-1] = {}, [1] = {} }
 	for _, armName in ipairs({ "LeftUpperArm", "RightUpperArm" }) do
 		local arm = body:FindFirstChild(armName)
 		if arm and arm:IsA("MeshPart") and rest[armName] then
@@ -3167,17 +3621,177 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 			end)
 			if ok and armMesh then
 				local armGrow = arm.Size / arm.MeshSize
+				local side = if rest[armName].Position.X < 0 then -1 else 1
 				for _, id in ipairs(armMesh:GetVertices()) do
 					local q = rest[armName] * (armMesh:GetPosition(id) * armGrow)
 					armBack = math.max(armBack or -math.huge, q.Z)
+					local b = math.floor(q.Z / SZ)
+					armTop[side][b] = math.max(armTop[side][b] or -math.huge, q.Y)
+					table.insert(armPoints[side], q)
 				end
 				armMesh:Destroy()
+			end
+		end
+	end
+	-- SHOULDERS INTO THE ARMS (user 2026-12-16 on the untrained and fat bodies: "look at how low the shoulder sits leaving
+	-- a gap or a dent on top of the shoulder which the shoulder also has a weird point ... like the shoulder joint is
+	-- being stretched to that one point"; measured: the upper back stood 0.12-0.31 studs above the arm's top at the back of
+	-- the shoulder on every untrained body, 53 to 120 kg, 0-0.06 on a trained one). The torso's top is held under one
+	-- smooth slope that runs from the neck down onto each arm's top (ShoulderSlope.slope, as steep as the traps), slice by
+	-- slice across the depth, a little under the arm (drop) where the arm covers it; points under the slope stay. Only the
+	-- untrained / fat share (1 - firm): trained bodies keep the approved shoulders.
+	local K = MuscleBody.ShoulderSlope
+	local shoulderMoved: { [number]: boolean } = {}
+	if K.enabled and firm < 1 then
+		local edge: { [number]: { [number]: number } } = { [-1] = {}, [1] = {} }
+		for side, list in pairs(armPoints) do
+			for _, q in ipairs(list) do
+				local b = math.floor(q.Z / SZ)
+				local top = armTop[side][b]
+				if top and q.Y > top - K.edgeBand * height then
+					edge[side][b] = math.min(edge[side][b] or math.huge, math.abs(q.X))
+				end
+			end
+		end
+		local function nearest(t: { [number]: number }, b: number): number?
+			for k = 0, 40 do
+				local v = t[b + k] or t[b - k]
+				if v then
+					return v
+				end
+			end
+			return nil
+		end
+		local soft = K.soft * height
+		for _, id in ipairs(ids) do
+			local p = moved[id]
+			local side = if p.X < 0 then -1 else 1
+			local b = math.floor(p.Z / SZ)
+			local top, inner = nearest(armTop[side], b), nearest(edge[side], b)
+			if top and inner then
+				local reach = K.reach * height
+				local ax = math.abs(p.X)
+				if ax > inner - reach and p.Y > top - K.band * height then
+					local cap = top - K.drop * height + K.slope * math.max(0, inner - ax)
+					-- (a soft minimum of the point's height and the cap: no crease where the slope starts)
+					local y = -soft * math.log(math.exp(-p.Y / soft) + math.exp(-cap / soft))
+					local t = math.clamp((ax - (inner - reach)) / (K.fadeIn * reach), 0, 1)
+					local w = (1 - firm) * t * t * (3 - 2 * t)
+					if y < p.Y - 1e-4 then
+						moved[id] = Vector3.new(p.X, p.Y + (y - p.Y) * w, p.Z)
+						shoulderMoved[id] = true
+					end
+				end
+			end
+		end
+		-- (where the slope meets the round upper back it left a crease line, 2026-12-16 check: the moved points and the
+		--  ring round them are smoothed in height only, Taubin, so the slope flows into the back with no edge)
+		if K.smooth > 0 and next(shoulderMoved) then
+			local keyOf: { [number]: string } = {}
+			local group: { [string]: { number } } = {}
+			for _, id in ipairs(ids) do
+				local a = at[id]
+				local k = string.format("%.4f,%.4f,%.4f", a.X, a.Y, a.Z)
+				keyOf[id] = k
+				group[k] = group[k] or {}
+				table.insert(group[k], id)
+			end
+			local zone: { [string]: boolean } = {}
+			for id in pairs(shoulderMoved) do
+				zone[keyOf[id]] = true
+				for _, other in ipairs(em:GetAdjacentVertices(id)) do
+					if keyOf[other] then
+						zone[keyOf[other]] = true
+					end
+				end
+			end
+			local near: { [string]: { string } } = {}
+			for k in pairs(zone) do
+				local set: { [string]: boolean } = {}
+				for _, id in ipairs(group[k]) do
+					for _, other in ipairs(em:GetAdjacentVertices(id)) do
+						local ok = keyOf[other]
+						if ok and ok ~= k then
+							set[ok] = true
+						end
+					end
+				end
+				local list = {}
+				for k2 in pairs(set) do
+					table.insert(list, k2)
+				end
+				near[k] = list
+			end
+			for round = 1, 2 * K.smooth do
+				local step = (if round % 2 == 1 then 0.5 else -0.53) * (1 - firm)
+				local newY: { [string]: number } = {}
+				for k in pairs(zone) do
+					local sum, n = 0, 0
+					for _, k2 in ipairs(near[k]) do
+						sum += moved[group[k2][1]].Y
+						n += 1
+					end
+					if n > 0 then
+						local y = moved[group[k][1]].Y
+						newY[k] = y + (sum / n - y) * step
+					end
+				end
+				for k, y in pairs(newY) do
+					for _, id in ipairs(group[k]) do
+						local p = moved[id]
+						moved[id] = Vector3.new(p.X, y, p.Z)
+					end
+				end
+			end
+			for k in pairs(zone) do
+				for _, id in ipairs(group[k]) do
+					shoulderMoved[id] = true
+				end
 			end
 		end
 	end
 	local slab = shapeChestPieces(em, ids, at, moved, weights, centre, half, height, definition, armBack, ltBack)
 	for _, id in ipairs(ids) do
 		em:SetPosition(id, (moved[id] - origin) / grow)
+	end
+	for id in pairs(bellyMoved) do
+		shoulderMoved[id] = true -- (relit the same way: SHOULDERS INTO THE ARMS' light directions below)
+	end
+	if slab and next(shoulderMoved) then
+		slab.renormal = slab.renormal or {}
+		for id in pairs(shoulderMoved) do
+			(slab.renormal :: any)[id] = true
+		end
+	end
+	if not slab and next(shoulderMoved) then
+		-- (no copy is made without the muscle layers: the moved shoulder points get their light directions worked out
+		--  again here, from the shape as it is now, points at one place together so seams stay smooth)
+		local function key(v: Vector3): string
+			return string.format("%.4f,%.4f,%.4f", v.X, v.Y, v.Z)
+		end
+		local sum: { [string]: Vector3 } = {}
+		local touched = {}
+		for _, f in ipairs(em:GetFaces()) do
+			local fv = em:GetFaceVertices(f)
+			if shoulderMoved[fv[1]] or shoulderMoved[fv[2]] or shoulderMoved[fv[3]] then
+				table.insert(touched, f)
+				local A, B, C = em:GetPosition(fv[1]), em:GetPosition(fv[2]), em:GetPosition(fv[3])
+				local n = (B - A):Cross(C - A)
+				for c = 1, 3 do
+					local k = key(em:GetPosition(fv[c]))
+					sum[k] = (sum[k] or Vector3.zero) + n
+				end
+			end
+		end
+		for _, f in ipairs(touched) do
+			local fv, fn = em:GetFaceVertices(f), em:GetFaceNormals(f)
+			for c = 1, 3 do
+				local total = sum[key(em:GetPosition(fv[c]))]
+				if shoulderMoved[fv[c]] and fn[c] and total and total.Magnitude > 1e-9 then
+					em:SetNormal(fn[c], total.Unit)
+				end
+			end
+		end
 	end
 	if slab then
 		-- a mesh read from a part is fixed-size in a running game, so the torso is copied into a new one (points,
@@ -3256,7 +3870,7 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 		local uvIds = em:GetUVs()
 		em:BatchSetValues(uvIds, table.create(#uvIds, Vector2.new(0.5, 0.5)))
 	end
-	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
+	local result, content = makeContent(em)
 	em:Destroy()
 	if result == Enum.CreateContentResult.Success then
 		local ok, mp = pcall(function()
@@ -3276,10 +3890,31 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 		end
 	end
 	-- the LowerTorso's top strip tucked inside the new stomach and back (MuscleBody.tuckLowerTop)
+	-- (and on a body with no muscle sleeves, inside the torso's own skin: when THE BACK went off on untrained and fat
+	--  bodies the hips' top and glutes stood out round the waist again, user 2026-12-16 on the untrained 120 kg body: "The
+	--  shorts look weird on the body like its a extremely thick ring around it")
+	local tuckPoints: { Vector3 }?, tuckCz: number? = nil, nil
 	if slab and slab.backInfo then
+		tuckPoints, tuckCz = slab.points, slab.backInfo.cz
+	elseif MuscleBody._waistY then
+		local waistY = MuscleBody._waistY :: number
+		local list: { Vector3 } = {}
+		local zf, zb = math.huge, -math.huge
+		for _, id in ipairs(ids) do
+			local q = moved[id]
+			table.insert(list, q)
+			if math.abs(q.Y - waistY) < 0.1 * height then
+				zf, zb = math.min(zf, q.Z), math.max(zb, q.Z)
+			end
+		end
+		if zf < zb then
+			tuckPoints, tuckCz = list, (zf + zb) / 2
+		end
+	end
+	if tuckPoints and tuckCz then
 		local waistY = MuscleBody._waistY
 		if waistY then
-			local msg = MuscleBody.tuckLowerTop(body, rest, slab.points, slab.backInfo.cz, waistY, height)
+			local msg = MuscleBody.tuckLowerTop(body, rest, tuckPoints, tuckCz, waistY, height)
 			workspace:SetAttribute("MB_TUCK", msg .. string.format(" waistY %.2f", waistY))
 		else
 			workspace:SetAttribute("MB_TUCK", "no waist joint")
@@ -3288,6 +3923,418 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 	-- (levelLowerBack is NOT used: squeezing the LowerTorso flattened the glutes 1.16 -> 0.85 and the rebuilt part shifted
 	--  forward through the shorts, user 2026-12-14 "spikes growing from the side", "two different sizes". The sleeve's
 	--  bottom covers the LowerTorso instead: ltBack in buildBack's squeeze.)
+end
+
+-- A LowerTorso (or any piece) whose points `changed` in `em`: light directions remade where it moved, copied into a new
+-- mesh with specks at the old box's corners (the part keeps its size and place), and put in place of `part`. Returns the
+-- new part, or why it failed. (Shared by tuckLowerTop and tuckLowerBottom.)
+local function replacePiece(body: Model, part: MeshPart, em: EditableMesh, changed: { [number]: boolean }, boxLo: Vector3,
+	boxHi: Vector3, grow: Vector3): MeshPart | string
+	-- (light directions from the new shape where it moved)
+	local sums: { [string]: Vector3 } = {}
+	local function key(v: Vector3): string
+		return string.format("%.4f,%.4f,%.4f", v.X, v.Y, v.Z)
+	end
+	local faces = em:GetFaces()
+	for _, f in ipairs(faces) do
+		local vs = em:GetFaceVertices(f)
+		if changed[vs[1]] or changed[vs[2]] or changed[vs[3]] then
+			local A, B, C = em:GetPosition(vs[1]), em:GetPosition(vs[2]), em:GetPosition(vs[3])
+			local n = (B - A):Cross(C - A)
+			for c = 1, 3 do
+				local kk = key(em:GetPosition(vs[c]))
+				sums[kk] = (sums[kk] or Vector3.zero) + n
+			end
+		end
+	end
+	for _, f in ipairs(faces) do
+		local vs = em:GetFaceVertices(f)
+		local nids = em:GetFaceNormals(f)
+		for c = 1, 3 do
+			if changed[vs[c]] and nids[c] then
+				local n = sums[key(em:GetPosition(vs[c]))]
+				if n and n.Magnitude > 1e-9 then
+					em:SetNormal(nids[c], n.Unit)
+				end
+			end
+		end
+	end
+	-- (copied into a new mesh, a read one is fixed-size, with two specks far too small to see at the old box's
+	--  corners: the box stays the same, so the rebuilt part keeps its size and place)
+	local copy = AssetService:CreateEditableMesh()
+	local idOf: { [number]: number } = {}
+	for _, id in ipairs(em:GetVertices()) do
+		idOf[id] = copy:AddVertex(em:GetPosition(id))
+	end
+	for _, f in ipairs(em:GetFaces()) do
+		local vs = em:GetFaceVertices(f)
+		local nf = copy:AddTriangle(idOf[vs[1]], idOf[vs[2]], idOf[vs[3]])
+		local from, to = em:GetFaceNormals(f), copy:GetFaceNormals(nf)
+		for c = 1, 3 do
+			if from[c] and to[c] then
+				copy:SetNormal(to[c], em:GetNormal(from[c]))
+			end
+		end
+	end
+	for _, corner in ipairs({ boxLo, boxHi }) do
+		local a = copy:AddVertex(corner)
+		local b = copy:AddVertex(corner + Vector3.new(1e-4, 0, 0))
+		local c = copy:AddVertex(corner + Vector3.new(0, 1e-4, 0))
+		copy:AddTriangle(a, b, c)
+	end
+	local uvIds = copy:GetUVs()
+	copy:BatchSetValues(uvIds, table.create(#uvIds, Vector2.new(0.5, 0.5)))
+	em:Destroy()
+	local result, content = makeContent(copy)
+	copy:Destroy()
+	if result ~= Enum.CreateContentResult.Success then
+		return "content failed"
+	end
+	local ok, mp = pcall(function()
+		return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+	end)
+	if not ok or not mp then
+		return "meshpart failed"
+	end
+	local made = mp :: MeshPart
+	made.Name = part.Name
+	made.Anchored = part.Anchored
+	made.CanCollide = false
+	made.Material = part.Material
+	made.Color = part.Color
+	made.Size = made.Size * grow
+	made.CFrame = part.CFrame
+	made.Parent = body
+	part:Destroy()
+	return made
+end
+
+-- ONE CURVE FROM THE TRAP OVER THE SHOULDER (user 2026-12-16, second look: "the trap is like a flat slant down until the
+-- shoulder just appears instead of smoothly blending into each other ... sum type of dent inbetween the middle/end of the
+-- trap, and the shoulder ... the shoulder still has its point, which makes it look wider JUST in that point"). Measured
+-- from the front, the trap fell about 0.64 per stud while the arm's top past it ran almost flat (0.3) before dropping off
+-- its side: a valley, then a corner. Measured slice by slice with rays (untrained 120 kg, middle of the shoulder): the
+-- torso's top edge stood 0.10 studs (0.15-0.17 toward the back) above the arm beside it, and the arm's top rose outward
+-- from there to the delt's crown. The two pieces are shaped together, slice by slice across the depth: they meet at a
+-- shared height (ShoulderBlend.meet of the way from the arm's top under the torso's edge up to its crown); the torso's
+-- top comes down to it from the trap in one smooth curve (a cubic: the trap's own slope at the start, level at the edge,
+-- just under the arm past it), and only the arm's crown above it is rounded softly down (a soft minimum). Both only ever
+-- come down (each piece stays inside its own box: its joints don't move), then both are smoothed in height. Only the
+-- untrained / fat share (1 - firm). (Tried first and dropped the same day: a cubic out to the arm's side, which bulged
+-- above the arm, and the trap's line carried on over the arm, which left the torso standing like a wall with a notch.)
+MuscleBody.ShoulderBlend = { enabled = true, slice = 0.04, column = 0.03, band = 0.12, refIn = 0.35, drop = 0.12,
+	under = 0.02, zSmooth = 2, smooth = 4, armReach = 0.25, crownReach = 0.35, meet = 0.5, soft = 0.04 }
+MuscleBody.blendShoulders = function(body: Model, rest: { [string]: CFrame }, height: number, firm: number): string
+	local K = MuscleBody.ShoulderBlend
+	if not K.enabled or firm >= 1 then
+		return "off"
+	end
+	type Piece = { part: MeshPart, em: EditableMesh, grow: Vector3, cf: CFrame, pos: { [number]: Vector3 },
+		boxLo: Vector3, boxHi: Vector3, newY: { [number]: number } }
+	local pieces: { [string]: Piece } = {}
+	local function cleanup()
+		for _, pc in pairs(pieces) do
+			pc.em:Destroy()
+		end
+	end
+	for _, name in ipairs({ "UpperTorso", "LeftUpperArm", "RightUpperArm" }) do
+		local part = body:FindFirstChild(name)
+		if part == nil or not part:IsA("MeshPart") or rest[name] == nil then
+			cleanup()
+			return "no " .. name
+		end
+		local ok, em = pcall(function()
+			return AssetService:CreateEditableMeshAsync((part :: MeshPart).MeshContent)
+		end)
+		if not ok or not em then
+			cleanup()
+			return "no mesh " .. name
+		end
+		local grow = part.Size / (part :: MeshPart).MeshSize
+		local cf = rest[name]
+		local pos: { [number]: Vector3 } = {}
+		local boxLo, boxHi = Vector3.one * math.huge, -Vector3.one * math.huge
+		for _, id in ipairs(em:GetVertices()) do
+			local q = em:GetPosition(id)
+			boxLo, boxHi = boxLo:Min(q), boxHi:Max(q)
+			pos[id] = cf * (q * grow)
+		end
+		pieces[name] = { part = part :: MeshPart, em = em, grow = grow, cf = cf, pos = pos, boxLo = boxLo, boxHi = boxHi, newY = {} }
+	end
+	local SZ, CX = K.slice * height, K.column * height
+	local band = K.band * height
+	local torso = pieces.UpperTorso
+	local report = {}
+	type Curve = { x0: number, y0: number, s0: number, x1: number, y1: number, s1: number, w: number }
+	local perSide: { [number]: { soft: { [number]: Curve }, run: () -> string } } = {}
+	for _, side in ipairs({ -1, 1 }) do
+		local arm = if (pieces.LeftUpperArm.cf.Position.X < 0) == (side < 0) then pieces.LeftUpperArm else pieces.RightUpperArm
+		-- (each slice's tops, column by column out from the middle, of both pieces on this side)
+		-- (measured with rays straight down onto each piece's real surface, on a grid: the mesh's own points are too far
+		--  apart to give a clean outline)
+		local tTop: { [number]: { [number]: number } } = {}
+		local aTop: { [number]: { [number]: number } } = {}
+		local aMax: { [number]: number } = {}
+		local zLo, zHi, xHi, yHi = math.huge, -math.huge, 0, -math.huge
+		for _, q in pairs(arm.pos) do
+			zLo, zHi, xHi, yHi = math.min(zLo, q.Z), math.max(zHi, q.Z), math.max(xHi, math.abs(q.X)), math.max(yHi, q.Y)
+		end
+		for _, q in pairs(torso.pos) do
+			yHi = math.max(yHi, q.Y)
+		end
+		local function topOf(pc: Piece, x: number, z: number): number?
+			local o = pc.cf:PointToObjectSpace(Vector3.new(x, yHi + 1, z)) / pc.grow
+			local d = pc.cf:VectorToObjectSpace(Vector3.new(0, -(yHi + 10), 0)) / pc.grow
+			local face, hit = pc.em:RaycastLocal(o, d)
+			if face and hit then
+				return (pc.cf * (hit * pc.grow)).Y
+			end
+			return nil
+		end
+		local armTopAll = -math.huge
+		for b = math.floor(zLo / SZ), math.floor(zHi / SZ) do
+			local z = (b + 0.5) * SZ
+			local trow, arow = {}, {}
+			for c = 0, math.floor(xHi / CX) + 1 do
+				local x = side * (c + 0.5) * CX
+				trow[c] = topOf(torso, x, z)
+				local y = topOf(arm, x, z)
+				if y then
+					arow[c] = y
+					aMax[b] = math.max(aMax[b] or -math.huge, y)
+					armTopAll = math.max(armTopAll, y)
+				end
+			end
+			tTop[b], aTop[b] = trow, arow
+		end
+		local curve: { [number]: Curve } = {}
+		for b, row in pairs(aTop) do
+			local trow = tTop[b]
+			if trow and aMax[b] and aMax[b] > armTopAll - K.armReach * height then
+				-- the torso's top edge: going out, the last column before its top drops away (onto its side)
+				local edge: number? = nil
+				for c = 0, math.floor(xHi / CX) do
+					local y0, y1 = trow[c], trow[c + 1]
+					if y0 and (y1 == nil or y1 < y0 - K.drop * height) then
+						edge = c
+						break
+					end
+				end
+				-- where they meet: the arm's top under the torso's edge rises outward to the delt's crown, so the meeting
+				-- height is shared (ShoulderBlend.meet of the way up): the torso comes down to it, and only the crown above it is
+				-- rounded down to it
+				if edge then
+					local cr = edge - math.floor(K.refIn * height / CX + 0.5)
+					local yr, yr2 = trow[cr], trow[cr - 3]
+					local aEdge = row[edge] or row[edge + 1] or row[edge - 1]
+					local crown = -math.huge
+					for c = edge - 1, edge + math.floor(K.crownReach * height / CX + 0.5) do
+						crown = math.max(crown, row[c] or -math.huge)
+					end
+					if yr and yr2 and aEdge and crown > -math.huge and edge > cr + 3 then
+						local meet = aEdge + K.meet * math.max(crown - aEdge, 0)
+						curve[b] = { x0 = (cr + 0.5) * CX, y0 = yr, s0 = math.min((yr - yr2) / (3 * CX), 0),
+							x1 = (edge + 0.5) * CX, y1 = meet, s1 = 0,
+							w = math.clamp((aMax[b] - (armTopAll - K.armReach * height)) / (0.5 * K.armReach * height), 0, 1) }
+					end
+				end
+			end
+		end
+		-- (averaged over the neighbouring slices: no steps from front to back)
+		local soft: { [number]: Curve } = {}
+		for b, c0 in pairs(curve) do
+			local acc = { x0 = 0, y0 = 0, s0 = 0, x1 = 0, y1 = 0, s1 = 0 }
+			local n = 0
+			for dz = -K.zSmooth, K.zSmooth do
+				local o = curve[b + dz]
+				if o then
+					for k in pairs(acc) do
+						acc[k] += (o :: any)[k]
+					end
+					n += 1
+				end
+			end
+			for k in pairs(acc) do
+				acc[k] /= n
+			end
+			soft[b] = { x0 = acc.x0, y0 = acc.y0, s0 = acc.s0, x1 = acc.x1, y1 = acc.y1, s1 = acc.s1, w = c0.w }
+		end
+		-- the torso's new top from the trap down onto the delt's crown: one smooth curve (cubic) with the trap's own slope at
+		-- its start and the arm's at its end; past the crown, just under the arm's top
+		local sm = K.soft * height
+		local function softMin(a: number, c: number): number
+			return -sm * math.log(math.exp(-a / sm) + math.exp(-c / sm))
+		end
+		local function target(cv: Curve, x: number, z: number): number?
+			if x <= cv.x1 then
+				local L = cv.x1 - cv.x0
+				local t = math.clamp((x - cv.x0) / L, 0, 1)
+				local t2, t3 = t * t, t * t * t
+				return (2 * t3 - 3 * t2 + 1) * cv.y0 + (t3 - 2 * t2 + t) * L * cv.s0 + (-2 * t3 + 3 * t2) * cv.y1
+					+ (t3 - t2) * L * cv.s1
+			end
+			local armY = topOf(arm, side * x, z)
+			return if armY then armY - K.under * height else nil
+		end
+		local function onto(pc: Piece, isArm: boolean): number
+			local count = 0
+			for id, q in pairs(pc.pos) do
+				if isArm then
+					-- (the arm: the crown above the meeting height rounds softly down to it; only ever down)
+					local b = math.floor(q.Z / SZ)
+					local cv = soft[b]
+					local ax = math.abs(q.X)
+					if cv and ax > cv.x1 - 0.05 * height then
+						local top = topOf(pc, q.X, q.Z)
+						if top and q.Y > top - 2 * band and q.Y < top + 0.01 * height then
+							local dy = math.min(softMin(top, cv.y1) - top, 0)
+							local fb = math.clamp((q.Y - (top - 2 * band)) / band, 0, 1)
+							local w = (1 - firm) * cv.w * fb * fb * (3 - 2 * fb)
+							if dy < 0 then
+								pc.newY[id] = q.Y + dy * w
+								count += 1
+							end
+						end
+					end
+				elseif q.X * side > 0 then
+					local b = math.floor(q.Z / SZ)
+					local cv = soft[b]
+					local ax = math.abs(q.X)
+					if cv and ax > cv.x0 then
+						-- (the torso's own top right above this point: only its top skin moves, by how far that top is
+						--  from the curve; a point not under its own top, a side or a fold, stays)
+						local top = topOf(pc, q.X, q.Z)
+						local goal = top and target(cv, ax, q.Z)
+						if top and goal and q.Y > top - 2 * band and q.Y < top + 0.01 * height then
+							-- (only ever down: where the torso is already under the line it keeps its place)
+							local dy = math.min(goal - top, 0)
+							local tin = math.clamp((ax - cv.x0) / (0.3 * (cv.x1 - cv.x0)), 0, 1)
+							local fb = math.clamp((q.Y - (top - 2 * band)) / band, 0, 1)
+							local w = (1 - firm) * cv.w * tin * tin * (3 - 2 * tin) * fb * fb * (3 - 2 * fb)
+							if dy < 0 then
+								pc.newY[id] = q.Y + dy * w
+								count += 1
+							end
+						end
+					end
+				end
+			end
+			return count
+		end
+		perSide[side] = { soft = soft, run = function(): string
+			local nc = 0
+			for _ in pairs(soft) do
+				nc += 1
+			end
+			return string.format("side %d: %d slices, torso %d, arm %d points", side, nc, onto(torso, false), onto(arm, true))
+		end }
+	end
+	-- (EVEN: both sides get the same curves, averaged slice by slice; a slice found on one side only is copied to the other)
+	local r, l = perSide[1], perSide[-1]
+	if r and l then
+		local keys: { [number]: boolean } = {}
+		for b in pairs(r.soft) do
+			keys[b] = true
+		end
+		for b in pairs(l.soft) do
+			keys[b] = true
+		end
+		for b in pairs(keys) do
+			local a, c = r.soft[b], l.soft[b]
+			local m: Curve
+			if a and c then
+				m = { x0 = (a.x0 + c.x0) / 2, y0 = (a.y0 + c.y0) / 2, s0 = (a.s0 + c.s0) / 2, x1 = (a.x1 + c.x1) / 2,
+					y1 = (a.y1 + c.y1) / 2, s1 = (a.s1 + c.s1) / 2, w = (a.w + c.w) / 2 }
+			else
+				m = (a or c) :: Curve
+			end
+			r.soft[b], l.soft[b] = m, table.clone(m)
+		end
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		if perSide[side] then
+			table.insert(report, perSide[side].run())
+		end
+	end
+	-- (then the moved points and the ring round them smoothed in height, Taubin, piece by piece; and written back, each
+	--  piece kept inside its own box so the rebuilt part keeps its size and place)
+	for name, pc in pairs(pieces) do
+		local changed: { [number]: boolean } = {}
+		if next(pc.newY) then
+			local keyOf: { [number]: string } = {}
+			local group: { [string]: { number } } = {}
+			for id, q in pairs(pc.pos) do
+				local k = string.format("%.4f,%.4f,%.4f", q.X, q.Y, q.Z)
+				keyOf[id] = k
+				group[k] = group[k] or {}
+				table.insert(group[k], id)
+			end
+			local yOf: { [string]: number } = {}
+			for k, list in pairs(group) do
+				local id = list[1]
+				yOf[k] = pc.newY[id] or pc.pos[id].Y
+			end
+			local zone: { [string]: boolean } = {}
+			for id in pairs(pc.newY) do
+				zone[keyOf[id]] = true
+				for _, other in ipairs(pc.em:GetAdjacentVertices(id)) do
+					zone[keyOf[other]] = true
+				end
+			end
+			local near: { [string]: { string } } = {}
+			for k in pairs(zone) do
+				local set: { [string]: boolean } = {}
+				for _, id in ipairs(group[k]) do
+					for _, other in ipairs(pc.em:GetAdjacentVertices(id)) do
+						if keyOf[other] ~= k then
+							set[keyOf[other]] = true
+						end
+					end
+				end
+				local list = {}
+				for k2 in pairs(set) do
+					table.insert(list, k2)
+				end
+				near[k] = list
+			end
+			for round = 1, 2 * K.smooth do
+				local step = (if round % 2 == 1 then 0.5 else -0.53) * (1 - firm)
+				local nextY: { [string]: number } = {}
+				for k in pairs(zone) do
+					local sum, n = 0, 0
+					for _, k2 in ipairs(near[k]) do
+						sum += yOf[k2]
+						n += 1
+					end
+					if n > 0 then
+						nextY[k] = yOf[k] + (sum / n - yOf[k]) * step
+					end
+				end
+				for k, y in pairs(nextY) do
+					yOf[k] = y
+				end
+			end
+			for k in pairs(zone) do
+				for _, id in ipairs(group[k]) do
+					local q = pc.pos[id]
+					if math.abs(yOf[k] - q.Y) > 1e-5 then
+						local loc = (pc.cf:PointToObjectSpace(Vector3.new(q.X, yOf[k], q.Z)) / pc.grow):Max(pc.boxLo):Min(pc.boxHi)
+						pc.em:SetPosition(id, loc)
+						changed[id] = true
+					end
+				end
+			end
+		end
+		if next(changed) then
+			local made = replacePiece(body, pc.part, pc.em, changed, pc.boxLo, pc.boxHi, pc.grow)
+			if typeof(made) == "string" then
+				table.insert(report, name .. " " .. made)
+			end
+		else
+			pc.em:Destroy()
+		end
+	end
+	return table.concat(report, " | ")
 end
 
 -- THE LOWER TORSO'S TOP TUCKED IN (user 2026-12-14: "the bottom back has skin literally pinching and creasing itself",
@@ -3394,83 +4441,165 @@ MuscleBody.tuckLowerTop = function(body: Model, rest: { [string]: CFrame }, poin
 		em:Destroy()
 		return "nothing to tuck"
 	end
-	-- (light directions from the new shape where it moved)
-	local sums: { [string]: Vector3 } = {}
-	local function key(v: Vector3): string
-		return string.format("%.4f,%.4f,%.4f", v.X, v.Y, v.Z)
+	local made = replacePiece(body, part, em, changed, boxLo, boxHi, grow)
+	if typeof(made) == "string" then
+		return made
 	end
-	local faces = em:GetFaces()
-	for _, f in ipairs(faces) do
-		local vs = em:GetFaceVertices(f)
-		if changed[vs[1]] or changed[vs[2]] or changed[vs[3]] then
-			local A, B, C = em:GetPosition(vs[1]), em:GetPosition(vs[2]), em:GetPosition(vs[3])
-			local n = (B - A):Cross(C - A)
-			for c = 1, 3 do
-				local kk = key(em:GetPosition(vs[c]))
-				sums[kk] = (sums[kk] or Vector3.zero) + n
+	return string.format("tucked %d points (%d glute); size %s -> %s", moved, glutes, tostring(part.Size), tostring((made :: MeshPart).Size))
+end
+
+-- THE HIPS' BOTTOM INTO THE THIGHS (user 2026-12-15: "the legs are unproportional with the hips ... the hips are round
+-- and the legs are boxy. The butt area of the hips also leave a sharp point"): the LowerTorso's bottom was cut off
+-- square, a box whose corners and edge stood out past the thighs at the sides and behind as a shelf (proved by hiding
+-- the part). Below the hip joint every point of it outside the thigh under it is drawn in to just inside that thigh's
+-- own surface, so the hips and glutes curve down into the thighs; fading in from TuckHipsBottom.above over the hip
+-- joint to all of it by .full under it. Points between the legs (the crotch) keep their place.
+-- (measured on 120 kg: the hips stood 1.40 out at the sides over a 1.22 thigh just ABOVE the hip joint, and the glutes
+--  0.84 behind over a 0.52 thigh, dropping off in 0.2 studs: the shelf. So it fades in from well above the joint, and
+--  only at the sides and back: the front of the hips is the lower belly)
+MuscleBody.TuckHipsBottom = { above = 0.25, full = 0.12, inside = 0.004, lookDown = 0.08 } -- (x height)
+MuscleBody.tuckLowerBottom = function(body: Model, rest: { [string]: CFrame }, hipY: number, height: number): string
+	local part = body:FindFirstChild("LowerTorso")
+	if part == nil or not part:IsA("MeshPart") or rest.LowerTorso == nil then
+		return "no LowerTorso"
+	end
+	local K = MuscleBody.TuckHipsBottom
+	local YB, AB = 0.015 * height, math.rad(6)
+	-- each thigh's surface round its own middle, by height band and angle
+	local mids: { [string]: { [number]: Vector2 } } = {}
+	local radii: { [string]: { [number]: number } } = {}
+	for _, side in ipairs({ "Left", "Right" }) do
+		local leg = body:FindFirstChild(side .. "UpperLeg")
+		local legCf = rest[side .. "UpperLeg"]
+		if leg == nil or not leg:IsA("MeshPart") or legCf == nil then
+			return "no " .. side .. "UpperLeg"
+		end
+		local lem = AssetService:CreateEditableMeshAsync(leg.MeshContent)
+		local lgrow = leg.Size / leg.MeshSize
+		local list: { Vector3 } = {}
+		local lo: { [number]: Vector2 }, hi: { [number]: Vector2 } = {}, {}
+		for _, id in ipairs(lem:GetVertices()) do
+			local p = legCf * (lem:GetPosition(id) * lgrow)
+			table.insert(list, p)
+			local b = math.floor(p.Y / YB)
+			local q = Vector2.new(p.X, p.Z)
+			lo[b] = if lo[b] then lo[b]:Min(q) else q
+			hi[b] = if hi[b] then hi[b]:Max(q) else q
+		end
+		lem:Destroy()
+		local mid: { [number]: Vector2 } = {}
+		for b, v in pairs(lo) do
+			mid[b] = (v + hi[b]) / 2
+		end
+		local r: { [number]: number } = {}
+		for _, p in ipairs(list) do
+			local b = math.floor(p.Y / YB)
+			local m = mid[b]
+			local dx, dz = p.X - m.X, p.Z - m.Y
+			local k = math.floor(math.atan2(dz, dx) / AB) * 4096 + b
+			r[k] = math.max(r[k] or 0, math.sqrt(dx * dx + dz * dz))
+		end
+		mids[side], radii[side] = mid, r
+	end
+	local function middleAt(side: string, y: number): (Vector2?, number?)
+		local b = math.floor(y / YB)
+		for db = 0, 4 do
+			for _, bb in ipairs({ b - db, b + db }) do
+				local m = mids[side][bb]
+				if m then
+					return m, bb
+				end
 			end
 		end
+		return nil, nil
 	end
-	for _, f in ipairs(faces) do
-		local vs = em:GetFaceVertices(f)
-		local nids = em:GetFaceNormals(f)
-		for c = 1, 3 do
-			if changed[vs[c]] and nids[c] then
-				local n = sums[key(em:GetPosition(vs[c]))]
-				if n and n.Magnitude > 1e-9 then
-					em:SetNormal(nids[c], n.Unit)
+	local function radiusAt(side: string, b: number, a: number): number?
+		-- (the average over 30 degrees: read slice by slice the thigh's muscle bumps made the tucked edge jagged)
+		local k0 = math.floor(a / AB)
+		local sum, n = 0, 0
+		for dk = -2, 2 do
+			local v = radii[side][(k0 + dk) * 4096 + b]
+			if v then
+				sum += v
+				n += 1
+			end
+		end
+		return if n > 0 then sum / n else nil
+	end
+	local leftX = 0
+	for _, m in pairs(mids.Left) do
+		leftX = m.X
+		break
+	end
+	local em = AssetService:CreateEditableMeshAsync(part.MeshContent)
+	local grow = part.Size / part.MeshSize
+	local cf = rest.LowerTorso
+	local boxLo, boxHi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, id in ipairs(em:GetVertices()) do
+		local q = em:GetPosition(id)
+		boxLo, boxHi = boxLo:Min(q), boxHi:Max(q)
+	end
+	local yTop = hipY + K.above * height
+	local moved = 0
+	local changed: { [number]: boolean } = {}
+	for _, id in ipairs(em:GetVertices()) do
+		local p = cf * (em:GetPosition(id) * grow)
+		if p.Y < yTop then
+			local tw = math.clamp((yTop - p.Y) / ((K.above + K.full) * height), 0, 1)
+			local w = tw * tw * (3 - 2 * tw)
+			local side = if (p.X > 0) == (leftX > 0) then "Left" else "Right"
+			local m, b = middleAt(side, p.Y)
+			if m and b then
+				local dx, dz = p.X - m.X, p.Z - m.Y
+				local r = math.sqrt(dx * dx + dz * dz)
+				-- (kept, fading softly so neighbours never move by very different amounts: the side facing the other leg
+				--  (between the legs) and the front (the lower belly; front is -Z here, as in tuckLowerTop); a hard cut
+				--  creased the glutes' bottom edge, Studio 2026-12-16)
+				local toMiddle = -dx * math.sign(m.X) / math.max(r, 1e-4)
+				local toFront = -dz / math.max(r, 1e-4)
+				local function fade(x: number, a0: number, a1: number): number
+					local t = math.clamp((x - a0) / (a1 - a0), 0, 1)
+					return t * t * (3 - 2 * t)
+				end
+				w *= (1 - fade(toMiddle, 0.55, 0.85)) * (1 - fade(toFront, 0.45, 0.8))
+				local midward = w <= 1e-3
+				-- (the thigh measured a little LOWER, where it shows: at the shelf's own height the thigh's top, hidden up
+				--  inside the hips, is as wide as the hips and the shelf was left standing, Studio 2026-12-16)
+				local a = math.atan2(dz, dx)
+				local R = radiusAt(side, b, a)
+				local below = math.floor(K.lookDown * height / YB + 0.5)
+				for bb = b - below, b - 1 do
+					local Rb = radiusAt(side, bb, a)
+					local mb = mids[side][bb]
+					if Rb and mb then
+						-- (that lower ring's surface, seen from this ring's middle)
+						local ex, ez = mb.X - m.X, mb.Y - m.Y
+						local along = (dx * ex + dz * ez) / math.max(r, 1e-4)
+						R = math.min(R or math.huge, Rb + along)
+					end
+				end
+				if not midward and R and r > 1e-4 then
+					local target = R - K.inside * height
+					if r > target then
+						local f = (r - w * (r - target)) / r
+						em:SetPosition(id, cf:PointToObjectSpace(Vector3.new(m.X + dx * f, p.Y, m.Y + dz * f)) / grow)
+						changed[id] = true
+						moved += 1
+					end
 				end
 			end
 		end
 	end
-	-- (copied into a new mesh, a read one is fixed-size, with two specks far too small to see at the old box's
-	--  corners: the box stays the same, so the rebuilt part keeps its size and place)
-	local copy = AssetService:CreateEditableMesh()
-	local idOf: { [number]: number } = {}
-	for _, id in ipairs(em:GetVertices()) do
-		idOf[id] = copy:AddVertex(em:GetPosition(id))
+	if moved == 0 then
+		em:Destroy()
+		return "hips: nothing to tuck"
 	end
-	for _, f in ipairs(em:GetFaces()) do
-		local vs = em:GetFaceVertices(f)
-		local nf = copy:AddTriangle(idOf[vs[1]], idOf[vs[2]], idOf[vs[3]])
-		local from, to = em:GetFaceNormals(f), copy:GetFaceNormals(nf)
-		for c = 1, 3 do
-			if from[c] and to[c] then
-				copy:SetNormal(to[c], em:GetNormal(from[c]))
-			end
-		end
+	local made = replacePiece(body, part :: MeshPart, em, changed, boxLo, boxHi, grow)
+	if typeof(made) == "string" then
+		return "hips: " .. made
 	end
-	for _, corner in ipairs({ boxLo, boxHi }) do
-		local a = copy:AddVertex(corner)
-		local b = copy:AddVertex(corner + Vector3.new(1e-4, 0, 0))
-		local c = copy:AddVertex(corner + Vector3.new(0, 1e-4, 0))
-		copy:AddTriangle(a, b, c)
-	end
-	local uvIds = copy:GetUVs()
-	copy:BatchSetValues(uvIds, table.create(#uvIds, Vector2.new(0.5, 0.5)))
-	em:Destroy()
-	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(copy))
-	copy:Destroy()
-	if result ~= Enum.CreateContentResult.Success then
-		return "content failed"
-	end
-	local ok, mp = pcall(function()
-		return AssetService:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
-	end)
-	if not ok or not mp then
-		return "meshpart failed"
-	end
-	local made = mp :: MeshPart
-	made.Name = part.Name
-	made.Anchored = part.Anchored
-	made.CanCollide = false
-	made.Material = part.Material
-	made.Color = part.Color
-	made.Size = made.Size * grow
-	made.CFrame = part.CFrame
-	made.Parent = body
-	part:Destroy()
-	return string.format("tucked %d points (%d glute); size %s -> %s", moved, glutes, tostring(part.Size), tostring(made.Size))
+	return string.format("hips: tucked %d points into the thighs (hip joint %.2f, hips piece bottom %.2f, height %.2f)", moved,
+		hipY, (cf * (boxLo * grow)).Y, height)
 end
 
 -- THE THIGHS (MuscleBody.Thigh): see the settings. Runs on a finished body's two UpperLeg pieces.
@@ -3615,7 +4744,7 @@ MuscleBody.shapeThigh = function(body: Model, rest: { [string]: CFrame }, side: 
 	end
 	local uvIds = copy:GetUVs()
 	copy:BatchSetValues(uvIds, table.create(#uvIds, Vector2.new(0.5, 0.5)))
-	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(copy))
+	local result, content = makeContent(copy)
 	copy:Destroy()
 	if result ~= Enum.CreateContentResult.Success then
 		return "content failed"

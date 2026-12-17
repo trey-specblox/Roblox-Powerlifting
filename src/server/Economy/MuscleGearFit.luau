@@ -40,7 +40,13 @@ local SHORTS_LEG = 0.75 -- the shorts' legs are longer than the singlet's (user 
 local HIP_EASE = 0.015
 -- (the always-on shorts get more room at the hips: with 0.015 the tops of the thighs came through the front of the shorts
 --  in the standing pose, user 2026-12-14 "why am i seeing spikes growing from the side")
-local SHORTS_HIP_EASE = 0.06
+local SHORTS_HIP_EASE = 0.035 -- (0.06 until 2026-12-15: the hips read round over the legs, user "the hips are round and the legs are boxy")
+-- COMPRESSION LEGS (user 2026-12-15: "the singlet is hovering the leg skin, and not compressing on the skin"): both cuts'
+-- legs follow the thigh's own muscles (the singlet's were a convex hull bridging big hollows) this close to the skin,
+-- below the top of the leg, and go over from the hips' width to the thigh's over LEG_BLEND_ROWS rings (it jumped in one
+-- ring: the sharp point where the seat met the leg)
+local LEG_EASE = 0.008
+local LEG_BLEND_ROWS = 3
 local SHORTS_LEG_SPAN = 0.06 -- (x class height: only small hollows on the thighs are bridged, so the cloth follows the muscles)
 local SHORTS_EDGE_EASE = 0.006 -- (studs: the shorts' waistband and hems sit this close on the skin, no gap to see into)
 local SHORTS_BACK_ROOM = 0.25 -- (share of the shorts' extra hip room at the back; all of it at the front)
@@ -60,6 +66,9 @@ local CHORD_KEEP = 0.009 -- how much of the sheet's ease a flat face may lose
 local HIDE = 0.008 -- the hidden layers stay this far under the standing sheet
 local BALL_EASE = 0.015
 local WAIST_BLEND = 0.16
+local OVERLAP_ROOM = 0.06 -- (x class height: below the waist, cloth over both trunk pieces stands this far off the outer one)
+local OUTER_SKIN = 0.05 -- (x class height: where the upper body and hips overlap, a skin within this under the cloth shares
+-- in carrying it, by how near it is; fading out to none at twice this)
 local FILL = 0.06 -- the body's big triangles are filled with points this far apart before its outline is read
 local FRONT, BACK = -math.pi / 2, math.pi / 2
 local TAU = 2 * math.pi
@@ -457,7 +466,7 @@ end
 export type Fitted = {
 	singlet: { points: { number }, faces: { number }, colours: { string }, follow: { { number } } },
 	joints: { string },
-	helpers: { [string]: { ["in"]: string, half_of: string, at: { number } } },
+	helpers: { [string]: { ["in"]: string, half_of: string, at: { number }, share: number? } },
 }
 
 --[[
@@ -518,17 +527,25 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	for _, list in ipairs({ pLower, pUpper }) do
 		table.move(list, 1, #list, #trunkPts + 1, trunkPts)
 	end
+	-- (only the thighs' tops that SHOW outside the hips: the parts hidden up inside the hips made the hips' outline a
+	--  wide round box round both legs, user 2026-12-15 "the hips are round and the legs are boxy")
+	local hipsOnly = newOutline(pLower, 0, cy, zC - 0.1, zTop, true, hf)
 	for _, side in ipairs(sides) do
 		for _, p in ipairs(pLeg[side]) do
 			if p.Z > zC - 0.1 then
-				table.insert(trunkPts, p)
+				local a = math.atan2(p.Y - cy, p.X)
+				local r = math.sqrt(p.X * p.X + (p.Y - cy) ^ 2)
+				if p.Z < hip.Z - 0.05 * hf or r > radius(hipsOnly, a, p.Z) - 0.02 * hf then
+					table.insert(trunkPts, p)
+				end
 			end
 		end
 	end
 	-- (the hips read like a band round each height, as before: following every dip, the shorts showed the groove between
 	--  the glutes as two humps with a gap, user 2026-12-14 "a wider gap between the two points that stick out"; the
-	--  shorts' LEGS still follow the thighs' own shape)
-	local trunk = newOutline(trunkPts, 0, cy, zC - 0.1, zTop, true, hf)
+	--  shorts' LEGS still follow the thighs' own shape. The shorts bridge only small hollows up and down: the widest of
+	--  the hips no longer carries down over the top of the legs)
+	local trunk = newOutline(trunkPts, 0, cy, zC - 0.1, zTop, true, hf, false, if cut == "shorts" then SHORTS_LEG_SPAN else nil)
 	-- (the same, without the hollows bridged: the shorts' waistband sits on the waist itself, not on the hips below it;
 	--  it stood off the body and you could see down inside, user 2026-12-14 "fill in these pants gap")
 	-- (read round each height like a band, so it skips the fold between belly and thigh: following every dip it dipped
@@ -544,6 +561,11 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		else trunk
 	task.wait()
 	local legs: { [string]: Outline } = {}
+	-- (both legs measured round ONE front-to-back middle, the average of the two: each read round its own middle and
+	--  then moved to the left one's, the back of a thigh that sits further back came through the cloth, a hole at
+	--  the back of the right leg on 120 kg untrained, Studio 2026-12-14; the stored body's legs are not quite even)
+	local lows: { [string]: { Vector3 } } = {}
+	local cySum = 0
 	for _, side in ipairs(sides) do
 		local low: { Vector3 } = {}
 		local yLo, yHi = math.huge, -math.huge
@@ -553,8 +575,13 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				yLo, yHi = math.min(yLo, p.Y), math.max(yHi, p.Y)
 			end
 		end
-		legs[side] = newOutline(low, if side == "Left" then hip.X else -hip.X, (yLo + yHi) / 2, zHem - 0.15, zC + 0.1, false, hf,
-			cut == "shorts", if cut == "shorts" then SHORTS_LEG_SPAN else nil)
+		lows[side] = low
+		cySum += (yLo + yHi) / 2
+	end
+	local legCy = cySum / #sides
+	for _, side in ipairs(sides) do
+		legs[side] = newOutline(lows[side], if side == "Left" then hip.X else -hip.X, legCy, zHem - 0.15, zC + 0.1, false, hf,
+			true, SHORTS_LEG_SPAN)
 	end
 	-- (the two thighs made even: the left one's radii mirrored onto the right)
 	for i = 1, legs.Left.n do
@@ -818,11 +845,20 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			local n = n0 - 1
 			local c = math.min(1, n / 3)
 			local row = table.create(#top)
+			local blend = smooth(math.min(1, (n + 1) / LEG_BLEND_ROWS))
 			for i, t in ipairs(top) do
 				local zz = math.min((1 - c) * (t.Z - (n + 1) * dzl) + c * z, t.Z - 0.3 * dzl)
 				local hemRow = cut == "shorts" and n + 1 == #legZs
-				row[i] = point(o, angs[i], zz, if hemRow then SHORTS_EDGE_EASE else easeAt(zz, angs[i]) + (legEase or 0), math.pi / #angs,
+				-- (the room: the hips' at the top of the leg, the compression ease below it)
+				local ease = easeAt(zz, angs[i]) + (legEase or 0)
+				ease = ease + (LEG_EASE - EASE) * blend
+				local p = point(o, angs[i], zz, if hemRow then SHORTS_EDGE_EASE else math.max(ease, LEG_EASE), math.pi / #angs,
 					if n + 1 < #legZs then dzl / 2 else 0, if hemRow then dzl / 6 else dzl / 2)
+				-- (from the hips' width at the top ring to the thigh's own, never inside the thigh's outline)
+				local rLeg = math.sqrt((p.X - o.cx) ^ 2 + (p.Y - o.cy) ^ 2)
+				local rTop = math.sqrt((t.X - o.cx) ^ 2 + (t.Y - o.cy) ^ 2)
+				local r = math.max(rLeg, rTop + (rLeg - rTop) * blend)
+				row[i] = Vector3.new(o.cx + math.cos(angs[i]) * r, o.cy + math.sin(angs[i]) * r, zz)
 			end
 			table.insert(rows, clearChords(o, row, if n + 1 < #legZs then dzl / 2 else 0, dzl / 2))
 		end
@@ -966,7 +1002,8 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	task.wait()
 
 	-- the mesh, as plain lists
-	local JOINTS = { "LowerTorso", "UpperTorso", "LeftUpperLeg", "RightUpperLeg", "LeftHipHalf", "RightHipHalf" }
+	local JOINTS = { "LowerTorso", "UpperTorso", "LeftUpperLeg", "RightUpperLeg", "LeftHipHalf", "RightHipHalf",
+		"LeftHipQuarter", "RightHipQuarter", "LeftHipThreeQuarter", "RightHipThreeQuarter", "WaistHalf" }
 	local jointIndex: { [string]: number } = {}
 	for i, name in ipairs(JOINTS) do
 		jointIndex[name] = i - 1
@@ -975,6 +1012,7 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	local vPos: { Vector3 } = {}
 	local vRigid: { string | boolean } = {}
 	local vRing: { number } = {}
+	local vLeg: { [number]: string } = {}
 	local function vert(g: Grid, uv: UV): number
 		local p = pos(g, uv[1], uv[2])
 		local key = string.format("%.4f,%.4f,%.4f,%s", round(p.X, 4) + 0, round(p.Y, 4) + 0, round(p.Z, 4) + 0, g.rigid or "")
@@ -986,6 +1024,7 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			local legSide = if g.leg and uv[2] > 1e-6 then g.leg else nil
 			vRigid[at] = g.rigid or (if legSide then legSide .. "UpperLeg" else false)
 			vRing[at] = if legSide then uv[2] else -1
+			vLeg[at] = g.leg
 		end
 		return at
 	end
@@ -1022,28 +1061,85 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	local waistBlend = WAIST_BLEND * hf
 	local points = table.create(#vPos * 3, 0)
 	local follow: { { number } } = table.create(#vPos)
+	-- THE HIPS' SWING (user 2026-12-15: "when players walk the skin goes through the pants"): each leg's own tube shares
+	-- its hip's turn over its first two rings and rides its thigh from the third down, as before, but now through
+	-- quarter-turn steps (a blend between joints far apart shrinks the cloth in at a big swing, as at the knee). The body
+	-- of the cloth rides the hips (sharing the legs' swing by height was tried: the cloth beside big hips slid off them).
+	local steps = { { 0, "LowerTorso" }, { 0.25, "HipQuarter" }, { 0.5, "HipHalf" }, { 0.75, "HipThreeQuarter" },
+		{ 1, "UpperLeg" } }
+	local function legShares(side: string, ring: number, into: { [string]: number })
+		local tau = clamp01(ring / 2)
+		for k = 1, #steps - 1 do
+			local lo, hi = steps[k], steps[k + 1]
+			if tau <= hi[1] or k == #steps - 1 then
+				local t = clamp01((tau - lo[1]) / (hi[1] - lo[1]))
+				for _, pair in ipairs({ { lo[2], 1 - t }, { hi[2], t } }) do
+					local name = if pair[1] == "LowerTorso" then "LowerTorso" else side .. pair[1]
+					into[name] = (into[name] or 0) + (pair[2] :: number)
+				end
+				break
+			end
+		end
+	end
+	-- (the four largest shares, scaled back to one: a point can ride four joints at most)
+	local function rowOf(shares: { [string]: number }): { number }
+		local list = {}
+		for name, w in pairs(shares) do
+			if w > 1e-3 then
+				table.insert(list, { name, w })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a[2] > b[2]
+		end)
+		local total = 0
+		for k = 1, math.min(4, #list) do
+			total += list[k][2]
+		end
+		local row: { number } = {}
+		for k = 1, math.min(4, #list) do
+			table.insert(row, jointIndex[list[k][1]])
+			table.insert(row, list[k][2] / total)
+		end
+		return row
+	end
+	-- (each trunk piece's furthest skin from the body's middle, by angle and height: how deep each lies under the cloth)
+	local RADIAL_ANGLES, radialStep = 72, 0.03 * hf
+	local function radial(list: { Vector3 }): { [number]: number }
+		local t: { [number]: number } = {}
+		for _, q in ipairs(list) do
+			local dx, dy = q.X, q.Y - cy
+			local a = math.floor((math.atan2(dy, dx) + math.pi) / (2 * math.pi) * RADIAL_ANGLES) % RADIAL_ANGLES
+			local key = math.floor(q.Z / radialStep) * RADIAL_ANGLES + a
+			t[key] = math.max(t[key] or 0, math.sqrt(dx * dx + dy * dy))
+		end
+		return t
+	end
+	local utRadial, ltRadial = radial(pUpper), radial(pLower)
+	local function radialAt(t: { [number]: number }, q: Vector3): number
+		local dx, dy = q.X, q.Y - cy
+		local a = math.floor((math.atan2(dy, dx) + math.pi) / (2 * math.pi) * RADIAL_ANGLES) % RADIAL_ANGLES
+		local zb = math.floor(q.Z / radialStep)
+		local r = 0
+		for dz = -1, 1 do
+			r = math.max(r, t[(zb + dz) * RADIAL_ANGLES + a] or 0)
+		end
+		return r
+	end
 	for i, p in ipairs(vPos) do
 		points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -p.X, p.Z, p.Y
 		local rigid = vRigid[i]
-		if rigid then
-			local name = rigid :: string
-			local ring = vRing[i]
-			if ring < 0 or ring >= 2 then
-				follow[i] = { jointIndex[name], 1 }
+		if rigid and (string.find(rigid :: string, "HipHalf") ~= nil) then
+			follow[i] = { jointIndex[rigid :: string], 1 } -- (the seat's bowl rides the half turn)
+		elseif rigid then
+			-- (the leg from the point's own grid, else from the joint it rides; neither: that joint alone, as before)
+			local side = vLeg[i] or string.match(rigid :: string, "^(Left)") or string.match(rigid :: string, "^(Right)")
+			if side and vRing[i] >= 0 then
+				local shares: { [string]: number } = {}
+				legShares(side, vRing[i], shares)
+				follow[i] = rowOf(shares)
 			else
-				local row: { number } = {}
-				local shares = {
-					{ "LowerTorso", math.max(0, 1 - ring) },
-					{ (string.gsub(name, "UpperLeg", "HipHalf")), 1 - math.abs(ring - 1) },
-					{ name, math.max(0, ring - 1) },
-				}
-				for _, sh in ipairs(shares) do
-					if (sh[2] :: number) > 1e-3 then
-						table.insert(row, jointIndex[sh[1] :: string])
-						table.insert(row, sh[2] :: number)
-					end
-				end
-				follow[i] = row
+				follow[i] = { jointIndex[rigid :: string], 1 }
 			end
 		else
 			local upper = smooth((p.Z - (waist - waistBlend)) / (2 * waistBlend))
@@ -1052,16 +1148,46 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				--  and half, the standing pose's lean opened a gap at the front of each hip, user 2026-12-14)
 				upper = smooth((p.Z - (zBand - 4 * SHORTS_BAND * hf)) / (3.5 * SHORTS_BAND * hf))
 			end
-			local row: { number } = {}
-			if upper > 1e-3 then
-				table.insert(row, jointIndex.UpperTorso)
-				table.insert(row, upper)
+			-- (THE WAIST'S TURN SHARED TOO, user 2026-12-15, a walk: the hips' top, tucked inside the upper body at rest,
+			--  swung out through a band that rode the upper body alone; the shorts' band now rides HALF the waist's
+			--  turn, its top edge the upper body's. NOT the singlet: riding half the turn there, the belly of a big
+			--  body folded into the thighs at a squat's bottom came through it; it keeps its upper body / hips blend)
+			local top = 1
+			if shorts then
+				top = smooth((p.Z - (zBand - 0.15 * SHORTS_BAND * hf)) / (0.3 * SHORTS_BAND * hf))
 			end
-			if 1 - upper > 1e-3 then
-				table.insert(row, jointIndex.LowerTorso)
-				table.insert(row, 1 - upper)
+			-- (BOTH SKINS CLOSE UNDER THE CLOTH, Studio 2026-12-16, a 120 kg untrained stride, the waist bent 15 degrees:
+			--  a heavy upper body hangs over the hips like an apron, 0.35 below the waist behind, 0.06 under cloth that
+			--  rode the hips alone, and came through it. Where both pieces' skin is near the cloth, it rides each by how
+			--  near: the nearer skin moves least against it; a skin further than OUTER_SKIN under it has no say)
+			local r = math.sqrt(p.X * p.X + (p.Y - cy) ^ 2)
+			local rU, rL = radialAt(utRadial, p), radialAt(ltRadial, p)
+			if rU > 0 and rL > 0 and p.Z < waist and r > 0.1 * hf then
+				-- (room for the apron to move: below the waist, where both pieces are under it, the cloth stands at least
+				--  OVERLAP_ROOM off the outer skin; the tight shorts let it through even sharing the turn, Studio 2026-12-16)
+				local need = math.max(rU, rL) + OVERLAP_ROOM * hf
+				if r < need then
+					local out = Vector3.new(p.X, p.Y - cy, 0).Unit * (need - r)
+					points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -(p.X + out.X), p.Z, p.Y + out.Y
+					r = need
+				end
 			end
-			follow[i] = row
+			if rU > 0 and rL > 0 then
+				local function say(rSkin: number): number
+					local gap = math.max(r - rSkin, 0.004 * hf)
+					return (1 - smooth((gap - OUTER_SKIN * hf) / (OUTER_SKIN * hf))) / gap
+				end
+				local sU, sL = say(rU), say(rL)
+				if sU + sL > 0 then
+					upper = sU / (sU + sL)
+					top = 1 -- (the shorts too: under the band, riding the waist's half turn, the apron came through behind)
+				end
+			end
+			-- (the body of the cloth rides the hips, as before: sharing the legs' swing by height made the cloth beside
+			--  big hips slide off them at a stride, the hips came through the 83 kg untrained singlet, Studio 2026-12-15)
+			local shares: { [string]: number } = { UpperTorso = upper * top, WaistHalf = upper * (1 - top),
+				LowerTorso = 1 - upper }
+			follow[i] = rowOf(shares)
 		end
 	end
 	return {
@@ -1070,6 +1196,14 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		helpers = {
 			LeftHipHalf = { ["in"] = "LowerTorso", half_of = "LeftUpperLeg", at = { -hip.X, hip.Z, hip.Y } },
 			RightHipHalf = { ["in"] = "LowerTorso", half_of = "RightUpperLeg", at = { hip.X, hip.Z, hip.Y } },
+			LeftHipQuarter = { ["in"] = "LowerTorso", half_of = "LeftUpperLeg", at = { -hip.X, hip.Z, hip.Y }, share = 0.25 },
+			RightHipQuarter = { ["in"] = "LowerTorso", half_of = "RightUpperLeg", at = { hip.X, hip.Z, hip.Y }, share = 0.25 },
+			LeftHipThreeQuarter = { ["in"] = "LowerTorso", half_of = "LeftUpperLeg", at = { -hip.X, hip.Z, hip.Y },
+				share = 0.75 },
+			RightHipThreeQuarter = { ["in"] = "LowerTorso", half_of = "RightUpperLeg", at = { hip.X, hip.Z, hip.Y },
+				share = 0.75 },
+			WaistHalf = { ["in"] = "LowerTorso", half_of = "UpperTorso",
+				at = { jointAt.Waist.X, jointAt.Waist.Y, jointAt.Waist.Z } },
 		},
 	}
 end

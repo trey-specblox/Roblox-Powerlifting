@@ -42,6 +42,7 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local WornGearFit = require(script.Parent:WaitForChild("WornGearFit"))
 local LifterBodyService = require(script.Parent:WaitForChild("LifterBodyService"))
+local SpawnHide = require(script.Parent:WaitForChild("SpawnHide"))
 
 local GearService = {}
 
@@ -401,6 +402,8 @@ end
 
 -- Dresses each new character once its player's data and avatar have loaded.
 local function onCharacter(player: Player, character: Model)
+	-- (hidden from its first moment by SpawnHide, started first in the server's start-up; shown when dressed)
+	SpawnHide.hide(character)
 	task.spawn(function()
 		PlayerDataService.waitForData(player, 60)
 		if not player:HasAppearanceLoaded() then
@@ -416,10 +419,16 @@ local function onCharacter(player: Player, character: Model)
 		end
 		if player.Character == character then
 			-- The lifter body first (once per character): the gear and clothes are fitted to whichever body it has.
-			LifterBodyService.prepare(player, character)
-			dress(player)
-			refitOnResize(player, character)
+			local ok, problem = pcall(function()
+				LifterBodyService.prepare(player, character)
+				dress(player)
+				refitOnResize(player, character)
+			end)
+			if not ok then
+				warn("[GearService] dressing " .. player.Name .. " failed: " .. tostring(problem))
+			end
 		end
+		SpawnHide.show(character)
 	end)
 end
 

@@ -155,7 +155,7 @@ function RareStrongman.spawn(): (boolean, string)
 		classLabel = "120+",
 		bodyweightKg = 150,
 		competitionNumber = { Squat = 380, Bench = 250, Deadlift = 420 },
-	}, spot, Random.new())
+	}, spot, Random.new(), true) -- (his cartoon body: the column hold is made for it)
 	if made == nil then
 		return false, "Roblox couldn't make his body; try again."
 	end

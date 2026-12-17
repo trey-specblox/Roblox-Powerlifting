@@ -101,3 +101,52 @@ a corner piece, an edge crease for a body part". All front shots agree:
 3. Nothing is a separate piece: every muscle is a rounded rise of the one skin, meeting its neighbours in a crease.
 4. Back (the user's two back shots): sharp diagonal trap creases from the neck to mid-back, wide lats, a spine groove,
    the lower back narrower with two column lumps at the bottom; the back reads fairly flat and faceted, not bulgy.
+
+**Corrections the same day (user feedback on what was built):** keep FOUR ab rows, the top one pressed right up under
+the pec's lower edge (never delete a row, never leave a flat band under the pec: "structure that clears the gap"); the
+side fingers reach up to the pec's edge above them, which rises toward the armpit.
+
+## Whole-torso and leg rules (2026-12-14, learned the hard way)
+
+1. **One outline all round.** Seen from above, the torso is one smooth rounded shape at every height, centred on the
+   body's REAL middle (halfway between its front and back), widest at the side. Never let the back half be wider than
+   the front, and never leave a hollow ("crater") at the side. Measure the radius all the way round before and after.
+2. **Muscles run to the edges.** No plain band round any muscle group (the back's muscles run into the waistband and
+   out under the arms).
+3. **No seams you can see through.** Where two surfaces meet (the stomach and the back at the sides), they OVERLAP:
+   one tucks just under the other. Edge-to-edge seams open into slits.
+4. **Nothing sticks out at the waist.** The lower torso's top is tucked inside the upper body down to well under the
+   waistband; the glutes are drawn back to the line of the back (a slight curve only, no shelf, no bump).
+5. **The chest is wider than tall on every build.** Its height follows its width (the 120 kg proportions), so narrow
+   builds get a shorter chest; the abs follow it up.
+6. **Thighs are even columns** (references 245, 250, 142, 233, 146 back; 246, 249, 251 side; 125, 139, 247, 248
+   front): front and back equally full, two hamstrings with a groove down the back, a modest outer quad sweep, a middle
+   line and a teardrop above the inner knee; inside the hip line, never wider than the hips. The standing pose bends
+   the hips ~20 degrees: anything added to the top of the back of the thigh swings out as a bump under the shorts.
+7. **Light builds are not skinny.** Every class has at least half the big body's muscle shape (MuscleBody.LeanBulk);
+   fat still follows the class and training.
+8. **Check every change on 59 AND 120 kg** (and one in between), front, sides, back, above, below, close-ups, with the
+   shorts on AND off.
+
+## Clothes and gear on the moving body (2026-12-15/16, learned from the user's walking and squatting screenshots)
+
+1. **Check every garment MOVING:** two walk frames, mid squat, squat bottom, bench bottom, deadlift start, from four
+   sides, on a light, a mid untrained and a heavy body. Standing pictures alone hid most faults.
+2. **Find the source before fixing:** hide one body piece at a time; the piece whose hiding removes the fault is the
+   one coming through. (The "thighs through the shorts" at a squat's bottom were the knees in front of the hem;
+   the "hole" in a big singlet was the belly; skin over the waistband was the hips' top.)
+3. **A garment bends where the joint is.** A long blend smeared along the garment looks bent when straight and lets
+   skin through when bent (knee sleeves, round 1-2). Ride each piece exactly and share the bend only across a short
+   band at the joint, through quarter-turn steps (a blend between joints far apart shrinks the cloth in).
+4. **No bend room built into the resting shape:** room for deep bends made bulges ("a second knee"). Cover deep
+   bends with a helper that pushes out only while the joint bends (the knee sleeve's kneecap).
+5. **Garments hug the body:** legs follow the thigh's own muscles at 0.008 studs; the hips' outline leaves out the
+   hidden parts of other pieces (the thighs' tops inside the hips).
+6. **The body under the clothes must be clean too:** the hips' bottom was a square box standing out past the thighs
+   (round hips, a sharp point at the seat); it now curves down into the thighs (MuscleBody.tuckLowerBottom).
+7. **Two body pieces overlapping under cloth** (2026-12-16, 120 kg untrained walking): a heavy upper body hangs over
+   the hips like an apron, and the walk bends the waist about 15 degrees, so the apron moves against cloth that rides
+   only the hips. The trunk cloth now rides each piece by how near its skin lies (`MuscleGearFit` `OUTER_SKIN`) and,
+   below the waist, stands 0.06 x height off the outer skin where both pieces are under it (`OVERLAP_ROOM`).
+8. **Hips skin through a singlet does not show**: `MuscleWear` colours the hips piece like the singlet. Use a colour
+   test (hips green, upper body yellow) to tell which piece shows through.

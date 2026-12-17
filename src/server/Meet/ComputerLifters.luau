@@ -117,6 +117,8 @@ function ComputerLifters.plan(templates: { Template }, count: number, random: Ra
 			competitionNumber = competitionNumber,
 		})
 	end
+	-- (their muscle bodies built now, while the meet starts, so the weigh-in never waits for one)
+	LifterBodyService.warmFigureBodies(plans)
 	return plans
 end
 
@@ -297,8 +299,11 @@ end
 	A plain avatar for the computer lifter, standing (anchored) at `spot`, its
 	name above its head. Nil when Roblox could not make one: the computer
 	lifter still lifts, on the boards only.
+	It stands on the LIVE MUSCLE BODY its own numbers call for, in its random meet gear fitted to it
+	(LifterBodyService.prepareMuscleFigure, 2026-12-15), like the players; `cartoon` keeps the old cartoon body (the
+	beach strongman, whose column hold is made for it), as does a server where the muscle body is off.
 ]]
-function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random): Model?
+function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random, cartoon: boolean?): Model?
 	local ok, body = pcall(function()
 		local description = Instance.new("HumanoidDescription")
 		local skin = CONFIG.SkinColours[random:NextInteger(1, #CONFIG.SkinColours)]
@@ -334,11 +339,14 @@ function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random): Mo
 	local singlet = if torso and torso:IsA("BasePart") then torso.Color else Color3.fromRGB(30, 30, 34)
 	local worn = randomGear(random)
 	local tee = CONFIG.TeeColours[random:NextInteger(1, #CONFIG.TeeColours)]
-	local dressed = LifterBodyService.prepareFigure(model, LifterBuild.forNumbers(plan.bodyweightKg, plan.competitionNumber), {
+	local build = LifterBuild.forNumbers(plan.bodyweightKg, plan.competitionNumber)
+	local muscle = not cartoon
+		and LifterBodyService.prepareMuscleFigure(model, build, plan.bodyweightKg, plan.competitionNumber, worn, singlet)
+	local dressed = muscle or LifterBodyService.prepareFigure(model, build, {
 		Shirt = { item = "Tee", colour = tee },
 		Shoes = { item = "Sneakers", colour = Color3.fromRGB(40, 40, 46) },
 	})
-	if dressed and GearService().dressFigure(model, worn) == 0 then
+	if dressed and not muscle and GearService().dressFigure(model, worn) == 0 then
 		LifterBodyService.prepareFigure(model, LifterBuild.forNumbers(plan.bodyweightKg, plan.competitionNumber), {
 			Shirt = { item = "Tank", colour = singlet },
 			Bottom = { item = "Shorts", colour = Color3.fromRGB(24, 24, 27) },

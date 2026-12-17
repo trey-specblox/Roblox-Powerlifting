@@ -33,6 +33,11 @@
 	0.2, Ambient x0.7 (the same purple hue: was 0.882353, 0.666667, 0.941176), and the hall's light bars 1.5 -> 1.1
 	(StarterGymConfig.HallLightBrightness).
 
+	2026-12-15, BLOOM OFF (user, with a picture of their white-skinned lifter in the rack hall: "i thought we updated
+	the lights why is it still so bright and glowy"). A near-white skin (248, 248, 248) lit by the sun and the indoor
+	ambient is far past any bloom threshold: at Intensity 0.2 it still glowed, and thresholds 2.5 and 3 changed
+	nothing; only Intensity 0 cleared it (and the muscles read again). The rest of the hall looked the same either way.
+
 	Each value is the Lighting property (or the effect's) of the same name. Scenes that change the light for a
 	while (StateArenaLights, NationalsHallLights, the cinemas) save these values and put them back.
 ]]
@@ -66,7 +71,7 @@ LightingConfig.LightingOptional = {
 
 LightingConfig.Bloom = {
 	Enabled = true,
-	Intensity = 0.2,
+	Intensity = 0, -- (0.2 until 2026-12-15: white skin still glowed, see the header)
 	Size = 24,
 	Threshold = 2,
 }

@@ -34,11 +34,18 @@ export type Piece = {
 	follow: { { number } }?, -- per point: joint, share, joint, share ... (0-based index into the set's `joints`)
 	on: string?, -- a stiff piece: the body piece it is welded to
 }
-export type Helper = { ["in"]: string, half_of: string, at: { number } }
+-- (`push`, a KNEECAP helper: as well as half the turn, it moves the cloth on it forward along the half-turned front,
+--  by push x a share of the bend that rises from pushFrom to pushTo radians: MuscleGearJoints, MuscleGearLimbs.knee)
+-- (`share`: how much of the turn it takes, 0.5 when nil: knee sleeves add quarter and three-quarter helpers)
+export type Helper = { ["in"]: string, half_of: string, at: { number }, push: { number }?, pushFrom: number?, pushTo: number?,
+	share: number? }
 export type Palette = { [string]: Color3 }
 
 local HELPER_TAG = "MuscleGearHelper" -- on every helper's Bone, so each client finds the ones it must turn
 local HELPER_OF = "MuscleGearHalfOf" -- attribute on a helper's Bone: the body piece whose turn it halves
+local HELPER_PUSH = "MuscleGearPush" -- (a kneecap helper: Vector3 in its piece's frame, and the bend range, Vector2)
+local HELPER_PUSH_RANGE = "MuscleGearPushRange"
+local HELPER_SHARE = "MuscleGearTurnShare"
 -- A joint's Bone is NEVER named as its body piece: an animation's poses are applied by name to Bones as well as to the
 -- body's own joints, so a Bone called "LeftUpperLeg" inside the thigh was turned a second time on top of the thigh's
 -- own turn, and the cloth's legs swung out of the thighs whenever an animation played (Studio, 2026-12-09).
@@ -120,6 +127,9 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 end
 
 -- A joint (Bone) called `name` in `body`'s piece `inPiece`, `offset` from the piece's middle; made once per body.
+-- (one already there in another place is replaced: a body that grows in place, LifterBodyService.regrow, keeps the
+--  old body's joints on its new pieces, and cloth bound to them bent about the old knee: torn knee sleeves, Studio
+--  2026-12-14. Replaced, not moved, so MuscleGearJoints on the clients picks up the new place of a helper)
 local function jointIn(body: Model, inPiece: string, name: string, offset: Vector3): Bone?
 	local piece = body:FindFirstChild(inPiece)
 	if not (piece and piece:IsA("BasePart")) then
@@ -127,7 +137,10 @@ local function jointIn(body: Model, inPiece: string, name: string, offset: Vecto
 	end
 	local bone = piece:FindFirstChild(name)
 	if bone and bone:IsA("Bone") then
-		return bone
+		if (bone.CFrame.Position - offset).Magnitude < 1e-4 then
+			return bone
+		end
+		bone:Destroy()
 	end
 	local made = Instance.new("Bone")
 	made.Name = name
@@ -156,6 +169,12 @@ function MuscleGear.attach(body: Model, part: MeshPart, centre: Vector3, rest: {
 				local at = Vector3.new(helper.at[1], helper.at[2], helper.at[3])
 				local bone = jointIn(body, helper["in"], JOINT_PREFIX .. name, at - home.Position)
 				if bone then
+					local push = helper.push
+					bone:SetAttribute(HELPER_PUSH, if push
+						then home:VectorToObjectSpace(Vector3.new(push[1], push[2], push[3])) else nil)
+					bone:SetAttribute(HELPER_PUSH_RANGE, if push
+						then Vector2.new(helper.pushFrom or 0, helper.pushTo or math.pi) else nil)
+					bone:SetAttribute(HELPER_SHARE, helper.share)
 					bone:SetAttribute(HELPER_OF, helper.half_of)
 					CollectionService:AddTag(bone, HELPER_TAG)
 				end
