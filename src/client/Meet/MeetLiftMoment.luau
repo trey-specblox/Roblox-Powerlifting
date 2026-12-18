@@ -40,6 +40,7 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMeetRemotes"))
 
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
+local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local HallCameraGuard = require(script.Parent:WaitForChild("HallCameraGuard"))
 local MeetSoundController = require(script.Parent:WaitForChild("MeetSoundController"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
@@ -288,6 +289,27 @@ local function step(dt: number)
 	if current.stage == "Walk" and current.ritualWalk then
 		-- The coach's ritual's walk out: low behind them toward the lit platform, then low from in front and to one side.
 		local ahead = flatLook(root, camera)
+		-- (Your coach stands right at their back as they set off, still facing the chalk stand: shots taken from that
+		-- way had the gym owner's big body across the lens, the camera inside the stand, the chalk bowl at the frame's
+		-- edge, Studio 2026-12-18. With your coach there the walk's shots go by the way to the bar instead, so the
+		-- Follow shot is behind them on their way.)
+		local yourCoach = MeetCoachLook.shownNear(root.Position, 14)
+		local character = Players.LocalPlayer.Character
+		local rackValue = character and character:FindFirstChild(RACK_VALUE)
+		local rack = if rackValue and rackValue:IsA("ObjectValue") then rackValue.Value else nil
+		if yourCoach then
+			if rack and rack:IsA("Model") then
+				local toBar = rack:GetPivot().Position - root.Position
+				toBar = Vector3.new(toBar.X, 0, toBar.Z)
+				if toBar.Magnitude > 1 then
+					ahead = toBar.Unit
+				end
+			elseif elapsed < 1 then
+				-- (the bar isn't known on this screen yet in the walk's first frames: the ritual's last shot holds till
+				-- it is; the Follow shot from their facing was inside him, Studio 2026-12-18)
+				return
+			end
+		end
 		local shot = if elapsed < RITUAL.FollowSeconds then "Follow" else "Side"
 		local from = root.Position + Vector3.new(0, 1, 0)
 		if shot == "Follow" then

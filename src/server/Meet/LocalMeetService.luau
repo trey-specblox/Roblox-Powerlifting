@@ -671,6 +671,7 @@ local function sendLobby(player: Player)
 	if room then
 		state.zones = room.lobbyZones()
 	end
+	state.stateZone = zoneLink.stateRoom
 	-- The MEET picker's ladder card (GAME_DESIGN §46): this player's State ladder in their class this season.
 	local data = PlayerDataService.getData(player)
 	local classKey = data and ProfileOperations.getActiveClassKey(data)
@@ -5238,6 +5239,11 @@ function LocalMeetService.stateSignOff(player: Player, quiet: boolean?)
 		end
 		broadcastLobby()
 	end
+end
+
+-- Whether `player` may lift at State (their ladder in their class), and why not: for the State zone's invites.
+function LocalMeetService.stateQualified(player: Player): (boolean, string?)
+	return stateLadder(player)
 end
 
 -- Whether `player` is on the State list.

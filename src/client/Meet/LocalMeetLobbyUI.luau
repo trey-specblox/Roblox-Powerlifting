@@ -60,8 +60,9 @@ export type Ui = {
 	setClearView: (clear: boolean) -> (),
 	-- Standing in a join zone (the State arena's): its own panel shows at the bottom, so the MEETS card steps aside.
 	setInZone: (inZone: boolean) -> (),
-	-- `serverNow` is workspace:GetServerTimeNow().
-	drawLobby: (lobby: LocalMeetRemotes.LobbyState?, serverNow: number) -> (),
+	-- `serverNow` is workspace:GetServerTimeNow(); `inStateArena`: the player is in the State arena already (its waiting
+	-- area is right there, so the State row needs no GO THERE button).
+	drawLobby: (lobby: LocalMeetRemotes.LobbyState?, serverNow: number, inStateArena: boolean?) -> (),
 	drawStandings: (standings: LocalMeetRemotes.Standings?) -> (),
 	-- The NATIONALS row under the meets, from the server's view (nil or not shown: no row).
 	drawNationals: (view: NationalsRemotes.View?, serverNow: number) -> (),
@@ -437,7 +438,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		cardHolder.Visible = not liftingNow and not inZone
 	end
 
-	ui.drawLobby = function(lobby: LocalMeetRemotes.LobbyState?, serverNow: number)
+	ui.drawLobby = function(lobby: LocalMeetRemotes.LobbyState?, serverNow: number, inStateArena: boolean?)
 		if lobby == nil then
 			allowance.Text = "…"
 			for _, row in ipairs(listRows) do
@@ -493,6 +494,16 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 				row.status.Text = "QUALIFY FIRST  ·  " .. meet.notQualified
 				row.status.TextColor3 = C.muted
 				row.signUp.Text = "SIGN UP"
+				row.signUp.Visible = row.signUp.Visible and not lobby.stateZone
+			elseif meet.state and lobby.stateZone and not meet.signedUp then
+				-- (the State list is joined by standing in the arena's waiting area, GAME_DESIGN §46: a SIGN UP here was
+				-- only refused; the button takes them there instead)
+				row.status.Text = if meet.running then "IN PROGRESS  ·  WALK INTO THE WAITING AREA FOR THE NEXT ONE"
+					elseif closesIn <= 0 then "SIGN-UPS CLOSED  ·  STARTS IN " .. clockText(untilStart)
+					else string.format("STARTS IN %s  ·  %s  ·  WALK INTO THE WAITING AREA", clockText(untilStart), lifters)
+				row.status.TextColor3 = if meet.running or closesIn <= 0 then C.muted else OPEN_GREEN
+				row.signUp.Text = "GO THERE"
+				row.signUp.Visible = row.signUp.Visible and not inStateArena
 			elseif meet.state and meet.running then
 				-- The wait for the next one starts when this one finishes.
 				row.status.Text = if meet.signedUp then "IN PROGRESS  ·  YOU ARE ON THE NEXT LIST" else "IN PROGRESS  ·  NEXT LIST " .. lifters

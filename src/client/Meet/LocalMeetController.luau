@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local StateArenaConfig = require(Shared:WaitForChild("Config"):WaitForChild("StateArenaConfig"))
+local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
 local LocalRoomConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalRoomConfig"))
 -- (how far from the State arena's middle a player counts as at the State arena: its outer wall is at 156)
 local STATE_ARENA_REACH = 170
@@ -251,6 +252,16 @@ function LocalMeetController.start()
 			remotes.exit:FireServer()
 		end,
 		signUp = function(index: number)
+			-- (the State row's GO THERE: the State list is joined in the arena's waiting area, GAME_DESIGN §46)
+			local meet = lobby and (lobby :: LocalMeetRemotes.LobbyState).meets[index]
+			if meet and meet.state and (lobby :: LocalMeetRemotes.LobbyState).stateZone and not meet.signedUp then
+				task.spawn(function()
+					pcall(function()
+						TeleportRemotes.waitForClient(ReplicatedStorage):InvokeServer("StateArena")
+					end)
+				end)
+				return
+			end
 			remotes.signUp:FireServer(index)
 		end,
 		spectate = function(index: number)
@@ -390,7 +401,11 @@ function LocalMeetController.start()
 			return
 		end
 		nextDraw = os.clock() + 0.25
-		ui.drawLobby(lobby, Workspace:GetServerTimeNow())
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local offset = if root then root.Position - StateArenaConfig.Origin else nil
+		ui.drawLobby(lobby, Workspace:GetServerTimeNow(),
+			offset ~= nil and Vector3.new(offset.X, 0, offset.Z).Magnitude <= STATE_ARENA_REACH)
 		ui.drawNationals(nationals, Workspace:GetServerTimeNow())
 	end)
 	-- The tab counts down to the meet the player is signed up for, once a second.

@@ -508,9 +508,9 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	status.TextWrapped = true
 	status.TextYAlignment = Enum.TextYAlignment.Top
 
-	-- who is seated: two columns of four
+	-- who is in: two columns of four (standing in the zone counts since 2026-12-17: nobody sits, so not "SEATED")
 	local listTitle = label(bg, "SeatedTitle", UDim2.fromOffset(430, 40), UDim2.fromOffset(320, 40), 30, MUTED, HEAVY)
-	listTitle.Text = "SEATED"
+	listTitle.Text = "IN THE ZONE"
 	-- (eight lines: the State zone's 40 show the first seven and "+n MORE" on the last)
 	local names: { TextLabel } = {}
 	for i = 1, 8 do
@@ -1032,10 +1032,13 @@ end
 local INVITE_SECONDS = 30
 -- One player can't invite the same player again sooner than this.
 local INVITE_AGAIN_SECONDS = 10
+-- ... nor anyone at all sooner than this after their last invite (no popup spam across the server).
+local INVITE_ANY_SECONDS = 2
 type Invite = { from: Player, to: Player, zone: Zone, round: number, expiresAt: number }
 local invites: { [number]: Invite } = {}
 local nextInviteId = 0
 local lastInvite: { [Player]: { [Player]: number } } = {}
+local lastAnyInvite: { [Player]: number } = {}
 
 local function zoneName(zone: Zone): string
 	if zone.state then
@@ -1055,6 +1058,13 @@ local function busyWhy(player: Player, zone: Zone): string?
 	end
 	if player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil or LiftAttemptService.isAttemptActive(player) then
 		return "is lifting"
+	end
+	-- (State is for qualified lifters: an invite would only take them there to be refused)
+	if zone.state then
+		local qualified = LocalMeetService.stateQualified(player)
+		if not qualified then
+			return "hasn't qualified for State yet"
+		end
 	end
 	-- (in a meet hall: only the State arena itself is fine for the State zone)
 	if player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil then
@@ -1091,12 +1101,23 @@ local function sendInvite(from: Player, toUserId: number)
 		LocalMeetService.tell(from, "You just invited " .. to.DisplayName .. ".")
 		return
 	end
+	if os.clock() - (lastAnyInvite[from] or -math.huge) < INVITE_ANY_SECONDS then
+		return
+	end
+	if #zone.players >= seatCount(zone) then
+		LocalMeetService.tell(from, "Your zone is full.")
+		return
+	end
+	if zone.state and not zoneStands(zone) then
+		return
+	end
 	local why = busyWhy(to, zone)
 	if why then
 		LocalMeetService.tell(from, string.format("%s %s right now.", to.DisplayName, why))
 		return
 	end
 	mine[to] = os.clock()
+	lastAnyInvite[from] = os.clock()
 	nextInviteId += 1
 	local expiresAt = now() + INVITE_SECONDS
 	invites[nextInviteId] = { from = from, to = to, zone = zone, round = zone.round, expiresAt = expiresAt }
@@ -1367,6 +1388,10 @@ function LocalRoomService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastInvite[player] = nil
+		lastAnyInvite[player] = nil
+		for _, theirs in pairs(lastInvite) do
+			theirs[player] = nil
+		end
 		for id, invite in pairs(invites) do
 			if invite.from == player or invite.to == player then
 				invites[id] = nil

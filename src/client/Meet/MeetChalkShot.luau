@@ -31,6 +31,7 @@ local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMe
 
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
+local MeetShotGeometry = require(script.Parent:WaitForChild("MeetShotGeometry"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
 local MeetSoundController = require(script.Parent:WaitForChild("MeetSoundController"))
 
@@ -63,7 +64,16 @@ type Follower = {
 	attachment: Attachment?,
 }
 
-type Run = { chalk: MockMeetRemotes.ChalkView, lifter: Follower?, coach: Follower? }
+type Run = {
+	chalk: MockMeetRemotes.ChalkView,
+	lifter: Follower?,
+	coach: Follower?,
+	-- The way from the stand out to the camera (the open side, unless your coach stands in the way there), when it is
+	-- checked again, and the solid things round the stand (gathered once).
+	way: Vector3?,
+	wayCheckAt: number?,
+	solid: { BasePart }?,
+}
 local run: Run? = nil
 
 local function makeFollower(figure: Model?, id: string, moments: { Moment }, handName: string): Follower?
@@ -157,11 +167,47 @@ local function step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local viewport = camera.ViewportSize
 	local shot = SETTINGS.Shot
-	local out = current.chalk.out
-	local right = (-out):Cross(Vector3.yAxis)
 	-- Further back for a coach bigger than the shot was made for (the gym owner's own body; MeetCoachLook.sizeFactor,
 	-- 1 for the lift coaches; user 2026-12-18: "change depending on the coach size").
 	local back = shot.Back * MeetCoachLook.sizeFactor(current.coach and current.coach.figure)
+	-- From the open side, unless your coach stands between it and the lifter (the gym owner hid them at a Local meet,
+	-- Studio 2026-12-18): then the first way round (a little turned, then the far side) where he hides neither their
+	-- head nor chest and nothing solid stands in the way. Kept while it works; looked at twice a second.
+	local out = current.chalk.out
+	local shown = current.coach and MeetCoachLook.shownAs(current.coach.figure)
+	local character = Players.LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	local chest = character and character:FindFirstChild("UpperTorso")
+	if shown and head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
+		local now = os.clock()
+		if current.way == nil or now >= (current.wayCheckAt or 0) then
+			current.wayCheckAt = now + 0.5
+			if current.solid == nil then
+				current.solid = MeetShotGeometry.solidNear(current.chalk.at, 12, head.Position.Y - 4.5)
+			end
+			local solid = current.solid or {}
+			local function clear(way: Vector3): boolean
+				local eye = current.chalk.at + way * back + Vector3.new(0, shot.Up, 0)
+				return not MeetShotGeometry.lineHits(shown :: Model, eye, head.Position)
+					and not MeetShotGeometry.lineHits(shown :: Model, eye, chest.Position)
+					and not MeetShotGeometry.insideAny(solid, eye, 0.5)
+					and not MeetShotGeometry.lineHitsParts(solid :: { any }, eye, head.Position)
+			end
+			if current.way == nil or not clear(current.way :: Vector3) then
+				local chosen = out
+				for _, degrees in ipairs({ 0, 20, -20, 40, -40, 180, 160, -160 }) do
+					local way = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(out)
+					if clear(way) then
+						chosen = way
+						break
+					end
+				end
+				current.way = chosen
+			end
+		end
+		out = current.way :: Vector3
+	end
+	local right = (-out):Cross(Vector3.yAxis)
 	-- Moved sideways, not turned, so the group sits in the clear part of the screen, clear of the standings on its left.
 	local halfWidth = back * math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / viewport.Y
 	local clearCentre = clearWidth(viewport) * shot.ClearShare / viewport.X

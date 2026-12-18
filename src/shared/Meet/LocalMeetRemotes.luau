@@ -181,6 +181,9 @@ export type LobbyState = {
 	ladder: { classKey: string, points: number, target: number, qualified: boolean }?,
 	-- The Local meet room's join zones (GAME_DESIGN §46), when the room is open.
 	zones: { ZoneRow }?,
+	-- The State arena's waiting area is the way onto the State list (GAME_DESIGN §46): the MEETS list's State row sends
+	-- the player there instead of signing them up.
+	stateZone: boolean?,
 }
 
 -- One of the Local meet room's join zones, as the MEET picker sees it.

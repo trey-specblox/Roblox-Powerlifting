@@ -155,6 +155,18 @@ function MeetCoachLook.shownAs(figure: Model?): Model?
 	return doubles[figure] or figure
 end
 
+-- The copy of your coach standing within `radius` studs of `position` on this screen, if one is (the walk out's camera
+-- keeps out of him: MeetLiftMoment).
+function MeetCoachLook.shownNear(position: Vector3, radius: number): Model?
+	for _, copy in pairs(doubles) do
+		local root = copy.Parent and copy:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and (root.Position - position).Magnitude <= radius then
+			return copy
+		end
+	end
+	return nil
+end
+
 --[[
 	How much bigger than the meet shots were made for the coach shown for `figure` is (1 = fits them as they are; user
 	2026-12-18: "i want the camera to change depending on the coach size its just gym owner that is too big to fit in
