@@ -23,6 +23,10 @@
 			"StartNationals" (no value) starts the next Nationals in NationalsConfig.ForceLeadSeconds, in every server.
 			"SkipMeetToEnd" with a place (1-3, 4 = off the podium) ends the admin's own meet now in that place (saves
 			nothing). "ForceLiftResult" with "Pass", "Fail" or nil (Studio only) forces every lift's result.
+			DEV TOOLS (the admin's own): "SetFly" with true/false; "Spawn" with { id = a spawnables id, origin = the
+			camera's Vector3, direction = its look Vector3 }; "UndoSpawn"; "ClearSpawned".
+			BODY page (the admin's own look, never saved): "SetBodyPreview" with { classKg = an AdminConfig.BodyPreviewClasses
+			kg, squat, deadlift, bench = 0..1 }, or nil for their own body again.
 ]]
 
 local AdminRemotes = {}
@@ -45,6 +49,21 @@ export type AdminView = {
 	meets: { { index: number, label: string, signedUp: number, running: boolean } },
 	-- STUDIO ONLY: "Pass" or "Fail" while every lift's result is forced (StudioForcePhaseResult), else nil.
 	forcedLiftResult: string?,
+	-- DEV TOOLS: whether the server lets the admin fly now, how many spawned things are out, and (only in the answer to
+	-- the panel's first ask) everything that can be spawned.
+	flying: boolean,
+	spawnedCount: number,
+	spawnables: { { id: string, label: string } }?,
+	-- BODY page: the class and levels the admin's own body is shown at now (preview = false: their own body's).
+	bodyPreview: BodyPreviewView?,
+}
+
+export type BodyPreviewView = {
+	preview: boolean,
+	classKg: number,
+	squat: number,
+	deadlift: number,
+	bench: number,
 }
 
 -- One player's stats on the PLAYER STATS page. `values` by AdminConfig.StatFields id; `effective` the technique stats

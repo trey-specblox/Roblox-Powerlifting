@@ -24,6 +24,9 @@
 	  the admin's own Local/Regional/State meet now in a chosen place, so the coach scene and the medal ceremony play
 	  (LocalMeetService.adminSkipToEnd; the skipped meet saves nothing). STUDIO ONLY: EVERY LIFT PASSES / FAILS sets the
 	  workspace attribute StudioForcePhaseResult that LiftAttemptService reads only in Studio
+	- DEV TOOLS (user 2026-12-14: trailers and messing around after release): FLY sets the admin's own player attribute
+	  AdminFly, which the client's AdminFly reads (no attribute, no flying); SPAWN / UNDO / CLEAR SPAWNED place props
+	  where the admin looks (AdminSpawner). The free camera is client-only (AdminFreecam): it moves only the admin's view
 	- every use is in the server's log, with whose save it changed
 
 	To add a tool: a new action in `actions` here, and its buttons in client AdminPanel.
@@ -56,6 +59,9 @@ local HoldService = require(ServerRoot:WaitForChild("PlayerData"):WaitForChild("
 local RankConfig = require(Shared:WaitForChild("Config"):WaitForChild("RankConfig"))
 local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetLevelConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
+local AdminSpawner = require(script.Parent:WaitForChild("AdminSpawner"))
+local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
+local BodyRefreshService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
 
 local AdminService = {}
 
@@ -157,7 +163,19 @@ local function forcedLiftResult(): string?
 	return if value == "Pass" or value == "Fail" then value else nil
 end
 
-local function viewFor(player: Player, targetUserId: any?): AdminRemotes.AdminView
+-- The player attribute the client's fly controller obeys (set only here, for admins).
+local FLY_ATTRIBUTE = "AdminFly"
+
+-- The BODY page: the class and levels the admin's body is shown at, or (preview = false) their own body's.
+local function bodyPreviewView(player: Player): AdminRemotes.BodyPreviewView
+	local shown = LifterBodyService.getPreview(player)
+	local squat, deadlift, bench = LifterBodyService.muscleLevels(player)
+	return { preview = shown ~= nil, classKg = LifterBodyService.muscleClass(player), squat = squat, deadlift = deadlift,
+		bench = bench }
+end
+
+-- `withCatalog`: the spawn list too (only on opening the panel; it doesn't change).
+local function viewFor(player: Player, targetUserId: any?, withCatalog: boolean?): AdminRemotes.AdminView
 	local list = {}
 	for _, other in ipairs(Players:GetPlayers()) do
 		table.insert(list, { userId = other.UserId, name = other.Name })
@@ -168,7 +186,9 @@ local function viewFor(player: Player, targetUserId: any?): AdminRemotes.AdminVi
 	local target = if targetUserId == nil then player else playerFor(targetUserId)
 	return { coins = PlayerDataService.getCoins(player) or 0, crateRarity = ShopService.getForcedRarity(player),
 		forcedDrop = GearService.getForcedDrop(player), players = list, target = if target then targetViewFor(target) else nil,
-		meets = LocalMeetService.adminMeets(), forcedLiftResult = forcedLiftResult() }
+		meets = LocalMeetService.adminMeets(), forcedLiftResult = forcedLiftResult(),
+		flying = player:GetAttribute(FLY_ATTRIBUTE) == true, spawnedCount = AdminSpawner.count(),
+		spawnables = if withCatalog then AdminSpawner.catalog() else nil, bodyPreview = bodyPreviewView(player) }
 end
 
 -- The PLAYER STATS page's target: the player in this server named by `value.userId`, or nil and why not.
@@ -273,6 +293,55 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		return true, if value == "Pass" then "Every lift passes (you still play the minigames)."
 			elseif value == "Fail" then "Every lift fails (you still play the minigames)."
 			else "Lifts are played for real again."
+	end,
+	-- BODY page (user 2026-12-16, "a build selector, or a slider"): the admin's own muscle body shown as weight class
+	-- `value.classKg` (AdminConfig.BodyPreviewClasses) trained `value.squat` / `value.deadlift` / `value.bench` (0..1).
+	-- nil = back to their own body. Only the look: nothing is saved (LifterBodyService.setPreview).
+	SetBodyPreview = function(player: Player, value: any): (boolean, string)
+		if value == nil then
+			LifterBodyService.setPreview(player, nil, nil)
+			BodyRefreshService.refreshNow(player)
+			return true, "Back to your own body (from your bodyweight and lifts)."
+		end
+		if typeof(value) ~= "table" or not table.find(AdminConfig.BodyPreviewClasses, value.classKg) then
+			return false, "That isn't a weight class."
+		end
+		local levels = {}
+		for index, lift in ipairs({ "squat", "deadlift", "bench" }) do
+			local level = value[lift]
+			if typeof(level) ~= "number" or level ~= level then
+				return false, "That isn't a training level."
+			end
+			levels[index] = math.clamp(level, 0, 1)
+		end
+		if not LifterBodyService.muscleEnabled() then
+			return false, "The muscle body is off in this server."
+		end
+		LifterBodyService.setPreview(player, value.classKg, Vector3.new(levels[1], levels[2], levels[3]))
+		BodyRefreshService.refreshNow(player)
+		return true, string.format("Showing %d kg, trained %d%%. Close the panel to look.",
+			value.classKg, math.floor((levels[1] + levels[2] + levels[3]) / 3 * 100 + 0.5))
+	end,
+	-- DEV TOOLS: FLY on (true) or off (false) for the admin's own character. The client flies only while this is set.
+	SetFly = function(player: Player, value: any): (boolean, string)
+		if typeof(value) ~= "boolean" then
+			return false, "That isn't on or off."
+		end
+		player:SetAttribute(FLY_ATTRIBUTE, if value then true else nil)
+		return true, if value then "Fly ON: WASD, E up, Q down, Shift faster. Shift+X lands." else "Fly OFF."
+	end,
+	-- DEV TOOLS: a copy of a spawn-list item ({ id, origin, direction }: where the admin's camera is and looks).
+	Spawn = function(player: Player, value: any): (boolean, string)
+		if typeof(value) ~= "table" then
+			return false, "Pick something to spawn."
+		end
+		return AdminSpawner.spawn(player, value.id, value.origin, value.direction)
+	end,
+	UndoSpawn = function(_player: Player, _value: any): (boolean, string)
+		return AdminSpawner.undo()
+	end,
+	ClearSpawned = function(_player: Player, _value: any): (boolean, string)
+		return AdminSpawner.clear()
 	end,
 	-- PLAYER STATS: one typed stat for any player here.
 	SetStat = function(_player: Player, value: any): (boolean, string)
@@ -513,7 +582,8 @@ function AdminService.start()
 		if not isAdmin(player) then
 			return nil
 		end
-		return viewFor(player, targetUserId)
+		-- The first ask (no player chosen yet) carries the spawn list.
+		return viewFor(player, targetUserId, targetUserId == nil)
 	end
 	remotes.action.OnServerInvoke = function(player: Player, action: any, value: any): (boolean, string, AdminRemotes.AdminView?)
 		if not isAdmin(player) then

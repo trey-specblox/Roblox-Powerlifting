@@ -71,6 +71,16 @@ for _, lift in ipairs(ProgressionConfig.Lifts) do
 end
 AdminConfig.StatFields = fields
 
+--[[
+	The BODY page (user 2026-12-16: "how do i check all builds can you build me a build selector, or a slider"): the
+	admin's OWN muscle body shown as any weight class and any training level, to check every build. Only a look: the
+	admin's real bodyweight, lifts and save are untouched, and it ends with MY OWN BODY or on leaving the server.
+	BodyPreviewClasses = the muscle body's classes (kg, LifterBodyService.classForKg); BodyPreviewLevels = the quick picks
+	of the TRAINED slider (0 = untrained, 1 = maxed; the slider gives any step of 0.05, the body's own step).
+]]
+AdminConfig.BodyPreviewClasses = { 53, 59, 66, 74, 83, 93, 105, 120 }
+AdminConfig.BodyPreviewLevels = { 0, 0.25, 0.5, 0.75, 1 }
+
 -- The stat field with this id, or nil. Safe with anything a client sends.
 function AdminConfig.statField(id: any): StatField?
 	for _, field in ipairs(AdminConfig.StatFields) do

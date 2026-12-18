@@ -18,6 +18,15 @@
 			TEST A MEET'S END (user 2026-12-02): SKIP MY MEET TO THE END in 1st, 2nd, 3rd or off the podium (signed up,
 			                or lifting: the coach scene and the ceremony play; nothing is saved), and in Studio EVERY
 			                LIFT: PLAY IT / AUTO-PASS / AUTO-FAIL (StudioForcePhaseResult)
+		DEV TOOLS page (user 2026-12-14: trailers, and "spawn stuff, fly around, anything I want" after release):
+			FREE CAMERA     on / off (also Shift+F), HIDE UI, speed (client AdminFreecam: only this player's view)
+			FLY             on / off (also Shift+X), speed: the server sets the AdminFly attribute (client AdminFly obeys)
+			SPAWN           a searchable list of the game's props: a copy where the middle of the screen points (server
+			                AdminSpawner); UNDO LAST, CLEAR ALL
+		BODY page (user 2026-12-16: "how do i check all builds can you build me a build selector, or a slider"): your
+		                own muscle body shown as any WEIGHT CLASS (8 buttons) and TRAINED level (a slider, 0-100% in the
+		                body's 5% steps, and quick picks); PREV / NEXT step through every class x 0/25/50/75/100%; MY OWN
+		                BODY goes back. Only the look: nothing is saved (server LifterBodyService.setPreview)
 		CELEBRATIONS tab: opens the celebration viewer (client CelebrationViewer, user 2026-11-11)
 		PLAYER STATS page (user 2026-11-08: "fully control anyones stats"), any player in the server:
 			< NAME >        pick the player
@@ -31,6 +40,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
@@ -44,6 +55,9 @@ local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRem
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
+local AdminFolder = script.Parent.Parent:WaitForChild("Admin")
+local AdminFreecam = require(AdminFolder:WaitForChild("AdminFreecam"))
+local AdminFly = require(AdminFolder:WaitForChild("AdminFly"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -152,6 +166,8 @@ function AdminPanel.start()
 	end
 	local toolsPage = page("ToolsPage")
 	local statsPage = page("StatsPage")
+	local devPage = page("DevPage")
+	local bodyPage = page("BodyPage")
 
 	local rarityButtons: { [string]: TextButton } = {}
 	-- START A MEET NOW: each meet's button, by its number, made when the meets list first arrives (a server just started may
@@ -165,6 +181,10 @@ function AdminPanel.start()
 	local testSection: Frame
 	local pageButtons: { [string]: TextButton } = {}
 	local NORMAL = "Normal"
+	-- DEV TOOLS: set by the page's code below, called with each answer from the server.
+	local applyDev: (view: AdminRemotes.AdminView) -> () = function() end
+	-- BODY: likewise.
+	local applyBody: (view: AdminRemotes.AdminView) -> () = function() end
 
 	local function highlight(buttons: { [string]: TextButton }, chosen: string)
 		for id, button in pairs(buttons) do
@@ -231,6 +251,8 @@ function AdminPanel.start()
 			end
 		end
 		applyTarget(view)
+		applyDev(view)
+		applyBody(view)
 	end
 
 	local busy = false
@@ -266,21 +288,32 @@ function AdminPanel.start()
 	local function showPage(name: string)
 		toolsPage.Visible = name == "Tools"
 		statsPage.Visible = name == "Stats"
+		devPage.Visible = name == "Dev"
+		bodyPage.Visible = name == "Body"
 		highlight(pageButtons, name)
 		status.Text = ""
 	end
 	do
-		local position, size = cell(1, 3, 52, 42)
+		local position, size = cell(1, 5, 52, 42)
 		pageButtons.Tools = UIStyle.button(body, "ToolsPageButton", "MY TOOLS", position, size, "outline", function()
 			showPage("Tools")
 		end)
-		position, size = cell(2, 3, 52, 42)
+		position, size = cell(2, 5, 52, 42)
 		pageButtons.Stats = UIStyle.button(body, "StatsPageButton", "PLAYER STATS", position, size, "outline", function()
 			showPage("Stats")
 			refresh()
 		end)
+		position, size = cell(3, 5, 52, 42)
+		pageButtons.Dev = UIStyle.button(body, "DevPageButton", "DEV TOOLS", position, size, "outline", function()
+			showPage("Dev")
+		end)
+		position, size = cell(4, 5, 52, 42)
+		pageButtons.Body = UIStyle.button(body, "BodyPageButton", "BODY", position, size, "outline", function()
+			showPage("Body")
+			refresh()
+		end)
 		-- CELEBRATIONS (user 2026-11-11): the celebration viewer, over the panel (which steps aside).
-		position, size = cell(3, 3, 52, 42)
+		position, size = cell(5, 5, 52, 42)
 		UIStyle.button(body, "CelebrationsButton", "CELEBRATIONS", position, size, "outline", function()
 			holder.Visible = false
 			CelebrationViewer.open()
@@ -589,6 +622,358 @@ function AdminPanel.start()
 	spacer.Position = UDim2.fromOffset(0, coachY + 26 + 42)
 	spacer.Size = UDim2.new(1, 0, 0, 16)
 	spacer.Parent = statsPage
+
+
+	-- ------------------------------------------------------------ DEV TOOLS
+	-- (user 2026-12-14) Free camera and fly for trailers, and spawning the game's props. Pieces keep their places from the
+	-- body's top, like the other pages.
+	local devNote = UIStyle.text(devPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 38), SIZES.small, C.muted)
+	devNote.Text = "The camera is only on your screen. Flying and spawns are seen by everyone; spawns are never saved."
+	devNote.TextWrapped = true
+
+	-- A yes/no button: yellow when on.
+	local function setToggle(button: TextButton, label: string, isOn: boolean)
+		button.Text = label .. (if isOn then ": ON" else ": OFF")
+		button.BackgroundColor3 = if isOn then C.yellow else C.navyDeep
+		button.TextColor3 = if isOn then C.ink else C.white
+	end
+
+	local camTitle = UIStyle.text(devPage, "CamTitle", UDim2.fromOffset(MARGIN, 146), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+	camTitle.Text = "FREE CAMERA  (SHIFT+F)"
+	local camHelp = UIStyle.text(devPage, "CamHelp", UDim2.fromOffset(MARGIN, 174), UDim2.new(1, -2 * MARGIN, 0, 38), SIZES.small, C.muted)
+	camHelp.Text = "WASD move, E/Q up/down, mouse look, wheel speed, Shift fast, Ctrl slow, -/= zoom, Z frees the mouse."
+	camHelp.TextWrapped = true
+	local position, size = cell(1, 2, 216)
+	local camButton = UIStyle.button(devPage, "Freecam", "", position, size, "outline", function()
+		holder.Visible = false
+		AdminFreecam.toggle()
+	end)
+	position, size = cell(2, 2, 216)
+	local hideButton: TextButton
+	hideButton = UIStyle.button(devPage, "HideUi", "", position, size, "outline", function()
+		AdminFreecam.setHideUi(not AdminFreecam.getHideUi())
+		setToggle(hideButton, "HIDE ALL UI", AdminFreecam.getHideUi())
+	end)
+	setToggle(camButton, "FREE CAMERA", false)
+	setToggle(hideButton, "HIDE ALL UI", false)
+	AdminFreecam.onChanged(function(isOn)
+		setToggle(camButton, "FREE CAMERA", isOn)
+	end)
+	local camSpeeds = { 0.25, 0.5, 1, 2, 4 }
+	local camSpeedButtons: { [string]: TextButton } = {}
+	for index, value in ipairs(camSpeeds) do
+		position, size = cell(index, #camSpeeds, 276, 36)
+		camSpeedButtons[tostring(value)] = UIStyle.button(devPage, "CamSpeed_" .. index, string.format("%gx", value), position, size,
+			"outline", function()
+				AdminFreecam.setSpeed(value)
+				highlight(camSpeedButtons, tostring(value))
+			end)
+	end
+	highlight(camSpeedButtons, tostring(AdminFreecam.getSpeed()))
+
+	local flyTitle = UIStyle.text(devPage, "FlyTitle", UDim2.fromOffset(MARGIN, 326), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+	flyTitle.Text = "FLY  (SHIFT+X)"
+	local flyHelp = UIStyle.text(devPage, "FlyHelp", UDim2.fromOffset(MARGIN, 354), UDim2.new(1, -2 * MARGIN, 0, 38), SIZES.small, C.muted)
+	flyHelp.Text = "WASD where the camera looks, E or Space up, Q or Ctrl down, Shift fast. Off: you fall and land."
+	flyHelp.TextWrapped = true
+	local flying = false
+	position, size = cell(1, 2, 396)
+	local flyButton = UIStyle.button(devPage, "Fly", "", position, size, "outline", function()
+		ask("SetFly", not flying)
+	end)
+	setToggle(flyButton, "FLY", false)
+	local flySpeeds = { 30, 60, 120, 250 }
+	local flySpeedButtons: { [string]: TextButton } = {}
+	for index, value in ipairs(flySpeeds) do
+		-- Two to a row in the right half.
+		local column = (index - 1) % 2
+		local row = math.floor((index - 1) / 2)
+		local half = (PANEL_WIDTH - 2 * MARGIN - GAP) / 2
+		local chip = (half - GAP) / 2
+		flySpeedButtons[tostring(value)] = UIStyle.button(devPage, "FlySpeed_" .. index, string.format("%d STUDS/S", value),
+			UDim2.fromOffset(MARGIN + half + GAP + column * (chip + GAP), 396 + row * 27), UDim2.fromOffset(chip, 23), "outline", function()
+				AdminFly.setSpeed(value)
+				highlight(flySpeedButtons, tostring(value))
+			end)
+	end
+	highlight(flySpeedButtons, tostring(AdminFly.getSpeed()))
+
+	local spawnTitle = UIStyle.text(devPage, "SpawnTitle", UDim2.fromOffset(MARGIN, 462), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+	spawnTitle.Text = "SPAWN  (WHERE THE MIDDLE OF YOUR SCREEN POINTS)"
+	local search = Instance.new("TextBox")
+	search.Name = "Search"
+	position, size = cell(1, 3, 494, 40)
+	search.Position = position
+	search.Size = size
+	search.BackgroundColor3 = C.navyDeep
+	search.BorderSizePixel = 0
+	search.TextColor3 = C.white
+	search.PlaceholderText = "SEARCH..."
+	search.PlaceholderColor3 = C.muted
+	search.FontFace = UIStyle.font(Enum.FontWeight.Bold)
+	search.TextSize = SIZES.small
+	search.ClearTextOnFocus = false
+	search.Text = ""
+	search.Parent = devPage
+	UIStyle.stroke(search, C.white, 1, 0.3)
+	position, size = cell(2, 3, 494, 40)
+	UIStyle.button(devPage, "UndoSpawn", "UNDO LAST", position, size, "outline", function()
+		ask("UndoSpawn", nil)
+	end)
+	position, size = cell(3, 3, 494, 40)
+	local clearButton = UIStyle.button(devPage, "ClearSpawned", "CLEAR ALL", position, size, "danger", function()
+		ask("ClearSpawned", nil)
+	end)
+
+	-- The list, three to a row, filtered by the search box.
+	local SPAWN_TOP = 546
+	local SPAWN_ROW = 44
+	local spawnButtons: { { button: TextButton, label: string } } = {}
+	local spawnEmpty = UIStyle.text(devPage, "SpawnEmpty", UDim2.fromOffset(MARGIN, SPAWN_TOP), UDim2.new(1, -2 * MARGIN, 0, 24), SIZES.small, C.muted)
+	spawnEmpty.Text = "No props loaded in this server yet."
+	local spawnSpacer = Instance.new("Frame")
+	spawnSpacer.Name = "BottomSpace"
+	spawnSpacer.BackgroundTransparency = 1
+	spawnSpacer.Size = UDim2.new(1, 0, 0, 16)
+	spawnSpacer.Parent = devPage
+	local function layoutSpawns()
+		local words = string.lower(search.Text)
+		local shown = 0
+		for _, entry in ipairs(spawnButtons) do
+			local match = words == "" or string.find(string.lower(entry.label), words, 1, true) ~= nil
+			entry.button.Visible = match
+			if match then
+				shown += 1
+				local p, sz = cell((shown - 1) % 3 + 1, 3, SPAWN_TOP + math.floor((shown - 1) / 3) * SPAWN_ROW, SPAWN_ROW - 8)
+				entry.button.Position = p
+				entry.button.Size = sz
+			end
+		end
+		spawnEmpty.Visible = shown == 0
+		if #spawnButtons > 0 then
+			spawnEmpty.Text = "Nothing matches."
+		end
+		spawnSpacer.Position = UDim2.fromOffset(0, SPAWN_TOP + math.ceil(math.max(shown, 1) / 3) * SPAWN_ROW)
+	end
+	search:GetPropertyChangedSignal("Text"):Connect(layoutSpawns)
+	local function makeSpawnButtons(list: { { id: string, label: string } })
+		for _, item in ipairs(list) do
+			local button = UIStyle.button(devPage, "Spawn_" .. item.id, item.label, UDim2.new(), UDim2.new(), "outline", function()
+				local camera = Workspace.CurrentCamera
+				if camera == nil then
+					return
+				end
+				ask("Spawn", { id = item.id, origin = camera.CFrame.Position, direction = camera.CFrame.LookVector })
+			end)
+			table.insert(spawnButtons, { button = button, label = item.label })
+		end
+		layoutSpawns()
+	end
+
+	applyDev = function(view)
+		flying = view.flying == true
+		setToggle(flyButton, "FLY", flying)
+		clearButton.Text = string.format("CLEAR ALL (%d)", view.spawnedCount or 0)
+		if #spawnButtons == 0 and view.spawnables and #view.spawnables > 0 then
+			makeSpawnButtons(view.spawnables)
+		end
+	end
+	layoutSpawns()
+	AdminFly.start()
+
+	-- ------------------------------------------------------------ BODY
+	-- (user 2026-12-16: "how do i check all builds can you build me a build selector, or a slider") Your own muscle body as
+	-- any weight class and training level. The server checks every value (AdminService SetBodyPreview).
+	local bodyNote = UIStyle.text(bodyPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 38), SIZES.small, C.muted)
+	bodyNote.Text = "Only your look, seen by everyone here: nothing is saved. It grows in a few seconds, not during a lift or a meet."
+	bodyNote.TextWrapped = true
+
+	local CLASSES = AdminConfig.BodyPreviewClasses
+	local LEVELS = AdminConfig.BodyPreviewLevels
+	-- What the page will ask for next: the chosen class and level (filled from the server's answer until one is picked).
+	local chosenKg = CLASSES[#CLASSES]
+	local chosenLevel = 0
+	local picked = false
+
+	local classTitle = UIStyle.text(bodyPage, "ClassTitle", UDim2.fromOffset(MARGIN, 146), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+	classTitle.Text = "WEIGHT CLASS"
+	local classButtons: { [string]: TextButton } = {}
+	local sendBody: () -> ()
+	for index, kg in ipairs(CLASSES) do
+		local column = (index - 1) % 4 + 1
+		local row = math.floor((index - 1) / 4)
+		local position, size = cell(column, 4, 178 + row * 52, 44)
+		classButtons[tostring(kg)] = UIStyle.button(bodyPage, "Class_" .. kg, string.format("%d KG", kg), position, size, "outline", function()
+			chosenKg = kg
+			sendBody()
+		end)
+	end
+
+	local levelTitle = UIStyle.text(bodyPage, "LevelTitle", UDim2.fromOffset(MARGIN, 290), UDim2.new(0.6, -MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+	levelTitle.Text = "TRAINED  (0% = UNTRAINED)"
+	local levelText = UIStyle.text(bodyPage, "LevelValue", UDim2.new(0.6, 0, 0, 290), UDim2.new(0.4, -MARGIN, 0, 28), SIZES.heading, C.yellow, UIStyle.heading())
+	levelText.TextXAlignment = Enum.TextXAlignment.Right
+
+	-- The slider: a dark track, a yellow fill and a round knob; drag it or press the track, the body is asked for on letting go.
+	local track = Instance.new("Frame")
+	track.Name = "Track"
+	track.Position = UDim2.fromOffset(MARGIN + 14, 334)
+	track.Size = UDim2.new(1, -2 * MARGIN - 28, 0, 18)
+	track.BackgroundColor3 = C.navyDeep
+	track.BorderSizePixel = 0
+	track.Active = true
+	track.Parent = bodyPage
+	UIStyle.stroke(track, C.white, 1, 0.3)
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(1, 0)
+	trackCorner.Parent = track
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = C.yellow
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	trackCorner:Clone().Parent = fill
+	local knob = Instance.new("Frame")
+	knob.Name = "Knob"
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Size = UDim2.fromOffset(34, 34)
+	knob.BackgroundColor3 = C.white
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 3
+	knob.Parent = track
+	trackCorner:Clone().Parent = knob
+	UIStyle.stroke(knob, C.ink, 2)
+
+	local levelButtons: { [string]: TextButton } = {}
+	local function drawLevel()
+		fill.Size = UDim2.fromScale(chosenLevel, 1)
+		knob.Position = UDim2.fromScale(chosenLevel, 0.5)
+		levelText.Text = string.format("%d%%", math.floor(chosenLevel * 100 + 0.5))
+		highlight(levelButtons, string.format("%.2f", chosenLevel))
+	end
+	for index, level in ipairs(LEVELS) do
+		local position, size = cell(index, #LEVELS, 372, 40)
+		levelButtons[string.format("%.2f", level)] = UIStyle.button(bodyPage, "Level_" .. index, string.format("%d%%", level * 100), position,
+			size, "outline", function()
+				chosenLevel = level
+				drawLevel()
+				sendBody()
+			end)
+	end
+
+	local dragging = false
+	local function slideTo(x: number)
+		local left, width = track.AbsolutePosition.X, track.AbsoluteSize.X
+		if width > 0 then
+			-- (the body grows in steps of 0.05: MuscleBody STEP)
+			chosenLevel = math.clamp(math.floor((x - left) / width * 20 + 0.5) / 20, 0, 1)
+			drawLevel()
+		end
+	end
+	track.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			bodyPage.ScrollingEnabled = false
+			slideTo(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			slideTo(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			bodyPage.ScrollingEnabled = true
+			sendBody()
+		end
+	end)
+
+	local nowText = UIStyle.text(bodyPage, "Now", UDim2.fromOffset(MARGIN, 426), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
+
+	-- PREV / NEXT: every class at each quick-pick level, lightest and untrained first.
+	local function stepBuild(by: number)
+		local classIndex = table.find(CLASSES, chosenKg) or #CLASSES
+		local levelIndex = 1
+		for index, level in ipairs(LEVELS) do
+			if math.abs(level - chosenLevel) < 0.001 then
+				levelIndex = index
+			end
+		end
+		local at = (classIndex - 1) * #LEVELS + (levelIndex - 1) + by
+		local count = #CLASSES * #LEVELS
+		at = (at % count + count) % count
+		chosenKg = CLASSES[at // #LEVELS + 1]
+		chosenLevel = LEVELS[at % #LEVELS + 1]
+		drawLevel()
+		sendBody()
+	end
+	local position, size = cell(1, 3, 462)
+	UIStyle.button(bodyPage, "PrevBuild", "< PREV BUILD", position, size, "outline", function()
+		stepBuild(-1)
+	end)
+	position, size = cell(2, 3, 462)
+	UIStyle.button(bodyPage, "NextBuild", "NEXT BUILD >", position, size, "outline", function()
+		stepBuild(1)
+	end)
+	position, size = cell(3, 3, 462)
+	UIStyle.button(bodyPage, "OwnBody", "MY OWN BODY", position, size, "danger", function()
+		picked = false
+		ask("SetBodyPreview", nil)
+	end)
+	local bodySpacer = Instance.new("Frame")
+	bodySpacer.Name = "BottomSpace"
+	bodySpacer.BackgroundTransparency = 1
+	bodySpacer.Position = UDim2.fromOffset(0, 512)
+	bodySpacer.Size = UDim2.new(1, 0, 0, 16)
+	bodySpacer.Parent = bodyPage
+
+	sendBody = function()
+		picked = true
+		highlight(classButtons, tostring(chosenKg))
+		ask("SetBodyPreview", { classKg = chosenKg, squat = chosenLevel, deadlift = chosenLevel, bench = chosenLevel })
+	end
+
+	applyBody = function(view)
+		local shown = view.bodyPreview
+		if shown == nil then
+			return
+		end
+		local average = (shown.squat + shown.deadlift + shown.bench) / 3
+		local same = math.abs(shown.squat - average) < 0.001 and math.abs(shown.deadlift - average) < 0.001
+		nowText.Text = string.format("%s: %d KG, %s", if shown.preview then "SHOWING" else "YOUR OWN BODY", shown.classKg,
+			if same then string.format("%d%% TRAINED", math.floor(average * 100 + 0.5))
+				else string.format("SQ %d%%  DL %d%%  BN %d%%", math.floor(shown.squat * 100 + 0.5), math.floor(shown.deadlift * 100 + 0.5),
+					math.floor(shown.bench * 100 + 0.5)))
+		nowText.TextColor3 = if shown.preview then C.yellow else C.white
+		if not picked or shown.preview then
+			-- (the page starts from the body worn now)
+			chosenKg = if table.find(CLASSES, shown.classKg) then shown.classKg else chosenKg
+			if not dragging then
+				chosenLevel = math.clamp(math.floor(average * 20 + 0.5) / 20, 0, 1)
+			end
+		end
+		highlight(classButtons, if shown.preview then tostring(chosenKg) else "")
+		drawLevel()
+	end
+	drawLevel()
+
+	-- Shift+F free camera, Shift+X fly: anywhere, also during a lift or a meet (trailer shots), not while typing.
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed or UserInputService:GetFocusedTextBox() ~= nil then
+			return
+		end
+		if not (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)) then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.F then
+			holder.Visible = false
+			AdminFreecam.toggle()
+		elseif input.KeyCode == Enum.KeyCode.X then
+			ask("SetFly", not flying)
+		end
+	end)
 
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false

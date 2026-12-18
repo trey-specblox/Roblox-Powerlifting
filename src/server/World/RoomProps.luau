@@ -891,6 +891,16 @@ function RoomProps.propCopy(item: string, colourway: number, stretch: Vector3?):
 	return copy
 end
 
+-- Every 3D prop item that loaded, sorted by name (the admin panel's SPAWN list, AdminSpawner).
+function RoomProps.propNames(): { string }
+	local names = {}
+	for item in pairs(loadPropTemplates()) do
+		table.insert(names, item)
+	end
+	table.sort(names)
+	return names
+end
+
 --[[
 	A light fitting (Lights_01) in `parent`: `item` (stretched to `stretch` when
 	given) with its pivot, the bottom centre, at `pivot`. Its glowing piece
