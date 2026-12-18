@@ -15,6 +15,14 @@
 	(HOST tag) and the meet's REWARDS (user 2026-12-12: "when players are ... waiting for a meet to start have the
 	rewards be on screens"). Seated players also get their zone on their own screen (LocalRoomController: START, KICK,
 	INVITE, LEAVE). The server decides everything; clients only ask.
+
+	THE STATE JOIN ZONE (user 2026-12-17: "It should be in the State stadium", a whole different building from the Local
+	room): ONE zone of 40 seats on the State arena's floor in front of the main stand, there between meets
+	(StateArenaVenue). Sitting down signs a qualified player up for the next State meet (LocalMeetService.stateSignUp:
+	ladder points, sign-ups open, weigh-in); getting up takes the name off. No host, START or KICK: StateReleaseSeconds
+	before the State timer runs out (or when the floor is cleared for the meet) the seated players are stood up, still
+	signed up, and the State start makes them its lifters. Its screen shows the State timer, who is seated and the State
+	rewards (a glowing trophy for the winner).
 ]]
 
 local Players = game:GetService("Players")
@@ -33,8 +41,8 @@ local LocalRoomRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Local
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 
 local BattlePassConfig = require(ConfigFolder:WaitForChild("BattlePassConfig"))
-local ItemIconConfig = require(ConfigFolder:WaitForChild("ItemIconConfig"))
 local LocalRoomVenue = require(script.Parent:WaitForChild("LocalRoomVenue"))
+local StateArenaVenue = require(script.Parent:WaitForChild("StateArenaVenue"))
 local LocalMeetService = require(script.Parent:WaitForChild("LocalMeetService"))
 local LiftAttemptService = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 
@@ -63,6 +71,8 @@ type ZoneScreen = {
 
 type Zone = {
 	parts: LocalRoomVenue.Zone,
+	-- The STATE room's one zone (user 2026-12-17): sitting = on the State list, no host, starts on the State timer.
+	state: boolean,
 	players: { Player },
 	seatOf: { [Player]: Seat },
 	firstSitAt: number?,
@@ -115,6 +125,16 @@ local function pressAllowed(player: Player): boolean
 	end
 	lastPress[player] = t
 	return true
+end
+
+-- How many seats a zone has (Local 8, State 40).
+local function seatCount(zone: Zone): number
+	return #zone.parts.seats
+end
+
+local function clock(seconds: number): string
+	seconds = math.max(0, math.ceil(seconds))
+	return string.format("%d:%02d", seconds // 60, seconds % 60)
 end
 
 local function rollLevel(): string
@@ -181,7 +201,10 @@ local function buildFloat(zone: Zone): TextLabel?
 	anchor.Transparency = 1
 	anchor.Size = Vector3.new(1, 1, 1)
 	-- (a little in front of the board, toward the doors: the board faces -Z)
-	anchor.Position = Vector3.new(part.Position.X, top + FLOAT_ABOVE_BOARD + FLOAT_H / 2, part.Position.Z - 2)
+	-- (2 studs out in front of the board: the Local room's boards face -Z, the State arena's faces the main stand's way)
+	local front = part.CFrame:VectorToWorldSpace(Vector3.FromNormalId(zone.parts.screenFace))
+	front = Vector3.new(front.X, 0, front.Z).Unit
+	anchor.Position = Vector3.new(part.Position.X, top + FLOAT_ABOVE_BOARD + FLOAT_H / 2, part.Position.Z) + front * 2
 	anchor.Parent = part.Parent
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "ZoneTimer"
@@ -209,25 +232,32 @@ local function buildFloat(zone: Zone): TextLabel?
 	return text
 end
 
--- The pictures on the rewards tiles: all already uploaded (the battle pass's coins, the menu bar's trophy and lights
--- board, art/ui/hudbar/hud_bar_icons.json, and the rare squat suit's item picture).
+-- The pictures in the rewards list: already uploaded (the battle pass's coins, the menu bar's trophy and lights board,
+-- art/ui/hudbar/hud_bar_icons.json).
 local REWARD_PICTURES = {
 	coins = BattlePassConfig.Icons.Coins,
 	trophy = "rbxassetid://95632793186163", -- (HudRanks)
 	lights = "rbxassetid://106990624717305", -- (HudMeets: three white lights, a 9 for 9)
-	suit = ItemIconConfig.Icons.suit_squat,
 }
 local GOLD = Color3.fromRGB(250, 206, 36)
-local MEDAL_COLOURS = { Color3.fromRGB(250, 206, 36), Color3.fromRGB(205, 212, 224), Color3.fromRGB(214, 128, 64) }
+local MEDAL_GOLD = Color3.fromRGB(250, 206, 36)
+local DRIPSTONE_COLOURS = { Color3.fromRGB(64, 224, 208), Color3.fromRGB(122, 70, 230) }
 
--- One reward tile: a picture (or `draw` drawing one), a big value and a small caption under it, like an item card.
-local function rewardTile(parent: Instance, column: number, row: number, picture: string?, value: string, caption: string,
-	dim: boolean?, draw: ((holder: Frame) -> ())?)
-	local width, height, gap = 124, 170, 8
+-- Meets whose winner is handed a TROPHY on the podium (MeetCeremony: State and Nationals). Local and Regional only give
+-- medals (user 2026-12-17: "local meets dont have trophies").
+local function hasTrophy(levelId: string): boolean
+	return levelId == "State" or levelId == "Nationals"
+end
+
+-- One ITEM tile (user 2026-12-17: the tiles are only the rare drop, the DripStone and the title): a drawn picture, the
+-- item's name and a small caption under it, like an item card.
+local TILE_W, TILE_H, TILE_GAP = 124, 152, 8
+local function rewardTile(parent: Instance, column: number, value: string, caption: string, dim: boolean,
+	draw: (holder: Frame) -> ())
 	local tile = Instance.new("Frame")
-	tile.Name = "Tile_" .. caption
-	tile.Position = UDim2.fromOffset((column - 1) * (width + gap), (row - 1) * (height + gap))
-	tile.Size = UDim2.fromOffset(width, height)
+	tile.Name = "Tile_" .. value
+	tile.Position = UDim2.fromOffset((column - 1) * (TILE_W + TILE_GAP), 0)
+	tile.Size = UDim2.fromOffset(TILE_W, TILE_H)
 	tile.BackgroundColor3 = Color3.fromRGB(34, 24, 62)
 	tile.BackgroundTransparency = if dim then 0.5 else 0.1
 	tile.BorderSizePixel = 0
@@ -241,9 +271,76 @@ local function rewardTile(parent: Instance, column: number, row: number, picture
 	holder.Name = "Picture"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.new(0.5, 0, 0, 6)
-	holder.Size = UDim2.fromOffset(104, 98)
+	holder.Position = UDim2.new(0.5, 0, 0, 8)
+	holder.Size = UDim2.fromOffset(108, 84)
+	holder.ClipsDescendants = false
 	holder.Parent = tile
+	draw(holder)
+	local big = label(tile, "Value", UDim2.fromOffset(6, 96), UDim2.new(1, -12, 0, 26), 24, if dim then MUTED else WHITE,
+		HEAVY)
+	big.TextXAlignment = Enum.TextXAlignment.Center
+	big.Text = value
+	big.TextScaled = true
+	local small = label(tile, "Caption", UDim2.fromOffset(6, 124), UDim2.new(1, -12, 0, 20), 18, if dim then MUTED else GOLD,
+		BOLD)
+	small.TextXAlignment = Enum.TextXAlignment.Center
+	small.Text = caption
+	small.TextScaled = true
+end
+
+-- The rare drop's picture: just a big "??" (user 2026-12-17: "make the icon for the squat suit just a ??"), so players
+-- know something rare can drop without being told what.
+local function drawMystery(holder: Frame)
+	local marks = label(holder, "Mystery", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 72, GOLD, HEAVY)
+	marks.TextXAlignment = Enum.TextXAlignment.Center
+	marks.Text = "??"
+	local outline = Instance.new("UIStroke")
+	outline.Color = INK
+	outline.Thickness = 4
+	outline.Parent = marks
+end
+
+-- A plain DripStone square (user 2026-12-17: "make a square for dripstone, we will update icon later when we have the
+-- actual dripstone item"): a rounded square in teal to violet with a white rim.
+local function drawDripStone(holder: Frame, dim: boolean)
+	local stone = Instance.new("Frame")
+	stone.Name = "DripStone"
+	stone.AnchorPoint = Vector2.new(0.5, 0.5)
+	stone.Position = UDim2.fromScale(0.5, 0.5)
+	stone.Size = UDim2.fromOffset(66, 66)
+	stone.BorderSizePixel = 0
+	stone.BackgroundColor3 = WHITE
+	stone.BackgroundTransparency = if dim then 0.5 else 0
+	stone.Parent = holder
+	corner(stone, 14)
+	local colour = Instance.new("UIGradient")
+	colour.Rotation = 45
+	colour.Color = ColorSequence.new(DRIPSTONE_COLOURS[1], DRIPSTONE_COLOURS[2])
+	colour.Parent = stone
+	local rim = Instance.new("UIStroke")
+	rim.Thickness = 3
+	rim.Color = WHITE
+	rim.Transparency = if dim then 0.6 else 0.1
+	rim.Parent = stone
+end
+
+-- One line of the rewards LIST under the tiles (user 2026-12-17: coins, the 9 for 9, medals and the trophy "just have it
+-- listed"): a small picture (or `draw`), what earns it on the left, what you get on the right.
+local ROW_H = 30
+local function rewardRow(parent: Instance, index: number, top: number, picture: string?, what: string, get: string,
+	colour: Color3?, draw: ((holder: Frame) -> ())?)
+	local row = Instance.new("Frame")
+	row.Name = "Row_" .. what
+	row.BackgroundTransparency = 1
+	row.Position = UDim2.fromOffset(0, top + (index - 1) * ROW_H)
+	row.Size = UDim2.new(1, 0, 0, ROW_H)
+	row.Parent = parent
+	local icon = Instance.new("Frame")
+	icon.Name = "Icon"
+	icon.BackgroundTransparency = 1
+	icon.Position = UDim2.fromOffset(4, 2)
+	icon.Size = UDim2.fromOffset(26, 26)
+	icon.Parent = row
 	if picture then
 		local image = Instance.new("ImageLabel")
 		image.Name = "Image"
@@ -251,60 +348,97 @@ local function rewardTile(parent: Instance, column: number, row: number, picture
 		image.Size = UDim2.fromScale(1, 1)
 		image.ScaleType = Enum.ScaleType.Fit
 		image.Image = picture
-		image.ImageTransparency = if dim then 0.55 else 0
-		image.Parent = holder
+		image.Parent = icon
 	elseif draw then
-		draw(holder)
+		draw(icon)
 	end
-	local big = label(tile, "Value", UDim2.fromOffset(4, 106), UDim2.new(1, -8, 0, 32), 30, if dim then MUTED else WHITE,
-		HEAVY)
-	big.TextXAlignment = Enum.TextXAlignment.Center
-	big.Text = value
-	big.TextScaled = true
-	local small = label(tile, "Caption", UDim2.fromOffset(4, 140), UDim2.new(1, -8, 0, 22), 19, if dim then MUTED else GOLD,
-		BOLD)
-	small.TextXAlignment = Enum.TextXAlignment.Center
-	small.Text = caption
-	small.TextScaled = true
+	local left = label(row, "What", UDim2.fromOffset(40, 0), UDim2.new(0.5, -40, 1, 0), 22, MUTED, BOLD)
+	left.Text = what
+	local right = label(row, "Get", UDim2.new(0.5, 0, 0, 0), UDim2.new(0.5, -6, 1, 0), 22, colour or WHITE, HEAVY)
+	right.TextXAlignment = Enum.TextXAlignment.Right
+	right.Text = get
+	return row
 end
 
--- Three medals (gold, silver, bronze) side by side, drawn: the place bonuses' picture.
-local function drawMedals(holder: Frame)
-	holder.Size = UDim2.fromOffset(108, 98)
-	for place = 1, 3 do
-		local ribbon = Instance.new("Frame")
-		ribbon.Name = "Ribbon" .. place
-		ribbon.BorderSizePixel = 0
-		ribbon.BackgroundColor3 = Color3.fromRGB(196, 30, 40)
-		ribbon.Position = UDim2.fromOffset((place - 1) * 36 + 13, 8 + (if place == 1 then 0 else 14))
-		ribbon.Size = UDim2.fromOffset(10, 34)
-		ribbon.Parent = holder
-		local disc = Instance.new("Frame")
-		disc.Name = "Medal" .. place
-		disc.BorderSizePixel = 0
-		disc.BackgroundColor3 = MEDAL_COLOURS[place]
-		disc.Position = UDim2.fromOffset((place - 1) * 36 + 1, 36 + (if place == 1 then 0 else 14))
-		disc.Size = UDim2.fromOffset(34, 34)
-		disc.Parent = holder
-		corner(disc, 17)
-		local shine = Instance.new("UIGradient")
-		shine.Rotation = 45
-		shine.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150))
-		shine.Parent = disc
-		local rim = Instance.new("UIStroke")
-		rim.Thickness = 2
-		rim.Color = INK
-		rim.Transparency = 0.4
-		rim.Parent = disc
-		local number = label(disc, "Place", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 20, INK, HEAVY)
-		number.TextXAlignment = Enum.TextXAlignment.Center
-		number.Text = tostring(place)
+-- A small gold medal on its red ribbon: the medal row's picture.
+local function drawMedal(holder: Frame)
+	local ribbon = Instance.new("Frame")
+	ribbon.Name = "Ribbon"
+	ribbon.BorderSizePixel = 0
+	ribbon.BackgroundColor3 = Color3.fromRGB(196, 30, 40)
+	ribbon.Position = UDim2.fromOffset(9, 0)
+	ribbon.Size = UDim2.fromOffset(8, 12)
+	ribbon.Parent = holder
+	local disc = Instance.new("Frame")
+	disc.Name = "Medal"
+	disc.BorderSizePixel = 0
+	disc.BackgroundColor3 = MEDAL_GOLD
+	disc.Position = UDim2.fromOffset(3, 8)
+	disc.Size = UDim2.fromOffset(20, 20)
+	disc.Parent = holder
+	corner(disc, 10)
+	local rim = Instance.new("UIStroke")
+	rim.Thickness = 2
+	rim.Color = INK
+	rim.Transparency = 0.4
+	rim.Parent = disc
+end
+
+-- A small white ladder: the ladder points row's picture (not the menu's trophy: Local meets have no trophies).
+local function drawLadder(holder: Frame)
+	for side = 0, 1 do
+		local rail = Instance.new("Frame")
+		rail.Name = "Rail" .. side
+		rail.BorderSizePixel = 0
+		rail.BackgroundColor3 = WHITE
+		rail.Position = UDim2.fromOffset(5 + side * 13, 0)
+		rail.Size = UDim2.fromOffset(3, 26)
+		rail.Parent = holder
 	end
+	for rung = 0, 3 do
+		local step = Instance.new("Frame")
+		step.Name = "Rung" .. rung
+		step.BorderSizePixel = 0
+		step.BackgroundColor3 = WHITE
+		step.Position = UDim2.fromOffset(5, 3 + rung * 6)
+		step.Size = UDim2.fromOffset(16, 3)
+		step.Parent = holder
+	end
+end
+
+-- The trophy row's picture at a meet with trophies (user 2026-12-17: "a cool little Icon maby it glows"): the trophy with
+-- a soft gold glow behind it (a native UIShadow, the UI kit's glow).
+local function drawGlowingTrophy(holder: Frame)
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromOffset(18, 18)
+	glow.BackgroundColor3 = GOLD
+	glow.BackgroundTransparency = 0.35
+	glow.BorderSizePixel = 0
+	glow.Parent = holder
+	corner(glow, 9)
+	local shadow = Instance.new("UIShadow")
+	shadow.Name = "Glow"
+	shadow.Color = GOLD
+	shadow.Offset = UDim2.fromOffset(0, 0)
+	shadow.BlurRadius = UDim.new(0, 16)
+	shadow.Parent = glow
+	local image = Instance.new("ImageLabel")
+	image.Name = "Trophy"
+	image.BackgroundTransparency = 1
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	image.Size = UDim2.fromOffset(30, 30)
+	image.ScaleType = Enum.ScaleType.Fit
+	image.Image = REWARD_PICTURES.trophy
+	image.ZIndex = 2
+	image.Parent = holder
 end
 
 -- A gold name card reading TITLE: the titles' picture (titles are name cards, BattlePassConfig.icon has none).
 local function drawTitleCard(holder: Frame, dim: boolean)
-	holder.Size = UDim2.fromOffset(108, 98)
 	local card = Instance.new("Frame")
 	card.Name = "TitleCard"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -356,7 +490,7 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	accentBar.Parent = bg
 
 	local title = label(bg, "Title", UDim2.fromOffset(40, 34), UDim2.fromOffset(360, 80), 72, WHITE, HEAVY)
-	title.Text = "MEET " .. zone.parts.index
+	title.Text = if zone.state then "STATE" else "MEET " .. zone.parts.index
 	local levelPill = Instance.new("Frame")
 	levelPill.Name = "LevelPill"
 	levelPill.Position = UDim2.fromOffset(40, 122)
@@ -375,8 +509,9 @@ local function buildScreen(zone: Zone): ZoneScreen?
 	-- who is seated: two columns of four
 	local listTitle = label(bg, "SeatedTitle", UDim2.fromOffset(430, 40), UDim2.fromOffset(320, 40), 30, MUTED, HEAVY)
 	listTitle.Text = "SEATED"
+	-- (eight lines: the State zone's 40 show the first seven and "+n MORE" on the last)
 	local names: { TextLabel } = {}
-	for i = 1, LocalRoomConfig.SeatsPerZone do
+	for i = 1, 8 do
 		local column = (i - 1) // 4
 		local row = (i - 1) % 4
 		local name = label(bg, "Seat" .. i, UDim2.fromOffset(430 + column * 162, 90 + row * 96), UDim2.fromOffset(156, 80), 30,
@@ -414,8 +549,9 @@ local function buildScreen(zone: Zone): ZoneScreen?
 		rewardsHolder = rewards, accent = { accentBar, levelPill, stroke :: any }, float = buildFloat(zone) }
 end
 
--- The rewards of a meet at `levelId` as picture tiles on its screen (the same numbers the meet pays: CoinConfig.LocalMeet
--- x the level's pot, MeetLevelConfig.Ladder x the level's ladder multiplier, the level's rare-suit chance).
+-- The rewards of a meet at `levelId` on its screen (the same numbers the meet pays: CoinConfig.LocalMeet x the level's
+-- pot, MeetLevelConfig.Ladder x the level's ladder multiplier). User 2026-12-17: the tiles are only the ITEMS (rare drop,
+-- DripStone, title); coins, the 9 for 9, ladder points, medals and the trophy are a list under them.
 local function drawRewards(holder: Frame, levelId: string)
 	holder:ClearAllChildren()
 	local level = MeetLevelConfig.Levels[levelId]
@@ -424,21 +560,64 @@ local function drawRewards(holder: Frame, levelId: string)
 	local places = MeetLevelConfig.Ladder.PlacePoints
 	local finish = MeetLevelConfig.Ladder.FinishPoints
 	local bonus = coins.PlaceBonus
-	rewardTile(holder, 1, 1, REWARD_PICTURES.coins, string.format("+%d", coins.FinishBonus * pot), "TO FINISH")
-	rewardTile(holder, 2, 1, nil, string.format("+%d/%d/%d", bonus[1] * pot, bonus[2] * pot, bonus[3] * pot),
-		"COINS: TOP 3", nil, drawMedals)
-	rewardTile(holder, 3, 1, REWARD_PICTURES.lights, string.format("+%d", coins.PerfectBonus * pot), "COINS: 9 FOR 9")
-	rewardTile(holder, 1, 2, REWARD_PICTURES.trophy, string.format("%d pts", (places[1] + finish) * ladder), "LADDER: 1ST")
-	-- (user 2026-12-14: "instead of the rare suit drop thing just have it be a '??' so players know its rare")
-	rewardTile(holder, 2, 2, REWARD_PICTURES.suit, "??", "RARE DROP")
 	local titles = level.titles == true
-	rewardTile(holder, 3, 2, nil, if titles then "TOP 3" else "REGIONAL+", if titles then "EARN A TITLE" else "TITLES",
-		not titles, function(picture)
-			drawTitleCard(picture, not titles)
-		end)
+
+	-- the items
+	rewardTile(holder, 1, "RARE DROP", "ANY FINISHER", false, drawMystery)
+	-- (DripStone is not built yet, GAME_DESIGN §35.12: about 5% for each of the top 3 at Regional and up)
+	rewardTile(holder, 2, "DRIPSTONE", "COMING SOON", true, function(picture)
+		drawDripStone(picture, true)
+	end)
+	rewardTile(holder, 3, "TITLE", if titles then "TOP 3" else "REGIONAL+", not titles, function(picture)
+		drawTitleCard(picture, not titles)
+	end)
+
+	-- the list
+	local top = TILE_H + 12
+	local index = 0
+	local function row(picture: string?, what: string, get: string, colour: Color3?, draw: ((holder: Frame) -> ())?)
+		index += 1
+		rewardRow(holder, index, top, picture, what, get, colour, draw)
+	end
+	row(REWARD_PICTURES.coins, "FINISH", string.format("+%d coins", coins.FinishBonus * pot), GOLD)
+	row(REWARD_PICTURES.coins, "TOP 3", string.format("+%d / %d / %d coins", bonus[1] * pot, bonus[2] * pot, bonus[3] * pot),
+		GOLD)
+	row(REWARD_PICTURES.lights, "9 FOR 9", string.format("+%d coins", coins.PerfectBonus * pot), GOLD)
+	if ladder > 0 then
+		row(nil, "LADDER: 1ST", string.format("%d pts", (places[1] + finish) * ladder), nil, drawLadder)
+	end
+	if hasTrophy(levelId) then
+		row(nil, "WINNER", "TROPHY", GOLD, drawGlowingTrophy)
+		row(nil, "2ND & 3RD", "MEDAL", nil, drawMedal)
+	else
+		row(nil, "TOP 3", "MEDAL", nil, drawMedal)
+	end
 	local footer = label(holder, "Footer", UDim2.fromOffset(0, 352), UDim2.new(1, 0, 0, 22), 20, MUTED, BOLD)
 	footer.TextXAlignment = Enum.TextXAlignment.Center
 	footer.Text = string.format("Full rewards with %d+ players", MeetConfig.OfficialLocalMeetMinimumRealPlayers)
+end
+
+local function zoneColour(zone: Zone): Color3
+	return if zone.state then LocalRoomConfig.StateColour
+		elseif zone.level == "Regional" then LocalRoomConfig.RegionalColour
+		else LocalRoomConfig.LocalColour
+end
+
+-- The State zone's words: the screen's status lines and the floating line's tail (rich text), from the State timer.
+local function stateWords(): (string, string)
+	local status = LocalMeetService.stateStatus()
+	if status == nil then
+		return "The State arena is closed right now.", "<font color=\"#C4BEDA\">CLOSED</font>"
+	end
+	local t = now()
+	if status.running then
+		return "A State meet is running now.", "<font color=\"#FACE24\">RUNNING NOW</font>"
+	elseif t >= status.closesAt then
+		return string.format("Sign-ups are closed.\nStarts in %s", clock(status.nextStartAt - t)),
+			string.format("<font color=\"#FACE24\">STARTS IN %s</font>", clock(status.nextStartAt - t))
+	end
+	return string.format("Starts in %s\nQualified lifters: sit down to sign up", clock(status.nextStartAt - t)),
+		string.format("<font color=\"#FACE24\">STARTS IN %s</font>", clock(status.nextStartAt - t))
 end
 
 local function drawScreen(zone: Zone)
@@ -447,8 +626,8 @@ local function drawScreen(zone: Zone)
 		return
 	end
 	local regional = zone.level == "Regional"
-	local colour = if regional then LocalRoomConfig.RegionalColour else LocalRoomConfig.LocalColour
-	screen.level.Text = if regional then "REGIONAL  x2" else "LOCAL MEET"
+	local colour = zoneColour(zone)
+	screen.level.Text = if zone.state then "STATE MEET  x3" elseif regional then "REGIONAL  x2" else "LOCAL MEET"
 	screen.level.TextColor3 = if regional then INK else WHITE
 	for _, piece in ipairs(screen.accent) do
 		if piece:IsA("UIStroke") then
@@ -457,8 +636,12 @@ local function drawScreen(zone: Zone)
 			piece.BackgroundColor3 = colour
 		end
 	end
-	screen.count.Text = string.format("%d / %d", #zone.players, LocalRoomConfig.SeatsPerZone)
-	if zone.waitingForHall then
+	screen.count.Text = string.format("%d / %d", #zone.players, seatCount(zone))
+	local stateStatus, stateFloat = "", ""
+	if zone.state then
+		stateStatus, stateFloat = stateWords()
+		screen.status.Text = stateStatus
+	elseif zone.waitingForHall then
 		screen.status.Text = "Every meet hall is busy. Starting as soon as one is free."
 	elseif zone.firstSitAt then
 		local seconds = math.max(0, math.ceil(zone.firstSitAt + startSeconds() - now()))
@@ -466,11 +649,18 @@ local function drawScreen(zone: Zone)
 	else
 		screen.status.Text = "Walk in and sit down to join"
 	end
+	local shown = #screen.names
 	for i, name in ipairs(screen.names) do
 		local player = zone.players[i]
-		if player then
-			name.Text = if i == 1 then player.DisplayName .. "  ★" else player.DisplayName
-			name.TextColor3 = if i == 1 then LocalRoomConfig.RegionalColour else WHITE
+		local more = #zone.players - (shown - 1)
+		if i == shown and more > 1 then
+			-- (State: 40 seats, eight lines: the last one counts the rest)
+			name.Text = string.format("+%d MORE", more)
+			name.TextColor3 = MUTED
+		elseif player then
+			local host = i == 1 and not zone.state
+			name.Text = if host then player.DisplayName .. "  ★" else player.DisplayName
+			name.TextColor3 = if host then LocalRoomConfig.RegionalColour else WHITE
 		else
 			name.Text = "·"
 			name.TextColor3 = Color3.fromRGB(90, 84, 120)
@@ -483,9 +673,11 @@ local function drawScreen(zone: Zone)
 	-- the floating countdown over the board
 	local float = screen.float
 	if float then
-		local name = "<font color=\"#FFFFFF\">MEET " .. zone.parts.index .. "</font>"
+		local name = "<font color=\"#FFFFFF\">" .. (if zone.state then "STATE MEET" else "MEET " .. zone.parts.index) .. "</font>"
 		local line
-		if zone.waitingForHall then
+		if zone.state then
+			line = name .. "  " .. stateFloat
+		elseif zone.waitingForHall then
 			line = name .. "  <font color=\"#FACE24\">STARTING SOON</font>"
 		elseif zone.firstSitAt then
 			local seconds = math.max(0, math.ceil(zone.firstSitAt + startSeconds() - now()))
@@ -500,7 +692,7 @@ local function drawScreen(zone: Zone)
 end
 
 local function paintFloor(zone: Zone)
-	local colour = if zone.level == "Regional" then LocalRoomConfig.RegionalColour else LocalRoomConfig.LocalColour
+	local colour = zoneColour(zone)
 	for _, part in ipairs(zone.parts.floor) do
 		part.Color = colour
 	end
@@ -509,19 +701,30 @@ end
 -- ---------------------------------------------------------------- what each seated player sees
 
 local function viewFor(zone: Zone, player: Player): LocalRoomRemotes.ZoneView
+	-- (the panel has eight lines: the State zone sends the first eight names and the full count)
 	local seated: { LocalRoomRemotes.Seated } = {}
 	for i, other in ipairs(zone.players) do
-		table.insert(seated, { userId = other.UserId, name = other.DisplayName, host = i == 1 })
+		if i > 8 then
+			break
+		end
+		table.insert(seated, { userId = other.UserId, name = other.DisplayName, host = i == 1 and not zone.state })
 	end
 	local level = MeetLevelConfig.Levels[zone.level]
+	local startsAt = if zone.firstSitAt then zone.firstSitAt + startSeconds() else nil
+	if zone.state then
+		local status = LocalMeetService.stateStatus()
+		startsAt = if status and not status.running then status.nextStartAt else nil
+	end
 	return {
 		index = zone.parts.index,
 		levelLabel = level.label,
 		regional = zone.level == "Regional",
+		state = zone.state,
 		seated = seated,
-		maxSeats = LocalRoomConfig.SeatsPerZone,
-		startsAt = if zone.firstSitAt then zone.firstSitAt + startSeconds() else nil,
-		youHost = zone.players[1] == player,
+		seatedCount = #zone.players,
+		maxSeats = seatCount(zone),
+		startsAt = startsAt,
+		youHost = not zone.state and zone.players[1] == player,
 		waitingForHall = zone.waitingForHall,
 	}
 end
@@ -587,6 +790,10 @@ local function leaveZone(player: Player, stay: boolean?)
 		zone.firstSitAt = nil
 		zone.waitingForHall = false
 	end
+	-- (getting up in the State zone takes the name off the State list; quiet when they left the game)
+	if zone.state then
+		LocalMeetService.stateSignOff(player, player.Parent == nil)
+	end
 	if remotes and player.Parent then
 		(remotes :: LocalRoomRemotes.RemoteSet).zone:FireClient(player, nil)
 	end
@@ -596,7 +803,14 @@ end
 
 local function joinZone(player: Player, zone: Zone)
 	local _, humanoid = bodyOf(player)
-	if humanoid == nil or #zone.players >= LocalRoomConfig.SeatsPerZone then
+	if humanoid == nil or #zone.players >= seatCount(zone) then
+		return
+	end
+	-- The State zone: only a player the State list takes may sit (qualified, sign-ups open; the reason why not is told
+	-- to them). Not asked again until they step off the zone's floor.
+	if zone.state and not LocalMeetService.stateSignUp(player) then
+		leftAt[player] = os.clock()
+		stepOff[player] = zone
 		return
 	end
 	local free: Seat? = nil
@@ -613,12 +827,15 @@ local function joinZone(player: Player, zone: Zone)
 		end
 	end
 	if free == nil then
+		if zone.state then
+			LocalMeetService.stateSignOff(player, true)
+		end
 		return
 	end
 	zoneOf[player] = zone
 	zone.seatOf[player] = free
 	table.insert(zone.players, player)
-	if zone.firstSitAt == nil then
+	if zone.firstSitAt == nil and not zone.state then
 		zone.firstSitAt = now()
 	end
 	player:SetAttribute(LocalRoomConfig.ZoneAttribute, zone.parts.index)
@@ -636,7 +853,9 @@ local function maySit(player: Player, zone: Zone): boolean
 	if (zone.kicked[player.UserId] or 0) > os.clock() then
 		return false
 	end
-	if player:GetAttribute(MOCK_MEET_ATTRIBUTE) ~= nil or player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil then
+	-- (the State zone is inside the State arena, a meet venue: its visitors may sit there)
+	if player:GetAttribute(MOCK_MEET_ATTRIBUTE) ~= nil
+		or (not zone.state and player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil) then
 		return false
 	end
 	if LiftAttemptService.isAttemptActive(player) then
@@ -690,6 +909,36 @@ local function startZone(zone: Zone)
 		warn("[LocalRoomService] no free hall after all for a zone's meet")
 	end
 	LocalMeetService.refreshLobby()
+end
+
+-- The State zone, just before the State timer runs out (or when its floor is cleared for a meet): everyone seated is
+-- stood up where they are, STILL SIGNED UP, so the State start (LocalMeetService's timetable) can place them as lifters.
+local function releaseStateZone(zone: Zone)
+	if #zone.players == 0 then
+		return
+	end
+	for _, player in ipairs(table.clone(zone.players)) do
+		local seat = zone.seatOf[player]
+		zoneOf[player] = nil
+		leftAt[player] = os.clock() + 12
+		if player.Parent then
+			player:SetAttribute(LocalRoomConfig.ZoneAttribute, nil)
+			if remotes then
+				(remotes :: LocalRoomRemotes.RemoteSet).zone:FireClient(player, nil)
+			end
+		end
+		unseat(player, seat)
+	end
+	zone.players = {}
+	zone.seatOf = {}
+	drawScreen(zone)
+	LocalMeetService.refreshLobby()
+end
+
+-- Whether the State zone stands now (its parts are in the State arena's sign-up folder, there only between meets).
+local function zoneStands(zone: Zone): boolean
+	local seat = zone.parts.seats[1]
+	return seat ~= nil and seat:IsDescendantOf(Workspace)
 end
 
 -- ---------------------------------------------------------------- in and out of the room
@@ -755,6 +1004,9 @@ end
 local function lobbyZones(): { LocalMeetRemotes.ZoneRow }
 	local rows: { LocalMeetRemotes.ZoneRow } = {}
 	for _, zone in ipairs(zones) do
+		if zone.state then
+			continue
+		end
 		local level = MeetLevelConfig.Levels[zone.level]
 		table.insert(rows, {
 			index = zone.parts.index,
@@ -772,6 +1024,9 @@ local SIGN_WHITE, SIGN_YELLOW = Color3.fromRGB(248, 248, 244), Color3.fromRGB(25
 local function signLines(): ({ string }, { Color3 })
 	local lines, colours = {}, {}
 	for _, zone in ipairs(zones) do
+		if zone.state then
+			continue
+		end
 		local regional = zone.level == "Regional"
 		table.insert(lines, string.format("MEET %d  ·  %s%d / %d", zone.parts.index, if regional then "REGIONAL  ·  " else "",
 			#zone.players, LocalRoomConfig.SeatsPerZone))
@@ -797,30 +1052,76 @@ function LocalRoomService.start()
 			return
 		end
 		room = built
+		local function prompt(parent: BasePart, action: string, object: string, onTrigger: (Player) -> ())
+			local made = Instance.new("ProximityPrompt")
+			made.ActionText = action
+			made.ObjectText = object
+			made.HoldDuration = 0.3
+			made.MaxActivationDistance = 10
+			made.RequiresLineOfSight = false
+			made.Parent = parent
+			made.Triggered:Connect(onTrigger)
+		end
 		for _, parts in ipairs(built.zones) do
-			local zone: Zone = { parts = parts, players = {}, seatOf = {}, firstSitAt = nil, level = rollLevel(), kicked = {},
-				waitingForHall = false, screen = nil }
+			local zone: Zone = { parts = parts, state = false, players = {}, seatOf = {}, firstSitAt = nil, level = rollLevel(),
+				kicked = {}, waitingForHall = false, screen = nil }
 			zone.screen = buildScreen(zone)
 			paintFloor(zone)
 			drawScreen(zone)
 			table.insert(zones, zone)
 		end
 		-- the way out
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Back to the gym"
-		prompt.ObjectText = "Exit"
-		prompt.HoldDuration = 0.3
-		prompt.MaxActivationDistance = 10
-		prompt.RequiresLineOfSight = false
-		prompt.Parent = built.exitPoint
-		prompt.Triggered:Connect(leaveRoom)
+		prompt(built.exitPoint, "Back to the gym", "Exit", function(player)
+			leaveRoom(player)
+		end)
 		LocalMeetService.setRoom({ enter = enter, lobbyZones = lobbyZones, signLines = signLines })
 		print(string.format("[LocalRoomService] the Local meet room is open: %d zones of %d seats", #zones,
 			LocalRoomConfig.SeatsPerZone))
 
+		-- THE STATE JOIN ZONE (user 2026-12-17: "It should be in the State stadium"): StateArenaVenue builds it on the
+		-- arena's floor; LocalMeetService builds the arena after its halls, so it is picked up when it appears.
+		local stateZone: Zone? = nil
+		local stateWasUp = false
+		local function findStateZone()
+			local arena = StateArenaVenue.venue()
+			local parts = arena and arena.joinZone
+			if parts == nil or stateZone ~= nil then
+				return
+			end
+			local zone: Zone = { parts = parts :: any, state = true, players = {}, seatOf = {}, firstSitAt = nil, level = "State",
+				kicked = {}, waitingForHall = false, screen = nil }
+			zone.screen = buildScreen(zone)
+			paintFloor(zone)
+			drawScreen(zone)
+			table.insert(zones, zone)
+			stateZone = zone
+			LocalMeetService.setStateZoneOpen()
+			print(string.format("[LocalRoomService] the State join zone is open in the State arena: %d seats", #parts.seats))
+		end
+
 		local nextScreens = 0
 		while true do
 			task.wait(LocalRoomConfig.CheckSeconds)
+			findStateZone()
+			-- The State zone comes and goes with the arena's floor (there between meets). Cleared for a meet: anyone seated is
+			-- stood up, still signed up. Back after one: whoever stands on it (lifters just finished) must step off and
+			-- walk back on to sign up again.
+			if stateZone then
+				local up = zoneStands(stateZone)
+				if up ~= stateWasUp then
+					stateWasUp = up
+					if not up then
+						releaseStateZone(stateZone)
+					else
+						for _, player in ipairs(Players:GetPlayers()) do
+							local _, _, root = bodyOf(player)
+							if root and inside(root.Position, stateZone.parts.low, stateZone.parts.high) then
+								stepOff[player] = stateZone
+							end
+						end
+					end
+				end
+			end
 			for _, player in ipairs(Players:GetPlayers()) do
 				local character, humanoid, root = bodyOf(player)
 				local zone = zoneOf[player]
@@ -834,18 +1135,24 @@ function LocalRoomService.start()
 				if player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= (if inRoom then true else nil) then
 					player:SetAttribute(LocalRoomConfig.InRoomAttribute, if inRoom then true else nil)
 				end
-				if zone then
+				if zone and zone.state then
+					-- (State: got up, or no longer on the State list: out of the zone, standing where they are)
+					if humanoid.SeatPart ~= zone.seatOf[player] or not LocalMeetService.isStateSignedUp(player) then
+						leaveZone(player, true)
+					end
+				elseif zone then
 					-- jumped off the seat (or was moved away): out of the zone
 					if humanoid.SeatPart ~= zone.seatOf[player] or not inRoom then
 						leaveZone(player, not inRoom)
 					end
-				elseif inRoom then
+				else
 					local off = stepOff[player]
 					if off and not inside(root.Position, off.parts.low, off.parts.high) then
 						stepOff[player] = nil
 					end
 					for _, candidate in ipairs(zones) do
-						if inside(root.Position, candidate.parts.low, candidate.parts.high) and maySit(player, candidate) then
+						local open = if candidate.state then stateWasUp else inRoom
+						if open and inside(root.Position, candidate.parts.low, candidate.parts.high) and maySit(player, candidate) then
 							joinZone(player, candidate)
 							break
 						end
@@ -853,14 +1160,22 @@ function LocalRoomService.start()
 				end
 			end
 			for _, zone in ipairs(zones) do
-				if #zone.players > 0 and zone.firstSitAt and now() >= zone.firstSitAt + startSeconds() then
+				if zone.state then
+					-- just before the State timer runs out: stood up, still signed up, for the start to take them
+					local status = LocalMeetService.stateStatus()
+					if #zone.players > 0 and status and not status.running
+						and status.nextStartAt - now() <= LocalRoomConfig.StateReleaseSeconds then
+						releaseStateZone(zone)
+					end
+				elseif #zone.players > 0 and zone.firstSitAt and now() >= zone.firstSitAt + startSeconds() then
 					startZone(zone)
 				end
 			end
 			if os.clock() >= nextScreens then
 				nextScreens = os.clock() + 0.5
 				for _, zone in ipairs(zones) do
-					if zone.firstSitAt or zone.waitingForHall then
+					-- (the State screen always counts down to the next State meet)
+					if zone.state or zone.firstSitAt or zone.waitingForHall then
 						drawScreen(zone)
 					end
 				end
@@ -873,7 +1188,7 @@ function LocalRoomService.start()
 			return
 		end
 		local zone = zoneOf[player]
-		if zone and zone.players[1] == player then
+		if zone and not zone.state and zone.players[1] == player then
 			startZone(zone)
 		end
 	end)
@@ -882,7 +1197,7 @@ function LocalRoomService.start()
 			return
 		end
 		local zone = zoneOf[player]
-		if zone == nil or zone.players[1] ~= player then
+		if zone == nil or zone.state or zone.players[1] ~= player then
 			return
 		end
 		for _, other in ipairs(zone.players) do

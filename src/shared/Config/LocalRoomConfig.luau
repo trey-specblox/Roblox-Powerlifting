@@ -45,8 +45,20 @@ LocalRoomConfig.InRoomAttribute = "LocalRoom"
 -- The player attribute holding the zone a player is seated in (absent when not seated).
 LocalRoomConfig.ZoneAttribute = "LocalRoomZone"
 
--- The colours of a zone's floor and its screen's accent: Local blue, Regional gold.
+-- The colours of a zone's floor and its screen's accent: Local blue, Regional gold, State red.
 LocalRoomConfig.LocalColour = Color3.fromRGB(70, 120, 230)
 LocalRoomConfig.RegionalColour = Color3.fromRGB(250, 196, 40)
+LocalRoomConfig.StateColour = Color3.fromRGB(214, 44, 56)
+
+--[[
+	THE STATE JOIN ZONE (GAME_DESIGN §46, user 2026-12-17: "It should be in the State stadium", a whole different
+	building from the Local room): ONE zone of 40 seats on the State arena's floor in front of the main stand, there
+	between meets (StateArenaVenue). Sitting down signs a qualified player up for the next State meet (LocalMeetService's
+	State list: ladder points, sign-ups close before the start, no computer lifters); getting up takes the name off. No
+	host, START or KICK: the meet starts on the State timer.
+]]
+-- Seated players are stood up this long before the State meet starts, so the start can place them as lifters (a seat
+-- holds its sitter in place). They stay signed up.
+LocalRoomConfig.StateReleaseSeconds = 3
 
 return LocalRoomConfig

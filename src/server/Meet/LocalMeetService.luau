@@ -340,7 +340,7 @@ local halls: { Hall } = {}
 -- The Local & Regional meet ROOM (LocalRoomService, GAME_DESIGN §46): set once it starts. Local and Regional meets then
 -- start from its join zones (startZoneMeet), not on the halls' timetable. `returnTo`: where a zone's players go back to
 -- when they leave their hall (the room, not the seat they sat on).
-local zoneLink: { room: any?, returnTo: { [Player]: CFrame } } = { room = nil, returnTo = {} }
+local zoneLink: { room: any?, stateRoom: boolean?, returnTo: { [Player]: CFrame } } = { room = nil, stateRoom = nil, returnTo = {} }
 -- The warm-up rooms' working racks, every hall's (made once the venue is built).
 local warmUp: LocalMeetWarmUp.WarmUp? = nil
 local remotes: LocalMeetRemotes.RemoteSet? = nil
@@ -5114,7 +5114,8 @@ function LocalMeetService.teleportIn(player: Player): (boolean, string?)
 	return enterVenue(player, nil)
 end
 
--- The MEET picker's State card (TeleportService, GAME_DESIGN §46): into the State arena from anywhere.
+-- The MEET picker's State card (TeleportService, GAME_DESIGN §46): into the State arena from anywhere (its join zone
+-- is on the floor in front of the main stand between meets).
 function LocalMeetService.teleportInState(player: Player): (boolean, string?)
 	for _, hall in ipairs(halls) do
 		if hall.state then
@@ -5152,7 +5153,8 @@ local function hallFromClient(hallIndex: any): Hall?
 end
 
 -- A hall's sign-up desk and the SIGN UP buttons: puts the player's name on that meet's list (off any other), or takes it off.
-local function toggleSignUp(player: Player, hall: Hall)
+-- `fromRoom`: the State join zone signing a seated player up (the only way onto the State list while it stands).
+local function toggleSignUp(player: Player, hall: Hall, fromRoom: boolean?)
 	local _, lifting = activeLifter(player)
 	if lifting then
 		notify(player, "You are lifting in a meet.")
@@ -5163,6 +5165,9 @@ local function toggleSignUp(player: Player, hall: Hall)
 		notify(player, "You took your name off the list.")
 	elseif zoneLink.room and not hall.state then
 		notify(player, "Join a zone in the Local meet room to lift in a Local or Regional meet.")
+		return
+	elseif zoneLink.stateRoom and hall.state and not fromRoom then
+		notify(player, "Sign up for State by sitting down in the State arena's waiting area (MEET, then State).")
 		return
 	elseif hall.state and Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
 		notify(player, "This is a Nationals server, so there is no State meet here.")
@@ -5196,6 +5201,62 @@ local function toggleSignUp(player: Player, hall: Hall)
 			weigh.classLabel, clockText(untilStart)))
 	end
 	broadcastLobby()
+end
+
+--[[
+	THE STATE JOIN ZONE (LocalRoomService, GAME_DESIGN §46; on the State arena's floor between meets): sitting down in it
+	signs a player up for the next State meet (all the usual checks: qualified, sign-ups open, room on the list,
+	weigh-in) and getting up takes the name off. Once it runs, the other ways onto the State list are closed.
+	(Functions on the module table, not new locals: this chunk is at Luau's 200-local limit.)
+]]
+function LocalMeetService.setStateZoneOpen()
+	zoneLink.stateRoom = true
+end
+
+-- Signs `player` up for the State meet from the State join zone. Returns whether they are on the list now (the reason
+-- they are not was already shown to them).
+function LocalMeetService.stateSignUp(player: Player): boolean
+	for _, hall in ipairs(halls) do
+		if hall.state then
+			if signedUpAt(player) ~= hall then
+				toggleSignUp(player, hall, true)
+			end
+			return signedUpAt(player) == hall
+		end
+	end
+	notify(player, "The State arena is closed right now.")
+	return false
+end
+
+-- Takes `player`'s name off the State list (they got up in the State join zone). `quiet`: no message.
+function LocalMeetService.stateSignOff(player: Player, quiet: boolean?)
+	local at = signedUpAt(player)
+	if at and at.state then
+		removeSignUp(player)
+		if not quiet then
+			notify(player, "You took your name off the State list.")
+		end
+		broadcastLobby()
+	end
+end
+
+-- Whether `player` is on the State list.
+function LocalMeetService.isStateSignedUp(player: Player): boolean
+	local at = signedUpAt(player)
+	return at ~= nil and at.state
+end
+
+-- The State meet's timetable for the State join zone's screen: when it next starts (server time), when its sign-ups close,
+-- whether one is running now, how many are signed up and the most that can lift. Nil while the arena is not built.
+function LocalMeetService.stateStatus(): { nextStartAt: number, closesAt: number, running: boolean, signedUp: number,
+	maxLifters: number }?
+	for _, hall in ipairs(halls) do
+		if hall.state then
+			return { nextStartAt = hall.nextStartAt, closesAt = hall.nextStartAt - closesSeconds(hall), running = hall.meet ~= nil,
+				signedUp = #hall.signUps, maxLifters = maximumLifters(hall) }
+		end
+	end
+	return nil
 end
 
 -- SPECTATE: moves a player in the venue, not lifting, into another hall, at its doors. Their sign-up stays.
@@ -5955,11 +6016,14 @@ function LocalMeetService.start()
 			pressAllowed = pressAllowed,
 		})
 		for _, hall in ipairs(halls) do
-			prompt(hall.venue.signUpPoint, "Sign up / take name off", if hall.state then "State desk" else "Meet " .. hall.index .. " desk", function(player)
-				if pressAllowed(player) then
-					toggleSignUp(player, hall)
-				end
-			end)
+			-- (no desk at the State arena when its join zone stands: sitting down there signs up, LocalRoomService)
+			if hall.venue.signUpPoint:GetAttribute("NoDeskPrompt") ~= true then
+				prompt(hall.venue.signUpPoint, "Sign up / take name off", if hall.state then "State desk" else "Meet " .. hall.index .. " desk", function(player)
+					if pressAllowed(player) then
+						toggleSignUp(player, hall)
+					end
+				end)
+			end
 			prompt(hall.venue.exitPoint, "Back to the gym", "Exit", function(player)
 				if visits[player] and pressAllowed(player) then
 					leaveVenue(player, true)

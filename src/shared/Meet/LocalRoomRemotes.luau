@@ -37,7 +37,11 @@ export type ZoneView = {
 	-- "LOCAL MEET" or "REGIONAL MEET"
 	levelLabel: string,
 	regional: boolean,
+	-- The State join zone in the State arena (user 2026-12-17): no host, START or KICK; starts on the State timer.
+	state: boolean,
+	-- Up to the first eight seated; `seatedCount` is how many there are in all (State has 40 seats).
 	seated: { Seated },
+	seatedCount: number,
 	maxSeats: number,
 	-- When the zone starts by itself (server time), or nil while nobody has sat down yet.
 	startsAt: number?,

@@ -196,18 +196,34 @@ function LocalRoomController.start()
 		if v == nil then
 			return
 		end
-		title.Text = "MEET " .. v.index
-		local colour = if v.regional then LocalRoomConfig.RegionalColour else LocalRoomConfig.LocalColour
+		-- (the State join zone in the State arena, user 2026-12-17: State art and red, no host, START or KICK, the State timer)
+		title.Text = if v.state then "STATE" else "MEET " .. v.index
+		art.Image = if v.state then MeetPickerConfig.Art.State else MeetPickerConfig.Art.LocalRegional
+		local colour = if v.state then LocalRoomConfig.StateColour
+			elseif v.regional then LocalRoomConfig.RegionalColour
+			else LocalRoomConfig.LocalColour
 		levelPill.BackgroundColor3 = colour
-		levelText.Text = if v.regional then "REGIONAL  x2" else "LOCAL MEET"
+		levelText.Text = if v.state then "STATE MEET" elseif v.regional then "REGIONAL  x2" else "LOCAL MEET"
 		levelText.TextColor3 = if v.regional then INK else WHITE
-		edge.Color = if v.regional then colour else FRAME
-		count.Text = string.format("%d / %d", #v.seated, v.maxSeats)
+		edge.Color = if v.regional or v.state then colour else FRAME
+		count.Text = string.format("%d / %d", v.seatedCount, v.maxSeats)
 		startButton.Visible = v.youHost
 		waitLabel.Visible = not v.youHost
+		waitLabel.Text = if v.state then "Starts on the State timer" else "Waiting for the host to start"
 		table.clear(kickTarget)
+		local more = v.seatedCount - (#rows - 1)
 		for i, row in ipairs(rows) do
 			local seated = v.seated[i]
+			if i == #rows and more > 1 then
+				-- (State: 40 seats, eight lines: the last one counts the rest)
+				row.frame.BackgroundTransparency = 0.2
+				row.name.Text = string.format("+%d more", more)
+				row.name.TextColor3 = MUTED
+				row.name.Size = UDim2.new(1, -20, 1, 0)
+				row.host.Visible = false
+				row.kick.Visible = false
+				continue
+			end
 			row.frame.BackgroundTransparency = if seated then 0.2 else 0.55
 			row.name.Text = if seated then seated.name else "Empty seat"
 			row.name.TextColor3 = if seated then WHITE else Color3.fromRGB(110, 104, 140)
@@ -228,6 +244,8 @@ function LocalRoomController.start()
 		end
 		if v.waitingForHall then
 			timer.Text = "Every hall is busy: starting when one is free"
+		elseif v.state and v.startsAt == nil then
+			timer.Text = "A State meet is running now: you are on the list for the next one"
 		elseif v.startsAt then
 			local seconds = math.max(0, math.ceil(v.startsAt - Workspace:GetServerTimeNow()))
 			timer.Text = string.format("Starts in %d:%02d%s", seconds // 60, seconds % 60,

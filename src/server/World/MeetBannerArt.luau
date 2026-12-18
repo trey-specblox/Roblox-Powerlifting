@@ -56,7 +56,8 @@ local function faceSize(part: BasePart, face: Enum.NormalId): (number, number)
 end
 
 -- Puts meet `key`'s picture on `face` of `cloth` (replacing any earlier one there); returns its SurfaceGui.
-function MeetBannerArt.show(cloth: BasePart, face: Enum.NormalId, key: MeetKey): SurfaceGui
+-- `badgeScale`: on a tall cloth, how much of it the badge fills (default 0.92).
+function MeetBannerArt.show(cloth: BasePart, face: Enum.NormalId, key: MeetKey, badgeScale: number?): SurfaceGui
 	local art = ART[key] or ART.Local
 	local name = "MeetBannerArt_" .. face.Name
 	local old = cloth:FindFirstChild(name)
@@ -87,7 +88,8 @@ function MeetBannerArt.show(cloth: BasePart, face: Enum.NormalId, key: MeetKey):
 	img.ScaleType = Enum.ScaleType.Fit
 	if wide / math.max(high, 0.01) < 2.2 then
 		img.Image = art.badge
-		img.Size = UDim2.fromScale(0.92, 0.92)
+		local fill = badgeScale or 0.92
+		img.Size = UDim2.fromScale(fill, fill)
 	else
 		img.Image = art.banner
 		img.Size = UDim2.fromScale(1, 1)

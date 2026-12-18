@@ -176,7 +176,22 @@ local ROW_END_X = 13.5
 -- The sign-up desk and the weigh-in booths beside it, there between meets; and where a lifter ends up after the meet: on the floor, on
 -- the spectators' side of the barricades.
 local DESK_Z = -40
-local BOOTH_XS = { -30, -20, 20, 30 }
+-- (the weigh-in booths, either side of the join zone; were at +-20 / +-30 round the old desk)
+local BOOTH_XS = { -50, -40, 40, 50 }
+-- THE STATE JOIN ZONE (user 2026-12-17), in front of the main stand between meets: its floor (half width, front and back
+-- z: the front corners stay inside the floor's round wall at radius 80), five bench rows 8 apart (z) of four benches
+-- 14 apart (x), two seats a bench 5.2 apart (40 seats), facing the main stand; the screen on the floor's wall.
+local JOIN_HALF_W = 28
+local JOIN_Z0, JOIN_Z1 = -72, -32
+local JOIN_ROW_ZS = { -68, -60, -52, -44, -36 }
+local JOIN_BENCH_XS = { -21, -7, 7, 21 }
+local JOIN_BENCH_SCALE = 1.1
+local JOIN_SEAT_TOP = 1.8 * JOIN_BENCH_SCALE
+local JOIN_SCREEN_SCALE = 1.0
+-- (in front of the floor's wall: its middle section is flat at 80, the next ones turn in to about 79.5 at the board's
+-- corners, 14.4 out: Studio 2026-12-17, at 79.6 the corners went 0.1 into them)
+local JOIN_SCREEN_BACK = 79.0
+local JOIN_SCREEN_Y = 10.5
 local LOBBY_Z = -29
 local BANNER_WEDGES = { 2, 4, 8, 10, 14, 16, 20, 22 }
 local BANNER_R, BANNER_Y = 143, 47
@@ -201,8 +216,24 @@ local looks = StarterGymConfig.Looks
 -- The arena's only shadow casters (see placeIn).
 local SHADOW_PIECES = { DomeWedge_Shell = true, StandWedge_Concrete = true, StandWedge_Suites = true }
 
+-- The State join zone (the same shape as a Local room zone, LocalRoomVenue.Zone; LocalRoomService runs both).
+export type JoinZone = {
+	index: number,
+	centre: Vector3,
+	low: Vector3,
+	high: Vector3,
+	seats: { Seat },
+	floor: { BasePart },
+	screen: BasePart?,
+	screenFace: Enum.NormalId,
+	outSpot: CFrame,
+}
+
 export type Venue = {
 	model: Model,
+	-- The State join zone between meets (nil when its benches did not load). Its parts are only in the world between
+	-- meets.
+	joinZone: JoinZone?,
 	-- The arena's frame: the floor's middle, the main stand toward its -Z.
 	frame: CFrame,
 	-- Where a visitor arrives: on the walkway of the main stand, facing the floor.
@@ -277,6 +308,11 @@ end
 	Lets `player` through the meet area's walls (on) or not (off): only lifters competing in the State meet may go all round the meet
 	(user 2026-11-01), and they roam there while they wait for their turn (user 2026-11-06).
 ]]
+-- The arena once built (nil before).
+function StateArenaVenue.venue(): Venue?
+	return venue
+end
+
 function StateArenaVenue.setCompetitor(player: Player, on: boolean)
 	local old = competitors[player]
 	if old then
@@ -531,23 +567,110 @@ function StateArenaVenue.build(): (Venue?, string?)
 	exitPoint.CanCollide = false
 	exitPoint.CanQuery = false
 
-	-- ---------------------------------------------------------------- signing up
-	-- MockMeet_01's desk on the floor, in front of the main stand, facing whoever comes down from it. (The MEETS tab signs up too.)
-	local desk = prop(lobby, "SignUpDesk", "MeetDesk", Vector3.new(0, 0, DESK_Z), -Vector3.zAxis)
-	local deskScreen: StyledScreen.Handle? = nil
-	if desk then
-		solid("SignUpDesk_Solid", Vector3.new(10.5, 3.3, 2.3), CFrame.new(0, 1.65, DESK_Z)).Parent = lobby
-		local monitor = desk:FindFirstChild("MeetDesk_MonitorScreen", true) :: BasePart?
-		if monitor then
-			deskScreen = StyledScreen.build(monitor, StyledScreen.faceToward(monitor, frame.ZVector), "SIGN-UP",
-				{ "State meet desk", "Qualified lifters" }, "bar", 120)
-		end
-	end
+	-- ---------------------------------------------------------------- signing up: THE STATE JOIN ZONE
+	--[[
+		(GAME_DESIGN §46, user 2026-12-17: "It should be in the State stadium", "the waiting room should not be the same room
+		as local or regionals its a whole different building".) Between meets the floor in front of the main stand is the
+		State waiting area: ONE zone of 40 seats (five rows of four MeetBench benches, the Local room's benches and seat
+		spacing: bodies never overlap), facing the main stand, with the zone's screen (MockMeet_01's MeetBoard) standing
+		on the floor's wall in front of it. Walking onto the zone sits a player down and signs them up (LocalRoomService
+		runs it); it is in the sign-up folder, so like the old desk it is only there between meets. The desk itself went:
+		sitting down is how a player signs up now.
+	]]
 	local signUpPoint = BuildParts.placed(lobby, "SignUpPoint", Vector3.new(2, 4, 2), frame * CFrame.new(0, 2, DESK_Z - 4), looks.Glass)
 	hide(signUpPoint)
 	signUpPoint.CanCollide = false
 	signUpPoint.CanQuery = false
-	-- The weigh-in booths with their shower curtains (user 2026-11-06), either side of the desk. Scenery for now: weigh-in is automatic.
+	local deskScreen: StyledScreen.Handle? = nil
+	local joinZone: JoinZone? = nil
+	do
+		local seats: { Seat } = {}
+		local floorParts: { BasePart } = {}
+		local zoneLook = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(214, 44, 56) }
+		local edgeLook = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(240, 240, 236) }
+		local function flat(name: string, x0: number, z0: number, x1: number, z1: number, y0: number, y1: number,
+			look: StarterGymConfig.Look): BasePart
+			local part = BuildParts.decor(BuildParts.placed(lobby, name, Vector3.new(x1 - x0, y1 - y0, z1 - z0),
+				frame * CFrame.new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), look))
+			part.CastShadow = false
+			return part
+		end
+		-- the red zone floor 0.02 over the floor's walking surface (0.1), a white edge 0.05 over that (nothing flickers)
+		local W, Z0, Z1 = JOIN_HALF_W, JOIN_Z0, JOIN_Z1
+		table.insert(floorParts, flat("JoinZone_Floor", -W, Z0, W, Z1, 0.12, 0.17, zoneLook))
+		flat("JoinZone_EdgeFront", -W, Z0, W, Z0 + 0.6, 0.17, 0.22, edgeLook)
+		flat("JoinZone_EdgeBack", -W, Z1 - 0.6, W, Z1, 0.17, 0.22, edgeLook)
+		flat("JoinZone_EdgeLeft", -W, Z0, -W + 0.6, Z1, 0.17, 0.22, edgeLook)
+		flat("JoinZone_EdgeRight", W - 0.6, Z0, W, Z1, 0.17, 0.22, edgeLook)
+		for row, rowZ in ipairs(JOIN_ROW_ZS) do
+			for bench, benchX in ipairs(JOIN_BENCH_XS) do
+				local copy = prop(lobby, string.format("JoinZone_Bench%d_%d", row, bench), "MeetBench", Vector3.new(benchX, 0.1, rowZ),
+					-Vector3.zAxis)
+				if copy then
+					copy:ScaleTo(JOIN_BENCH_SCALE)
+				end
+				solid(string.format("JoinZone_Bench%d_%d_Solid", row, bench),
+					Vector3.new(10 * JOIN_BENCH_SCALE, JOIN_SEAT_TOP, 2 * JOIN_BENCH_SCALE),
+					CFrame.new(benchX, 0.1 + JOIN_SEAT_TOP / 2, rowZ)).Parent = lobby
+				for _, offset in ipairs({ -2.6, 2.6 }) do
+					local seat = Instance.new("Seat")
+					seat.Name = string.format("JoinZone_Seat%d", #seats + 1)
+					seat.Size = Vector3.new(2, 0.2, 1.6)
+					local seatAt = frame * Vector3.new(benchX + offset, 0.1 + JOIN_SEAT_TOP - 0.1, rowZ)
+					seat.CFrame = CFrame.lookAt(seatAt, seatAt - frame.ZVector)
+					seat.Anchored = true
+					seat.CanCollide = false
+					seat.CanTouch = false -- (only the server sits a player: walking onto the zone)
+					seat.Disabled = true
+					seat.Transparency = 1
+					seat.CastShadow = false
+					seat.Parent = lobby
+					table.insert(seats, seat)
+				end
+			end
+		end
+		-- the zone's screen, standing on the floor's wall in front of the main stand, facing the benches
+		local screen: BasePart? = nil
+		local board = RoomProps.propCopy("MeetBoard", 1)
+		local piece = board and board:FindFirstChild("MeetBoard_Screen", true) :: BasePart?
+		if board and piece then
+			board.Name = "JoinZone_Screen"
+			board:ScaleTo(JOIN_SCREEN_SCALE)
+			MockMeetArena.hangOnWall(board, piece, frame * Vector3.new(0, 0, -JOIN_SCREEN_BACK), frame.ZVector,
+				frame * Vector3.new(0, JOIN_SCREEN_Y, -JOIN_SCREEN_BACK))
+			-- standing ON the floor against the floor's wall (Studio 2026-12-17: hung higher it floated in front of the stand)
+			local box, size = board:GetBoundingBox()
+			local bottom = box.Position.Y - size.Y / 2
+			board:PivotTo(board:GetPivot() + Vector3.new(0, (frame * Vector3.new(0, 0.1, 0)).Y - bottom, 0))
+			for _, part in ipairs(board:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CastShadow = false
+				end
+			end
+			board.Parent = lobby
+			screen = piece
+		elseif board then
+			board:Destroy()
+		end
+		if #seats > 0 then
+			local outAt = frame * Vector3.new(0, 3, Z1 + 5)
+			joinZone = {
+				index = 1,
+				centre = frame * Vector3.new(0, 0, (Z0 + Z1) / 2),
+				low = frame * Vector3.new(-W, -1, Z0),
+				high = frame * Vector3.new(W, 12, Z1),
+				seats = seats,
+				floor = floorParts,
+				screen = screen,
+				screenFace = if screen then StyledScreen.faceToward(screen, frame.ZVector) else Enum.NormalId.Front,
+				outSpot = CFrame.lookAt(outAt, outAt - frame.ZVector),
+			}
+			-- (no desk prompt: sitting down signs up; LocalMeetService skips a sign-up point marked like this)
+			signUpPoint:SetAttribute("NoDeskPrompt", true)
+		end
+	end
+	-- The weigh-in booths with their shower curtains (user 2026-11-06), either side of the join zone. Scenery: weigh-in
+	-- is automatic.
 	for i, x in ipairs(BOOTH_XS) do
 		if prop(lobby, "WeighBooth_" .. i, "WeighBooth", Vector3.new(x, 0, DESK_Z), -Vector3.zAxis) then
 			solid("WeighBooth_" .. i .. "_Solid", Vector3.new(6, 8, 5), CFrame.new(x, 4, DESK_Z)).Parent = lobby
@@ -626,8 +749,19 @@ function StateArenaVenue.build(): (Venue?, string?)
 		if cloth and cloth:IsA("BasePart") then
 			cloth.CanQuery = true
 			cloth.CanCollide = true
-			-- the State meet's approved Roville banner on the side the crowd sees (user 2026-12-09 "Yes, put them up")
-			MeetBannerArt.show(cloth, StyledScreen.faceToward(cloth, frame:VectorToWorldSpace(-Vector3.zAxis)), "State")
+			-- the State meet's approved Roville banner on the side the crowd sees (user 2026-12-09 "Yes, put them up"), its badge
+			-- filling the banner; the model's raised CENTRAL / STATE CHAMPIONSHIP letters and its two yellow stripes are hidden
+			-- (user 2026-12-17: "Central overlaps with the icon. The icon should be big on the banner"), as on the Nationals
+			-- banners. (1.15: the badge picture is 81% badge, 19% clear margin; at 1.15 the badge fills about 93% of the
+			-- banner's height, the clear margin is cut off)
+			for _, piece in ipairs({ "GantryBanner_Logo", "GantryBanner_Trim" }) do
+				local old = banner and banner:FindFirstChild(piece, true)
+				if old and old:IsA("BasePart") then
+					old.Transparency = 1
+					old.CastShadow = false
+				end
+			end
+			MeetBannerArt.show(cloth, StyledScreen.faceToward(cloth, frame:VectorToWorldSpace(-Vector3.zAxis)), "State", 1.15)
 		end
 		local orderBoard = RoomProps.propCopy("MeetBoard", 1)
 		local orderScreen = orderBoard and orderBoard:FindFirstChild("MeetBoard_Screen", true)
@@ -861,6 +995,7 @@ function StateArenaVenue.build(): (Venue?, string?)
 	model.Parent = Workspace
 	venue = {
 		model = model,
+		joinZone = joinZone,
 		frame = frame,
 		arrival = arrival,
 		exitPoint = exitPoint,
