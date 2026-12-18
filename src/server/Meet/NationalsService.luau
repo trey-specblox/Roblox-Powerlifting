@@ -44,6 +44,7 @@
 ]]
 
 local HttpService = game:GetService("HttpService")
+local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -53,9 +54,12 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local NationalsConfig = require(Shared:WaitForChild("Config"):WaitForChild("NationalsConfig"))
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
+local MeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetConfig"))
+local MeetPlacing = require(Shared:WaitForChild("Meet"):WaitForChild("MeetPlacing"))
 
 local ServerFolder = script.Parent.Parent
 local NationalsQueue = require(script.Parent:WaitForChild("NationalsQueue"))
+local NationalsSplit = require(script.Parent:WaitForChild("NationalsSplit"))
 local LocalMeetService = require(script.Parent:WaitForChild("LocalMeetService"))
 local NationalsArenaVenue = require(script.Parent:WaitForChild("NationalsArenaVenue"))
 local PlayerDataFolder = ServerFolder:WaitForChild("PlayerData")
@@ -72,10 +76,11 @@ local REQUEST_GAP_SECONDS = 0.5
 local ARENA_WAIT_SECONDS = 180
 local ADMIT_WAIT_SECONDS = 60
 
-type SignUp = { round: number, classKey: string, signedAt: number }
+-- (`gl`, `region`: for the split into Nationals servers, NationalsSplit)
+type SignUp = { round: number, classKey: string, signedAt: number, gl: number?, region: string? }
 -- This server as the Nationals server (or Studio's stand-in): which Nationals, who it is for (UserId -> class).
 type Here = { round: number, lifters: { [string]: string }, count: number }
-type Pending = { tries: number, code: string, round: number, classKey: string, signedAt: number }
+type Pending = { tries: number, code: string, round: number, classKey: string, signedAt: number, gl: number?, region: string? }
 
 local started = false
 local remotes: NationalsRemotes.RemoteSet? = nil
@@ -203,6 +208,51 @@ local function spotFor(player: Player): (string?, boolean, string?)
 	return classKey, false, string.format("%d / %d TOWARD NATIONALS IN %s", view.placings, view.target, string.upper(classKey))
 end
 
+-- ---------------------------------------------------------------- for the split (GAME_DESIGN §46)
+
+-- Each player's country code, asked once (LocalizationService; "" when it couldn't be told).
+local countryOf: { [Player]: string } = {}
+
+-- The player's region key for the split (NationalsSplit.regionOf). Studio: the workspace attribute StudioNationalsCountry
+-- ("US", "DE", ...) stands in for the country, to test the split alone.
+local function regionFor(player: Player): string
+	local studioCountry = if IS_STUDIO then Workspace:GetAttribute("StudioNationalsCountry") else nil
+	if typeof(studioCountry) == "string" and studioCountry ~= "" then
+		return NationalsSplit.regionOf(studioCountry)
+	end
+	local code = countryOf[player]
+	if code == nil then
+		local ok, result = pcall(function()
+			return LocalizationService:GetCountryRegionForPlayerAsync(player)
+		end)
+		code = if ok and typeof(result) == "string" then result else ""
+		countryOf[player] = code
+	end
+	return NationalsSplit.regionOf(if code ~= "" then code else nil)
+end
+
+-- The player's GL points for the split: their three Competition Numbers as a total at their bodyweight (MeetPlacing.points,
+-- the meets' own ranking), or nil when a number is missing.
+local function glFor(player: Player): number?
+	local data = PlayerDataService.getData(player)
+	if data == nil then
+		return nil
+	end
+	local total = 0
+	for _, lift in ipairs(MeetConfig.LiftOrder) do
+		local cn = ProfileOperations.getCompetitionNumber(data, lift)
+		if typeof(cn) ~= "number" or cn <= 0 then
+			return nil
+		end
+		total += cn
+	end
+	local bodyweight = data.bodyweight and data.bodyweight.currentKg
+	if typeof(bodyweight) ~= "number" or bodyweight <= 0 then
+		return nil
+	end
+	return MeetPlacing.points(bodyweight, total)
+end
+
 -- ---------------------------------------------------------------- what the screen shows
 
 local function viewFor(player: Player): NationalsRemotes.View
@@ -278,11 +328,13 @@ local function toggleSignUp(player: Player)
 			.. ". 10 top-3 State placings in a weight class earn that class's spot.")
 		return
 	end
-	local entry: SignUp = { round = upcoming, classKey = classKey, signedAt = t }
+	local entry: SignUp = { round = upcoming, classKey = classKey, signedAt = t, gl = glFor(player), region = nil }
 	signUps[player] = entry
 	sendView(player)
 	busy[player] = true
-	local added = q.add(entry.round, { userId = player.UserId, name = player.Name, classKey = classKey, signedAt = t })
+	entry.region = regionFor(player)
+	local added = q.add(entry.round, { userId = player.UserId, name = player.Name, classKey = classKey, signedAt = t,
+		gl = entry.gl, region = entry.region })
 	busy[player] = nil
 	if not added then
 		if signUps[player] == entry then
@@ -293,7 +345,8 @@ local function toggleSignUp(player: Player)
 		return
 	end
 	notify(player, string.format("You're signed up for Nationals (%s class). It starts in %s, and you'll be taken there "
-		.. "from wherever you are, even out of a meet.", classKey, clockText(entry.round - now())))
+		.. "from wherever you are, even out of a meet. You'll lift with the Nationals lifters from %s closest to your level.",
+		classKey, clockText(entry.round - now()), NationalsSplit.labelOf(entry.region)))
 	log("%s signed up for Nationals %d (%s)", player.Name, entry.round, classKey)
 	nextCountAt = 0
 	sendView(player)
@@ -309,7 +362,7 @@ local function carryOver(players: { Player }, why: string)
 		if player.Parent and mine and q then
 			mine.round = upcoming
 			task.spawn(q.add, upcoming, { userId = player.UserId, name = player.Name, classKey = mine.classKey,
-				signedAt = mine.signedAt })
+				signedAt = mine.signedAt, gl = mine.gl, region = mine.region })
 			notify(player, why .. string.format(" You're on the list for the next Nationals, in %s.", clockText(upcoming - now())))
 		end
 		sendView(player)
@@ -330,8 +383,47 @@ end
 -- The meet itself, once the lifters are here (below).
 local runTheMeet: (round: number) -> ()
 
+--[[
+	Where this Nationals server is, for its signs (GAME_DESIGN §46: "Dallas, United States"): first its group's region
+	("North America"), then, when the game allows HTTP requests, the city from ONE request (NationalsConfig.
+	LocationLookupUrl: it answers about this server's own address; nothing about any player is sent). Kept in the
+	workspace attribute NationalsConfig.LocationAttribute.
+]]
+local function titleCase(text: string): string
+	return (string.gsub(string.lower(text), "(%a)([%w']*)", function(first, rest)
+		return string.upper(first) .. rest
+	end))
+end
+local function findLocation(label: string?)
+	Workspace:SetAttribute(NationalsConfig.LocationAttribute, titleCase(label or NationalsConfig.WorldLabel))
+	if IS_STUDIO then
+		-- (In Studio the "server" is the developer's own computer: its city would be their home's. Live servers only.)
+		return
+	end
+	if not HttpService.HttpEnabled then
+		log("the server's city isn't looked up: HTTP requests are off (Game Settings > Security)")
+		return
+	end
+	local ok, body = pcall(function()
+		return HttpService:GetAsync(NationalsConfig.LocationLookupUrl)
+	end)
+	local decoded = if ok then select(2, pcall(function()
+		return HttpService:JSONDecode(body)
+	end)) else nil
+	if typeof(decoded) ~= "table" or typeof(decoded.city) ~= "string" or decoded.city == "" then
+		log("the server's city couldn't be looked up: %s", tostring(if ok then "no city in the answer" else body))
+		return
+	end
+	local country = if typeof(decoded.country) == "string" then decoded.country else ""
+	local countryName = NationalsConfig.CountryNames[country] or country
+	local place = decoded.city .. (if countryName ~= "" then ", " .. countryName else "")
+	Workspace:SetAttribute(NationalsConfig.LocationAttribute, place)
+	log("this Nationals server is in %s", place)
+end
+
 -- This server is now the Nationals server for `info` (live: a reserved server; Studio: the stand-in in this one).
 local function becomeNationals(info: NationalsQueue.ServerInfo)
+	task.spawn(findLocation, info.label)
 	local count = 0
 	for _ in pairs(info.lifters) do
 		count += 1
@@ -350,6 +442,7 @@ end
 local function endStandIn()
 	here = nil
 	Workspace:SetAttribute(NationalsConfig.ServerAttribute, nil)
+	Workspace:SetAttribute(NationalsConfig.LocationAttribute, nil)
 	log("Studio's Nationals stand-in is over")
 	broadcast()
 end
@@ -407,8 +500,10 @@ local function admit(player: Player)
 		warn(string.format("[NationalsService] %s could not be brought to the Nationals building", player.Name))
 		notify(player, "Couldn't take you to the Nationals building: find it on Champions Way, left of the plaza.")
 	else
-		notify(player, string.format("Welcome to NATIONALS (%s class)! %d %s made it here. Walk in through the doors: the "
-			.. "meet starts once everyone is inside.", classKey, h.count, if h.count == 1 then "lifter" else "lifters"))
+		local where = Workspace:GetAttribute(NationalsConfig.LocationAttribute)
+		notify(player, string.format("Welcome to NATIONALS%s (%s class)! %d %s made it here. Walk in through the doors: the "
+			.. "meet starts once everyone is inside.", if typeof(where) == "string" then " in " .. where else "", classKey, h.count,
+			if h.count == 1 then "lifter" else "lifters"))
 	end
 	log("%s is at Nationals %d (%s), in the arena: %s", player.Name, h.round, classKey, tostring(arrived))
 	broadcast()
@@ -548,6 +643,8 @@ local function reserve(round: number): (string?, string?)
 end
 
 -- This server won the round: reads the list, decides and publishes. Returns the outcome, or nil when it couldn't.
+-- THE SPLIT (GAME_DESIGN §46, NationalsSplit): the lifters are grouped by region, groups over MaxLifters are split by GL
+-- points, and one Nationals server is reserved per group. A group whose server can't be reserved carries over.
 local function lead(round: number): NationalsQueue.Outcome?
 	local q = queue :: NationalsQueue.Queue
 	task.wait(NationalsConfig.SettleSeconds)
@@ -559,23 +656,57 @@ local function lead(round: number): NationalsQueue.Outcome?
 	if #entries < minimumLifters() then
 		outcome = { status = "cancelled", count = #entries }
 	else
-		local lifters: { [string]: string } = {}
-		local names: { [string]: string } = {}
-		for index = 1, math.min(#entries, NationalsConfig.MaxLifters) do
-			local entry = entries[index]
-			lifters[tostring(entry.userId)] = entry.classKey
-			names[tostring(entry.userId)] = entry.name
+		local byId: { [number]: NationalsQueue.Entry } = {}
+		local splitList: { NationalsSplit.Lifter } = {}
+		for _, entry in ipairs(entries) do
+			byId[entry.userId] = entry
+			table.insert(splitList, { userId = entry.userId, gl = entry.gl, region = entry.region })
 		end
-		local code, privateId = reserve(round)
-		if code == nil or privateId == nil then
+		local groups = NationalsSplit.split(splitList, NationalsConfig.MaxLifters, math.max(minimumLifters(),
+			NationalsConfig.SplitMinimum))
+		local lifters: { [string]: string } = {}
+		local serverOf: { [string]: number } = {}
+		local servers: { { accessCode: string, privateServerId: string, region: string, label: string, count: number } } = {}
+		for _, group in ipairs(groups) do
+			local code, privateId = reserve(round)
+			if code == nil or privateId == nil then
+				continue
+			end
+			if IS_STUDIO then
+				-- (Studio's made-up servers need their own names: one stand-in takes them all anyway)
+				privateId ..= "_" .. tostring(#servers + 1)
+			end
+			local groupLifters: { [string]: string } = {}
+			local names: { [string]: string } = {}
+			for _, member in ipairs(group.lifters) do
+				local entry = byId[member.userId]
+				local key = tostring(member.userId)
+				groupLifters[key] = entry.classKey
+				names[key] = entry.name
+				lifters[key] = entry.classKey
+			end
+			q.registerServer(privateId, { round = round, lifters = groupLifters, names = names, region = group.region,
+				label = group.label })
+			table.insert(servers, { accessCode = code, privateServerId = privateId, region = group.region, label = group.label,
+				count = #group.lifters })
+			for _, member in ipairs(group.lifters) do
+				serverOf[tostring(member.userId)] = #servers
+			end
+			log("Nationals %d: server %d, %s, %d lifters (GL %s to %s)", round, #servers, group.label, #group.lifters,
+				tostring(group.lifters[1] and group.lifters[1].gl and math.floor(group.lifters[1].gl) or "?"),
+				tostring(group.lifters[#group.lifters] and group.lifters[#group.lifters].gl
+					and math.floor(group.lifters[#group.lifters].gl :: number) or "?"))
+		end
+		if #servers == 0 then
 			outcome = { status = "failed", count = #entries }
 		else
-			q.registerServer(privateId, { round = round, lifters = lifters, names = names })
-			outcome = { status = "go", count = #entries, lifters = lifters, accessCode = code, privateServerId = privateId }
+			outcome = { status = "go", count = #entries, lifters = lifters, accessCode = servers[1].accessCode,
+				privateServerId = servers[1].privateServerId, servers = servers, serverOf = serverOf }
 		end
 	end
 	q.publish(round, outcome)
-	log("Nationals %d: %s with %d signed up (this server ran the gathering, %s list)", round, outcome.status, outcome.count, q.kind)
+	log("Nationals %d: %s with %d signed up, %d servers (this server ran the gathering, %s list)", round, outcome.status,
+		outcome.count, if outcome.servers then #(outcome.servers :: { any }) else 0, q.kind)
 	return outcome
 end
 
@@ -612,7 +743,8 @@ retryTeleport = function(player: Player, why: string)
 		going[player] = nil
 		status[player] = nil
 		warn(string.format("[NationalsService] %s couldn't be sent to Nationals: %s", player.Name, why))
-		signUps[player] = { round = upcoming, classKey = info.classKey, signedAt = info.signedAt }
+		signUps[player] = { round = upcoming, classKey = info.classKey, signedAt = info.signedAt, gl = info.gl,
+			region = info.region }
 		carryOver({ player }, "Couldn't get you to Nationals (" .. why .. ").")
 		return
 	end
@@ -633,7 +765,9 @@ local function send(goers: { Player }, round: number, outcome: NationalsQueue.Ou
 		-- No other server to go to: this one becomes the stand-in.
 		local h = here
 		if h == nil then
-			becomeNationals({ round = round, lifters = outcome.lifters or {}, names = {} })
+			local first = outcome.servers and (outcome.servers :: { any })[1]
+			becomeNationals({ round = round, lifters = outcome.lifters or {}, names = {},
+				region = first and first.region, label = first and first.label })
 		else
 			-- A second one while the stand-in still runs: its lifters join the same one.
 			for userId, classKey in pairs(outcome.lifters or {}) do
@@ -654,22 +788,31 @@ local function send(goers: { Player }, round: number, outcome: NationalsQueue.Ou
 		end
 		return
 	end
-	local code = outcome.accessCode :: string
+	-- Each lifter to their own Nationals server (the split): one teleport per server, everyone of it from here together.
+	local byCode: { [string]: { Player } } = {}
 	for _, player in ipairs(goers) do
 		local mine = signUps[player] :: SignUp
 		signUps[player] = nil
-		pending[player] = { tries = 1, code = code, round = round, classKey = mine.classKey, signedAt = mine.signedAt }
+		local index = outcome.serverOf and (outcome.serverOf :: { [string]: number })[tostring(player.UserId)]
+		local server = index and outcome.servers and (outcome.servers :: { any })[index]
+		local code = if server then server.accessCode else outcome.accessCode :: string
+		pending[player] = { tries = 1, code = code, round = round, classKey = mine.classKey, signedAt = mine.signedAt,
+			gl = mine.gl, region = mine.region }
+		byCode[code] = byCode[code] or {}
+		table.insert(byCode[code], player)
 	end
-	local options = Instance.new("TeleportOptions")
-	;(options :: any).ReservedServerAccessCode = code
-	options:SetTeleportData({ nationalsRound = round })
-	local ok, problem = pcall(function()
-		RobloxTeleport:TeleportAsync(game.PlaceId, goers, options)
-	end)
-	log("sending %d lifters to Nationals %d: %s", #goers, round, if ok then "teleport started" else tostring(problem))
-	if not ok then
-		for _, player in ipairs(goers) do
-			retryTeleport(player, tostring(problem))
+	for code, players in pairs(byCode) do
+		local options = Instance.new("TeleportOptions")
+		;(options :: any).ReservedServerAccessCode = code
+		options:SetTeleportData({ nationalsRound = round })
+		local ok, problem = pcall(function()
+			RobloxTeleport:TeleportAsync(game.PlaceId, players, options)
+		end)
+		log("sending %d lifters to a Nationals %d server: %s", #players, round, if ok then "teleport started" else tostring(problem))
+		if not ok then
+			for _, player in ipairs(players) do
+				retryTeleport(player, tostring(problem))
+			end
 		end
 	end
 end
@@ -870,7 +1013,10 @@ local function refreshSigns()
 	if v == nil then
 		return
 	end
-	local line = if IS_RESERVED then "Welcome to Nationals"
+	-- (a Nationals server, or Studio's stand-in while it runs: where it is, "Dallas, United States")
+	local where = Workspace:GetAttribute(NationalsConfig.LocationAttribute)
+	local line = if (IS_RESERVED or here) and typeof(where) == "string" then where
+		elseif IS_RESERVED then "Welcome to Nationals"
 		elseif openToAll() then "Next one in " .. clockText(upcoming - now())
 		else "Coming soon"
 	if v.sign then

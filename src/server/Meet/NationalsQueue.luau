@@ -33,20 +33,26 @@ local NationalsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitFor
 
 local NationalsQueue = {}
 
--- One lifter on the list.
-export type Entry = { userId: number, name: string, classKey: string, signedAt: number }
+-- One lifter on the list. `gl`: their GL points (Competition Numbers' total at their bodyweight) and `region`: their
+-- region's key (NationalsSplit.regionOf), both for the split into Nationals servers (GAME_DESIGN §46).
+export type Entry = { userId: number, name: string, classKey: string, signedAt: number, gl: number?, region: string? }
 
--- How a Nationals start ended. status "go": lifters = who goes (UserId -> class), and where. "cancelled": too few.
+-- How a Nationals start ended. status "go": lifters = who goes (UserId -> class), and where: `servers`, one per group
+-- of the split (NationalsSplit), and `serverOf` (UserId -> index in `servers`). "cancelled": too few. (`accessCode` /
+-- `privateServerId`: the first server's, as before the split.)
 export type Outcome = {
 	status: string,
 	count: number,
 	lifters: { [string]: string }?,
 	accessCode: string?,
 	privateServerId: string?,
+	servers: { { accessCode: string, privateServerId: string, region: string, label: string, count: number } }?,
+	serverOf: { [string]: number }?,
 }
 
--- What a Nationals server reads about itself.
-export type ServerInfo = { round: number, lifters: { [string]: string }, names: { [string]: string } }
+-- What a Nationals server reads about itself. `region` / `label`: its group's region ("NA", "NORTH AMERICA").
+export type ServerInfo = { round: number, lifters: { [string]: string }, names: { [string]: string }, region: string?,
+	label: string? }
 
 export type Queue = {
 	kind: string,
@@ -81,7 +87,9 @@ local function entryFrom(value: any): Entry?
 		return nil
 	end
 	return { userId = value.userId, name = if typeof(value.name) == "string" then value.name else "?",
-		classKey = value.classKey, signedAt = value.signedAt }
+		classKey = value.classKey, signedAt = value.signedAt,
+		gl = if typeof(value.gl) == "number" and value.gl == value.gl then value.gl else nil,
+		region = if typeof(value.region) == "string" then value.region else nil }
 end
 
 local function claimTransform(serverId: string, nowUnix: number)

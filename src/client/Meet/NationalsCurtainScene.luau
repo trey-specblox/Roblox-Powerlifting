@@ -71,6 +71,68 @@ type Scene = {
 local scene: Scene? = nil
 local started = false
 
+--[[
+	THE COACH OUT OF THE WAITING SHOTS (user 2026-12-17, a picture of the coach's back filling the frame: "for nationals
+	waiting animation make sure the coach is not in frame"). The coach waits just behind the lifter on the same side as
+	these shots, and the coaches' own, bigger bodies now fill them. While the waiting shots run, every coach near the
+	lifter (the platform's coach and the chosen coach's copy drawn on this screen, MeetCoachLook's "YourCoach") is hidden
+	on THIS screen only, with his name tag and speech bubble; the reveal and the walk out show him again as he was.
+]]
+local COACH_NEAR = 20
+local COACH_LOOK_SECONDS = 0.5
+local hiddenParts: { [Instance]: number } = {}
+local hiddenGuis: { [BillboardGui]: boolean } = {}
+local nextCoachLook = 0
+
+local function hideFigure(figure: Model)
+	for _, d in ipairs(figure:GetDescendants()) do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and hiddenParts[d] == nil then
+			hiddenParts[d] = (d :: any).LocalTransparencyModifier
+			;(d :: any).LocalTransparencyModifier = 1
+		elseif d:IsA("BillboardGui") and hiddenGuis[d] == nil then
+			hiddenGuis[d] = d.Enabled
+			d.Enabled = false
+		end
+	end
+end
+
+-- Hides every coach figure within COACH_NEAR of `at` (looked for again now and then: the copy can appear later).
+local function hideCoachesNear(at: Vector3)
+	local candidates: { Instance } = Workspace:GetChildren()
+	for _, hall in ipairs(CollectionService:GetTagged(NationalsConfig.HallTag)) do
+		for _, d in ipairs(hall:GetDescendants()) do
+			if d:IsA("Model") and d.Name == "Coach" then
+				table.insert(candidates, d)
+			end
+		end
+	end
+	for _, figure in ipairs(candidates) do
+		if figure:IsA("Model") and (figure.Name == "YourCoach" or figure.Name == "Coach") then
+			local root = figure:FindFirstChild("HumanoidRootPart")
+			local where = if root and root:IsA("BasePart") then root.Position else figure:GetPivot().Position
+			if (where - at).Magnitude <= COACH_NEAR then
+				hideFigure(figure)
+			end
+		end
+	end
+end
+
+-- Everything hidden above, back as it was.
+local function showCoachesAgain()
+	for d, was in pairs(hiddenParts) do
+		if d.Parent then
+			(d :: any).LocalTransparencyModifier = was
+		end
+	end
+	for gui, was in pairs(hiddenGuis) do
+		if gui.Parent then
+			gui.Enabled = was
+		end
+	end
+	table.clear(hiddenParts)
+	table.clear(hiddenGuis)
+end
+
 local function kgText(kg: number): string
 	return if kg == math.floor(kg) then string.format("%d", kg) else string.format("%.1f", kg)
 end
@@ -118,6 +180,7 @@ local function stop(restore: boolean)
 	for _, thing in ipairs(current.made) do
 		thing:Destroy()
 	end
+	showCoachesAgain()
 	MeetCinema.curtainShot = false
 	MeetCinema.close()
 	if restore then
@@ -188,6 +251,9 @@ local function step()
 			stop(false)
 			return
 		end
+		if next(hiddenParts) ~= nil then
+			showCoachesAgain()
+		end
 		local from, at = current.revealEye :: Vector3, current.revealLook :: Vector3
 		eye = from:Lerp(at, 0.14 * t / SETTINGS.RevealSeconds)
 		look = at
@@ -195,6 +261,11 @@ local function step()
 		cut = current.shot ~= "Reveal"
 		current.shot = "Reveal"
 	else
+		-- (the coach kept out of the waiting shots; shown again for the reveal)
+		if now >= nextCoachLook then
+			nextCoachLook = now + COACH_LOOK_SECONDS
+			hideCoachesNear(root.Position)
+		end
 		local elapsed = now - current.startedAt
 		local index = math.floor(elapsed / SETTINGS.ShotSeconds)
 		local shot = SHOTS[index % #SHOTS + 1]

@@ -348,4 +348,54 @@ NationalsConfig.Opening = {
 	FieldOfView = 46,
 }
 
+-- ------------------------------------------------ THE SPLIT: several Nationals servers (GAME_DESIGN §46)
+--[[
+	(User 2026-12-11: "skill-based matchmaking by points, plus region"; GL points made from the Competition Numbers;
+	region by the player's country and continent; the Nationals server shows its own location, "Dallas, United States".)
+	At the start the server running the round (NationalsSplit):
+		1. groups the signed-up lifters by REGION (their country's continent, below);
+		2. a region with fewer than SplitMinimum lifters can't hold its own Nationals: its lifters join the other small
+		   regions' in one WORLD group; a WORLD group still too small joins the biggest region;
+		3. a group bigger than MaxLifters is split by GL points into the fewest even servers (strongest together);
+		4. one Nationals server is reserved per group and each lifter is sent to theirs.
+]]
+NationalsConfig.SplitMinimum = 2
+-- Studio: its one stand-in takes everyone; the split is worked out and logged only.
+
+-- The regions, with their countries (ISO 3166 codes, as LocalizationService:GetCountryRegionForPlayerAsync gives them).
+-- A country not listed counts as WORLD.
+NationalsConfig.Regions = {
+	{ key = "NA", label = "NORTH AMERICA", countries = "US CA MX GT BZ SV HN NI CR PA CU JM HT DO PR BS BB TT AG DM GD KN LC VC "
+		.. "BM KY TC VG VI AW CW SX MQ GP GL PM AI MS BQ MF BL" },
+	{ key = "SA", label = "SOUTH AMERICA", countries = "BR AR CL CO PE VE EC BO PY UY GY SR GF FK" },
+	{ key = "EU", label = "EUROPE", countries = "GB IE FR DE NL BE LU CH AT IT ES PT AD MC SM VA MT DK NO SE FI IS EE LV LT PL "
+		.. "CZ SK HU SI HR BA RS ME MK AL GR BG RO MD UA BY RU CY GI IM JE GG FO AX LI XK" },
+	{ key = "AF", label = "AFRICA", countries = "EG LY TN DZ MA SD SS ET ER DJ SO KE UG TZ RW BI CD CG CF CM GA GQ ST NG NE TD "
+		.. "BJ TG GH CI LR SL GN GW SN GM ML BF MR CV AO ZM ZW MW MZ MG MU SC KM NA BW ZA LS SZ RE YT SH EH" },
+	{ key = "AS", label = "ASIA", countries = "TR GE AM AZ IR IQ SY LB JO IL PS SA YE OM AE QA BH KW AF PK IN NP BT BD LK MV "
+		.. "KZ UZ TM KG TJ CN MN KP KR JP TW HK MO VN LA KH TH MM MY SG BN ID PH TL" },
+	{ key = "OC", label = "OCEANIA", countries = "AU NZ PG FJ SB VU NC PF WS TO KI TV NR MH FM PW GU MP AS CK NU" },
+} :: { { key: string, label: string, countries: string } }
+NationalsConfig.WorldLabel = "WORLD"
+
+-- Workspace attribute in a Nationals server: where it is, for its signs ("DALLAS, UNITED STATES", or its region's name).
+NationalsConfig.LocationAttribute = "NationalsLocation"
+--[[
+	The server's own city: ONE request to this address when a Nationals server starts (it answers with the server's city,
+	region and country code as JSON). Only when the game allows HTTP requests (Game Settings > Security); otherwise, or if it
+	fails, the signs say the region instead. Nothing about any player is sent.
+]]
+NationalsConfig.LocationLookupUrl = "https://ipinfo.io/json"
+-- Country names for the location line (the lookup gives a code; a code not listed is shown as it is).
+NationalsConfig.CountryNames = {
+	US = "United States", CA = "Canada", MX = "Mexico", BR = "Brazil", AR = "Argentina", CL = "Chile", CO = "Colombia",
+	PE = "Peru", GB = "United Kingdom", IE = "Ireland", FR = "France", DE = "Germany", NL = "Netherlands", BE = "Belgium",
+	CH = "Switzerland", AT = "Austria", IT = "Italy", ES = "Spain", PT = "Portugal", DK = "Denmark", NO = "Norway",
+	SE = "Sweden", FI = "Finland", PL = "Poland", CZ = "Czechia", RO = "Romania", GR = "Greece", TR = "Turkey",
+	UA = "Ukraine", RU = "Russia", ZA = "South Africa", EG = "Egypt", NG = "Nigeria", KE = "Kenya", AE = "United Arab Emirates",
+	SA = "Saudi Arabia", IL = "Israel", IN = "India", SG = "Singapore", MY = "Malaysia", TH = "Thailand", VN = "Vietnam",
+	PH = "Philippines", ID = "Indonesia", JP = "Japan", KR = "South Korea", CN = "China", HK = "Hong Kong", TW = "Taiwan",
+	AU = "Australia", NZ = "New Zealand",
+} :: { [string]: string }
+
 return NationalsConfig
