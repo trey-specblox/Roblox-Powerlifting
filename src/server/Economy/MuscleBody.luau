@@ -4342,6 +4342,10 @@ end
 -- out past the new stomach and back just above the shorts' waistband, a band of lumps all round the waist (proved by
 -- hiding the part). Only that strip, from just under the waistband up, is pulled straight in towards the middle until
 -- it is inside the UpperTorso's new surface there; the glutes, hips and everything under the shorts keep their shape.
+-- (how far under the UpperTorso's skin the LowerTorso's top strip is tucked, x height. 0.012 until 2026-12-17: the idle
+--  bends the waist a little, the strip rode out through the shorts' waistband, and the game draws that piece in the
+--  skin's colour: a row of skin teeth on the band seen from above, user "the skinnier build butt its spikes")
+MuscleBody.TuckLowerGap = 0.03
 MuscleBody.tuckLowerTop = function(body: Model, rest: { [string]: CFrame }, points: { Vector3 }, cz: number,
 	waistY: number, height: number): string
 	local part = body:FindFirstChild("LowerTorso")
@@ -4381,7 +4385,7 @@ MuscleBody.tuckLowerTop = function(body: Model, rest: { [string]: CFrame }, poin
 	local em = AssetService:CreateEditableMeshAsync(part.MeshContent)
 	local grow = part.Size / part.MeshSize
 	local cf = rest.LowerTorso
-	local gap = 0.012 * height
+	local gap = MuscleBody.TuckLowerGap * height
 	-- (down to well under the shorts' band: just under it the hips flared 0.17 studs past a thin waist and the band
 	--  sloped out over them as a wide grey ring, user 2026-12-14 on the 59 kg body "the pants are thicker than the body")
 	local yNone, yFull = waistY - 0.22 * height, waistY - 0.10 * height

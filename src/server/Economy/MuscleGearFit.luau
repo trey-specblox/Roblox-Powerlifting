@@ -61,12 +61,21 @@ local KB = 8
 local SHORTS_TOP = 0.02 -- the shorts' waistband ends this far above the waist joint (x class height; 0.30 covered the
 -- bottom ab row, user 2026-12-14 "now your covering the bottom abb": the LowerTorso's top is tucked in instead, MuscleBody)
 local SHORTS_BAND = 0.07 -- the waistband's height (x class height)
+-- (THE WAISTBAND RISES AT THE BACK AND SIDES, user 2026-12-17 "the skinnier build butt its spikes", standing: the upper
+--  body's outer skin ends in a jagged rim 0.06-0.08 studs above the old band top all round the 59 kg waist (rays,
+--  Studio), and from above its square corners hid bits of the band's grey top. The band now covers that rim behind and
+--  at the sides; the front keeps SHORTS_TOP, where a higher band covered the bottom ab row)
+local SHORTS_BACK_RISE = 0.11 -- (x class height, added to SHORTS_TOP behind and at the sides; shortsRiseAt)
 local CHORD_SAMPLES = 3
 local CHORD_KEEP = 0.009 -- how much of the sheet's ease a flat face may lose
 local HIDE = 0.008 -- the hidden layers stay this far under the standing sheet
 local BALL_EASE = 0.015
 local WAIST_BLEND = 0.16
 local OVERLAP_ROOM = 0.06 -- (x class height: below the waist, cloth over both trunk pieces stands this far off the outer one)
+local SKIRT_HUG = 0.04 -- (x class height: a shorts leg point this far off its thigh still rides it fully)
+local SKIRT_FREE = 0.12 -- (x class height: ...and this much further off it rides the hips, sharing SKIRT_FAR_RING of the turn)
+local SKIRT_FAR_RING = 0 -- (a leg ring number, 0.5 = a quarter of the hip's turn: tried 2026-12-17, the run's forward thigh
+-- came through less (20 -> 12 spots) but the standing idle showed more hip (21-47 -> 38-64); the idle is what players see)
 local OUTER_SKIN = 0.05 -- (x class height: where the upper body and hips overlap, a skin within this under the cloth shares
 -- in carrying it, by how near it is; fading out to none at twice this)
 local FILL = 0.06 -- the body's big triangles are filled with points this far apart before its outline is read
@@ -90,6 +99,13 @@ end
 local function smooth(t: number): number
 	t = clamp01(t)
 	return t * t * (3 - 2 * t)
+end
+
+-- how much of SHORTS_BACK_RISE the waistband takes at this angle round the trunk (front is -Y, the back +Y): none over
+-- the front's middle (+-30 degrees), all of it from a little in front of the sides round the back (the trunk's middle
+-- sits behind the hips' sides, so "the side" reads a little to the front; at sin 0 the rim still showed there, Studio)
+local function shortsRiseAt(angle: number): number
+	return smooth((math.sin(angle) + 0.85) / 0.5)
 end
 
 -- ---------------------------------------------------------------- the body's pieces, as points in the tool's axes
@@ -529,7 +545,10 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	end
 	-- (only the thighs' tops that SHOW outside the hips: the parts hidden up inside the hips made the hips' outline a
 	--  wide round box round both legs, user 2026-12-15 "the hips are round and the legs are boxy")
-	local hipsOnly = newOutline(pLower, 0, cy, zC - 0.1, zTop, true, hf)
+	-- (read with the SAME hollow bridging as the trunk below: with the taller default bridging the 120 kg untrained
+	--  belly's underside counted as hips down to the crease, the thigh tops there were skipped, and the shorts, bridging
+	--  less, ran inside them: skin through the front of the shorts seen from below, user 2026-12-17)
+	local hipsOnly = newOutline(pLower, 0, cy, zC - 0.1, zTop, true, hf, false, if cut == "shorts" then SHORTS_LEG_SPAN else nil)
 	for _, side in ipairs(sides) do
 		for _, p in ipairs(pLeg[side]) do
 			if p.Z > zC - 0.1 then
@@ -640,10 +659,14 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		return (e - 1) * math.min(armRx, armRz)
 	end
 	local shorts = cut == "shorts"
-	local zBand = waist + SHORTS_TOP * hf -- the top of the shorts' waistband
+	local zBand = waist + SHORTS_TOP * hf -- the top of the shorts' waistband at the front (higher behind: zBandAt)
+	local zBandHigh = zBand + SHORTS_BACK_RISE * hf
+	local function zBandAt(angle: number): number
+		return zBand + SHORTS_BACK_RISE * hf * shortsRiseAt(angle)
+	end
 	local function fEdge(p: Vector3): number
 		if shorts then
-			return zBand - p.Z
+			return zBandAt(math.atan2(p.Y - cy, p.X)) - p.Z
 		end
 		return math.min(fNeck(p), fArm(p))
 	end
@@ -681,7 +704,7 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			step = math.min(step, dz * 0.3) -- (finer rings where the shorts go from the hips in to the waist)
 		end
 		table.insert(zs, math.min(z + step, zTop))
-		if shorts and zs[#zs] > zBand then -- (shorts: one ring above the waistband is enough)
+		if shorts and zs[#zs] > zBandHigh then -- (shorts: one ring above the waistband is enough)
 			break
 		end
 	end
@@ -777,8 +800,9 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			--  edge and showed as a thin line between band and lip)
 			--  (and a little outside and above it: the band's edge is cut between two rings and lands a little off, so
 			--  the lip rolls over it like the band's rolled top, the same grey)
-			lipTop[k + 1] = point(trunkRaw, a, zBand + 0.003 * hf, SHORTS_EDGE_EASE + 0.02, math.pi / K, 0, 0)
-			local zi = zBand - 0.008 * hf
+			local zb = zBandAt(a)
+			lipTop[k + 1] = point(trunkRaw, a, zb + 0.003 * hf, SHORTS_EDGE_EASE + 0.02, math.pi / K, 0, 0)
+			local zi = zb - 0.008 * hf
 			local top = lipTop[k + 1]
 			local rTop = math.sqrt((top.X - skin.cx) ^ 2 + (top.Y - skin.cy) ^ 2)
 			-- (well in under the skin: placed just at the skin, a thin gap stayed at the front of each hip where the
@@ -1136,7 +1160,22 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			local side = vLeg[i] or string.match(rigid :: string, "^(Left)") or string.match(rigid :: string, "^(Right)")
 			if side and vRing[i] >= 0 then
 				local shares: { [string]: number } = {}
-				legShares(side, vRing[i], shares)
+				-- (THE SKIRT UNDER A BELLY, user 2026-12-17 "the 120kg body phases through the shorts": under a big
+				--  belly a leg's top rings sweep in from the belly's width to the thigh; riding the thigh there, a small
+				--  bend of the hip in the idle swung that wide skirt off the hips' front and the hips' skin showed.
+				--  Where a point stands well off its thigh it rides the hips instead, by how far off: the thigh can't
+				--  reach it there, except a little at the front of a running stride. FRONT ONLY: behind, under the
+				--  glutes, a deep squat swings the thigh far up into that skirt, so it keeps riding the thigh there)
+				local ring = vRing[i]
+				local front = smooth(clamp01(-math.sin(math.atan2(p.Y - cy, p.X)) * 2))
+				if shorts and front > 0 then
+					local o = legs[side]
+					local dx, dy = p.X - o.cx, p.Y - o.cy
+					local off = math.sqrt(dx * dx + dy * dy) - radius(o, math.atan2(dy, dx), p.Z)
+					local free = front * smooth(clamp01((off - SKIRT_HUG * hf) / (SKIRT_FREE * hf)))
+					ring = ring * (1 - free) + math.min(ring, SKIRT_FAR_RING) * free
+				end
+				legShares(side, ring, shares)
 				follow[i] = rowOf(shares)
 			else
 				follow[i] = { jointIndex[rigid :: string], 1 }
@@ -1154,7 +1193,8 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			--  body folded into the thighs at a squat's bottom came through it; it keeps its upper body / hips blend)
 			local top = 1
 			if shorts then
-				top = smooth((p.Z - (zBand - 0.15 * SHORTS_BAND * hf)) / (0.3 * SHORTS_BAND * hf))
+				local zb = zBandAt(math.atan2(p.Y - cy, p.X))
+				top = smooth((p.Z - (zb - 0.15 * SHORTS_BAND * hf)) / (0.3 * SHORTS_BAND * hf))
 			end
 			-- (BOTH SKINS CLOSE UNDER THE CLOTH, Studio 2026-12-16, a 120 kg untrained stride, the waist bent 15 degrees:
 			--  a heavy upper body hangs over the hips like an apron, 0.35 below the waist behind, 0.06 under cloth that
