@@ -14,6 +14,12 @@
 			"Take this player out of our zone" (the host only).
 		LocalRoomLeave   client -> server  (no arguments)
 			"Take me out of my zone."
+		LocalRoomInvitePlayer  client -> server  (userId: number)
+			"Invite this player in the server to my zone" (user 2026-12-17: invite from the server's player list).
+		LocalRoomInvited       server -> client  (Invite?)
+			Someone invited this player: the small popup at the top left (nil: take it away).
+		LocalRoomInviteAnswer  client -> server  (inviteId: number, join: boolean)
+			JOIN (taken into that zone) or no thanks.
 ]]
 
 local LocalRoomRemotes = {}
@@ -23,8 +29,22 @@ LocalRoomRemotes.ZONE = "LocalRoomZone"
 LocalRoomRemotes.START = "LocalRoomStart"
 LocalRoomRemotes.KICK = "LocalRoomKick"
 LocalRoomRemotes.LEAVE = "LocalRoomLeave"
+LocalRoomRemotes.INVITE_PLAYER = "LocalRoomInvitePlayer"
+LocalRoomRemotes.INVITED = "LocalRoomInvited"
+LocalRoomRemotes.INVITE_ANSWER = "LocalRoomInviteAnswer"
 
-local NAMES = { LocalRoomRemotes.ZONE, LocalRoomRemotes.START, LocalRoomRemotes.KICK, LocalRoomRemotes.LEAVE }
+local NAMES = { LocalRoomRemotes.ZONE, LocalRoomRemotes.START, LocalRoomRemotes.KICK, LocalRoomRemotes.LEAVE,
+	LocalRoomRemotes.INVITE_PLAYER, LocalRoomRemotes.INVITED, LocalRoomRemotes.INVITE_ANSWER }
+
+-- An invite on the invited player's screen.
+export type Invite = {
+	id: number,
+	-- Who invited them (display name) and where to ("MEET 3 · LOCAL MEET", "STATE MEET").
+	fromName: string,
+	where: string,
+	-- When it runs out (server time).
+	expiresAt: number,
+}
 
 export type Seated = {
 	userId: number,
@@ -56,6 +76,9 @@ export type RemoteSet = {
 	start: RemoteEvent,
 	kick: RemoteEvent,
 	leave: RemoteEvent,
+	invitePlayer: RemoteEvent,
+	invited: RemoteEvent,
+	inviteAnswer: RemoteEvent,
 }
 
 local function collect(folder: Instance): RemoteSet
@@ -67,6 +90,9 @@ local function collect(folder: Instance): RemoteSet
 		start = get(LocalRoomRemotes.START),
 		kick = get(LocalRoomRemotes.KICK),
 		leave = get(LocalRoomRemotes.LEAVE),
+		invitePlayer = get(LocalRoomRemotes.INVITE_PLAYER),
+		invited = get(LocalRoomRemotes.INVITED),
+		inviteAnswer = get(LocalRoomRemotes.INVITE_ANSWER),
 	}
 end
 

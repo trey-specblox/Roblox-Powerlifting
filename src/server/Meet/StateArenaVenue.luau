@@ -180,7 +180,10 @@ local DESK_Z = -40
 local BOOTH_XS = { -50, -40, 40, 50 }
 -- THE STATE JOIN ZONE (user 2026-12-17), in front of the main stand between meets: its floor (half width, front and back
 -- z: the front corners stay inside the floor's round wall at radius 80), five bench rows 8 apart (z) of four benches
--- 14 apart (x), two seats a bench 5.2 apart (40 seats), facing the main stand; the screen on the floor's wall.
+-- 14 apart (x), two seats a bench 5.2 apart (40 seats). The screen stands at the zone's far end, toward the platforms,
+-- FACING THE MAIN STAND, and the benches face it (user 2026-12-17: arriving on the main stand's walkway, by the doors
+-- or a teleport, the player saw only the back of a screen that faced the far wall; "you should be able to teleport or
+-- spawn and can still see their sign thing and chairs").
 local JOIN_HALF_W = 28
 local JOIN_Z0, JOIN_Z1 = -72, -32
 local JOIN_ROW_ZS = { -68, -60, -52, -44, -36 }
@@ -188,9 +191,9 @@ local JOIN_BENCH_XS = { -21, -7, 7, 21 }
 local JOIN_BENCH_SCALE = 1.1
 local JOIN_SEAT_TOP = 1.8 * JOIN_BENCH_SCALE
 local JOIN_SCREEN_SCALE = 1.0
--- (in front of the floor's wall: its middle section is flat at 80, the next ones turn in to about 79.5 at the board's
--- corners, 14.4 out: Studio 2026-12-17, at 79.6 the corners went 0.1 into them)
-local JOIN_SCREEN_BACK = 79.0
+-- The screen's back (z): 0.4 before the meet area's front line (MEET_FRONT_Z -25, its barricades only stand during a
+-- meet), its front about 2.9 nearer the zone, clear of the first lobby spot (LOBBY_Z -29, used only during a meet).
+local JOIN_SCREEN_BACK_Z = -24.6
 local JOIN_SCREEN_Y = 10.5
 local LOBBY_Z = -29
 local BANNER_WEDGES = { 2, 4, 8, 10, 14, 16, 20, 22 }
@@ -572,8 +575,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 		(GAME_DESIGN §46, user 2026-12-17: "It should be in the State stadium", "the waiting room should not be the same room
 		as local or regionals its a whole different building".) Between meets the floor in front of the main stand is the
 		State waiting area: ONE zone of 40 seats (five rows of four MeetBench benches, the Local room's benches and seat
-		spacing: bodies never overlap), facing the main stand, with the zone's screen (MockMeet_01's MeetBoard) standing
-		on the floor's wall in front of it. Walking onto the zone sits a player down and signs them up (LocalRoomService
+		spacing: bodies never overlap) facing the zone's screen (MockMeet_01's MeetBoard), which stands on the floor at the
+		zone's far end and faces the main stand, so it is the first thing a player arriving there sees. Walking onto the zone sits a player down and signs them up (LocalRoomService
 		runs it); it is in the sign-up folder, so like the old desk it is only there between meets. The desk itself went:
 		sitting down is how a player signs up now.
 	]]
@@ -605,7 +608,7 @@ function StateArenaVenue.build(): (Venue?, string?)
 		for row, rowZ in ipairs(JOIN_ROW_ZS) do
 			for bench, benchX in ipairs(JOIN_BENCH_XS) do
 				local copy = prop(lobby, string.format("JoinZone_Bench%d_%d", row, bench), "MeetBench", Vector3.new(benchX, 0.1, rowZ),
-					-Vector3.zAxis)
+					Vector3.zAxis)
 				if copy then
 					copy:ScaleTo(JOIN_BENCH_SCALE)
 				end
@@ -617,7 +620,7 @@ function StateArenaVenue.build(): (Venue?, string?)
 					seat.Name = string.format("JoinZone_Seat%d", #seats + 1)
 					seat.Size = Vector3.new(2, 0.2, 1.6)
 					local seatAt = frame * Vector3.new(benchX + offset, 0.1 + JOIN_SEAT_TOP - 0.1, rowZ)
-					seat.CFrame = CFrame.lookAt(seatAt, seatAt - frame.ZVector)
+					seat.CFrame = CFrame.lookAt(seatAt, seatAt + frame.ZVector)
 					seat.Anchored = true
 					seat.CanCollide = false
 					seat.CanTouch = false -- (only the server sits a player: walking onto the zone)
@@ -629,16 +632,16 @@ function StateArenaVenue.build(): (Venue?, string?)
 				end
 			end
 		end
-		-- the zone's screen, standing on the floor's wall in front of the main stand, facing the benches
+		-- the zone's screen, standing on the floor at the zone's far end, facing the benches and the main stand
 		local screen: BasePart? = nil
 		local board = RoomProps.propCopy("MeetBoard", 1)
 		local piece = board and board:FindFirstChild("MeetBoard_Screen", true) :: BasePart?
 		if board and piece then
 			board.Name = "JoinZone_Screen"
 			board:ScaleTo(JOIN_SCREEN_SCALE)
-			MockMeetArena.hangOnWall(board, piece, frame * Vector3.new(0, 0, -JOIN_SCREEN_BACK), frame.ZVector,
-				frame * Vector3.new(0, JOIN_SCREEN_Y, -JOIN_SCREEN_BACK))
-			-- standing ON the floor against the floor's wall (Studio 2026-12-17: hung higher it floated in front of the stand)
+			MockMeetArena.hangOnWall(board, piece, frame * Vector3.new(0, 0, JOIN_SCREEN_BACK_Z), -frame.ZVector,
+				frame * Vector3.new(0, JOIN_SCREEN_Y, JOIN_SCREEN_BACK_Z))
+			-- standing ON the floor (Studio 2026-12-17: hung higher it floated)
 			local box, size = board:GetBoundingBox()
 			local bottom = box.Position.Y - size.Y / 2
 			board:PivotTo(board:GetPivot() + Vector3.new(0, (frame * Vector3.new(0, 0.1, 0)).Y - bottom, 0))
@@ -653,7 +656,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 			board:Destroy()
 		end
 		if #seats > 0 then
-			local outAt = frame * Vector3.new(0, 3, Z1 + 5)
+			-- (a player getting up or turned away stands just outside the zone on the main stand's side, facing it)
+			local outAt = frame * Vector3.new(0, 3, Z0 - 4)
 			joinZone = {
 				index = 1,
 				centre = frame * Vector3.new(0, 0, (Z0 + Z1) / 2),
@@ -662,8 +666,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 				seats = seats,
 				floor = floorParts,
 				screen = screen,
-				screenFace = if screen then StyledScreen.faceToward(screen, frame.ZVector) else Enum.NormalId.Front,
-				outSpot = CFrame.lookAt(outAt, outAt - frame.ZVector),
+				screenFace = if screen then StyledScreen.faceToward(screen, -frame.ZVector) else Enum.NormalId.Front,
+				outSpot = CFrame.lookAt(outAt, outAt + frame.ZVector),
 			}
 			-- (no desk prompt: sitting down signs up; LocalMeetService skips a sign-up point marked like this)
 			signUpPoint:SetAttribute("NoDeskPrompt", true)

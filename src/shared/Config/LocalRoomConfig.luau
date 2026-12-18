@@ -7,11 +7,11 @@
 	Five join ZONES side by side (Meet 1-5), each with 8 seats on two rows of benches and a screen over it (how full,
 	the start timer, who is seated with the HOST tag, the meet's rewards).
 
-		- Walking onto a zone's floor sits the player on its next free seat; the first one seated is the HOST.
+		- Standing in a zone counts the player in (user 2026-12-17: nobody is sat down any more); the first one in is the HOST.
 		- The host can START at any time (alone too: computer lifters fill the meet), KICK a player and INVITE friends;
 		  there is no player-limit setting.
 		- If the host never starts, the zone starts by itself StartSeconds after its first player sat down.
-		- At the start the seated players go into a free meet hall, and the zone RESETS at once for the next players.
+		- At the start the players in it go into a free meet hall, and the zone RESETS at once for the next players.
 		- Each round a zone may turn REGIONAL (MeetLevelConfig.roll, about 1 in 4): its floor turns gold and its screen
 		  says so.
 ]]
@@ -29,7 +29,7 @@ LocalRoomConfig.SeatsPerZone = 8
 LocalRoomConfig.StartSeconds = 60
 LocalRoomConfig.StudioStartSeconds = 25
 
--- After leaving a zone (LEAVE or jumping off the seat) a player is not seated again for this long, so standing on
+-- After leaving a zone (LEAVE or walking out) a player is not counted in again for this long, so standing on
 -- the floor does not sit them straight back down; a KICKED player is kept out of THAT zone for longer.
 LocalRoomConfig.RejoinSeconds = 4
 LocalRoomConfig.KickedSeconds = 60

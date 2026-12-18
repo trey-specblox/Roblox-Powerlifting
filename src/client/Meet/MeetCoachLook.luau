@@ -155,6 +155,23 @@ function MeetCoachLook.shownAs(figure: Model?): Model?
 	return doubles[figure] or figure
 end
 
+--[[
+	How much bigger than the meet shots were made for the coach shown for `figure` is (1 = fits them as they are; user
+	2026-12-18: "i want the camera to change depending on the coach size its just gym owner that is too big to fit in
+	frame"). Measured by his upper torso's size against SHOT_TORSO, the biggest torso the shots fit (Benchamin's, 4.3):
+	Squatavious, Benchamin and Sumo give 1, the gym owner's own body (3.4 x 4.4 x 3.0) about 1.4. The ritual and chalk
+	shots move back by this.
+]]
+local SHOT_TORSO = 4.4
+function MeetCoachLook.sizeFactor(figure: Model?): number
+	local shown = MeetCoachLook.shownAs(figure)
+	local torso = shown and shown:FindFirstChild("UpperTorso")
+	if torso == nil or not torso:IsA("BasePart") then
+		return 1
+	end
+	return math.max(1, torso.Size.Magnitude / SHOT_TORSO)
+end
+
 -- Whether the coach shown for `figure` slaps hard (Squatavious's jump slap: the louder slap, the bigger puff).
 function MeetCoachLook.slapsHard(figure: Model?): boolean
 	local shown = figure and doubles[figure]

@@ -5167,7 +5167,7 @@ local function toggleSignUp(player: Player, hall: Hall, fromRoom: boolean?)
 		notify(player, "Join a zone in the Local meet room to lift in a Local or Regional meet.")
 		return
 	elseif zoneLink.stateRoom and hall.state and not fromRoom then
-		notify(player, "Sign up for State by sitting down in the State arena's waiting area (MEET, then State).")
+		notify(player, "Sign up for State by walking into the waiting area on the State arena's floor (MEET, then State).")
 		return
 	elseif hall.state and Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
 		notify(player, "This is a Nationals server, so there is no State meet here.")
@@ -5204,7 +5204,7 @@ local function toggleSignUp(player: Player, hall: Hall, fromRoom: boolean?)
 end
 
 --[[
-	THE STATE JOIN ZONE (LocalRoomService, GAME_DESIGN §46; on the State arena's floor between meets): sitting down in it
+	THE STATE JOIN ZONE (LocalRoomService, GAME_DESIGN §46; on the State arena's floor between meets): standing in it
 	signs a player up for the next State meet (all the usual checks: qualified, sign-ups open, room on the list,
 	weigh-in) and getting up takes the name off. Once it runs, the other ways onto the State list are closed.
 	(Functions on the module table, not new locals: this chunk is at Luau's 200-local limit.)
@@ -6016,7 +6016,7 @@ function LocalMeetService.start()
 			pressAllowed = pressAllowed,
 		})
 		for _, hall in ipairs(halls) do
-			-- (no desk at the State arena when its join zone stands: sitting down there signs up, LocalRoomService)
+			-- (no desk at the State arena when its join zone stands: walking into it signs up, LocalRoomService)
 			if hall.venue.signUpPoint:GetAttribute("NoDeskPrompt") ~= true then
 				prompt(hall.venue.signUpPoint, "Sign up / take name off", if hall.state then "State desk" else "Meet " .. hall.index .. " desk", function(player)
 					if pressAllowed(player) then

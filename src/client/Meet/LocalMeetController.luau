@@ -29,6 +29,10 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+local StateArenaConfig = require(Shared:WaitForChild("Config"):WaitForChild("StateArenaConfig"))
+local LocalRoomConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalRoomConfig"))
+-- (how far from the State arena's middle a player counts as at the State arena: its outer wall is at 156)
+local STATE_ARENA_REACH = 170
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMeetRemotes"))
@@ -311,6 +315,42 @@ function LocalMeetController.start()
 	player:GetAttributeChangedSignal(LocalMeetConfig.VenueAttribute):Connect(refresh)
 	player:GetAttributeChangedSignal(LocalMeetConfig.PlatformAttribute):Connect(refresh)
 	refresh()
+	-- In a join zone (the State arena's): the zone's own panel shows, the MEETS card steps aside.
+	local function zoneChanged()
+		ui.setInZone(player:GetAttribute(LocalRoomConfig.ZoneAttribute) ~= nil)
+	end
+	player:GetAttributeChangedSignal(LocalRoomConfig.ZoneAttribute):Connect(zoneChanged)
+	zoneChanged()
+
+	-- Arriving at the STATE ARENA (its doors, the MEET picker, TELEPORT, SPECTATE), the camera turns to look the way the
+	-- player faces, steeply down onto the floor where the State waiting area is (user 2026-12-17: teleported in, the
+	-- camera looked back at the stand and the waiting area with its screen was behind it). Steep because they arrive on
+	-- the main stand's walkway with the upper tier right behind: at the camera's usual distance a flatter angle puts it
+	-- inside that tier (Studio 2026-12-17: at a -0.6 pitch the view was the tier's concrete).
+	local function faceArrival()
+		if player:GetAttribute(LocalMeetConfig.VenueAttribute) == nil
+			or player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil then
+			return
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local camera = Workspace.CurrentCamera
+		if root == nil or camera == nil or camera.CameraType ~= Enum.CameraType.Custom then
+			return
+		end
+		local offset = root.Position - StateArenaConfig.Origin
+		if Vector3.new(offset.X, 0, offset.Z).Magnitude > STATE_ARENA_REACH then
+			return
+		end
+		local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+		camera.CFrame = CFrame.lookAt(root.Position - look * 7 + Vector3.yAxis * 7, root.Position + look * 10 - Vector3.yAxis * 10)
+	end
+	player:GetAttributeChangedSignal(LocalMeetConfig.VenueAttribute):Connect(function()
+		task.defer(faceArrival)
+	end)
+	player:GetAttributeChangedSignal(LocalMeetConfig.HallAttribute):Connect(function()
+		task.defer(faceArrival)
+	end)
 
 	remotes.lobby.OnClientEvent:Connect(function(newLobby: LocalMeetRemotes.LobbyState)
 		lobby = newLobby

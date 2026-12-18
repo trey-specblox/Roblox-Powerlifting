@@ -18,9 +18,9 @@
 
 	THE STATE JOIN ZONE (user 2026-12-17: "It should be in the State stadium", a whole different building from the Local
 	room): ONE zone of 40 seats on the State arena's floor in front of the main stand, there between meets
-	(StateArenaVenue). Sitting down signs a qualified player up for the next State meet (LocalMeetService.stateSignUp:
-	ladder points, sign-ups open, weigh-in); getting up takes the name off. No host, START or KICK: StateReleaseSeconds
-	before the State timer runs out (or when the floor is cleared for the meet) the seated players are stood up, still
+	(StateArenaVenue). Walking into it signs a qualified player up for the next State meet (LocalMeetService.stateSignUp:
+	ladder points, sign-ups open, weigh-in); walking out takes the name off. No host, START or KICK: StateReleaseSeconds
+	before the State timer runs out (or when the floor is cleared for the meet) the players in it are let go, still
 	signed up, and the State start makes them its lifters. Its screen shows the State timer, who is seated and the State
 	rewards (a glowing trophy for the winner).
 ]]
@@ -71,8 +71,10 @@ type ZoneScreen = {
 
 type Zone = {
 	parts: LocalRoomVenue.Zone,
-	-- The STATE room's one zone (user 2026-12-17): sitting = on the State list, no host, starts on the State timer.
+	-- The State join zone (user 2026-12-17): standing in it = on the State list, no host, starts on the State timer.
 	state: boolean,
+	-- Counts up each time the zone resets for its next meet (an invite is only good for the round it was sent in).
+	round: number,
 	players: { Player },
 	seatOf: { [Player]: Seat },
 	firstSitAt: number?,
@@ -616,7 +618,7 @@ local function stateWords(): (string, string)
 		return string.format("Sign-ups are closed.\nStarts in %s", clock(status.nextStartAt - t)),
 			string.format("<font color=\"#FACE24\">STARTS IN %s</font>", clock(status.nextStartAt - t))
 	end
-	return string.format("Starts in %s\nQualified lifters: sit down to sign up", clock(status.nextStartAt - t)),
+	return string.format("Starts in %s\nQualified lifters: walk in to sign up", clock(status.nextStartAt - t)),
 		string.format("<font color=\"#FACE24\">STARTS IN %s</font>", clock(status.nextStartAt - t))
 end
 
@@ -647,7 +649,7 @@ local function drawScreen(zone: Zone)
 		local seconds = math.max(0, math.ceil(zone.firstSitAt + startSeconds() - now()))
 		screen.status.Text = string.format("Starts in %d:%02d\nor when the host starts it", seconds // 60, seconds % 60)
 	else
-		screen.status.Text = "Walk in and sit down to join"
+		screen.status.Text = "Walk in to join"
 	end
 	local shown = #screen.names
 	for i, name in ipairs(screen.names) do
@@ -774,7 +776,9 @@ local function leaveZone(player: Player, stay: boolean?)
 	if player.Parent then
 		player:SetAttribute(LocalRoomConfig.ZoneAttribute, nil)
 	end
-	unseat(player, seat)
+	if not zone.state then
+		unseat(player, seat)
+	end
 	if not stay then
 		local character = bodyOf(player)
 		if character then
@@ -813,34 +817,15 @@ local function joinZone(player: Player, zone: Zone)
 		stepOff[player] = zone
 		return
 	end
-	local free: Seat? = nil
-	for _, seat in ipairs(zone.parts.seats) do
-		local taken = false
-		for _, other in pairs(zone.seatOf) do
-			if other == seat then
-				taken = true
-			end
-		end
-		if not taken then
-			free = seat
-			break
-		end
-	end
-	if free == nil then
-		if zone.state then
-			LocalMeetService.stateSignOff(player, true)
-		end
-		return
-	end
+	-- STANDING in a zone counts (user 2026-12-17, State: "instead of forcing players to sit, if they are in the zone they
+	-- are counted as in"; then for the Local room: "Yes, Local too"): nobody is sat down, they stay free to move about
+	-- inside it; walking out takes them out. The first in a Local zone is its host.
 	zoneOf[player] = zone
-	zone.seatOf[player] = free
 	table.insert(zone.players, player)
 	if zone.firstSitAt == nil and not zone.state then
 		zone.firstSitAt = now()
 	end
 	player:SetAttribute(LocalRoomConfig.ZoneAttribute, zone.parts.index)
-	free.Disabled = false
-	free:Sit(humanoid)
 	sendZone(zone)
 	LocalMeetService.refreshLobby()
 end
@@ -867,6 +852,7 @@ end
 -- ---------------------------------------------------------------- starting
 
 local function resetZone(zone: Zone)
+	zone.round += 1
 	zone.players = {}
 	zone.seatOf = {}
 	zone.firstSitAt = nil
@@ -911,14 +897,13 @@ local function startZone(zone: Zone)
 	LocalMeetService.refreshLobby()
 end
 
--- The State zone, just before the State timer runs out (or when its floor is cleared for a meet): everyone seated is
--- stood up where they are, STILL SIGNED UP, so the State start (LocalMeetService's timetable) can place them as lifters.
+-- The State zone, just before the State timer runs out (or when its floor is cleared for a meet): everyone in it is let
+-- go where they stand, STILL SIGNED UP, so the State start (LocalMeetService's timetable) can place them as lifters.
 local function releaseStateZone(zone: Zone)
 	if #zone.players == 0 then
 		return
 	end
 	for _, player in ipairs(table.clone(zone.players)) do
-		local seat = zone.seatOf[player]
 		zoneOf[player] = nil
 		leftAt[player] = os.clock() + 12
 		if player.Parent then
@@ -927,8 +912,8 @@ local function releaseStateZone(zone: Zone)
 				(remotes :: LocalRoomRemotes.RemoteSet).zone:FireClient(player, nil)
 			end
 		end
-		unseat(player, seat)
 	end
+	zone.round += 1
 	zone.players = {}
 	zone.seatOf = {}
 	drawScreen(zone)
@@ -1035,6 +1020,162 @@ local function signLines(): ({ string }, { Color3 })
 	return lines, colours
 end
 
+-- ---------------------------------------------------------------- inviting a player in this server
+
+--[[
+	INVITE (user 2026-12-17: "I want it where players can directly invite someone in the server list, and the person
+	will get it popped up as a ui on screen, something tiny like top left"). A player in a zone picks someone in the server
+	(LocalRoomController's list); that player gets a small popup at the top left: who, where, JOIN / no. JOIN takes them
+	straight into the zone (standing in it counts them in; for State, the State arena first). The server checks all of
+	it: the inviter is in the zone, the other player is free, the zone hasn't started or reset since and has room.
+]]
+local INVITE_SECONDS = 30
+-- One player can't invite the same player again sooner than this.
+local INVITE_AGAIN_SECONDS = 10
+type Invite = { from: Player, to: Player, zone: Zone, round: number, expiresAt: number }
+local invites: { [number]: Invite } = {}
+local nextInviteId = 0
+local lastInvite: { [Player]: { [Player]: number } } = {}
+
+local function zoneName(zone: Zone): string
+	if zone.state then
+		return "the STATE MEET"
+	end
+	return string.format("MEET %d (%s)", zone.parts.index, if zone.level == "Regional" then "REGIONAL x2" else "LOCAL MEET")
+end
+
+-- Why `player` can't be taken into a zone now, or nil when they can.
+local function busyWhy(player: Player, zone: Zone): string?
+	local _, humanoid = bodyOf(player)
+	if humanoid == nil then
+		return "isn't ready yet"
+	end
+	if player:GetAttribute(MOCK_MEET_ATTRIBUTE) ~= nil then
+		return "is in a Mock Meet"
+	end
+	if player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil or LiftAttemptService.isAttemptActive(player) then
+		return "is lifting"
+	end
+	-- (in a meet hall: only the State arena itself is fine for the State zone)
+	if player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil then
+		local _, _, root = bodyOf(player)
+		local nearZone = root ~= nil and (root.Position - zone.parts.centre).Magnitude < 200
+		if not (zone.state and nearZone) then
+			return "is at a meet"
+		end
+	end
+	return nil
+end
+
+local function sendInvite(from: Player, toUserId: number)
+	local set = remotes
+	local zone = zoneOf[from]
+	if set == nil then
+		return
+	end
+	if zone == nil then
+		LocalMeetService.tell(from, "Stand in a meet zone first, then invite someone to it.")
+		return
+	end
+	local to = Players:GetPlayerByUserId(toUserId)
+	if to == nil or to == from then
+		return
+	end
+	if zoneOf[to] == zone then
+		LocalMeetService.tell(from, to.DisplayName .. " is already in your zone.")
+		return
+	end
+	local mine = lastInvite[from] or {}
+	lastInvite[from] = mine
+	if os.clock() - (mine[to] or -math.huge) < INVITE_AGAIN_SECONDS then
+		LocalMeetService.tell(from, "You just invited " .. to.DisplayName .. ".")
+		return
+	end
+	local why = busyWhy(to, zone)
+	if why then
+		LocalMeetService.tell(from, string.format("%s %s right now.", to.DisplayName, why))
+		return
+	end
+	mine[to] = os.clock()
+	nextInviteId += 1
+	local expiresAt = now() + INVITE_SECONDS
+	invites[nextInviteId] = { from = from, to = to, zone = zone, round = zone.round, expiresAt = expiresAt }
+	set.invited:FireClient(to, { id = nextInviteId, fromName = from.DisplayName,
+		where = if zone.state then "STATE MEET" else string.format("MEET %d  ·  %s", zone.parts.index,
+			if zone.level == "Regional" then "REGIONAL x2" else "LOCAL MEET"),
+		expiresAt = expiresAt })
+	LocalMeetService.tell(from, "Invite sent to " .. to.DisplayName .. ".")
+end
+
+-- The spot just inside the front of `zone` (in from its out spot, facing in), where an invited player is put.
+local function entryOf(zone: Zone): CFrame
+	local out = zone.parts.outSpot
+	local at = Vector3.new(out.Position.X, out.Position.Y, zone.parts.low.Z + 2.5)
+	return CFrame.lookAt(at, at + out.LookVector)
+end
+
+local function answerInvite(player: Player, id: number, join: boolean)
+	local invite = invites[id]
+	if invite == nil or invite.to ~= player then
+		return
+	end
+	invites[id] = nil
+	if not join then
+		return
+	end
+	local zone = invite.zone
+	if now() > invite.expiresAt then
+		LocalMeetService.tell(player, "That invite ran out.")
+		return
+	end
+	if zone.round ~= invite.round then
+		LocalMeetService.tell(player, "That meet has already started. Join the next one!")
+		return
+	end
+	if #zone.players >= seatCount(zone) then
+		LocalMeetService.tell(player, "That zone is full now.")
+		return
+	end
+	if zone.state and not zoneStands(zone) then
+		LocalMeetService.tell(player, "The State meet is running now: the waiting area opens again after it.")
+		return
+	end
+	local why = busyWhy(player, zone)
+	if why then
+		LocalMeetService.tell(player, "You can't join right now: you " .. (string.gsub(why, "^is ", "are ")) .. ".")
+		return
+	end
+	if zoneOf[player] then
+		leaveZone(player, true)
+	end
+	-- Into the room (or for State the arena) first, then just inside the zone: standing there counts them in.
+	if zone.state then
+		local _, _, root = bodyOf(player)
+		if root == nil or (root.Position - zone.parts.centre).Magnitude >= 200 then
+			local went, problem = LocalMeetService.teleportInState(player)
+			if not went then
+				LocalMeetService.tell(player, problem or "Couldn't take you to the State arena.")
+				return
+			end
+		end
+	else
+		local went, problem = enter(player)
+		if not went then
+			LocalMeetService.tell(player, problem or "Couldn't take you to the meet room.")
+			return
+		end
+	end
+	local character = bodyOf(player)
+	if character then
+		leftAt[player] = nil
+		stepOff[player] = nil
+		character:PivotTo(entryOf(zone) * CFrame.new(0, 3, 0))
+	end
+	if invite.from.Parent then
+		LocalMeetService.tell(invite.from, player.DisplayName .. " is joining " .. zoneName(zone) .. ".")
+	end
+end
+
 -- ---------------------------------------------------------------- start
 
 function LocalRoomService.start()
@@ -1063,7 +1204,7 @@ function LocalRoomService.start()
 			made.Triggered:Connect(onTrigger)
 		end
 		for _, parts in ipairs(built.zones) do
-			local zone: Zone = { parts = parts, state = false, players = {}, seatOf = {}, firstSitAt = nil, level = rollLevel(),
+			local zone: Zone = { parts = parts, state = false, round = 0, players = {}, seatOf = {}, firstSitAt = nil, level = rollLevel(),
 				kicked = {}, waitingForHall = false, screen = nil }
 			zone.screen = buildScreen(zone)
 			paintFloor(zone)
@@ -1088,7 +1229,7 @@ function LocalRoomService.start()
 			if parts == nil or stateZone ~= nil then
 				return
 			end
-			local zone: Zone = { parts = parts :: any, state = true, players = {}, seatOf = {}, firstSitAt = nil, level = "State",
+			local zone: Zone = { parts = parts :: any, state = true, round = 0, players = {}, seatOf = {}, firstSitAt = nil, level = "State",
 				kicked = {}, waitingForHall = false, screen = nil }
 			zone.screen = buildScreen(zone)
 			paintFloor(zone)
@@ -1136,14 +1277,14 @@ function LocalRoomService.start()
 					player:SetAttribute(LocalRoomConfig.InRoomAttribute, if inRoom then true else nil)
 				end
 				if zone and zone.state then
-					-- (State: got up, or no longer on the State list: out of the zone, standing where they are)
-					if humanoid.SeatPart ~= zone.seatOf[player] or not LocalMeetService.isStateSignedUp(player) then
+					-- (State: walked out of the zone, or no longer on the State list: out, standing where they are)
+					if not inside(root.Position, zone.parts.low, zone.parts.high) or not LocalMeetService.isStateSignedUp(player) then
 						leaveZone(player, true)
 					end
 				elseif zone then
-					-- jumped off the seat (or was moved away): out of the zone
-					if humanoid.SeatPart ~= zone.seatOf[player] or not inRoom then
-						leaveZone(player, not inRoom)
+					-- walked out of the zone (or was moved away): out of it, standing where they are
+					if not inside(root.Position, zone.parts.low, zone.parts.high) or not inRoom then
+						leaveZone(player, true)
 					end
 				else
 					local off = stepOff[player]
@@ -1214,7 +1355,23 @@ function LocalRoomService.start()
 			leaveZone(player)
 		end
 	end)
+	set.invitePlayer.OnServerEvent:Connect(function(player, userId: any)
+		if pressAllowed(player) and typeof(userId) == "number" and userId == math.floor(userId) then
+			sendInvite(player, userId)
+		end
+	end)
+	set.inviteAnswer.OnServerEvent:Connect(function(player, id: any, join: any)
+		if typeof(id) == "number" and typeof(join) == "boolean" then
+			answerInvite(player, id, join)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		lastInvite[player] = nil
+		for id, invite in pairs(invites) do
+			if invite.from == player or invite.to == player then
+				invites[id] = nil
+			end
+		end
 		leaveZone(player, true)
 		leftAt[player] = nil
 		stepOff[player] = nil

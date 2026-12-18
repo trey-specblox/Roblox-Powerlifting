@@ -58,6 +58,8 @@ export type Ui = {
 	-- the game, the MEETS tab has the list open (the list alone, no EXIT or standings).
 	setMode: (inVenue: boolean, lifting: boolean, listOpen: boolean) -> (),
 	setClearView: (clear: boolean) -> (),
+	-- Standing in a join zone (the State arena's): its own panel shows at the bottom, so the MEETS card steps aside.
+	setInZone: (inZone: boolean) -> (),
 	-- `serverNow` is workspace:GetServerTimeNow().
 	drawLobby: (lobby: LocalMeetRemotes.LobbyState?, serverNow: number) -> (),
 	drawStandings: (standings: LocalMeetRemotes.Standings?) -> (),
@@ -400,6 +402,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local liftingNow = false
 	local inVenueNow = false
 	local clearView = false
+	local inZoneNow = false
 	ui.setMode = function(inVenue: boolean, lifting: boolean, listOpen: boolean)
 		gui.Enabled = inVenue or listOpen
 		-- A meet starting opens the standings, on a phone too, where they start closed in the lobby (user 2026-11-06).
@@ -409,7 +412,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		liftingNow = lifting
 		inVenueNow = inVenue
 		exit.Visible = inVenue and not lifting and not ON_PHONE
-		cardHolder.Visible = not lifting
+		cardHolder.Visible = not lifting and not inZoneNow
 		standingsHolder.Visible = inVenue and not clearView
 		-- In the lobby on the right (under EXIT), so short screens fit it beside the card; while lifting in the
 		-- card's place on the left, as the meet screen's scorecard is on the right. fitToScreen anchors the panel
@@ -425,6 +428,13 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	ui.setClearView = function(clear: boolean)
 		clearView = clear
 		standingsHolder.Visible = inVenueNow and not clear
+	end
+
+	-- (user rule: UIs never overlap; Studio 2026-12-17: in the State arena's join zone the MEETS card covered the zone
+	-- panel's left side)
+	ui.setInZone = function(inZone: boolean)
+		inZoneNow = inZone
+		cardHolder.Visible = not liftingNow and not inZone
 	end
 
 	ui.drawLobby = function(lobby: LocalMeetRemotes.LobbyState?, serverNow: number)

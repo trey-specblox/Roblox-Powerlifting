@@ -159,12 +159,15 @@ local function step(dt: number)
 	local shot = SETTINGS.Shot
 	local out = current.chalk.out
 	local right = (-out):Cross(Vector3.yAxis)
+	-- Further back for a coach bigger than the shot was made for (the gym owner's own body; MeetCoachLook.sizeFactor,
+	-- 1 for the lift coaches; user 2026-12-18: "change depending on the coach size").
+	local back = shot.Back * MeetCoachLook.sizeFactor(current.coach and current.coach.figure)
 	-- Moved sideways, not turned, so the group sits in the clear part of the screen, clear of the standings on its left.
-	local halfWidth = shot.Back * math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / viewport.Y
+	local halfWidth = back * math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / viewport.Y
 	local clearCentre = clearWidth(viewport) * shot.ClearShare / viewport.X
 	local side = right * (0.5 - clearCentre) * 2 * halfWidth
 	local look = current.chalk.at + side
-	local eye = look + out * shot.Back + Vector3.new(0, shot.Up, 0)
+	local eye = look + out * back + Vector3.new(0, shot.Up, 0)
 	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-shot.Rate * dt))
 end
 
