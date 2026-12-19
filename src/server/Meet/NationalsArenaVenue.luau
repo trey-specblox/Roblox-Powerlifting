@@ -142,8 +142,12 @@ local CHALK_AT = { x = -(BACKDROP_W / 2 + 1.8), y = BACKDROP_Y + 6.5 }
 -- stage side, along the walkway behind the stage (between its back edge and the backdrop) to the steps in the middle of
 -- its back edge, up them, then straight in to the bar (the rack's open side faces the back).
 local THROUGH_BACK_Y, THROUGH_FRONT_Y = BACKDROP_Y + 2.2, BACKDROP_Y - 2.6
--- Where the lifter's coach watches the lift (2026-12-19): on that walkway, this far toward the curtain's side.
-local COACH_WATCH_X = -7
+-- Where the lifter's coach watches the lift (user 2026-12-19: "it should be in front the curtain the user walks out of"):
+-- in front of the lifter's curtain, against it (his front COACH_WATCH_OFF_CURTAIN off it), this far along it. -15 is one
+-- stud in from the curtain's stage-side end: the furthest toward the split where the squat shot still holds all of
+-- him (the split itself, -19.05, is just outside its left edge; measured in Studio from LiftMoment.Shots).
+local COACH_WATCH_X = -15
+local COACH_WATCH_OFF_CURTAIN = 1.7
 local STEPS_FOOT_Y, STEPS_TOP_Y = STAGE_D + 2.6, STAGE_D - 0.2
 -- The judge's way round the stage to the curtain (the lift-off's cinematic): along the stage's front at this y, behind
 -- the -X side referee's chair (-11, -1.5), then down the stage's side at this x (its edge is -12).
@@ -705,11 +709,12 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 			-- (1.5 nearer the backdrop than at first, y 31: clear of the lifters' lane along the benches, SEAT_LANE; at
 			-- y 32.5 a wide lifter walking the lane put an arm through the coach, Studio 2026-11-18.)
 			coachSpot = floorSpot(-11, CHALK_AT.y - 0.5),
-			-- He watches from the walkway behind the stage, on the curtain's side, where the lifter came in (user
-			-- 2026-12-19, on the lift camera with no coach in it: "you see where the lifter would enter? thats where the
-			-- coach should be"): in the frame behind the lifter, beside the rack, on the floor below the stage. The
-			-- lifter's walk back passes here, so at Nationals he goes back ahead of them (coachLeadsBack).
-			coachDoorSpot = CFrame.lookAt(floorSpot(COACH_WATCH_X, THROUGH_FRONT_Y), floorSpot(0, 15.2)),
+			-- He watches from in front of the lifter's curtain, the one they walk out of (user 2026-12-19, on the lift
+			-- camera with no coach in it: "you see where the lifter would enter? thats where the coach should be", then
+			-- "in front the curtain the user walks out of"): in the squat and deadlift shots behind the lifter, on the
+			-- floor below the stage. The lifter's walk back passes here, so at Nationals he goes back ahead of them
+			-- (coachLeadsBack). (The bench shot looks the other way, from behind the stage: he isn't in it.)
+			coachDoorSpot = CFrame.lookAt(floorSpot(COACH_WATCH_X, CURTAIN_FRONT_Y - COACH_WATCH_OFF_CURTAIN), floorSpot(0, 15.2)),
 			coachLeadsBack = true,
 			coachWay = { floorSpot(CURTAIN_SPLIT_X, THROUGH_BACK_Y), floorSpot(CURTAIN_SPLIT_X, THROUGH_FRONT_Y) },
 			coachBackVia = nil,
