@@ -42,6 +42,7 @@ local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMe
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local HallCameraGuard = require(script.Parent:WaitForChild("HallCameraGuard"))
+local MeetShotGeometry = require(script.Parent:WaitForChild("MeetShotGeometry"))
 local MeetSoundController = require(script.Parent:WaitForChild("MeetSoundController"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
@@ -71,6 +72,8 @@ type Run = {
 	eye: Vector3?,
 	look: Vector3?,
 	rayParams: RaycastParams,
+	-- The walk out took the side shot (someone walks right behind the lifter: someoneBehind).
+	walkSide: boolean?,
 	-- How far the slow push in goes on this attempt.
 	pushInShare: number,
 	-- The walk out gets the coach's ritual's shots (State and up, not skipped), and which one is on.
@@ -194,6 +197,54 @@ local function clearOf(from: Vector3, to: Vector3, params: RaycastParams): Vecto
 		params.FilterDescendantsInstances = ignored
 	end
 	return to
+end
+
+-- The people near the lifter (looked up at most every second: the whole world is searched), for someoneBehind.
+local walkers: { Model } = {}
+local walkersAt = -math.huge
+local function walkersNear(root: BasePart): { Model }
+	if os.clock() - walkersAt < 1 then
+		return walkers
+	end
+	walkersAt = os.clock()
+	table.clear(walkers)
+	local mine = root.Parent
+	for _, humanoid in ipairs(Workspace:GetDescendants()) do
+		if humanoid:IsA("Humanoid") then
+			local body = humanoid.Parent
+			local head = body and body:FindFirstChild("Head")
+			local bodyRoot = body and body:FindFirstChild("HumanoidRootPart")
+			if body and body ~= mine and body:IsA("Model") and bodyRoot and bodyRoot:IsA("BasePart") and head
+				and head:IsA("BasePart") and head.LocalTransparencyModifier < 1 and (bodyRoot.Position - root.Position).Magnitude < 20 then
+				table.insert(walkers, body)
+			end
+		end
+	end
+	return walkers
+end
+
+--[[
+	Whether someone walks right behind the lifter (within `back` + 1 studs, on their line): your coach follows a second
+	behind, about 9 studs, right where the walk out's camera rode, so it went inside him on every Local walk out (user
+	2026-12-19, "dont forget to fix moments like this"; a Studio sweep found it; riding nearer or over him still crossed
+	him as he came and went). Then the walk out takes the side shot instead (in front and to one side, looking back).
+]]
+local function someoneBehind(root: BasePart, ahead: Vector3, back: number): boolean
+	for _, body in ipairs(walkersNear(root)) do
+		if body.Parent then
+			local at, size = MeetShotGeometry.bodyBox(body)
+			if at and size then
+				local offset = at.Position - root.Position
+				local behind = -offset:Dot(ahead)
+				local side = offset + ahead * behind
+				side = Vector3.new(side.X, 0, side.Z)
+				if behind > 0 and behind - size.Z / 2 < back + 1 and side.Magnitude < size.X / 2 + 2 then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 -- The shot at the bar, in the world (LocalMeetConfig.LiftMoment.Shots are rack-local), or nil without a rack.
@@ -349,8 +400,22 @@ local function step(dt: number)
 	elseif current.stage == "Walk" then
 		local ahead = flatLook(root, camera)
 		local from = root.Position + Vector3.new(0, 1, 0)
-		eye = clearOf(from, root.Position - ahead * SETTINGS.WalkBack + Vector3.new(0, SETTINGS.WalkUp, 0), current.rayParams)
-		look = root.Position + ahead * SETTINGS.WalkAhead + Vector3.new(0, 1.5, 0)
+		if current.walkSide or someoneBehind(root, ahead, SETTINGS.WalkBack) then
+			-- (the side shot, kept for the rest of the walk; a cut into it)
+			local side = ahead:Cross(Vector3.yAxis)
+			eye = clearOf(from, root.Position + side * RITUAL.Walk.SideOut + ahead * RITUAL.Walk.SideAhead
+				+ Vector3.new(0, RITUAL.Walk.SideUp, 0), current.rayParams)
+			look = root.Position + Vector3.new(0, RITUAL.Walk.SideLookUp, 0)
+			if not current.walkSide then
+				current.walkSide = true
+				current.walkShot = "Side"
+				camera.CFrame = CFrame.lookAt(eye, look)
+				return
+			end
+		else
+			eye = clearOf(from, root.Position - ahead * SETTINGS.WalkBack + Vector3.new(0, SETTINGS.WalkUp, 0), current.rayParams)
+			look = root.Position + ahead * SETTINGS.WalkAhead + Vector3.new(0, 1.5, 0)
+		end
 		rate = SETTINGS.WalkRate
 	elseif current.stage == "Release" then
 		if elapsed >= SETTINGS.ReleaseSeconds then
@@ -374,6 +439,13 @@ local function step(dt: number)
 			eye = (current.eye :: Vector3):Lerp(look, pushed)
 		end
 		rate = SETTINGS.SetRate
+	end
+	-- (the walk out starts with a cut: gliding there from the chalking shot, the camera crossed your coach at the
+	-- lifter's back, Studio sweep 2026-12-19)
+	if current.stage == "Walk" and current.walkShot == nil then
+		current.walkShot = "Walk"
+		camera.CFrame = CFrame.lookAt(eye, look)
+		return
 	end
 	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-rate * dt))
 end

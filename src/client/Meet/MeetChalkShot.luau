@@ -142,6 +142,17 @@ local function follow(follower: Follower?)
 	end
 end
 
+-- The chalk-up shot's framing (step): the group fills this share of the frame's half height / half width, from a camera
+-- raised this much (radians), never nearer than FRAME_LEAST; the group's right edge stays this far (of the half width)
+-- left of the choose panel; your coach counts as in the group within this far of the lifter.
+local FRAME_SHARE = 0.85
+local FRAME_PITCH = 0.12
+local FRAME_LEAST = 5
+local PANEL_MARGIN = 0.06
+local COACH_IN_SHOT_STUDS = 7
+-- How far round toward the lifter's front the camera turns from the open side (1 = 45 degrees).
+local FRONT_TURN = 0.8
+
 -- How wide the clear part of the screen is, beside the docked choose panel.
 local function clearWidth(viewport: Vector2): number
 	local gui = Players.LocalPlayer:FindFirstChild("PlayerGui")
@@ -167,17 +178,56 @@ local function step(dt: number)
 	local camera = Workspace.CurrentCamera
 	local viewport = camera.ViewportSize
 	local shot = SETTINGS.Shot
-	-- Further back for a coach bigger than the shot was made for (the gym owner's own body; MeetCoachLook.sizeFactor,
-	-- 1 for the lift coaches; user 2026-12-18: "change depending on the coach size").
-	local back = shot.Back * MeetCoachLook.sizeFactor(current.coach and current.coach.figure)
-	-- From the open side, unless your coach stands between it and the lifter (the gym owner hid them at a Local meet,
-	-- Studio 2026-12-18): then the first way round (a little turned, then the far side) where he hides neither their
-	-- head nor chest and nothing solid stands in the way. Kept while it works; looked at twice a second.
 	local out = current.chalk.out
 	local shown = current.coach and MeetCoachLook.shownAs(current.coach.figure)
 	local character = Players.LocalPlayer.Character
+	-- (three-quarters from in front on the open side, not side on: side on the lifter and the coach at their back stood
+	-- side by side across the frame, too wide to come close beside the choose panel)
+	local facing = character and character:FindFirstChild("HumanoidRootPart")
+	if facing and facing:IsA("BasePart") then
+		local front = Vector3.new(facing.CFrame.LookVector.X, 0, facing.CFrame.LookVector.Z)
+		if front.Magnitude > 0.1 then
+			out = (Vector3.new(out.X, 0, out.Z).Unit + front.Unit * FRONT_TURN).Unit
+		end
+	end
 	local head = character and character:FindFirstChild("Head")
 	local chest = character and character:FindFirstChild("UpperTorso")
+	--[[
+		FRAMED FROM WHAT IT MUST SHOW (user 2026-12-19, on the gym owner's chalking: "the wait thing is too far out, and not
+		centered on the lifters screen"; it stood a fixed 10 studs back, x1.4 for the gym owner, with the group 58% across
+		the space left of the panel): the lifter and your coach (when he is near), head to feet and side to side, fill
+		FRAME_SHARE of the screen's height and width from the chosen side, centred; moved sideways only as far as keeps them
+		clear of the choose panel on the right.
+	]]
+	local keys: { Vector3 } = {}
+	local function addBody(model: Model?)
+		local at, size = MeetShotGeometry.bodyBox(model)
+		if at and size then
+			for _, sx in ipairs({ -0.5, 0.5 }) do
+				for _, sy in ipairs({ -0.5, 0.5 }) do
+					table.insert(keys, at * Vector3.new(size.X * sx, size.Y * sy, 0))
+				end
+			end
+		end
+	end
+	addBody(character)
+	local lifterRoot = character and character:FindFirstChild("HumanoidRootPart")
+	local shownRoot = shown and shown:FindFirstChild("HumanoidRootPart")
+	if shown and shownRoot and shownRoot:IsA("BasePart") and lifterRoot and lifterRoot:IsA("BasePart")
+		and (shownRoot.Position - lifterRoot.Position).Magnitude < COACH_IN_SHOT_STUDS then
+		addBody(shown)
+	end
+	if #keys == 0 then
+		table.insert(keys, current.chalk.at)
+	end
+	local function framed(way: Vector3): (Vector3, number)
+		local level = Vector3.new(way.X, 0, way.Z).Unit
+		local back = (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit
+		return MeetShotGeometry.frameKeys(keys, back, camera.FieldOfView, FRAME_LEAST, FRAME_SHARE, FRAME_SHARE, 0, 0)
+	end
+	-- From the open side, unless your coach stands between it and the lifter (the gym owner hid them at a Local meet,
+	-- Studio 2026-12-18): then the first way round (a little turned, then the far side) where he hides neither their
+	-- head nor chest and nothing solid stands in the way. Kept while it works; looked at twice a second.
 	if shown and head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
 		local now = os.clock()
 		if current.way == nil or now >= (current.wayCheckAt or 0) then
@@ -187,7 +237,9 @@ local function step(dt: number)
 			end
 			local solid = current.solid or {}
 			local function clear(way: Vector3): boolean
-				local eye = current.chalk.at + way * back + Vector3.new(0, shot.Up, 0)
+				local aim, distance = framed(way)
+				local level = Vector3.new(way.X, 0, way.Z).Unit
+				local eye = aim + (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit * distance
 				return not MeetShotGeometry.lineHits(shown :: Model, eye, head.Position)
 					and not MeetShotGeometry.lineHits(shown :: Model, eye, chest.Position)
 					and not MeetShotGeometry.insideAny(solid, eye, 0.5)
@@ -207,13 +259,23 @@ local function step(dt: number)
 		end
 		out = current.way :: Vector3
 	end
-	local right = (-out):Cross(Vector3.yAxis)
-	-- Moved sideways, not turned, so the group sits in the clear part of the screen, clear of the standings on its left.
-	local halfWidth = back * math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / viewport.Y
-	local clearCentre = clearWidth(viewport) * shot.ClearShare / viewport.X
-	local side = right * (0.5 - clearCentre) * 2 * halfWidth
-	local look = current.chalk.at + side
-	local eye = look + out * back + Vector3.new(0, shot.Up, 0)
+	local look, distance = framed(out)
+	local level = Vector3.new(out.X, 0, out.Z).Unit
+	local eye = look + (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit * distance
+	-- Clear of the choose panel: the group's right edge stays left of it (moved sideways, not turned).
+	local frame = CFrame.lookAt(eye, look)
+	local tanH = math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / math.max(viewport.Y, 1)
+	local rightmost = -math.huge
+	for _, key in ipairs(keys) do
+		local q = frame:PointToObjectSpace(key)
+		rightmost = math.max(rightmost, q.X / math.max(-q.Z, 0.5) / tanH)
+	end
+	local panelEdge = clearWidth(viewport) / viewport.X * 2 - 1 - PANEL_MARGIN
+	if rightmost > panelEdge then
+		local shift = frame.RightVector * (rightmost - panelEdge) * distance * tanH
+		eye += shift
+		look += shift
+	end
 	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-shot.Rate * dt))
 end
 
