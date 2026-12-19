@@ -331,6 +331,9 @@ NationalsConfig.Opening = {
 	CoachLineAt = 0.5,
 	CoachFirstSeconds = 3.4,
 	CoachSecondSeconds = 4.8,
+	-- The first line of the plan for a meet placed on points (CoachPoints[1]) is longer: its voice takes run 6.2-6.8 s
+	-- (round 4 coach voices, 2026-12-19), so it gets this long instead of CoachFirstSeconds.
+	CoachPointsFirstSeconds = 7.2,
 	-- (the user's words, 2026-11-18)
 	CoachAlone = "Alright, no one is competing in your weight class today, so you will be judged based off points.",
 	CoachRivals = { "Alright, there is your competition.",

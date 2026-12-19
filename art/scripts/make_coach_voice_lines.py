@@ -83,6 +83,19 @@ def main():
                 rate[(lift, key)] = sr
                 generations.setdefault(lift, {})[key] = gen
                 texts[key] = lines["keys_v3"][key]
+    # Round 4 (2026-12-19: N the Nationals opening's plan, calm, "like the coach just got informed and is informing the
+    # lifter"), the same way: each coach's round 2 gain.
+    if lines.get("generations_v4"):
+        generations = {lift: dict(gens) for lift, gens in generations.items()}
+        for lift, gens in lines["generations_v4"].items():
+            for key, gen in gens.items():
+                data, sr = sf.read(TAKES / "lines_v4" / f"{lift}_{key}.mp3", dtype="float32")
+                if data.ndim > 1:
+                    data = data.mean(axis=1)
+                takes[(lift, key)] = trim(data, sr)
+                rate[(lift, key)] = sr
+                generations.setdefault(lift, {})[key] = gen
+                texts[key] = lines["keys_v4"][key]
     for lift, gens in generations.items():
         for key in gens:
             text = texts[key]

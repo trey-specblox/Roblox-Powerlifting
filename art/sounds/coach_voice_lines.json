@@ -3821,6 +3821,214 @@
    "ids": {
     "audio": "rbxassetid://133751731482303"
    }
+  },
+  "CoachSquat_N1": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "N1",
+   "text": "Alright, no one is competing in your weight class today, so you will be judged based off points.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_N1.wav",
+   "seconds": 5.77,
+   "generation": "R0K2QeisplGVD9tttu0t",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://127664755924746"
+   }
+  },
+  "CoachSquat_N2": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "N2",
+   "text": "Alright, there is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_N2.wav",
+   "seconds": 2.46,
+   "generation": "B3CVFDWZK03sVe6sq6ff",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://131047236452730"
+   }
+  },
+  "CoachSquat_N3": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "N3",
+   "text": "We are going to play it smart, win this meet and get you your invitation.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_N3.wav",
+   "seconds": 4.57,
+   "generation": "PrpgQIzqYrwjJMB0T6Zg",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://70811997278752"
+   }
+  },
+  "CoachSquat_N4": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "N4",
+   "text": "Alright, some classes are short today, so everyone here is judged on points. There is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_N4.wav",
+   "seconds": 6.73,
+   "generation": "43iI9CZKukBNRdE5Psyx",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://138012573300858"
+   }
+  },
+  "CoachBench_N1": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "N1",
+   "text": "Alright, no one is competing in your weight class today, so you will be judged based off points.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_N1.wav",
+   "seconds": 5.0,
+   "generation": "kIQ7rY0CwDqaUJl26OLK",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://96058007394028"
+   }
+  },
+  "CoachBench_N2": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "N2",
+   "text": "Alright, there is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_N2.wav",
+   "seconds": 2.4,
+   "generation": "f7YIEwn2b6JG7a7aligP",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://125262692563777"
+   }
+  },
+  "CoachBench_N3": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "N3",
+   "text": "We are going to play it smart, win this meet and get you your invitation.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_N3.wav",
+   "seconds": 4.28,
+   "generation": "9bSmPEShA7okG3yQnlJA",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://71479215823748"
+   }
+  },
+  "CoachBench_N4": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "N4",
+   "text": "Alright, some classes are short today, so everyone here is judged on points. There is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_N4.wav",
+   "seconds": 6.2,
+   "generation": "texH1KLGtq9bfqDSivTx",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://100912272333353"
+   }
+  },
+  "CoachDeadlift_N1": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "N1",
+   "text": "Alright, no one is competing in your weight class today, so you will be judged based off points.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_N1.wav",
+   "seconds": 5.44,
+   "generation": "GaG9pzNa8mJkaWTcvxAp",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://94678224013866"
+   }
+  },
+  "CoachDeadlift_N2": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "N2",
+   "text": "Alright, there is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_N2.wav",
+   "seconds": 2.16,
+   "generation": "8syx9C9rOM7GDjbpVCMm",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://72814425646268"
+   }
+  },
+  "CoachDeadlift_N3": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "N3",
+   "text": "We are going to play it smart, win this meet and get you your invitation.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_N3.wav",
+   "seconds": 4.14,
+   "generation": "BvEUAcffeNSdMp0U8lQB",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://139113178205765"
+   }
+  },
+  "CoachDeadlift_N4": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "N4",
+   "text": "Alright, some classes are short today, so everyone here is judged on points. There is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_N4.wav",
+   "seconds": 6.3,
+   "generation": "4OdARsPsOhDVRgKjIfua",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://91892103932549"
+   }
+  },
+  "CoachOwner_N1": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "N1",
+   "text": "Alright, no one is competing in your weight class today, so you will be judged based off points.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_N1.wav",
+   "seconds": 5.74,
+   "generation": "OvBa9lqufBZ931chomEZ",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://123314630365906"
+   }
+  },
+  "CoachOwner_N2": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "N2",
+   "text": "Alright, there is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_N2.wav",
+   "seconds": 2.4,
+   "generation": "TvHh9sb6plTH85F3do0L",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://97953362108248"
+   }
+  },
+  "CoachOwner_N3": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "N3",
+   "text": "We are going to play it smart, win this meet and get you your invitation.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_N3.wav",
+   "seconds": 4.43,
+   "generation": "m9Opz3RtYH0Hfai8kQjq",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://106557065568514"
+   }
+  },
+  "CoachOwner_N4": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "N4",
+   "text": "Alright, some classes are short today, so everyone here is judged on points. There is your competition.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_N4.wav",
+   "seconds": 6.6,
+   "generation": "mbrN56J5pMxKGwSkMb4o",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://76457739538406"
+   }
   }
  }
 }

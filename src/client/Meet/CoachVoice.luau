@@ -170,6 +170,12 @@ function CoachVoice.sayText(voice: string, text: string?): boolean
 	return true
 end
 
+-- Says `text` in the voice of the coach this player chose (lines shown in a cinematic's bottom bar, not a bubble: the
+-- Nationals opening's plan, NationalsOpeningScene). Returns whether it is said.
+function CoachVoice.sayMine(text: string?): boolean
+	return CoachVoice.sayText(active, text)
+end
+
 -- Stops the coach mid-line (a dialogue closed).
 function CoachVoice.stop()
 	playing += 1

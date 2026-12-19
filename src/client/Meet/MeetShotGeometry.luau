@@ -103,4 +103,116 @@ function MeetShotGeometry.solidNear(centre: Vector3, reach: number, floorY: numb
 	return found
 end
 
+--[[
+	FRAMING FROM WHAT A SHOT MUST SHOW (first made for the ritual's big coach, MeetRitualShot, 2026-12-18; shared since
+	2026-12-19 with the Nationals opening, NationalsOpeningScene). A shot lists its `keys` (the heads, crown to chin); from
+	a chosen way back the camera goes exactly as far back as it takes to fit all of them inside the frame's safe part.
+]]
+
+-- NEVER Model:GetBoundingBox on a body: a coach's fitted clothes (Outfit.MuscleSinglet, made in body space) report a
+-- position thousands of studs away while drawn on him, so the box came out 2,344 studs wide (Benchamin, Studio
+-- 2026-12-19: the Nationals opening stood him 1,175 studs off and filmed the sky). These read the body's own parts.
+local BODY_PARTS = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
+	"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+
+-- The box round `model`'s body (its R15 parts), turned as its root part: (its middle and turn, its size: X across, Y up,
+-- Z front to back), or nil when it has none. Instead of Model:GetBoundingBox for anyone with a body.
+function MeetShotGeometry.bodyBox(model: Model?): (CFrame?, Vector3?)
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if model == nil or root == nil or not root:IsA("BasePart") then
+		return nil, nil
+	end
+	local frame = root.CFrame
+	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, name in ipairs(BODY_PARTS) do
+		local piece = model:FindFirstChild(name)
+		if piece and piece:IsA("BasePart") then
+			local half = piece.Size / 2
+			for _, sx in ipairs({ -1, 1 }) do
+				for _, sy in ipairs({ -1, 1 }) do
+					for _, sz in ipairs({ -1, 1 }) do
+						local q = frame:PointToObjectSpace(piece.CFrame * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz))
+						low, high = low:Min(q), high:Max(q)
+					end
+				end
+			end
+		end
+	end
+	if low.X > high.X then
+		return nil, nil
+	end
+	return frame * CFrame.new((low + high) / 2), high - low
+end
+
+-- The size of `model`'s body (bodyBox), or nil.
+function MeetShotGeometry.bodySize(model: Model?): Vector3?
+	local _, size = MeetShotGeometry.bodyBox(model)
+	return size
+end
+
+-- The top (crown, hair and headbands included) and bottom (chin, a little of the neck) of `model`'s head.
+function MeetShotGeometry.headKeys(model: Model?): { Vector3 }
+	local head = model and model:FindFirstChild("Head")
+	if model == nil or head == nil or not head:IsA("BasePart") then
+		return {}
+	end
+	local top = head.Position.Y + head.Size.Y * 0.55
+	-- (his own hair and headband, the visible pieces round his head: Squatavious's spikes stand well above it; never
+	-- higher than 1.6 heads above, so a raised hand or a far-off piece doesn't count)
+	local near = head.Size.Magnitude * 1.4
+	local highest = top + head.Size.Y * 1.6
+	for _, piece in ipairs(model:GetDescendants()) do
+		if piece:IsA("BasePart") and piece ~= head and piece.Transparency < 0.9
+			and (piece.Position - head.Position).Magnitude < near then
+			top = math.max(top, math.min(piece.Position.Y + piece.Size.Y / 2, highest))
+		end
+	end
+	return {
+		Vector3.new(head.Position.X, top + 0.2, head.Position.Z),
+		head.Position - Vector3.yAxis * (head.Size.Y * 0.5 + 0.35),
+	}
+end
+
+--[[
+	Where a camera looking back along `way` (a unit vector, from the subject to the camera) aims, and how far back it must
+	be to show all of `keys` inside the frame's safe part: `shareX` of the half width, `shareY` of the half height that is
+	left between the black bars (`barShare` of the screen each), at the end of a push in by `pushIn` of the distance; never
+	nearer than `least`.
+]]
+function MeetShotGeometry.frameKeys(keys: { Vector3 }, way: Vector3, fieldOfView: number, least: number, shareX: number,
+	shareY: number, barShare: number, pushIn: number): (Vector3, number)
+	local viewport = Workspace.CurrentCamera.ViewportSize
+	local tanV = math.tan(math.rad(fieldOfView) / 2)
+	local tanH = tanV * viewport.X / math.max(viewport.Y, 1)
+	local limitX = tanH * shareX
+	local limitY = tanV * (1 - 2 * barShare) * shareY
+	local centre = Vector3.zero
+	for _, key in ipairs(keys) do
+		centre += key
+	end
+	centre /= math.max(#keys, 1)
+	local frame = CFrame.lookAt(centre + way, centre)
+	local right, up = frame.RightVector, frame.UpVector
+	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
+	for _, key in ipairs(keys) do
+		local q = key - centre
+		minX, maxX = math.min(minX, q:Dot(right)), math.max(maxX, q:Dot(right))
+		minY, maxY = math.min(minY, q:Dot(up)), math.max(maxY, q:Dot(up))
+	end
+	local look = centre + right * (minX + maxX) / 2 + up * (minY + maxY) / 2
+	local need = 0
+	for _, key in ipairs(keys) do
+		local q = key - look
+		local toward = q:Dot(way)
+		need = math.max(need, toward + math.abs(q:Dot(right)) / limitX, toward + math.abs(q:Dot(up)) / limitY)
+	end
+	return look, math.max(need / (1 - pushIn), least)
+end
+
+-- From what a shot frames, the way back to the camera: `flatWay` turned `degrees` round, raised by `pitch` (radians).
+function MeetShotGeometry.wayBack(flatWay: Vector3, degrees: number, pitch: number): Vector3
+	local turned = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(flatWay)
+	return (turned * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)).Unit
+end
+
 return MeetShotGeometry

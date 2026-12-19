@@ -142,6 +142,8 @@ local CHALK_AT = { x = -(BACKDROP_W / 2 + 1.8), y = BACKDROP_Y + 6.5 }
 -- stage side, along the walkway behind the stage (between its back edge and the backdrop) to the steps in the middle of
 -- its back edge, up them, then straight in to the bar (the rack's open side faces the back).
 local THROUGH_BACK_Y, THROUGH_FRONT_Y = BACKDROP_Y + 2.2, BACKDROP_Y - 2.6
+-- Where the lifter's coach watches the lift (2026-12-19): on that walkway, this far toward the curtain's side.
+local COACH_WATCH_X = -7
 local STEPS_FOOT_Y, STEPS_TOP_Y = STAGE_D + 2.6, STAGE_D - 0.2
 -- The judge's way round the stage to the curtain (the lift-off's cinematic): along the stage's front at this y, behind
 -- the -X side referee's chair (-11, -1.5), then down the stage's side at this x (its edge is -12).
@@ -685,8 +687,8 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 		local liftAt = floorSpot(0, 15.2, STAGE_H)
 		local side = -dirOf(origin, 1, 0, 0) -- toward the stage's -X side (where the steps and the walk out are)
 		-- The coach follows the lifter through the split (the curtain line is closed all the way across, v08) and watches
-		-- from beside the stage's front, out past the curtain's outer end.
-		local coachX = -(SET_LEFT_W + 2.4)
+		-- from the walkway behind the stage (coachDoorSpot; beside the stage's front, out past the curtain's outer end, until
+		-- 2026-12-19).
 		local platform: LocalMeetVenue.Platform = {
 			index = i,
 			liftSpot = CFrame.lookAt(liftAt, liftAt + facingStands),
@@ -703,12 +705,22 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 			-- (1.5 nearer the backdrop than at first, y 31: clear of the lifters' lane along the benches, SEAT_LANE; at
 			-- y 32.5 a wide lifter walking the lane put an arm through the coach, Studio 2026-11-18.)
 			coachSpot = floorSpot(-11, CHALK_AT.y - 0.5),
-			coachDoorSpot = CFrame.lookAt(floorSpot(coachX, 4), floorSpot(0, 15.2)),
+			-- He watches from the walkway behind the stage, on the curtain's side, where the lifter came in (user
+			-- 2026-12-19, on the lift camera with no coach in it: "you see where the lifter would enter? thats where the
+			-- coach should be"): in the frame behind the lifter, beside the rack, on the floor below the stage. The
+			-- lifter's walk back passes here, so at Nationals he goes back ahead of them (coachLeadsBack).
+			coachDoorSpot = CFrame.lookAt(floorSpot(COACH_WATCH_X, THROUGH_FRONT_Y), floorSpot(0, 15.2)),
+			coachLeadsBack = true,
 			coachWay = { floorSpot(CURTAIN_SPLIT_X, THROUGH_BACK_Y), floorSpot(CURTAIN_SPLIT_X, THROUGH_FRONT_Y) },
 			coachBackVia = nil,
 			coachFrontVia = nil,
 			coachBackSpot = CFrame.lookAt(chalkAt + dirOf(origin, 0, 1, 0) * LocalMeetConfig.Chalk.CoachBehindStuds, chalkAt),
-			coachFrontSpot = CFrame.lookAt(chalkAt + side * 2.5, chalkAt),
+			-- The talk (the coach's ritual, at Nationals since 2026-12-19): in front of the lifter across the chalk bowl,
+			-- facing them, as at State. (It was 2.5 to their side: his way there passed 1.4 studs from the lifter's middle,
+			-- the gym owner's body right through them, and the talk was filmed at the back of their head, Studio
+			-- 2026-12-19; the user: "the coach is literally inside you or extremely close".) 4.4 ahead: the gym owner's
+			-- front (1.5) stays clear of the bowl's solid (to 2.5 ahead).
+			coachFrontSpot = CFrame.lookAt(chalkAt + facingStands * 4.4, chalkAt),
 			chalkStandSpot = at(origin, x + CHALK_AT.x, CHALK_AT.y, 0, 180),
 			chalkCentre = chalkAt + Vector3.new(0, 2.8, 0),
 			chalkOut = side,

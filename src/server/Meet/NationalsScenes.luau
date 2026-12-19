@@ -490,7 +490,16 @@ function NationalsScenes.opening(args: OpeningArgs): boolean
 	local tSpeak = t0 + OPENING.TourSeconds
 	local tBack = tSpeak + NationalsConfig.WelcomeVoiceSeconds + OPENING.AfterVoiceSeconds
 	local tCoach = tBack + OPENING.BackSeconds
-	local tEnd = tCoach + OPENING.CoachSeconds + hold
+	-- (the plan for a meet placed on points starts with a longer line, said aloud: CoachPointsFirstSeconds; the opening
+	-- lasts as long as the longest plan needs)
+	local pointsExtra = math.max(0, OPENING.CoachPointsFirstSeconds - OPENING.CoachFirstSeconds)
+	local anyPoints = false
+	for _, lifter in ipairs(args.lifters) do
+		if lifter.onPoints and not lifter.alone then
+			anyPoints = true
+		end
+	end
+	local tEnd = tCoach + OPENING.CoachSeconds + hold + (if anyPoints then pointsExtra else 0)
 	local voiceLines: { { at: number, seconds: number, who: string, text: string } } = {}
 	for _, line in ipairs(OPENING.VoiceLines) do
 		table.insert(voiceLines, { at = tSpeak + line.from, seconds = line.to - line.from, who = "ANNOUNCER", text = line.text })
@@ -511,14 +520,18 @@ function NationalsScenes.opening(args: OpeningArgs): boolean
 			words = OPENING.CoachRivals
 		end
 		local coachLines: { { at: number, seconds: number, text: string } } = {}
+		local mineEnd = tCoach + OPENING.CoachSeconds + hold
 		if #words == 1 then
 			table.insert(coachLines, { at = tCoach + OPENING.CoachLineAt,
 				seconds = OPENING.CoachSeconds - OPENING.CoachLineAt - 0.4 + hold, text = words[1] })
 		else
-			local second = tCoach + OPENING.CoachLineAt + OPENING.CoachFirstSeconds + 0.3 + hold / 2
-			table.insert(coachLines, { at = tCoach + OPENING.CoachLineAt, seconds = OPENING.CoachFirstSeconds + hold / 2,
+			local extra = if words == OPENING.CoachPoints then pointsExtra else 0
+			local firstSeconds = OPENING.CoachFirstSeconds + extra
+			local second = tCoach + OPENING.CoachLineAt + firstSeconds + 0.3 + hold / 2
+			table.insert(coachLines, { at = tCoach + OPENING.CoachLineAt, seconds = firstSeconds + hold / 2,
 				text = words[1] })
 			table.insert(coachLines, { at = second, seconds = OPENING.CoachSecondSeconds + hold / 2, text = words[2] })
+			mineEnd = tCoach + OPENING.CoachSeconds + hold + extra
 		end
 		local seat = lifter.platform.seats
 		args.remote:FireClient(player, {
@@ -527,7 +540,7 @@ function NationalsScenes.opening(args: OpeningArgs): boolean
 			tSpeak = tSpeak,
 			tBack = tBack,
 			tCoach = tCoach,
-			tEnd = tEnd,
+			tEnd = mineEnd,
 			tour = tour,
 			announcer = announcer,
 			announceAt = spot.Position,

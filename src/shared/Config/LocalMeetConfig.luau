@@ -346,8 +346,10 @@ LocalMeetConfig.LiftMoment = {
 	screen text while it runs. Nothing for anyone else.
 ]]
 LocalMeetConfig.Ritual = {
-	-- Meets where it plays: State and up (Nationals, Worlds and Sheffield join here when they exist).
-	MeetLevels = { State = true } :: { [string]: boolean },
+	-- Meets where it plays: State and up (Worlds and Sheffield join here when they exist). Nationals since 2026-12-19
+	-- (user: "i did not get chalk cut scene at all" there): at Nationals the lifter then walks to the curtain and waits
+	-- behind it (NationalsCurtainScene).
+	MeetLevels = { State = true, Nationals = true } :: { [string]: boolean },
 	-- The chalking up lasts this long with the ritual (Chalk.MinSeconds without it).
 	Seconds = 7.6,
 	-- The coach leaves the front of the stand for the lifter's back (during the Hands shot, off camera).

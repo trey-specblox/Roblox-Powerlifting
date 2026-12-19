@@ -77,6 +77,10 @@ CoachVoiceConfig.Lines = {
 		P7 = { id = "rbxassetid://133807589044139", text = "Nine for nine! Can't ask for more than that. Next meet, we go heavier.", seconds = 5.5 },
 		P8 = { id = "rbxassetid://133707633859389", text = "No total today. It happens to the best of us. We come back stronger.", seconds = 4.78 },
 		U1 = { id = "rbxassetid://115129280398388", text = "You did what I told you, kid. Congrats. Whenever you need coaching, I'll be there.", seconds = 5.12 },
+		N1 = { id = "rbxassetid://127664755924746", text = "Alright, no one is competing in your weight class today, so you will be judged based off points.", seconds = 5.77 },
+		N2 = { id = "rbxassetid://131047236452730", text = "Alright, there is your competition.", seconds = 2.46 },
+		N3 = { id = "rbxassetid://70811997278752", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.57 },
+		N4 = { id = "rbxassetid://138012573300858", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.73 },
 	},
 	Bench = {
 		R1 = { id = "rbxassetid://140248243640805", text = "You got this.", seconds = 1.48 },
@@ -135,6 +139,10 @@ CoachVoiceConfig.Lines = {
 		P7 = { id = "rbxassetid://99163844754564", text = "Nine for nine! Can't ask for more than that. Next meet, we go heavier.", seconds = 5.06 },
 		P8 = { id = "rbxassetid://122106972201694", text = "No total today. It happens to the best of us. We come back stronger.", seconds = 4.53 },
 		U1 = { id = "rbxassetid://108119800830175", text = "You did what I told you, kid. Congrats. Whenever you need coaching, I'll be there.", seconds = 5.03 },
+		N1 = { id = "rbxassetid://96058007394028", text = "Alright, no one is competing in your weight class today, so you will be judged based off points.", seconds = 5.0 },
+		N2 = { id = "rbxassetid://125262692563777", text = "Alright, there is your competition.", seconds = 2.4 },
+		N3 = { id = "rbxassetid://71479215823748", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.28 },
+		N4 = { id = "rbxassetid://100912272333353", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.2 },
 	},
 	Deadlift = {
 		R1 = { id = "rbxassetid://71171833236532", text = "You got this.", seconds = 1.59 },
@@ -193,6 +201,10 @@ CoachVoiceConfig.Lines = {
 		P7 = { id = "rbxassetid://89745584010622", text = "Nine for nine! Can't ask for more than that. Next meet, we go heavier.", seconds = 4.98 },
 		P8 = { id = "rbxassetid://100356096502367", text = "No total today. It happens to the best of us. We come back stronger.", seconds = 4.67 },
 		U1 = { id = "rbxassetid://95508621948457", text = "You did what I told you, kid. Congrats. Whenever you need coaching, I'll be there.", seconds = 4.79 },
+		N1 = { id = "rbxassetid://94678224013866", text = "Alright, no one is competing in your weight class today, so you will be judged based off points.", seconds = 5.44 },
+		N2 = { id = "rbxassetid://72814425646268", text = "Alright, there is your competition.", seconds = 2.16 },
+		N3 = { id = "rbxassetid://139113178205765", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.14 },
+		N4 = { id = "rbxassetid://91892103932549", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.3 },
 	},
 	Owner = {
 		R1 = { id = "rbxassetid://85623624176357", text = "You got this.", seconds = 1.44 },
@@ -236,6 +248,10 @@ CoachVoiceConfig.Lines = {
 		P6 = { id = "rbxassetid://95033080530521", text = "Competition was tough today. Keep training, you'll be ready for the next one.", seconds = 4.66 },
 		P7 = { id = "rbxassetid://109966086156863", text = "Nine for nine! Can't ask for more than that. Next meet, we go heavier.", seconds = 4.96 },
 		P8 = { id = "rbxassetid://133751731482303", text = "No total today. It happens to the best of us. We come back stronger.", seconds = 4.6 },
+		N1 = { id = "rbxassetid://123314630365906", text = "Alright, no one is competing in your weight class today, so you will be judged based off points.", seconds = 5.74 },
+		N2 = { id = "rbxassetid://97953362108248", text = "Alright, there is your competition.", seconds = 2.4 },
+		N3 = { id = "rbxassetid://106557065568514", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.43 },
+		N4 = { id = "rbxassetid://76457739538406", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.6 },
 	},
 } :: { [string]: { [string]: Line } }
 

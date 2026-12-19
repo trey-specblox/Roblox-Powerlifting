@@ -228,6 +228,9 @@ export type Platform = {
 	-- Where they stop to watch the lift, having followed the lifter out; behind or in front of the lifter while they chalk up (floor
 	-- points, facing).
 	coachDoorSpot: CFrame,
+	-- After the lift the coach walks back AHEAD of the lifter, at once (Nationals: he watches from the lifter's own way back);
+	-- nil: he follows once they have gone past.
+	coachLeadsBack: boolean?,
 	-- The coach's own line through the doorway or round the banner, beside the lifter's: first point on the waiting side.
 	coachWay: { Vector3 },
 	-- On the way to behind or in front of the lifter at the chalk stand, a point to go round them by (nil: the straight line is clear).

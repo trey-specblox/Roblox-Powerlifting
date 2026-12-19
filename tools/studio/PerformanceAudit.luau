@@ -44,7 +44,11 @@ for _, d in ipairs(workspace:GetDescendants()) do
 		if d.CastShadow and d.Transparency < 1 then
 			counts.shadowCasters += 1
 		end
-		if d:GetAttribute("Decor") and d.CanCollide then
+		-- (decor in a collision group that collides with nothing is not solid: MeetRoute.markDecor turns the venues'
+		-- furniture "collidable" only so the coaches' pathfinding walks round it, 2026-11-28; it was the 87 "solid decor"
+		-- of the meet halls, a false alarm, 2026-12-19)
+		if d:GetAttribute("Decor") and d.CanCollide
+			and game:GetService("PhysicsService"):CollisionGroupsAreCollidable(d.CollisionGroup, "Default") then
 			counts.solidDecor += 1
 		end
 		if d:IsA("MeshPart") then

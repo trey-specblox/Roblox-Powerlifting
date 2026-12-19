@@ -1763,8 +1763,25 @@ local function coachSendOff(lifter: Lifter, line: string)
 		wide = floor + platform.chalkOut * RITUAL_COACH_WIDE_STUDS
 			+ (if away.Magnitude > 1e-3 then away.Unit * RITUAL_COACH_BACK_STUDS else Vector3.zero)
 	end
-	coachWalk(lifter, NationalsScenes.clearOf(platform.coachBackSpot, characterOf(lifter),
-		NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player)) or coachFigure, 0.4),
+	local backSpot = NationalsScenes.clearOf(platform.coachBackSpot, characterOf(lifter),
+		NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player)) or coachFigure, 0.4)
+	-- Round their side to their back: with no venue point to go round by, out level with them on the open side, then in
+	-- behind them (from the wide point straight to their back he cut through the lifter, his middle 1.2 studs from theirs,
+	-- Nationals, Studio 2026-12-19; the user: "for a second when the coach is behind you ... the coach is literally inside
+	-- you").
+	local roundBy = platform.coachBackVia
+	local lifterBody = characterOf(lifter)
+	if roundBy == nil and lifterBody then
+		local at = ComputerLifters.positionOf(lifterBody)
+		local ahead = Vector3.new(at.LookVector.X, 0, at.LookVector.Z)
+		if ahead.Magnitude > 1e-3 then
+			ahead = ahead.Unit
+			local behind = math.max(0, -(backSpot.Position - at.Position):Dot(ahead))
+			roundBy = Vector3.new(at.Position.X, backSpot.Position.Y, at.Position.Z) + platform.chalkOut * RITUAL_COACH_WIDE_STUDS
+				- ahead * behind
+		end
+	end
+	coachWalk(lifter, backSpot,
 		function(coach: Model)
 		-- (Still chalking up: the walk out may have begun while they came round.)
 		if lifter.chalkTrack == nil then
@@ -1791,7 +1808,7 @@ local function coachSendOff(lifter: Lifter, line: string)
 		lifter.coachHere = true
 		lifter.coachLine = line
 		LocalMeetVenue.coachSays(platform, line)
-	end, platform.coachBackVia, wide)
+	end, roundBy, wide)
 end
 
 -- The coach follows the lifter back from the platform, once they have gone past, to wait near the chalk stand (user 2026-11-07).
@@ -1803,6 +1820,12 @@ local function coachFollowBack(lifter: Lifter)
 		return
 	end
 	local token = lifter.coachToken
+	-- (Nationals: he watches from the walkway the lifter walks back along, so he goes now, ahead of them, at the same pace.)
+	if platform.coachLeadsBack then
+		local rest = platform.coachSpot
+		coachWalk(lifter, CFrame.lookAt(rest, Vector3.new(platform.waitSpot.X, rest.Y, platform.waitSpot.Z)))
+		return
+	end
 	task.spawn(function()
 		local passedZ = platform.coachWay[1].Z
 		waitUntil(WALK_BACK_TIMEOUT_SECONDS, function()

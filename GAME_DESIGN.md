@@ -5506,6 +5506,13 @@ Open questions:
   themselves still need a design (§35.11).
 - **Meet presentation** (§18): walkout songs, aura, entrance animations,
   titles.
+- **Every NPC re-dressed on the muscle body** (user, 2026-12-19, "note to
+  self", on the roadmap, not designed or scheduled yet): all NPCs (referees,
+  loaders, spotters, announcers, crowd, shop and gym people, computer lifters)
+  get the muscle bodies (§38) instead of the old blocky ones, and real clothes
+  that fit their job, e.g. referees in suits. Clothes follow the garment rules
+  (CHARACTER_ART_DIRECTION.md: garments, not skin copies; approved bodies
+  untouched). Coaches keep their own looks and heights.
 
 ### 35.7 Recommended order (Claude, 2026-10-31; the user decides)
 

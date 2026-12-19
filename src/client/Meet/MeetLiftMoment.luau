@@ -327,6 +327,8 @@ local function step(dt: number)
 		-- A hard cut into each shot, then it rides with them.
 		if shot ~= current.walkShot then
 			current.walkShot = shot
+			-- (the film's own lens from the walk's first cut on: the ritual leaves its last one on while its frame holds)
+			camera.FieldOfView = RITUAL.FieldOfView
 			camera.CFrame = target
 		else
 			camera.CFrame = camera.CFrame:Lerp(target, 1 - math.exp(-RITUAL.Walk.Rate * dt))

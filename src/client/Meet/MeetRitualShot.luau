@@ -140,8 +140,10 @@ local function stopShots()
 	end
 	run = nil
 	MeetCinema.ritualCamera = false
-	-- (a big coach's send-off may have widened the lens: the walk out has the film's own)
-	if MeetCinema.isOpen() then
+	-- (a big coach's send-off may have widened the lens: the walk out has the film's own. When the walk out carries the
+	-- film on, it sets that lens at its own first cut: the walk's first moments hold this last frame, and narrowing the
+	-- lens on it zoomed in on the coach at the lifter's back, Benchamin and Sumo big for a second, Studio 2026-12-18.)
+	if MeetCinema.isOpen() and not MeetCinema.walkShots then
 		Workspace.CurrentCamera.FieldOfView = SETTINGS.FieldOfView
 	end
 	RunService:UnbindFromRenderStep(RENDER_NAME)
@@ -167,7 +169,14 @@ local function coverOf(model: Model, eye: Vector3, look: Vector3, fieldOfView: n
 	local viewport = Workspace.CurrentCamera.ViewportSize
 	local tanV = math.tan(math.rad(fieldOfView) / 2)
 	local tanH = tanV * viewport.X / math.max(viewport.Y, 1)
-	local box, size = model:GetBoundingBox()
+	-- (a body's own parts: a coach's fitted clothes report a far-off place, MeetShotGeometry.bodyBox)
+	local bodyAt, bodySize = MeetShotGeometry.bodyBox(model)
+	local box, size
+	if bodyAt and bodySize then
+		box, size = bodyAt, bodySize
+	else
+		box, size = model:GetBoundingBox()
+	end
 	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
 	for _, sx in ipairs({ -0.5, 0.5 }) do
 		for _, sy in ipairs({ -0.5, 0.5 }) do
@@ -200,60 +209,13 @@ end
 ]]
 
 -- The top (crown, hair and headbands included) and bottom (chin, a little of the neck) of `model`'s head.
-local function headKeys(model: Model?): { Vector3 }
-	local head = part(model, "Head")
-	if model == nil or head == nil then
-		return {}
-	end
-	local top = head.Position.Y + head.Size.Y * 0.55
-	local box, size = model:GetBoundingBox()
-	local modelTop = box.Position.Y + size.Y / 2
-	-- (his own top when it is his head's, hair included: Squatavious's spikes stand well above his head; a hand raised
-	-- far above it is not)
-	if modelTop > top and modelTop - top < head.Size.Y * 1.6 then
-		top = modelTop
-	end
-	return {
-		Vector3.new(head.Position.X, top + 0.2, head.Position.Z),
-		head.Position - Vector3.yAxis * (head.Size.Y * 0.5 + 0.35),
-	}
-end
-
--- From what it frames, the way back to the camera: `flatWay` turned `degrees` round, raised by `pitch` (radians).
-local function wayBack(flatWay: Vector3, degrees: number, pitch: number): Vector3
-	local turned = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(flatWay)
-	return (turned * math.cos(pitch) + Vector3.yAxis * math.sin(pitch)).Unit
-end
+local headKeys = MeetShotGeometry.headKeys
+local wayBack = MeetShotGeometry.wayBack
 
 -- Where a camera looking back along `way` aims and how far back it must be to show all of `keys` inside the frame's
 -- safe part (BIG_FRAME_X / BIG_FRAME_Y, between the black bars) at the end of the push in.
 local function frameKeys(keys: { Vector3 }, way: Vector3, fieldOfView: number, least: number): (Vector3, number)
-	local viewport = Workspace.CurrentCamera.ViewportSize
-	local tanV = math.tan(math.rad(fieldOfView) / 2)
-	local tanH = tanV * viewport.X / math.max(viewport.Y, 1)
-	local limitX = tanH * BIG_FRAME_X
-	local limitY = tanV * (1 - 2 * SETTINGS.BarShare) * BIG_FRAME_Y
-	local centre = Vector3.zero
-	for _, key in ipairs(keys) do
-		centre += key
-	end
-	centre /= math.max(#keys, 1)
-	local frame = CFrame.lookAt(centre + way, centre)
-	local right, up = frame.RightVector, frame.UpVector
-	local minX, maxX, minY, maxY = math.huge, -math.huge, math.huge, -math.huge
-	for _, key in ipairs(keys) do
-		local q = key - centre
-		minX, maxX = math.min(minX, q:Dot(right)), math.max(maxX, q:Dot(right))
-		minY, maxY = math.min(minY, q:Dot(up)), math.max(maxY, q:Dot(up))
-	end
-	local look = centre + right * (minX + maxX) / 2 + up * (minY + maxY) / 2
-	local need = 0
-	for _, key in ipairs(keys) do
-		local q = key - look
-		local toward = q:Dot(way)
-		need = math.max(need, toward + math.abs(q:Dot(right)) / limitX, toward + math.abs(q:Dot(up)) / limitY)
-	end
-	return look, math.max(need / (1 - PUSH_IN), least)
+	return MeetShotGeometry.frameKeys(keys, way, fieldOfView, least, BIG_FRAME_X, BIG_FRAME_Y, SETTINGS.BarShare, PUSH_IN)
 end
 
 type BigShot = {
@@ -364,7 +326,7 @@ local function spotOk(name: string, shot: BigShot, character: Model, shown: Mode
 	end
 	-- Never against his body (a camera at his shoulder made him "insanely close", Studio 2026-12-18) ... (his box's width
 	-- is from hand to hand, 6.5 studs: 60% of half of it)
-	local _, size = shown:GetBoundingBox()
+	local size = MeetShotGeometry.bodySize(shown) or Vector3.new(4, 6, 2)
 	local away = Vector3.new(eye.X - coachRoot.Position.X, 0, eye.Z - coachRoot.Position.Z).Magnitude
 	if away < math.min(math.max(size.X, size.Z), 8) / 2 * 0.6 + BIG_COACH_CLEARANCE_COACH then
 		return 3
