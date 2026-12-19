@@ -311,6 +311,18 @@ local function step(dt: number)
 			end
 		end
 		local shot = if elapsed < RITUAL.FollowSeconds then "Follow" else "Side"
+		-- (no Follow shot near your coach: behind the lifter on their way it stood 3.4 studs from him, his body big across
+		-- the lens for 1.5 s, State, Studio 2026-12-19; straight to the Side shot then)
+		local coachRoot = yourCoach and yourCoach:FindFirstChild("HumanoidRootPart")
+		if current.walkShot == "Side" then
+			shot = "Side"
+		elseif shot == "Follow" and coachRoot and coachRoot:IsA("BasePart") then
+			local followEye = root.Position - ahead * RITUAL.Walk.FollowBack + Vector3.new(0, RITUAL.Walk.FollowUp, 0)
+			local toCoach = coachRoot.Position - followEye
+			if toCoach.Magnitude < 6 or (toCoach:Dot(ahead) > 0 and toCoach.Magnitude < (root.Position - followEye).Magnitude) then
+				shot = "Side"
+			end
+		end
 		local from = root.Position + Vector3.new(0, 1, 0)
 		if shot == "Follow" then
 			eye = root.Position - ahead * RITUAL.Walk.FollowBack + Vector3.new(0, RITUAL.Walk.FollowUp, 0)

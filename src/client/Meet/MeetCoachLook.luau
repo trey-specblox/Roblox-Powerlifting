@@ -190,6 +190,24 @@ function MeetCoachLook.slapsHard(figure: Model?): boolean
 	return shown ~= nil and hardSlappers[shown] == true
 end
 
+-- The copy's body stays this far clear of the lifter in front of him (studs), whoever is within LIFTER_SIDE_REACH of his
+-- line forward.
+local BODY_GAP = 0.3
+local LIFTER_SIDE_REACH = 2.2
+
+-- A body's front-to-back depth: its torso pieces (chest and belly), never its whole box (fitted clothes report a far-off
+-- place, and reaching arms are not body).
+local function depthOf(model: Model?): number
+	local deepest = 0
+	for _, name in ipairs({ "UpperTorso", "LowerTorso" }) do
+		local piece = model and model:FindFirstChild(name)
+		if piece and piece:IsA("BasePart") then
+			deepest = math.max(deepest, piece.Size.Z)
+		end
+	end
+	return if deepest > 0 then deepest else 1
+end
+
 -- Hides (or shows again) every part of the platform's coach on this screen only.
 local function hideHere(figure: Model, hidden: boolean): RBXScriptConnection?
 	local function apply(d: Instance)
@@ -430,6 +448,23 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 		end
 		local ahead = Vector3.new(base.LookVector.X, 0, base.LookVector.Z)
 		ahead = if ahead.Magnitude > 1e-3 then ahead.Unit else Vector3.zero
+		-- NEVER INTO THE LIFTER (user 2026-12-19, a picture of Benchamin chalking their back: "hes inside my character"):
+		-- the reach above moved a short-armed, big-bodied copy forward until his hands met the gym coach's, and his chest
+		-- went through the lifter's back. Whatever the reach, his body stays BODY_GAP clear of the lifter in front of him
+		-- (their torsos' depths; his hands may then fall a little short of the back).
+		local character = Players.LocalPlayer.Character
+		local lifterRoot = character and character:FindFirstChild("HumanoidRootPart")
+		if lifterRoot and lifterRoot:IsA("BasePart") then
+			local offset = lifterRoot.Position - base.Position
+			local along = offset:Dot(ahead)
+			local across = (offset - ahead * along)
+			across = Vector3.new(across.X, 0, across.Z)
+			if along > 0 and across.Magnitude < LIFTER_SIDE_REACH then
+				-- (and a step back when even his own spot is too near)
+				local need = depthOf(copy) / 2 + depthOf(character) / 2 + BODY_GAP
+				forward = math.min(forward, along - need)
+			end
+		end
 		root.CFrame = base + Vector3.new(0, lift + up, 0) + ahead * forward
 		for _, pair in ipairs(joints) do
 			local leg = legJoints[pair[1]]

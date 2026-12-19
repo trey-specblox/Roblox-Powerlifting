@@ -1486,6 +1486,43 @@ local function coachWalk(lifter: Lifter, final: CFrame, onArrive: ((coach: Model
 		-- (user 2026-11-28: "make sure coaches dont just phase through the banners") any leg that runs into the venue's
 		-- furniture (barricades, banner stands, the chalk stand...) goes round it: MeetRoute.
 		local here = ComputerLifters.positionOf(coach).Position
+		-- NEVER THROUGH THE LIFTER (user 2026-12-19, "hes inside my character"): a leg passing nearer the lifter's middle
+		-- than ROUND_STUDS (two torsos and a little room) goes by a point that far out on its own side of them. (At a
+		-- Local meet the walk to their back for the squat chalking went straight through them.) The last stretch into a
+		-- spot at their back is left alone: it ends there on purpose.
+		local ROUND_STUDS = 3.2
+		local lifterBody = characterOf(lifter)
+		local lifterRoot = lifterBody and lifterBody:FindFirstChild("HumanoidRootPart")
+		if lifterRoot and lifterRoot:IsA("BasePart") then
+			local middle = Vector3.new(lifterRoot.Position.X, final.Position.Y, lifterRoot.Position.Z)
+			-- (twice: the new leg from the point beside them into a spot at their back is checked too)
+			for _ = 1, 2 do
+				local legs = { Vector3.new(here.X, final.Position.Y, here.Z) }
+				for _, point in ipairs(points) do
+					table.insert(legs, point)
+				end
+				table.insert(legs, final.Position)
+				local rounded: { Vector3 } = {}
+				for i = 1, #legs - 1 do
+					local a, b = legs[i], legs[i + 1]
+					local leg = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+					local length = leg.Magnitude
+					if length > 0.5 then
+						local t = math.clamp((middle - a):Dot(leg) / (length * length), 0, 1)
+						local nearest = a + leg * t
+						local off = Vector3.new(nearest.X - middle.X, 0, nearest.Z - middle.Z)
+						if t > 0.02 and t < 0.9 and off.Magnitude < ROUND_STUDS then
+							local outward = if off.Magnitude > 0.05 then off.Unit else Vector3.new(-leg.Z, 0, leg.X).Unit
+							table.insert(rounded, middle + outward * ROUND_STUDS)
+						end
+					end
+					if i < #legs - 1 then
+						table.insert(rounded, b)
+					end
+				end
+				points = rounded
+			end
+		end
 		local route = require(script.Parent:WaitForChild("MeetRoute")).reroute(
 			Vector3.new(here.X, final.Position.Y, here.Z), points, final, 1.4) -- (studs: a body's half-width and a little room)
 		if not current() then
