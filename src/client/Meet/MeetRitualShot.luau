@@ -134,6 +134,17 @@ local function shotAt(elapsed: number): string
 	return name
 end
 
+-- When the send-off shot is due (seconds into the ritual), and how much longer it may wait for your coach.
+local SENDOFF_WAIT_SECONDS = 2
+local function sendOffFrom(): number
+	for _, shot in ipairs(SETTINGS.Shots) do
+		if shot.name == "SendOff" then
+			return shot.from
+		end
+	end
+	return math.huge
+end
+
 local function stopShots()
 	if run == nil then
 		return
@@ -418,6 +429,19 @@ local function step()
 	end
 	local elapsed = Workspace:GetServerTimeNow() - current.view.startedAt
 	local name = shotAt(elapsed)
+	-- (the send-off waits, on the hands, until your coach is at the lifter's back, at most SENDOFF_WAIT_SECONDS: going
+	-- round their side he came later, and the send-off's first second filmed him big in front of them, Nationals,
+	-- Studio sweep 2026-12-19)
+	if name == "SendOff" and current.shot ~= "SendOff" then
+		local coachRoot = part(MeetCoachLook.shownAs(current.chalk.coach), "HumanoidRootPart")
+		local lifterRoot = part(Players.LocalPlayer.Character, "HumanoidRootPart")
+		if coachRoot and lifterRoot and elapsed < sendOffFrom() + SENDOFF_WAIT_SECONDS then
+			local behind = -(coachRoot.Position - lifterRoot.Position):Dot(flat(lifterRoot.CFrame.LookVector))
+			if behind < 1 then
+				name = current.shot or name
+			end
+		end
+	end
 	if name ~= current.shot then
 		enterShot(current, name)
 	end
