@@ -74,6 +74,10 @@ type Run = {
 	rayParams: RaycastParams,
 	-- The walk out took the side shot (someone walks right behind the lifter: someoneBehind).
 	walkSide: boolean?,
+	-- Where the walk's side shot stands (sideSpot): which side (1 or -1) and how far ahead, kept while it stays clear.
+	sideSign: number?,
+	sideAhead: number?,
+	sideMoved: boolean?,
 	-- How far the slow push in goes on this attempt.
 	pushInShare: number,
 	-- The walk out gets the coach's ritual's shots (State and up, not skipped), and which one is on.
@@ -199,7 +203,10 @@ local function clearOf(from: Vector3, to: Vector3, params: RaycastParams): Vecto
 	return to
 end
 
--- The people near the lifter (looked up at most every second: the whole world is searched), for someoneBehind.
+-- The people near the lifter (looked up at most every second: the whole world is searched), for someoneBehind and
+-- sideSpot. (WALKERS_REACH: the side shot stands up to 12 from the lifter, who walks up to 6 a second; at 20 the State
+-- side referee, 26 from the chalk stand, was missed for the walk's first moment, Studio 2026-12-19.)
+local WALKERS_REACH = 34
 local walkers: { Model } = {}
 local walkersAt = -math.huge
 local function walkersNear(root: BasePart): { Model }
@@ -215,7 +222,7 @@ local function walkersNear(root: BasePart): { Model }
 			local head = body and body:FindFirstChild("Head")
 			local bodyRoot = body and body:FindFirstChild("HumanoidRootPart")
 			if body and body ~= mine and body:IsA("Model") and bodyRoot and bodyRoot:IsA("BasePart") and head
-				and head:IsA("BasePart") and head.LocalTransparencyModifier < 1 and (bodyRoot.Position - root.Position).Magnitude < 20 then
+				and head:IsA("BasePart") and head.LocalTransparencyModifier < 1 and (bodyRoot.Position - root.Position).Magnitude < WALKERS_REACH then
 				table.insert(walkers, body)
 			end
 		end
@@ -245,6 +252,56 @@ local function someoneBehind(root: BasePart, ahead: Vector3, back: number): bool
 		end
 	end
 	return false
+end
+
+--[[
+	The walk's side shot's spot (in front and to one side, low, looking back at the lifter), clear of everyone near:
+	not inside anyone (with SIDE_ROOM to spare) and nobody across the line to the lifter. State sweep, Studio
+	2026-12-19: 11 ahead and 5 to the side it stood inside a side referee on the platform for a quarter second. Kept
+	while it stays clear; else the other side, then nearer.
+]]
+local SIDE_ROOM = 1
+local SIDE_TRIES = { { 1, 1 }, { -1, 1 }, { 1, 0.75 }, { -1, 0.75 }, { 1, 0.55 }, { -1, 0.55 } }
+local function sideSpot(current: Run, root: BasePart, ahead: Vector3): Vector3
+	local side = ahead:Cross(Vector3.yAxis)
+	local chest = root.Position + Vector3.new(0, RITUAL.Walk.SideLookUp, 0)
+	local function at(sign: number, share: number): Vector3
+		return root.Position + side * sign * RITUAL.Walk.SideOut + ahead * RITUAL.Walk.SideAhead * share
+			+ Vector3.new(0, RITUAL.Walk.SideUp, 0)
+	end
+	local function clear(eye: Vector3): boolean
+		for _, body in ipairs(walkersNear(root)) do
+			if body.Parent then
+				local box, size = MeetShotGeometry.bodyBox(body)
+				if box and size then
+					local q = box:PointToObjectSpace(eye)
+					local half = size / 2 + Vector3.one * SIDE_ROOM
+					if math.abs(q.X) < half.X and math.abs(q.Y) < half.Y and math.abs(q.Z) < half.Z then
+						return false
+					end
+				end
+				if MeetShotGeometry.lineHits(body, eye, chest) then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	if current.sideSign and current.sideAhead and clear(at(current.sideSign, current.sideAhead)) then
+		return at(current.sideSign, current.sideAhead)
+	end
+	for _, try in ipairs(SIDE_TRIES) do
+		if clear(at(try[1], try[2])) then
+			-- (a new spot is cut to, not glided to: gliding across, the camera went through whoever made it move)
+			current.sideMoved = current.sideSign ~= nil
+			current.sideSign, current.sideAhead = try[1], try[2]
+			return at(try[1], try[2])
+		end
+	end
+	-- (nowhere clear: keep the last spot, or the first)
+	current.sideSign = current.sideSign or 1
+	current.sideAhead = current.sideAhead or 1
+	return at(current.sideSign :: number, current.sideAhead :: number)
 end
 
 -- The shot at the bar, in the world (LocalMeetConfig.LiftMoment.Shots are rack-local), or nil without a rack.
@@ -379,16 +436,16 @@ local function step(dt: number)
 			eye = root.Position - ahead * RITUAL.Walk.FollowBack + Vector3.new(0, RITUAL.Walk.FollowUp, 0)
 			look = root.Position + ahead * RITUAL.Walk.FollowAhead + Vector3.new(0, 1.6, 0)
 		else
-			-- In front and to one side, low, looking back at them as they come (clear of the side referees).
-			local side = ahead:Cross(Vector3.yAxis)
-			eye = root.Position + side * RITUAL.Walk.SideOut + ahead * RITUAL.Walk.SideAhead + Vector3.new(0, RITUAL.Walk.SideUp, 0)
+			-- In front and to one side, low, looking back at them as they come (clear of the side referees: sideSpot).
+			eye = sideSpot(current, root, ahead)
 			look = root.Position + Vector3.new(0, RITUAL.Walk.SideLookUp, 0)
 		end
 		eye = clearOf(from, eye, current.rayParams)
 		MeetCinema.focus((eye - root.Position).Magnitude)
 		local target = CFrame.lookAt(eye, look) * MeetCinema.handheld(os.clock())
 		-- A hard cut into each shot, then it rides with them.
-		if shot ~= current.walkShot then
+		if shot ~= current.walkShot or current.sideMoved then
+			current.sideMoved = false
 			current.walkShot = shot
 			-- (the film's own lens from the walk's first cut on: the ritual leaves its last one on while its frame holds)
 			camera.FieldOfView = RITUAL.FieldOfView
@@ -402,11 +459,10 @@ local function step(dt: number)
 		local from = root.Position + Vector3.new(0, 1, 0)
 		if current.walkSide or someoneBehind(root, ahead, SETTINGS.WalkBack) then
 			-- (the side shot, kept for the rest of the walk; a cut into it)
-			local side = ahead:Cross(Vector3.yAxis)
-			eye = clearOf(from, root.Position + side * RITUAL.Walk.SideOut + ahead * RITUAL.Walk.SideAhead
-				+ Vector3.new(0, RITUAL.Walk.SideUp, 0), current.rayParams)
+			eye = clearOf(from, sideSpot(current, root, ahead), current.rayParams)
 			look = root.Position + Vector3.new(0, RITUAL.Walk.SideLookUp, 0)
-			if not current.walkSide then
+			if not current.walkSide or current.sideMoved then
+				current.sideMoved = false
 				current.walkSide = true
 				current.walkShot = "Side"
 				camera.CFrame = CFrame.lookAt(eye, look)
