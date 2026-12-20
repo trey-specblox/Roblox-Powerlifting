@@ -1,0 +1,17 @@
+{
+ "about": "The Daily Rewards screen's drawn pictures (src/shared/Config/DailyRewardConfig.luau Icons): flat 2D drawings from art/scripts/draw_reward_icons_01.py (user 2026-12-19: renders were 'too ai', then 'every detail' still 3D; these are flat). Upload: python art/scripts/upload_group_images.py art/ui/rewards/reward_icons.json",
+ "images": {
+  "RewardGift": {
+   "file": "art/ui/rewards/icon_gift.png",
+   "ids": {
+    "image": "rbxassetid://86426187184772"
+   }
+  },
+  "RewardLuckWheel": {
+   "file": "art/ui/rewards/icon_luck_wheel.png",
+   "ids": {
+    "image": "rbxassetid://102112723606704"
+   }
+  }
+ }
+}

@@ -50,12 +50,15 @@ AdminConfig.StatLimits = {
 	CompetitionNumber = { min = 20, max = 1000 },
 	Scale = { min = 0, max = 1000 },
 	Technique = { min = 0, max = 1000 },
+	-- (user 2026-12-19) the daily reward day to claim next, to test every tile (DailyRewardConfig.Days)
+	DailyDay = { min = 1, max = 30 },
 } :: { [string]: { min: number, max: number } }
 
 local fields: { StatField } = {
 	{ id = "Bodyweight", label = "BODYWEIGHT KG", kind = "Bodyweight" },
 	{ id = "Ladder", label = "LADDER POINTS", kind = "Ladder" },
 	{ id = "Nationals", label = "NATIONALS PLACINGS", kind = "Nationals" },
+	{ id = "DailyDay", label = "DAILY REWARD DAY", kind = "DailyDay" },
 }
 for _, lift in ipairs(ProgressionConfig.Lifts) do
 	table.insert(fields, { id = "CN_" .. lift, label = string.upper(lift) .. " CN", kind = "CompetitionNumber", lift = lift })

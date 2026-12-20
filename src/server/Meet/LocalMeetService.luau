@@ -2251,6 +2251,7 @@ local function saveOfficialBest(current: Meet, lifter: Lifter, lift: string, kg:
 			MeetLevelConfig.Levels[current.level].potMultiplier, lifter.recordPaid)
 		if bonus and player.Parent then
 			lifter.recordPaid = true
+			bonus.amount = math.floor(bonus.amount * PlayerDataService.meetCoinFactor(player, current) + 0.5)
 			local outcome = PlayerDataService.addCoins(player, bonus.amount, bonus.reason)
 			if outcome == "Added" then
 				lifter.coinsEarned += bonus.amount
@@ -4110,7 +4111,9 @@ local function finishMeet(current: Meet)
 				-- (the gym owner's bond adds its coins, GAME_DESIGN §40.5 2026-11-28: +1% a level, rounded; no new locals:
 				-- this file is at Luau's local limit)
 				for _, item in ipairs(payouts[lifter.key] or {}) do
-					item.amount = math.floor(item.amount * (1 + PlayerDataService.coachCoins(player)) + 0.5)
+					-- (and a playtime coin boost: one boosted meet used per meet, DailyRewardConfig, 2026-12-19)
+					item.amount = math.floor(item.amount * (1 + PlayerDataService.coachCoins(player))
+						* PlayerDataService.meetCoinFactor(player, current) + 0.5)
 					if PlayerDataService.addCoins(player, item.amount, item.reason) == "Added" then
 						lifter.coinsEarned += item.amount
 					end
@@ -4127,7 +4130,8 @@ local function finishMeet(current: Meet)
 			end
 		end
 		if lifter.coinsEarned > 0 then
-			table.insert(saved, 1, string.format("+%s %s", CoinConfig.format(lifter.coinsEarned), CoinConfig.Name))
+			table.insert(saved, 1, string.format("+%s %s%s", CoinConfig.format(lifter.coinsEarned), CoinConfig.Name,
+				PlayerDataService.meetCoinNote(player, current)))
 		end
 		local note: string
 		if placing and placing.place and placing.points and current.hall.nationals and not current.pointsMode then

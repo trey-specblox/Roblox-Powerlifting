@@ -63,6 +63,7 @@ local LuckConfig = require(ConfigFolder:WaitForChild("LuckConfig"))
 local RankConfig = require(ConfigFolder:WaitForChild("RankConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local RareStrongmanConfig = require(ConfigFolder:WaitForChild("RareStrongmanConfig"))
+local DailyRewardConfig = require(ConfigFolder:WaitForChild("DailyRewardConfig"))
 
 local ProgressionFolder = Shared:WaitForChild("Progression")
 local CompetitionNumberReward = require(ProgressionFolder:WaitForChild("CompetitionNumberReward"))
@@ -2936,9 +2937,12 @@ function ProfileOperations.adminSetStat(data: ProfileData, fieldId: string, valu
 	end
 	local kind = field.kind
 	local set = math.clamp(value, limits.min, limits.max)
-	set = if kind == "Ladder" or kind == "Nationals" then math.floor(set + 0.5) else math.floor(set * 10 + 0.5) / 10
+	set = if kind == "Ladder" or kind == "Nationals" or kind == "DailyDay" then math.floor(set + 0.5)
+		else math.floor(set * 10 + 0.5) / 10
 	local profile = data :: any
-	if kind == "Bodyweight" then
+	if kind == "DailyDay" then
+		return ProfileOperations.adminSetDailyDay(data, set, nowUnix)
+	elseif kind == "Bodyweight" then
 		local classKey = PlayerProfileSchema.classKeyFor(set)
 		if typeof(profile.bodyweight) ~= "table" or classKey == nil then
 			return false, "The save has no usable bodyweight."
@@ -3093,6 +3097,17 @@ function ProfileOperations.adminSkipCooldowns(data: ProfileData, nowUnix: number
 			end
 		end
 		table.insert(skipped, "suit test waits")
+	end
+	-- Daily rewards (user 2026-12-19): a claimed day moves on (the streak kept), and every playtime tier is ready again.
+	local daily = profile.dailyRewards
+	if typeof(daily) == "table" and isFiniteNumber(daily.streakDay) and typeof(daily.playClaimed) == "table" then
+		if daily.lastClaimDayKey == DayKey.fromUnix(nowUnix) and nowUnix >= 86400 then
+			daily.lastClaimDayKey = DayKey.fromUnix(nowUnix - 86400)
+		end
+		daily.playDayKey = DayKey.fromUnix(nowUnix)
+		daily.playSeconds = DailyRewardConfig.Playtime[#DailyRewardConfig.Playtime].minutes * 60
+		daily.playClaimed = {}
+		table.insert(skipped, "daily and playtime rewards")
 	end
 	return skipped
 end
@@ -4376,6 +4391,312 @@ function ProfileOperations.adminSetCoachStage(data: ProfileData, lift: string, s
 	coaching.coaches[lift].stage = stage
 	coachingOf(data)
 	return true
+end
+
+
+--[[
+	=====================================================================================================================
+	DAILY AND PLAYTIME REWARDS (schema 41; GAME_DESIGN §47, DailyRewardConfig; user 2026-12-19)
+	=====================================================================================================================
+	One calendar day per UTC day; the next UTC day moves on one; a missed day starts again at Day 1; after the last day,
+	Day 1 again. Playtime is seconds connected per UTC day (added by the server's own clock), each tier once a day.
+	NEVER Competition Number (§34.2). SECURITY BOUNDARY: the server decides the day, the time and every grant; a client
+	only asks to claim. Grants must be resolved first (a "Random" crate picked by the caller, DailyRewardService).
+]]
+export type DailyRewardView = {
+	-- The day that is (or was) today's: claimable when `claimable`, else already claimed today.
+	day: number,
+	claimable: boolean,
+	-- Days claimed in this run before today's (0 when today starts a new run).
+	streak: number,
+	-- Seconds until the next UTC day.
+	resetIn: number,
+	playSeconds: number,
+	playClaimed: { [string]: boolean },
+	-- Coin boosts waiting: { factor, meets }, biggest first.
+	coinBoosts: { { factor: number, meets: number } },
+}
+export type DailyClaimOutcome = "Claimed" | "AlreadyClaimed" | "NotReady" | "Full" | "Rejected"
+
+local function usableDailyRewards(data: ProfileData): any?
+	local rewards = (data :: any).dailyRewards
+	if typeof(rewards) ~= "table" or not isFiniteNumber(rewards.streakDay) or typeof(rewards.lastClaimDayKey) ~= "string"
+		or typeof(rewards.playDayKey) ~= "string" or not isFiniteNumber(rewards.playSeconds)
+		or typeof(rewards.playClaimed) ~= "table" then
+		return nil
+	end
+	if typeof(rewards.coinBoosts) ~= "table" then
+		rewards.coinBoosts = {}
+	end
+	return rewards
+end
+
+-- The coin boosts waiting, biggest first: { factor, meets }.
+local function boostList(rewards: any): { { factor: number, meets: number } }
+	local list = {}
+	for _, factor in ipairs(DailyRewardConfig.CoinBoostFactors) do
+		local meets = rewards.coinBoosts[tostring(factor)]
+		if isFiniteNumber(meets) and meets >= 1 then
+			table.insert(list, { factor = factor, meets = math.floor(meets) })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.factor > b.factor
+	end)
+	return list
+end
+
+-- A new UTC day clears the playtime count and the tiers claimed.
+local function rollPlayDay(rewards: any, today: string)
+	if rewards.playDayKey ~= today then
+		rewards.playDayKey = today
+		rewards.playSeconds = 0
+		rewards.playClaimed = {}
+	end
+end
+
+-- The day today's claim is (or was), whether it is still to claim, and the days before it in this run.
+local function dailyState(rewards: any, nowUnix: number): (number, boolean, number)
+	local today = DayKey.fromUnix(nowUnix)
+	local yesterday = DayKey.fromUnix(math.max(0, nowUnix - 86400))
+	local last = math.clamp(math.floor(rewards.streakDay), 0, DailyRewardConfig.Days)
+	if rewards.lastClaimDayKey == today and last >= 1 then
+		return last, false, last - 1
+	elseif rewards.lastClaimDayKey == yesterday and last >= 1 then
+		local nextDay = if last >= DailyRewardConfig.Days then 1 else last + 1
+		return nextDay, true, nextDay - 1
+	end
+	return 1, true, 0
+end
+
+-- Today's daily and playtime rewards. Reads only.
+function ProfileOperations.getDailyRewards(data: ProfileData, nowUnix: number): DailyRewardView?
+	local rewards = usableDailyRewards(data)
+	if rewards == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return nil
+	end
+	local day, claimable, streak = dailyState(rewards, nowUnix)
+	local today = DayKey.fromUnix(nowUnix)
+	local sameDay = rewards.playDayKey == today
+	local claimed: { [string]: boolean } = {}
+	if sameDay then
+		for id, value in pairs(rewards.playClaimed) do
+			if value == true and typeof(id) == "string" then
+				claimed[id] = true
+			end
+		end
+	end
+	return {
+		day = day,
+		claimable = claimable,
+		streak = streak,
+		resetIn = math.max(0, DayKey.startOfDayUnix(nowUnix) + 86400 - math.floor(nowUnix)),
+		playSeconds = if sameDay then math.floor(rewards.playSeconds) else 0,
+		playClaimed = claimed,
+		coinBoosts = boostList(rewards),
+	}
+end
+
+-- How many grants need an inventory slot (crates and boosters).
+local function itemGrantsIn(grants: { DailyRewardConfig.Grant }): number
+	local n = 0
+	for _, grant in ipairs(grants) do
+		if grant.kind == "Crate" or grant.kind == "Booster" then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- Whether the inventory has room for `n` new item stacks.
+local function roomForItems(data: ProfileData, n: number): boolean
+	if n <= 0 then
+		return true
+	end
+	local _, items = itemsOf(data)
+	if items == nil then
+		return false
+	end
+	local stacks = 0
+	for _ in pairs(items) do
+		stacks += 1
+	end
+	return stacks + n <= MAX_ITEM_STACKS
+end
+
+-- Checks every grant is one the game knows (a resolved crate id, a real booster size and length, sane amounts).
+local function grantsUsable(grants: any): boolean
+	if typeof(grants) ~= "table" or #grants < 1 or #grants > 3 then
+		return false
+	end
+	for _, grant in ipairs(grants) do
+		if typeof(grant) ~= "table" then
+			return false
+		elseif grant.kind == "Coins" then
+			if not isWholeCoins(grant.amount) or grant.amount < 1 or grant.amount > 100000 then
+				return false
+			end
+		elseif grant.kind == "Spins" then
+			if not isFiniteNumber(grant.count) or grant.count < 1 or grant.count > 20 or grant.count ~= math.floor(grant.count) then
+				return false
+			end
+		elseif grant.kind == "Booster" then
+			if RareStrongmanConfig.booster(grant.size) == nil or not RareStrongmanConfig.isDuration(grant.minutes) then
+				return false
+			end
+		elseif grant.kind == "Crate" then
+			if not isItemId(grant.crate) or grant.crate == "Random" then
+				return false
+			end
+		elseif grant.kind == "CoinBoost" then
+			if DailyRewardConfig.boostKey(grant.factor) == nil or not isFiniteNumber(grant.meets) or grant.meets < 1
+				or grant.meets > 10 or grant.meets ~= math.floor(grant.meets) then
+				return false
+			end
+		elseif grant.kind == "LuckBoost" then
+			if not isFiniteNumber(grant.minutes) or grant.minutes < 1 or grant.minutes > 240 then
+				return false
+			end
+		else
+			return false
+		end
+	end
+	return true
+end
+
+-- Gives every grant (already checked by grantsUsable and roomForItems).
+local function giveGrants(data: ProfileData, grants: { DailyRewardConfig.Grant }, nowUnix: number)
+	for _, grant in ipairs(grants) do
+		if grant.kind == "CoinBoost" then
+			local rewards = (data :: any).dailyRewards
+			local key = DailyRewardConfig.boostKey(grant.factor) :: string
+			local have = rewards.coinBoosts[key]
+			rewards.coinBoosts[key] = math.min((if isFiniteNumber(have) then math.floor(have) else 0) + (grant.meets :: number),
+				DailyRewardConfig.MaxBoostMeets)
+		elseif grant.kind == "LuckBoost" then
+			local ranks = (data :: any).ranks
+			if typeof(ranks) == "table" then
+				local from = if isFiniteNumber(ranks.luckBoostEndsAt) then math.max(ranks.luckBoostEndsAt, nowUnix) else nowUnix
+				ranks.luckBoostEndsAt = math.floor(from + (grant.minutes :: number) * 60)
+			end
+		end
+		if grant.kind == "Coins" then
+			ProfileOperations.addCoins(data, grant.amount :: number)
+		elseif grant.kind == "Spins" then
+			ProfileOperations.addLuckSpins(data, grant.count :: number, false)
+		elseif grant.kind == "Booster" then
+			addItem(data, { type = "Booster", booster = grant.size, minutes = grant.minutes })
+		elseif grant.kind == "Crate" then
+			addItem(data, { type = "Crate", crate = grant.crate })
+		end
+	end
+end
+
+--[[
+	Claims today's calendar day with `grants` (that day's, resolved by the caller). Returns the outcome and the day
+	claimed. Nothing is written unless "Claimed".
+]]
+function ProfileOperations.claimDailyReward(data: ProfileData, grants: { DailyRewardConfig.Grant }, nowUnix: number)
+	: (DailyClaimOutcome, number?)
+	local rewards = usableDailyRewards(data)
+	if rewards == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or walletOf(data) == nil or not grantsUsable(grants) then
+		return "Rejected", nil
+	end
+	local day, claimable = dailyState(rewards, nowUnix)
+	if not claimable then
+		return "AlreadyClaimed", day
+	end
+	if not roomForItems(data, itemGrantsIn(grants)) then
+		return "Full", day
+	end
+	giveGrants(data, grants, nowUnix)
+	rewards.streakDay = day
+	rewards.lastClaimDayKey = DayKey.fromUnix(nowUnix)
+	return "Claimed", day
+end
+
+-- The day today's claim would be (for the caller to pick that day's grants). Reads only.
+function ProfileOperations.dailyRewardDay(data: ProfileData, nowUnix: number): number?
+	local rewards = usableDailyRewards(data)
+	if rewards == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return nil
+	end
+	local day = dailyState(rewards, nowUnix)
+	return day
+end
+
+-- Adds `seconds` of connected time to today's playtime (the server's tick). Returns today's total, or nil.
+function ProfileOperations.addPlaySeconds(data: ProfileData, seconds: number, nowUnix: number): number?
+	local rewards = usableDailyRewards(data)
+	if rewards == nil or not isFiniteNumber(seconds) or seconds <= 0 or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return nil
+	end
+	rollPlayDay(rewards, DayKey.fromUnix(nowUnix))
+	local step = math.min(seconds, DailyRewardConfig.MaxPlayStepSeconds)
+	rewards.playSeconds = math.min(math.floor(rewards.playSeconds) + math.floor(step), 86400)
+	return rewards.playSeconds
+end
+
+-- Claims playtime tier `tierId` with `grants` (resolved by the caller). Nothing is written unless "Claimed".
+function ProfileOperations.claimPlaytimeReward(data: ProfileData, tierId: string, grants: { DailyRewardConfig.Grant },
+	nowUnix: number): DailyClaimOutcome
+	local rewards = usableDailyRewards(data)
+	local tier = DailyRewardConfig.tier(tierId)
+	if rewards == nil or tier == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or walletOf(data) == nil
+		or not grantsUsable(grants) then
+		return "Rejected"
+	end
+	rollPlayDay(rewards, DayKey.fromUnix(nowUnix))
+	if rewards.playClaimed[tier.id] == true then
+		return "AlreadyClaimed"
+	end
+	if rewards.playSeconds < tier.minutes * 60 then
+		return "NotReady"
+	end
+	if not roomForItems(data, itemGrantsIn(grants)) then
+		return "Full"
+	end
+	giveGrants(data, grants, nowUnix)
+	rewards.playClaimed[tier.id] = true
+	return "Claimed"
+end
+
+--[[
+	A meet that pays coins uses ONE meet of the biggest coin boost waiting. Returns its factor (1 when none). SERVER-ONLY
+	caller: PlayerDataService.meetCoinFactor, once per meet.
+]]
+function ProfileOperations.useMeetCoinBoost(data: ProfileData): number
+	local rewards = usableDailyRewards(data)
+	if rewards == nil then
+		return 1
+	end
+	local best = boostList(rewards)[1]
+	if best == nil then
+		return 1
+	end
+	local key = tostring(best.factor)
+	rewards.coinBoosts[key] = best.meets - 1
+	if rewards.coinBoosts[key] < 1 then
+		rewards.coinBoosts[key] = nil
+	end
+	return best.factor
+end
+
+-- ADMIN: today's daily claim becomes Day `day` (1..Days), ready to claim; the streak before it is kept as if unbroken.
+function ProfileOperations.adminSetDailyDay(data: ProfileData, day: number, nowUnix: number): (boolean, string)
+	local rewards = usableDailyRewards(data)
+	if rewards == nil or not isFiniteNumber(day) or not isFiniteNumber(nowUnix) or nowUnix < 86400 then
+		return false, "The save has no daily rewards."
+	end
+	local set = math.clamp(math.floor(day + 0.5), 1, DailyRewardConfig.Days)
+	if set == 1 then
+		rewards.streakDay = 0
+		rewards.lastClaimDayKey = ""
+	else
+		rewards.streakDay = set - 1
+		rewards.lastClaimDayKey = DayKey.fromUnix(nowUnix - 86400)
+	end
+	return true, string.format("Daily reward: Day %d is ready to claim.", set)
 end
 
 return ProfileOperations

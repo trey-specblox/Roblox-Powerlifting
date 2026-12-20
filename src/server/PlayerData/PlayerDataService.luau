@@ -467,6 +467,103 @@ function PlayerDataService.addCoins(player: Player, amount: number, reason: stri
 end
 
 --[[
+	DAILY AND PLAYTIME REWARDS (GAME_DESIGN §47, DailyRewardService). SERVER-ONLY: the caller resolved the grants from
+	DailyRewardConfig (a "Random" crate picked on the server); no client value reaches here. Coin grants tell the coin
+	screens like any other coins.
+]]
+local function tellRewardCoins(player: Player, data: any, grants: { any }, reason: string)
+	for _, grant in ipairs(grants) do
+		if grant.kind == "Coins" then
+			coinsChanged(player, grant.amount, ProfileOperations.getCoins(data), reason)
+		end
+	end
+end
+
+function PlayerDataService.claimDailyReward(player: Player, grants: { any }, nowUnix: number)
+	: (ProfileOperations.DailyClaimOutcome?, number?)
+	local data = activeData(player, "claimDailyReward")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome, day = ProfileOperations.claimDailyReward(data, grants, nowUnix)
+	if outcome == "Claimed" then
+		print(string.format("[PlayerDataService] %s claimed daily reward day %d", player.Name, day or 0))
+		tellRewardCoins(player, data, grants, "Daily reward")
+	end
+	return outcome, day
+end
+
+function PlayerDataService.claimPlaytimeReward(player: Player, tierId: string, grants: { any }, nowUnix: number)
+	: ProfileOperations.DailyClaimOutcome?
+	local data = activeData(player, "claimPlaytimeReward")
+	if data == nil then
+		return nil
+	end
+	local outcome = ProfileOperations.claimPlaytimeReward(data, tierId, grants, nowUnix)
+	if outcome == "Claimed" then
+		print(string.format("[PlayerDataService] %s claimed playtime reward %s", player.Name, tierId))
+		tellRewardCoins(player, data, grants, "Playtime reward")
+	end
+	return outcome
+end
+
+--[[
+	COIN BOOSTS BY MEETS (DailyRewardConfig, user 2026-12-19). The factor for `player`'s coins from meet `meet` (any
+	value that is the same for the whole meet, e.g. its table): the FIRST call for a meet uses one meet of their biggest
+	boost; later calls for the same meet return the same factor without using another. 1 when none. SERVER-ONLY
+	(LocalMeetService's payouts).
+]]
+local meetBoosts: { [Player]: { meet: any, factor: number } } = {}
+function PlayerDataService.meetCoinFactor(player: Player?, meet: any): number
+	if player == nil or meet == nil then
+		return 1
+	end
+	local known = meetBoosts[player]
+	if known and known.meet == meet then
+		return known.factor
+	end
+	local data = activeData(player, "meetCoinFactor")
+	if data == nil then
+		return 1
+	end
+	local factor = ProfileOperations.useMeetCoinBoost(data)
+	meetBoosts[player] = { meet = meet, factor = factor }
+	if factor > 1 then
+		print(string.format("[PlayerDataService] %s: x%s coins this meet (playtime coin boost)", player.Name, tostring(factor)))
+		-- The Daily Rewards screen shows the meets left.
+		task.spawn(function()
+			local ok, service = pcall(require, script.Parent.Parent:WaitForChild("Economy"):WaitForChild("DailyRewardService") :: any)
+			if ok then
+				service.push(player)
+			end
+		end)
+	end
+	return factor
+end
+
+-- "  (x2 COIN BOOST)" for a meet's coin line when a boost paid into it, else "".
+function PlayerDataService.meetCoinNote(player: Player?, meet: any): string
+	local known = player and meetBoosts[player]
+	if known and known.meet == meet and known.factor > 1 then
+		return string.format("  (x%s COIN BOOST)", tostring(known.factor))
+	end
+	return ""
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	meetBoosts[player] = nil
+end)
+
+-- Adds connected seconds to today's playtime (DailyRewardService's tick). Returns today's total, or nil.
+function PlayerDataService.addPlaySeconds(player: Player, seconds: number, nowUnix: number): number?
+	local data = activeData(player, "addPlaySeconds")
+	if data == nil then
+		return nil
+	end
+	return ProfileOperations.addPlaySeconds(data, seconds, nowUnix)
+end
+
+--[[
 	Puts on (or, with itemId nil, takes off) the gear in `slot`
 	(ProfileOperations.setWorn). SERVER-ONLY: the caller (GearService) checks
 	the slot and that the item belongs in it. Returns the outcome; nil with no

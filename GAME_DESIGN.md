@@ -9100,3 +9100,22 @@ Replaces signing up from the MEETS list (§29.10 "Five meets at once", §36.4, �
 - **Picker cards (user, 2026-12-12):** no side progress cards; each level is one big art card with its one number on it (the State ladder points for Local, the next meet's countdown for State and Nationals).
 - **Rewards while waiting (user, 2026-12-12):** players sitting in a zone waiting for their meet see that meet's rewards on the zone's screens.
 - **Numbers picked (user, 2026-12-11):** a zone starts by itself 60 s after its first player sits; bots fill a Local/Regional meet to 4 lifters (as before); up to 12 meet halls exist at once, each built when its meet starts and removed when it ends (when all 12 are busy the zone shows when the next hall is free); Nationals matches by the player's country/continent and shows the Nationals server's own location ("Dallas, United States") from one outside location lookup when that server starts.
+
+## 47. Daily login rewards and playtime rewards (user, 2026-12-19; BUILT, amounts PROVISIONAL)
+
+From the user's two reference pictures (a 7-tile "Daily Rewards" grid with claimed / today / locked tiles and a wide day-7 tile; a "Rewards" panel with a DAILY LOGIN REWARDS row, a big CLAIM DAY button, a reset countdown and a PLAYTIME REWARDS row). The user's answers:
+
+- **Rewards:** coins, gain boosts (the rare strongman's Stat Gain Boosters, into the Inventory), luck spins and gear crates (unopened, into the Inventory). **Never Competition Number** (§34.2, FINAL: login rewards and streaks give no CN).
+- **The calendar goes up to 30 days**, and its rewards change every month (user: "many new rewards every month"). It is one table in `DailyRewardConfig` to swap.
+- **Day 7 at release: a special singlet** (user: "a tung tung sahur singlet ... just for release"). **Not built:** its look is not decided. Until it is, Day 7 gives a Singlet crate + 500 coins; once the item exists, a player who already owns it gets coins instead.
+- **A missed day starts again at Day 1** (user: "Back to Day 1"). After the last day it starts again at Day 1. One claim per UTC day.
+- **Playtime rewards, built now too:** 5 min, 10 min, 15 min, 30 min, 1 hour and 2 hours of play, each once a day. Claude's rule: playtime counts per UTC day, by the server's clock, so leaving and rejoining can't farm it.
+- **Playtime = money multipliers, by meets, plus random rewards (user, 2026-12-19: "Let's have playtime just be a money multiplier", then "let's do it by meets and we can add random rewards as well, like luck spins, luck boost, coins, crates, etc").** Tiers: 5 min mystery (small), 10 min x1.25 coins next meet, 15 min mystery (small), 30 min x1.5 coins next 2 meets, 1 hour mystery (big), 2 hours x2 coins next 3 meets + mystery (big). [PROVISIONAL] sizes and odds in `DailyRewardConfig`.
+  - A coin boost waits until used; a meet that pays you coins uses ONE meet of your BIGGEST boost and multiplies all that meet's coins (finish, placings, perfect, gym record bonus). Boosts never multiply each other and never touch strength, cheering coins or the reward screen's own coins.
+  - Mystery rewards are rolled by the server from a listed pool (small: coins 75-150, 1 luck spin, x2 luck 15 min, small booster; big: coins 300-600, 2 spins, x2 luck 30 min, a random crate, big booster). Free, never bought or bet (Roblox's gambling rules); the tile lists what it can give.
+  - The luck boost is the existing x2 luck boost (RankConfig.LuckBoost) for the minutes given.
+- **Button:** a purple REWARDS button with a gift on the LEFT, under the coin counter, with a red "!" while something is ready.
+
+Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (server checks every claim), `DailyRewardsMenu` (week row of 7 big tiles around today, a 30-dot month strip, CLAIM DAY n / COME BACK TOMORROW, the playtime row). The admin panel's SKIP ALL COOLDOWNS makes the next day and every playtime tier ready; its DAILY REWARD DAY box sets the day to claim.
+
+[PROVISIONAL] amounts (Claude's draft, sized from a meet paying 500-1,000 coins and a crate costing 500): see `DailyRewardConfig.Calendar` and `.Playtime`.

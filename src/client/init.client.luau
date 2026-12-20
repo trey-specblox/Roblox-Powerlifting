@@ -34,6 +34,9 @@ local LuckMenu = require(UIFolder:WaitForChild("LuckMenu"))
 task.spawn(LuckMenu.start)
 local QuestTracker = require(UIFolder:WaitForChild("QuestTracker"))
 task.spawn(QuestTracker.start)
+-- The Daily Rewards button (left, under the coins) and screen: the login calendar and playtime rewards (GAME_DESIGN §47).
+local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
+task.spawn(DailyRewardsMenu.start)
 local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
 task.spawn(CoachDialogue.start)
 

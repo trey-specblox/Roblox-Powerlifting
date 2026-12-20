@@ -68,9 +68,10 @@ local PlayerProfileSchema = {}
 	wheel's multiplier, spins and game tries; version 34: meet meals; version
 	35: ranks and feat titles; version 36: the cook timer; version 37: inventory
 	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style; version
-	40: the rare strongman's stat gain boosters and the Titan Pass flag).
+	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
+	today's playtime rewards).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 40
+PlayerProfileSchema.CURRENT_VERSION = 41
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -631,6 +632,30 @@ export type Coaching = {
 	deadliftStyle: string,
 }
 
+--[[
+	DAILY AND PLAYTIME REWARDS (version 41; user 2026-12-19, GAME_DESIGN §47, DailyRewardConfig). Never Competition Number.
+
+		streakDay       the calendar day last claimed (1..DailyRewardConfig.Days; 0 = never claimed)
+		lastClaimDayKey the UTC day (DayKey) of that claim ("" = never). A claim on the next UTC day moves on one day; a
+		                missed day starts again at Day 1 (user: "Back to Day 1").
+		playDayKey      the UTC day `playSeconds` counts
+		playSeconds     seconds connected that UTC day (counted by the server, never the client)
+		playClaimed     playtime tier id -> true, the tiers claimed that UTC day
+		coinBoosts      coin boost size ("1.25", "1.5", "2") -> meets left; a meet that pays coins uses one meet of the
+		                biggest (DailyRewardConfig, user 2026-12-19: playtime gives money multipliers "by meets")
+
+	Written only by ProfileOperations' daily reward operations (claimDailyReward, addPlaySeconds, claimPlaytimeReward)
+	and the admin's skip/set.
+]]
+export type DailyRewards = {
+	streakDay: number,
+	lastClaimDayKey: string,
+	playDayKey: string,
+	playSeconds: number,
+	playClaimed: { [string]: boolean },
+	coinBoosts: { [string]: number },
+}
+
 export type Bodyweight = {
 	currentKg: number,
 	-- What the player is eating toward. Equal to current means "maintain".
@@ -679,6 +704,8 @@ export type ProfileData = {
 	luck: Luck,
 	ranks: Ranks,
 	coaching: Coaching,
+	-- The daily login streak and today's playtime (version 41).
+	dailyRewards: DailyRewards,
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -883,6 +910,9 @@ local template: ProfileData = {
 		bondPoints = { Owner = 0, Squat = 0, Bench = 0, Deadlift = 0 },
 		deadliftStyle = "Conventional",
 	},
+
+	-- Nothing claimed yet, no playtime counted.
+	dailyRewards = { streakDay = 0, lastClaimDayKey = "", playDayKey = "", playSeconds = 0, playClaimed = {}, coinBoosts = {} },
 
 	meta = {
 		--[[
@@ -2519,6 +2549,39 @@ migrations[39] = function(data: ProfileData)
 	end
 	if typeof(boosts.titan) ~= "boolean" then
 		boosts.titan = false
+	end
+end
+
+--[[
+	Version 40 -> 41: daily and playtime rewards (user 2026-12-19, GAME_DESIGN §47). Makes sure `dailyRewards` exists:
+	nothing claimed, no playtime counted. REPAIRS, NEVER OVERWRITES: usable fields are kept. IDEMPOTENT.
+]]
+migrations[40] = function(data: ProfileData)
+	local rewards = (data :: any).dailyRewards
+	if typeof(rewards) ~= "table" then
+		rewards = {};
+		(data :: any).dailyRewards = rewards
+	end
+	local function usable(value: any): boolean
+		return typeof(value) == "number" and value == value and value >= 0 and value < math.huge
+	end
+	if not usable(rewards.streakDay) then
+		rewards.streakDay = 0
+	end
+	if typeof(rewards.lastClaimDayKey) ~= "string" then
+		rewards.lastClaimDayKey = ""
+	end
+	if typeof(rewards.playDayKey) ~= "string" then
+		rewards.playDayKey = ""
+	end
+	if not usable(rewards.playSeconds) then
+		rewards.playSeconds = 0
+	end
+	if typeof(rewards.playClaimed) ~= "table" then
+		rewards.playClaimed = {}
+	end
+	if typeof(rewards.coinBoosts) ~= "table" then
+		rewards.coinBoosts = {}
 	end
 end
 

@@ -145,6 +145,9 @@ task.spawn(KitchenBuilding.start)
 local LuckService = require(script:WaitForChild("Economy"):WaitForChild("LuckService"))
 LuckService.start()
 
+-- The Daily Rewards screen (GAME_DESIGN §47): the login calendar, the playtime tiers and their claims.
+require(script:WaitForChild("Economy"):WaitForChild("DailyRewardService")).start()
+
 -- The Shop: cosmetic gear bought with coins at the Shop's counter (the server checks every purchase).
 local ShopService = require(script:WaitForChild("Economy"):WaitForChild("ShopService"))
 ShopService.start()

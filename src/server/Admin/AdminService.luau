@@ -137,6 +137,9 @@ local function targetViewFor(target: Player): AdminRemotes.TargetView?
 			value = ladder.points
 		elseif field.kind == "Nationals" then
 			value = ProfileOperations.getNationals(data, classKey, os.time()).placings
+		elseif field.kind == "DailyDay" then
+			local daily = ProfileOperations.getDailyRewards(data, os.time())
+			value = daily and daily.day
 		elseif field.kind == "CompetitionNumber" and field.lift then
 			value = (build.competitionNumber :: any)[field.lift]
 		elseif field.kind == "Scale" and field.lift then
@@ -354,6 +357,10 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 			return false, "Type a number."
 		end
 		local ok, message = PlayerDataService.adminSetStat(target, value.id, number)
+		if ok and value.id == "DailyDay" then
+			-- The Daily Rewards screen and button show the new day at once.
+			require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("DailyRewardService") :: any).push(target)
+		end
 		return ok, target.Name .. ": " .. message
 	end,
 	QualifyState = function(_player: Player, value: any): (boolean, string)
@@ -387,6 +394,8 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		table.insert(skipped, "Mock Meet wait")
 		-- The pan's clock and the cooking timers show the cook as ready at once.
 		KitchenPans.refresh(target)
+		-- The Daily Rewards screen and button show the day and the playtime tiers as ready at once.
+		require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("DailyRewardService") :: any).push(target)
 		return true, target.Name .. ": skipped " .. table.concat(skipped, ", ") .. "."
 	end,
 	-- COACH BOND POINTS (GAME_DESIGN §40.5, 2026-11-28, for testing): sets a coach's bond points ({ userId, coach =
