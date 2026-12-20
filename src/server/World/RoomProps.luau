@@ -820,6 +820,13 @@ local function loadPropTemplates(): { [string]: Model }
 			warn(string.format("[RoomProps] props asset %d not loaded (simple props instead): %s", asset.id, tostring(problem)))
 		end
 	end
+	-- Pieces uploaded twice with the very same mesh share one (MeshTwins; performance pass 2026-12-20). Required here, not
+	-- at the top: this file's main chunk is close to Luau's 200-locals limit.
+	local roots: { Instance } = {}
+	for _, template in pairs(templates) do
+		table.insert(roots, template)
+	end
+	require(script.Parent:WaitForChild("MeshTwins")).apply(roots)
 	propTemplates = templates
 	return templates
 end
@@ -3691,18 +3698,14 @@ FRONT.Classroom = function(front)
 	local width, height, bottom = 3.45, 3.45 * 4 / 3, 3.97
 	for index, a0 in ipairs({ -13.1, -9.4, 5.95, 9.65 }) do
 		local panel = front.item("Drawing_" .. index, a0, a0 + width, 0.06, 0.08, bottom, bottom + height, looks.SignPanel)
-		panel.Transparency = 1
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = faceToward(front.toward("+d"))
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.LightInfluence = 0.6
-		gui.Parent = panel
-		local image = Instance.new("ImageLabel")
-		image.Size = UDim2.fromScale(1, 1)
-		image.BackgroundTransparency = 1
-		image.Image = StarterGymConfig.ChalkLessons[index]
-		image.Parent = gui
+		-- A Decal, not a SurfaceGui: the picture never changes, and a decal is no world screen (performance pass
+		-- 2026-12-20; checked side by side in Studio, looks the same). A decal is not drawn on a part at Transparency 1,
+		-- so the panel is 0.999: the chalkboard still shows through the picture's clear parts.
+		panel.Transparency = 0.999
+		local picture = Instance.new("Decal")
+		picture.Face = faceToward(front.toward("+d"))
+		picture.Texture = StarterGymConfig.ChalkLessons[index]
+		picture.Parent = panel
 	end
 	wallClock(front, "Clock", front.aMax - 1.6, 11.4, 0.8)
 end

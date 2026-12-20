@@ -684,7 +684,8 @@ StarterGymConfig.SpaWing = {
 ]]
 export type PropAsset = { id: number, whole: string? }
 StarterGymConfig.PropAssets = {
-	{ id = 82461187336012 }, -- SBarProps_01: supplement bar products, shaker, bar stool
+	{ id = 132125943556268 }, -- SBarProps_02: supplement bar products, shaker, bar stool (SBarProps_01 82461187336012 with
+	-- the pieces the game always paints the same joined, performance pass 2026-12-20, user "Yes, upload all")
 	{ id = 72818612497691, whole = "SBarPlant" }, -- SBarPlant_01: the leafy potted plant
 	{ id = 95409978233696 }, -- RoomProps_02: Lockers, Cafe and Staff Room
 	{ id = 95190345614206 }, -- RoomProps_03: Showers, Recovery and Massage
@@ -692,7 +693,8 @@ StarterGymConfig.PropAssets = {
 	{ id = 125479986784261 }, -- RoomProps_05: Strongman Yard (tyre, sandbag, yoke, farmer's handle)
 	{ id = 71767379502226 }, -- RoomProps_06: themed room fronts, batch 2a (weight stack, sconce, crate, pallet, bumper plate, medal)
 	{ id = 122130943505239 }, -- RoomProps_07: themed room fronts, batch 2b (mic, ON AIR lamp, headphones, band, roller, rack, clipboard)
-	{ id = 122294195016059 }, -- RoomProps_08: the open zone's machines (tricep pulldown, lat pulldown, seated row, leg extension)
+	{ id = 129805125310943 }, -- RoomProps_08b: the open zone's machines (tricep pulldown, lat pulldown, seated row, leg
+	-- extension); RoomProps_08 122294195016059 with same-look pieces joined (performance pass 2026-12-20)
 	{ id = 77291688307242 }, -- RoomProps_09: the Cardio machines (treadmill, exercise bike, rower, ski erg)
 	{ id = 127520535803138 }, -- CardioTV_01: the Cardio room's wall TV and soundbar
 	{ id = 104295814087547 }, -- MockMeet_01: the Mock Meet's check-in desk, platform, wait bench, board frame, banner
@@ -816,7 +818,8 @@ StarterGymConfig.PropAssets = {
 	{ id = 79186020606673 }, -- RobuxSymbol_01 (2026-12-08, user "Yes upload"): RobuxSymbol, the big golden Robux symbol
 	-- that floats over the MOST ROBUX SPENT board in the barbell's place (Ring, Core, Web).
 	-- art/scripts/build_robux_symbol_01.py, CHECK PASSED, 856 triangles.
-	{ id = 124845641144589 }, -- GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
+	{ id = 122226097405315 }, -- GymExterior_03 (2026-12-20: _02 124845641144589 with same-look pieces joined, performance
+	-- pass, user "Yes, upload all"). GymExterior_02 (2026-12-03, user "Yes, upload it"; replaces _01 136984289824553): the same
 	-- outside plus real windows (panels open + clear GymSkin_Window over the café and the coach's office). _01 was:
 	-- Elite Prep Gym's new outside (campus plan v4 stage 2, user 2026-12-03:
 	-- "Yes, upload it"): GymSkin (walls, glazed gables), GymEntry (portal, canopy, stone fins with ELITE / PREP), GymRoof

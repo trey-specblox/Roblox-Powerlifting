@@ -160,5 +160,25 @@ add("AwardsTable", -18, -46, 20, { colourway = 1, collide = true })
 
 StrongmanBeachConfig.Spots = spots
 
+--[[
+	NEAR-ONLY FILLER (performance pass 2026-12-20, user chose "Plan A"): the filler props are drawn only for players near
+	the beach. The lobby is 310-480 studs away, so a player in the gym no longer loads the beach's ~170 different meshes
+	and 10 printed signs; nothing changes for a player at the beach. The server keeps them in
+	ReplicatedStorage.NearOnlyDecor and the client (NearOnlyDecor) puts its own copy in the world when its player comes
+	within `showWithin` studs of the beach's middle, and takes it away again past `hideBeyond`.
+	The big landmarks seen from across the campus (the arch, flags and light towers) and the hidden blocks players
+	can't walk through always stay in the world.
+]]
+StrongmanBeachConfig.NearOnly = {
+	-- (the lobby spawn is 389 studs from the middle: keep hideBeyond under that, or the lobby loads the beach again)
+	showWithin = 350,
+	hideBeyond = 375,
+}
+StrongmanBeachConfig.Landmarks = {
+	StrongmanArch = true,
+	BeachFlag = true,
+	LightPole = true,
+}
+
 
 return StrongmanBeachConfig

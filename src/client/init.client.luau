@@ -121,6 +121,8 @@ require(WorldFolder:WaitForChild("HerculesHoldRigs")).start()
 task.spawn(require(WorldFolder:WaitForChild("HerculesHoldController")).start)
 -- The rare strongman's news, his talk and his duffel-bag shop (GAME_DESIGN §45).
 task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
+-- Decor drawn only near it (the strongman beach's filler; performance pass 2026-12-20).
+task.spawn(require(WorldFolder:WaitForChild("NearOnlyDecor")).start)
 
 -- While the game holds you in place (meets, Mock Meets, practice), you stand instead of hanging in a fall. Visual only.
 require(WorldFolder:WaitForChild("LockedStance")).start()

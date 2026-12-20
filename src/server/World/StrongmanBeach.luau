@@ -10,7 +10,9 @@
 	PERFORMANCE: every copy reuses its item's one mesh set (RoomProps.propCopy clones the template); every piece is
 	decor (BuildParts.decor: no collision, no touch, no query; no shadow when small or flat). Only items marked
 	`collide` get ONE hidden block each, from their bounds, so players can't walk through them. The light towers' lamps only
-	glow (no lights: the budget is near full). The writing on the arch, banners, boards, timer and markers looks like the real
+	glow (no lights: the budget is near full). Only the landmarks (StrongmanBeachConfig.Landmarks) and the hidden blocks
+	stay in the world for everyone; the filler is drawn only for players near the beach (StrongmanBeachConfig.NearOnly,
+	client World/NearOnlyDecor; performance pass 2026-12-20). The writing on the arch, banners, boards, timer and markers looks like the real
 	thing (printOn: printed banner, LED, whiteboard, painted plate), never the game's screen panel.
 ]]
 
@@ -152,14 +154,32 @@ local function printOn(copy: Model, item: string, screen: BasePart, face: Enum.N
 end
 
 -- Returns how many props it placed, how many were missing (their model piece did not load) and the screens drawn.
+-- The landmarks (StrongmanBeachConfig.Landmarks) and the hidden blocks go in Workspace.StrongmanBeachProps; the filler
+-- goes in ReplicatedStorage.NearOnlyDecor.StrongmanBeachDecor, which each client shows only near the beach
+-- (StrongmanBeachConfig.NearOnly, client World/NearOnlyDecor).
 function StrongmanBeach.build(): (number, number, number)
 	local existing = Workspace:FindFirstChild("StrongmanBeachProps")
 	if existing then
 		existing:Destroy() -- (only ever our own folder)
 	end
+	local store = ReplicatedStorage:FindFirstChild("NearOnlyDecor")
+	if store == nil then
+		store = Instance.new("Folder")
+		store.Name = "NearOnlyDecor"
+		store.Parent = ReplicatedStorage
+	end
+	local oldFiller = store:FindFirstChild("StrongmanBeachDecor")
+	if oldFiller then
+		oldFiller:Destroy() -- (only ever our own folder)
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "StrongmanBeachProps"
+	local filler = Instance.new("Folder")
+	filler.Name = "StrongmanBeachDecor"
 	local middle, outDir, acrossDir, sand = beachFrame()
+	filler:SetAttribute("Middle", Vector3.new(middle.X, sand, middle.Z))
+	filler:SetAttribute("ShowWithin", StrongmanBeachConfig.NearOnly.showWithin)
+	filler:SetAttribute("HideBeyond", StrongmanBeachConfig.NearOnly.hideBeyond)
 	local placed, missing, screens = 0, 0, 0
 	for index, spot in ipairs(StrongmanBeachConfig.Spots) do
 		local copy = RoomProps.propCopy(spot.item, spot.colourway or 1)
@@ -172,7 +192,7 @@ function StrongmanBeach.build(): (number, number, number)
 		local cf = CFrame.lookAt(at, at - outDir) * CFrame.Angles(0, math.rad(spot.yaw or 0), 0)
 		copy:PivotTo(cf)
 		copy.Name = string.format("%s_%d", spot.item, index)
-		copy.Parent = folder
+		copy.Parent = if StrongmanBeachConfig.Landmarks[spot.item] then folder else filler
 		placed += 1
 		if spot.collide then
 			local box, size = copy:GetBoundingBox()
@@ -189,7 +209,11 @@ function StrongmanBeach.build(): (number, number, number)
 		-- 186 / 200 at the beach, PerformanceAudit 2026-12-07, and the user's sky is daytime.)
 	end
 	folder.Parent = Workspace
-	print(string.format("[StrongmanBeach] %d props placed, %d missing, %d screens", placed, missing, screens))
+	-- (the flicker nudges FlickerFixes lists for StrongmanBeachProps, done here: the watcher only sees the world)
+	require(script.Parent:WaitForChild("FlickerFixer")).nudgeUnder(filler, "StrongmanBeachProps")
+	filler.Parent = store
+	print(string.format("[StrongmanBeach] %d props placed (%d near-only), %d missing, %d screens", placed,
+		#filler:GetChildren(), missing, screens))
 	return placed, missing, screens
 end
 

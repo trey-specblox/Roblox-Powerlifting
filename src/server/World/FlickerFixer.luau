@@ -47,9 +47,9 @@ local function ownerOf(part: Instance): string?
 	return if at.Parent == Workspace then at.Name else nil
 end
 
--- The nudge for this part in its own axes, or nil.
-local function nudgeFor(part: BasePart): Vector3?
-	local owner = ownerOf(part)
+-- The nudge for this part in its own axes, or nil. `as` = the owner's name, for parts kept outside the world.
+local function nudgeFor(part: BasePart, as: string?): Vector3?
+	local owner = as or ownerOf(part)
 	if owner == nil then
 		return nil
 	end
@@ -72,11 +72,11 @@ local function nudgeFor(part: BasePart): Vector3?
 	return nil
 end
 
-local function nudge(part: BasePart)
+local function nudge(part: BasePart, as: string?)
 	if part.Parent == nil or part:GetAttribute(MARK) == true or not part.Anchored then
 		return
 	end
-	local offset = nudgeFor(part)
+	local offset = nudgeFor(part, as)
 	if offset == nil then
 		return
 	end
@@ -129,6 +129,18 @@ function FlickerFixer.start()
 	task.delay(60, function()
 		print(string.format("[FlickerFixer] %d parts nudged apart in the first minute", nudged))
 	end)
+end
+
+--[[
+	Nudges, right now, the parts under `root` (built but kept OUTSIDE the world, e.g. ReplicatedStorage.NearOnlyDecor,
+	where the watcher above never sees them) by the rules of the world owner named `as` ("StrongmanBeachProps").
+]]
+function FlickerFixer.nudgeUnder(root: Instance, as: string)
+	for _, item in ipairs(root:GetDescendants()) do
+		if item:IsA("BasePart") then
+			nudge(item, as)
+		end
+	end
 end
 
 -- How many parts have been nudged so far (for the audit).

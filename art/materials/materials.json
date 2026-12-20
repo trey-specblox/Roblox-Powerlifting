@@ -3022,6 +3022,33 @@
    "ids": {
     "model": "rbxassetid://118913291951493"
    }
+  },
+  "SBarProps_02": {
+   "about": "SBarProps_01 with the pieces the game always paints the same joined (each tub's body + text, label + lid; art/scripts/merge_same_look_pieces_01.py, plan art/scripts/merge_plans/SBarProps_02.json; performance pass 2026-12-20). Shapes identical to _01. art/blender/SBarProps_02.blend, CHECK PASSED.",
+   "file": "art/exports/SBarProps_02.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://132125943556268"
+   },
+   "supersedes": "rbxassetid://82461187336012"
+  },
+  "RoomProps_08b": {
+   "about": "RoomProps_08 (the four cable machines) with the pieces the game always paints the same joined (bar + rod, cable + grip, ...; merge_same_look_pieces_01.py, plan merge_plans/RoomProps_08b.json; performance pass 2026-12-20). Shapes identical to _08. art/blender/RoomProps_08b.blend, CHECK PASSED.",
+   "file": "art/exports/RoomProps_08b.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://129805125310943"
+   },
+   "supersedes": "rbxassetid://122294195016059"
+  },
+  "GymExterior_03": {
+   "about": "GymExterior_02 with the pieces the game always paints the same joined (letters + glows, mullions + portal, roof glass, seams + lantern, gable + glass; merge_same_look_pieces_01.py, plan merge_plans/GymExterior_03.json; performance pass 2026-12-20). Shapes identical to _02. art/blender/GymExterior_03.blend, CHECK PASSED.",
+   "file": "art/exports/GymExterior_03.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://122226097405315"
+   },
+   "supersedes": "rbxassetid://124845641144589"
   }
  },
  "images": {
@@ -3399,6 +3426,62 @@
    "license": "own work",
    "ids": {
     "image": "rbxassetid://124459993120695"
+   }
+  },
+  "Fingerpost_community_center": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_community_center.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://77433410865232"
+   }
+  },
+  "Fingerpost_elite_prep_gym": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_elite_prep_gym.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://77067665502071"
+   }
+  },
+  "Fingerpost_local_meet": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_local_meet.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://129925420894407"
+   }
+  },
+  "Fingerpost_nationals": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_nationals.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://102908110688952"
+   }
+  },
+  "Fingerpost_state_arena": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_state_arena.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://115729868357933"
+   }
+  },
+  "Fingerpost_strongman_beach": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_strongman_beach.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://80784560362696"
+   }
+  },
+  "Fingerpost_w_chews": {
+   "about": "A campus finger post's arrow-board name as a picture (Decal), drawn like the old live text by art/scripts/make_fingerpost_signs_01.py (performance pass 2026-12-20).",
+   "file": "art/ui/fingerposts/fingerpost_w_chews.png",
+   "license": "own work",
+   "ids": {
+    "image": "rbxassetid://103573254854199"
    }
   }
  },

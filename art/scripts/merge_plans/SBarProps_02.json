@@ -1,0 +1,12 @@
+{
+  "about": "SBarProps_01 -> SBarProps_02: pieces the game always paints the same, joined (merge_same_look_pieces_01.py; Studio check 2026-12-20). First name kept.",
+  "merges": [
+    ["SBarGainer_Body", "SBarGainer_Lid", "SBarGainer_Text"],
+    ["SBarBCAA_Body", "SBarBCAA_Text"],
+    ["SBarBCAA_Label", "SBarBCAA_Lid"],
+    ["SBarIsolate_Body", "SBarIsolate_Text"],
+    ["SBarCreatine_Label", "SBarCreatine_Lid"],
+    ["SBarPreWorkout_Label", "SBarPreWorkout_Lid"],
+    ["SBarWhey_Label", "SBarWhey_Lid"]
+  ]
+}

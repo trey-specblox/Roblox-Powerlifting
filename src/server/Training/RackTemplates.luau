@@ -19,7 +19,13 @@
 local InsertService = game:GetService("InsertService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local MeshTwins = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("MeshTwins"))
+
 local RackTemplates = {}
+
+-- The Git-tracked racks (Rojo puts them in the folder) get their twin pieces shared once, the first time any rack is
+-- asked for (MeshTwins; the uploaded racks get it in build()).
+local twinsShared = false
 
 local FOLDER_NAME = "RackTemplates"
 local LOAD_TIMEOUT = 15
@@ -63,6 +69,7 @@ local function build(name: string, record: Uploaded, folder: Instance)
 		state[name] = "failed"
 		return
 	end
+	MeshTwins.apply({ template })
 	template.Parent = folder
 	state[name] = nil
 	print(string.format("[RackTemplates] %s loaded in %.1f s (%d mesh parts), %.1f s after the server started", name, os.clock() - began, count, time()))
@@ -76,6 +83,14 @@ function RackTemplates.resolve(name: string): (Model?, string)
 	local folder = ServerStorage:FindFirstChild(FOLDER_NAME)
 	if folder == nil then
 		return nil, name
+	end
+	if not twinsShared then
+		twinsShared = true
+		for _, rack in ipairs(folder:GetChildren()) do
+			if UPLOADED[rack.Name] == nil then
+				MeshTwins.apply({ rack })
+			end
+		end
 	end
 	local record = UPLOADED[name]
 	if record ~= nil and folder:FindFirstChild(name) == nil and state[name] ~= "failed" and state[name] ~= "late" then

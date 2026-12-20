@@ -1,0 +1,12 @@
+{
+  "about": "RoomProps_08 -> RoomProps_08b (the four cable machines): pieces the game always paints the same, joined (merge_same_look_pieces_01.py; Studio check 2026-12-20). First name kept.",
+  "merges": [
+    ["TricepPulldown_Bar", "TricepPulldown_Rod"],
+    ["TricepPulldown_Cable", "TricepPulldown_Grip"],
+    ["TricepPulldown_Cap", "TricepPulldown_Pad"],
+    ["SeatedRow_Bar", "SeatedRow_Pulley", "SeatedRow_Rod"],
+    ["SeatedRow_Cable", "SeatedRow_Grip"],
+    ["LatPulldown_Bar", "LatPulldown_Pulley"],
+    ["LegExtension_Pulley", "LegExtension_Rod"]
+  ]
+}

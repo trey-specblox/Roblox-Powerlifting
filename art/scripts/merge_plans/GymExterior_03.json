@@ -1,0 +1,10 @@
+{
+  "about": "GymExterior_02 -> GymExterior_03: pieces the game always paints the same (and with the same shadow setting, StarterGymConfig.GymExterior.shadows), joined (merge_same_look_pieces_01.py; Studio check 2026-12-20). First name kept.",
+  "merges": [
+    ["GymEntry_Letters", "GymEntry_CanopyGlow", "GymEntry_FinGlow"],
+    ["GymEntry_Mullions", "GymEntry_Portal"],
+    ["GymRoof_Glass", "GymRoof_LanternGlass"],
+    ["GymRoof_Seams", "GymRoof_Lantern"],
+    ["GymSkin_Glass", "GymSkin_Gable"]
+  ]
+}

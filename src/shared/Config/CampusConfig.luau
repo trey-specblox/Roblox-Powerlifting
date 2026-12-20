@@ -188,6 +188,18 @@ CampusConfig.Destinations = {
 	{ text = "STATE ARENA", x = 134, z = -349 },
 	{ text = "STRONGMAN BEACH", x = -305, z = 41 },
 }
+-- Each destination's name as an uploaded picture for the finger posts' arrow boards (Decals, front and back), drawn by
+-- art/scripts/make_fingerpost_signs_01.py exactly like the old live text (performance pass 2026-12-20: those were 32
+-- world screens for fixed text). 0 = not uploaded yet: that board keeps the live text (SurfaceGui).
+CampusConfig.FingerpostSigns = {
+	["ELITE PREP GYM"] = 77067665502071,
+	["COMMUNITY CENTER"] = 77433410865232,
+	["W CHEWS"] = 103573254854199,
+	["LOCAL MEET"] = 129925420894407,
+	["NATIONALS"] = 102908110688952,
+	["STATE ARENA"] = 115729868357933,
+	["STRONGMAN BEACH"] = 80784560362696,
+} :: { [string]: number }
 CampusConfig.Fingerposts = { -- by the ring's outer edge: angle, radius
 	{ angle = 20, radius = 134 }, { angle = -70, radius = 134 }, { angle = 70, radius = 134 }, { angle = 160, radius = 134 },
 }

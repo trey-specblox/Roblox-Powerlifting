@@ -346,7 +346,17 @@ local function fingerpost(parent: Instance, x: number, z: number)
 		local centre = Vector3.new(x, 10.0 - i * 1.45, z) + dir * 3.4
 		local arrow = place(parent, "FingerArrow", 1, CFrame.fromMatrix(centre, -dir, Vector3.yAxis))
 		local board = arrow and arrow:FindFirstChild("FingerArrow_Board", true)
-		if board and board:IsA("BasePart") then
+		local sign = CampusConfig.FingerpostSigns[dest.text] or 0
+		if board and board:IsA("BasePart") and sign ~= 0 then
+			-- the name as a picture (Decal): no world screen for fixed text (performance pass 2026-12-20)
+			for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+				local picture = Instance.new("Decal")
+				picture.Name = "Sign"
+				picture.Face = face
+				picture.Texture = "rbxassetid://" .. tostring(sign)
+				picture.Parent = board
+			end
+		elseif board and board:IsA("BasePart") then
 			for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 				local gui = Instance.new("SurfaceGui")
 				gui.Face = face

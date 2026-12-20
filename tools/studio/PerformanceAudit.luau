@@ -28,7 +28,9 @@ local isClient = RunService:IsClient()
 
 local BUDGET = {
 	parts = 10000, -- every part in the world
-	uniqueMeshes = 600, -- different 3D models (copies of one model are cheap)
+	-- different 3D models (copies of one model are cheap). 700 since 2026-12-20 (user chose "Plan A, budget 700"): all
+	-- the lobby's meshes measured about 20 MB of graphics memory, so the count costs drawing more than memory.
+	uniqueMeshes = 700,
 	shadowCasters = 3000, -- parts that cast shadows
 	lights = 200, -- point, surface and spot lights
 	worldScreens = 120, -- SurfaceGuis and BillboardGuis in the world
