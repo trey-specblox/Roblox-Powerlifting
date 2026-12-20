@@ -4557,6 +4557,10 @@ local function grantsUsable(grants: any): boolean
 			if not isFiniteNumber(grant.minutes) or grant.minutes < 1 or grant.minutes > 240 then
 				return false
 			end
+		elseif grant.kind == "Item" then
+			if not isItemId(grant.item) then
+				return false
+			end
 		else
 			return false
 		end
@@ -4573,6 +4577,12 @@ local function giveGrants(data: ProfileData, grants: { DailyRewardConfig.Grant }
 			local have = rewards.coinBoosts[key]
 			rewards.coinBoosts[key] = math.min((if isFiniteNumber(have) then math.floor(have) else 0) + (grant.meets :: number),
 				DailyRewardConfig.MaxBoostMeets)
+		elseif grant.kind == "Item" then
+			-- a gear look to own (the caller swapped an owned one for coins: DailyRewardService)
+			local inventory = (data :: any).inventory
+			if typeof(inventory) == "table" and typeof(inventory.owned) == "table" then
+				inventory.owned[grant.item :: string] = true
+			end
 		elseif grant.kind == "LuckBoost" then
 			local ranks = (data :: any).ranks
 			if typeof(ranks) == "table" then

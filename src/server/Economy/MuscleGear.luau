@@ -53,7 +53,10 @@ local JOINT_PREFIX = "Gear_"
 
 -- The piece as a MeshPart, and where its middle belongs in the body's rest frame. `joints` are the names the piece's
 -- `follow` indexes; `bindAt` gives each one's place in the rest frame.
-function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, bindAt: { [string]: Vector3 }?): (MeshPart?, Vector3)
+-- (`mapUV`, a print's picture: called with the mesh once its points exist; returns what sets each triangle's picture
+--  places from its three 0-based points. Every other piece passes nil and has no picture.)
+function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, bindAt: { [string]: Vector3 }?,
+	mapUV: ((EditableMesh, any) -> (number, number, number, number, number) -> ())?): (MeshPart?, Vector3)
 	local n = #piece.points // 3
 	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 	local P = table.create(n, Vector3.zero)
@@ -92,6 +95,7 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 			end
 		end
 	end
+	local setUV = if mapUV then mapUV(em, ids) else nil
 	local colourIds = table.create(#piece.colours, 0)
 	for c, name in ipairs(piece.colours) do
 		colourIds[c] = em:AddColor(palette[name] or Color3.new(1, 0, 1), 1)
@@ -100,6 +104,9 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 		local face = em:AddTriangle(ids[piece.faces[f] + 1], ids[piece.faces[f + 1] + 1], ids[piece.faces[f + 2] + 1])
 		local c = colourIds[piece.faces[f + 3] + 1]
 		em:SetFaceColors(face, { c, c, c })
+		if setUV then
+			setUV(face, piece.faces[f], piece.faces[f + 1], piece.faces[f + 2], piece.faces[f + 3])
+		end
 	end
 	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(em))
 	if result ~= Enum.CreateContentResult.Success then
@@ -124,6 +131,173 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
 	return part, centre
+end
+
+--[[
+	A PRINT on a cloth piece (the TTT singlet's chest picture, GAME_DESIGN §47, user 2026-12-19): a thin copy of the
+	piece's own `colourName` triangles on the front of the chest, lifted `lift` studs off the cloth along their normals,
+	with the picture mapped flat onto them, so it bends with the cloth (its points keep the cloth's joints).
+
+	`chest` is the body piece it is placed on (its rest CFrame and size: the print's middle sits `drop` x its height
+	below the piece's middle, `width` x its width across, tall by the picture's `aspect` = height / width). Only
+	triangles wholly inside that box and facing forward are copied, so the picture is never cut by a seam: the picture's
+	edges must fade into the cloth's colour (art/scripts/make_ttt_print_01.py). Returns the part and its centre, as build.
+]]
+export type Print = { image: string, aspect: number, width: number, drop: number, lift: number }
+function MuscleGear.buildPrint(piece: Piece, colourName: string, chest: CFrame, chestSize: Vector3, print: Print,
+	joints: { string }?, bindAt: { [string]: Vector3 }?): (MeshPart?, Vector3)
+	local colourIndex = table.find(piece.colours, colourName)
+	if colourIndex == nil then
+		return nil, Vector3.zero
+	end
+	local right, up, front = chest.RightVector, chest.UpVector, chest.LookVector
+	local w = chestSize.X * print.width
+	local h = w * print.aspect
+	local uc, vc = 0, -print.drop * chestSize.Y
+	local function pointAt(i: number): Vector3
+		return Vector3.new(piece.points[i * 3 + 1], piece.points[i * 3 + 2], piece.points[i * 3 + 3])
+	end
+	local function uvOf(p: Vector3): Vector2
+		local d = p - chest.Position
+		-- (seen from the front the lifter's right is the viewer's left: the picture's left edge on the lifter's right)
+		return Vector2.new((uc + w / 2 - d:Dot(right)) / w, (vc + h / 2 - d:Dot(up)) / h)
+	end
+	local function inside(uv: Vector2): boolean
+		return uv.X >= 0 and uv.X <= 1 and uv.Y >= 0 and uv.Y <= 1
+	end
+	-- The triangles to copy (0-based point indices), and each copied point's summed normal.
+	local tris: { { number } } = {}
+	local normals: { [number]: Vector3 } = {}
+	for f = 1, #piece.faces, 4 do
+		if piece.faces[f + 3] + 1 == colourIndex then
+			local a, b, c = piece.faces[f], piece.faces[f + 1], piece.faces[f + 2]
+			local pa, pb, pc = pointAt(a), pointAt(b), pointAt(c)
+			local n = (pb - pa):Cross(pc - pa)
+			if n.Magnitude > 1e-9 then
+				n = n.Unit
+				-- (the cloth's triangles wind either way: face it outward, away from the chest's middle line)
+				local mid = (pa + pb + pc) / 3
+				if n:Dot(mid - chest.Position) < 0 and n:Dot(front) < 0 then
+					n = -n
+				end
+				if n:Dot(front) > 0.35 and inside(uvOf(pa)) and inside(uvOf(pb)) and inside(uvOf(pc)) then
+					table.insert(tris, { a, b, c })
+					for _, i in ipairs({ a, b, c }) do
+						normals[i] = (normals[i] or Vector3.zero) + n
+					end
+				end
+			end
+		end
+	end
+	if #tris == 0 then
+		return nil, Vector3.zero
+	end
+	-- The copied points, lifted off the cloth, with their old index -> new index.
+	local order: { number } = {}
+	for i in pairs(normals) do
+		table.insert(order, i)
+	end
+	table.sort(order)
+	local points: { number } = {}
+	local follow: { { number } } = {}
+	local remap: { [number]: number } = {}
+	for k, i in ipairs(order) do
+		remap[i] = k - 1
+		local p = pointAt(i) + normals[i].Unit * print.lift
+		table.insert(points, p.X)
+		table.insert(points, p.Y)
+		table.insert(points, p.Z)
+		follow[k] = if piece.follow then piece.follow[i + 1] else nil :: any
+	end
+	local faces: { number } = {}
+	for _, t in ipairs(tris) do
+		table.insert(faces, remap[t[1]])
+		table.insert(faces, remap[t[2]])
+		table.insert(faces, remap[t[3]])
+		table.insert(faces, 0)
+	end
+	local copy: Piece = { points = points, faces = faces, colours = { "Print" },
+		follow = if piece.follow then follow else nil }
+	local part, centre = MuscleGear.build(copy, { Print = Color3.new(1, 1, 1) }, joints, bindAt, function(em, vertexOf)
+		-- the picture: each copied point's place in the print box
+		local uvIds: { [number]: number } = {}
+		for k, i in ipairs(order) do
+			uvIds[k - 1] = em:AddUV(uvOf(pointAt(i)))
+		end
+		return function(face: number, a: number, b: number, c: number)
+			em:SetFaceUVs(face, { uvIds[a], uvIds[b], uvIds[c] })
+		end
+	end)
+	if part then
+		part.Name = "MusclePrint"
+		part.TextureContent = Content.fromUri(print.image)
+	end
+	return part, centre
+end
+
+--[[
+	AN ALL-OVER PRINT (the TTT singlet, user 2026-12-19: "the design all around like the whole thing recolored"): the
+	picture wrapped round the whole cloth, as on a printed hoodie. Returns `mapUV` for build: every triangle of a
+	`printed` colour (build it with those colours WHITE, so the picture shows true) gets its place in the texture by its
+	angle round the chest's middle line and its height:
+	  * triangles whose middle faces forward (within 90 degrees) read the texture's FRONT panel (`front` = u from, u to),
+	    the lifter's right at the panel's left as seen from the front;
+	  * the rest read its BACK panel (`back`), the lifter's right at the panel's right as seen from behind;
+	  * height runs from the cloth's top (v 0) to its bottom (v 1).
+	A triangle across a side seam is read wholly on its middle's side (its corners clamped to the seam), so no
+	triangle stretches across the texture. Triangles of other colours (the trims) read `plain`, a white spot: they keep
+	their own colour. art/scripts/make_ttt_print_02.py makes such a texture.
+]]
+export type Wrap = { image: string, front: { number }, back: { number }, plain: { number } }
+function MuscleGear.wrapUV(piece: Piece, chest: CFrame, printed: { [string]: boolean }, wrap: Wrap)
+	: (EditableMesh, any) -> (number, number, number, number, number) -> ()
+	local right, front = chest.RightVector, chest.LookVector
+	local axis = chest.Position
+	local yTop, yBottom = -math.huge, math.huge
+	for i = 2, #piece.points, 3 do
+		yTop = math.max(yTop, piece.points[i])
+		yBottom = math.min(yBottom, piece.points[i])
+	end
+	local height = math.max(yTop - yBottom, 1e-3)
+	local function pointAt(i: number): Vector3
+		return Vector3.new(piece.points[i * 3 + 1], piece.points[i * 3 + 2], piece.points[i * 3 + 3])
+	end
+	local function angle(p: Vector3): number
+		local d = p - axis
+		return math.atan2(d:Dot(right), d:Dot(front))
+	end
+	local half = math.pi / 2
+	return function(em: EditableMesh, _ids: any)
+		local plain = em:AddUV(Vector2.new(wrap.plain[1], wrap.plain[2]))
+		return function(face: number, a: number, b: number, c: number, colour: number)
+			if not printed[piece.colours[colour + 1]] then
+				em:SetFaceUVs(face, { plain, plain, plain })
+				return
+			end
+			local pa, pb, pc = pointAt(a), pointAt(b), pointAt(c)
+			local onFront = math.abs(angle((pa + pb + pc) / 3)) <= half
+			local uvs = {}
+			for _, p in ipairs({ pa, pb, pc }) do
+				local t = angle(p)
+				local u
+				if onFront then
+					t = math.clamp(t, -half, half)
+					u = 0.5 - t / math.pi
+					u = wrap.front[1] + u * (wrap.front[2] - wrap.front[1])
+				else
+					if math.abs(t) < half then
+						t = if t >= 0 then half else -half
+					end
+					local phi = if t > 0 then t - math.pi else t + math.pi
+					u = 0.5 - phi / math.pi
+					u = wrap.back[1] + u * (wrap.back[2] - wrap.back[1])
+				end
+				local v = math.clamp((yTop - p.Y) / height, 0, 1)
+				table.insert(uvs, em:AddUV(Vector2.new(u, v)))
+			end
+			em:SetFaceUVs(face, uvs)
+		end
+	end
 end
 
 -- A joint (Bone) called `name` in `body`'s piece `inPiece`, `offset` from the piece's middle; made once per body.

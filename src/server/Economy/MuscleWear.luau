@@ -41,6 +41,9 @@ export type Want = {
 	wrists: { [string]: Color3 }?, -- wrist wraps on both wrists (Body, Stripes, Tail), or none
 	-- a bench shirt under the singlet, in its shop Body colour (one solid colour), or none
 	benchShirt: { [string]: Color3 }?,
+	-- a picture printed on the singlet (ShopConfig `print`, the TTT singlet, GAME_DESIGN §47), or none: mode "wrap" =
+	-- all over the cloth (MuscleGear.wrapUV), else a chest print (MuscleGear.buildPrint)
+	print: any?,
 }
 
 local MAX_FITS = 60 -- fitted garments kept (each a few thousand numbers)
@@ -215,7 +218,20 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = ClothesConfig.FolderName
-	local cloth, centre = copyOf(string.format("%s|%s|%s%s%s", body, cut, hex(want.main), hex(want.panel), hex(want.piping)), function()
+	-- (an all-over print, the TTT singlet 2026-12-19: the cloth itself carries the picture; its printed colours are built
+	--  white so the picture shows true, the trims keep theirs)
+	local wrap = if want.print and want.print.mode == "wrap" and cut == "singlet" and t.rest.UpperTorso then want.print else nil
+	local cloth, centre = copyOf(string.format("%s|%s|%s%s%s|%s", body, cut, hex(want.main), hex(want.panel), hex(want.piping),
+		if wrap then wrap.image else ""), function()
+		if wrap then
+			local part, at = MuscleGear.build(fitted.singlet, { Main = Color3.new(1, 1, 1), Panel = Color3.new(1, 1, 1),
+				Piping = want.piping }, fitted.joints, MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers),
+				MuscleGear.wrapUV(fitted.singlet, t.rest.UpperTorso, { Main = true, Panel = true }, wrap))
+			if part then
+				part.TextureContent = Content.fromUri(wrap.image)
+			end
+			return part, at
+		end
 		return MuscleGear.build(fitted.singlet, { Main = want.main, Panel = want.panel, Piping = want.piping }, fitted.joints,
 			MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers))
 	end)
@@ -231,6 +247,25 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 		return false
 	end
 	cloth.Parent = folder
+	-- The chest print (2026-12-19): a thin printed copy of the singlet's front, on the same joints (MuscleGear.buildPrint).
+	local printSpec = want.print
+	local chestRest = t.rest.UpperTorso
+	local chestPiece = t.body:FindFirstChild("UpperTorso")
+	if printSpec and printSpec.mode ~= "wrap" and cut == "singlet" and chestRest and chestPiece and chestPiece:IsA("BasePart") then
+		local chestSize = chestPiece.Size
+		local printed, printCentre = copyOf(string.format("%s|print|%s", body, printSpec.image), function()
+			return MuscleGear.buildPrint(fitted.singlet, "Main", chestRest, chestSize, printSpec, fitted.joints,
+				MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers))
+		end)
+		if printed then
+			printed.TextureContent = Content.fromUri(printSpec.image)
+			if MuscleGear.attach(character, printed, printCentre, t.rest, "LowerTorso", fitted.joints, fitted.helpers) then
+				printed.Parent = folder
+			else
+				printed:Destroy()
+			end
+		end
+	end
 	if belt and want.belt then
 		local c = want.belt
 		local lever = c.Lever or BELT_FALLBACK.Lever

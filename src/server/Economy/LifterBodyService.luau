@@ -797,7 +797,8 @@ local function singletWant(singlet: any): MuscleWear.Want
 	local c = singlet.colours
 	local main = c.Black or c.Body or MUSCLE_SHORTS_COLOUR
 	local panel = c.Red or c.Panel or main
-	return { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel }
+	return { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel,
+		print = if singlet.print and singlet.print.image ~= "rbxassetid://0" then singlet.print else nil }
 end
 
 -- The worn limb and waist gear onto `want` (`worn`: slot -> ShopConfig id, only what is worn): the lever belt, knee

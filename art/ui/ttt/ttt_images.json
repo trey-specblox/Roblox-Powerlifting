@@ -1,0 +1,11 @@
+{
+ "about": "The TTT singlet's all-over print (ShopConfig ttt_singlet print.image): art/ui/ttt/ttt_wrap.png made by art/scripts/make_ttt_print_02.py from the user's own picture (References/TTT Singlet/ttt_source_user.png). Upload: python art/scripts/upload_group_images.py art/ui/ttt/ttt_images.json",
+ "images": {
+  "TTTWrap": {
+   "file": "art/ui/ttt/ttt_wrap.png",
+   "ids": {
+    "image": "rbxassetid://125547489320319"
+   }
+  }
+ }
+}

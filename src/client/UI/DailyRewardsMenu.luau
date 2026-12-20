@@ -33,6 +33,8 @@ local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
 local RareStrongmanConfig = require(Config:WaitForChild("RareStrongmanConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
+local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local ItemIconConfig = require(Config:WaitForChild("ItemIconConfig"))
 local DailyRewardRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("DailyRewardRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -209,6 +211,12 @@ local function grantLook(grant: DailyRewardConfig.Grant): (string?, string?, str
 		return nil, (grant.minutes or 0) .. "m", string.format("x2 LUCK %d MIN", grant.minutes or 0)
 	elseif grant.kind == "Mystery" then
 		return nil, "?", "MYSTERY REWARD"
+	elseif grant.kind == "Item" then
+		-- a gear look (the TTT singlet): its item picture, else its chest print
+		local look = ShopConfig.find(grant.item or "")
+		local picture = ItemIconConfig.icon(grant.item or "")
+			or (if look and look.print and look.print.image ~= "rbxassetid://0" then look.print.image else nil)
+		return picture, nil, string.upper(if look then look.name .. " SINGLET" else "SINGLET")
 	end
 	return nil, nil, ""
 end

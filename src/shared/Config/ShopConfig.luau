@@ -45,6 +45,11 @@ export type Item = {
 	worn: string?,
 	-- Worn in the rough canvas (WornGearConfig.RoughVariant).
 	rough: boolean?,
+	-- A picture printed on the muscle-body singlet: mode "wrap" all over it (MuscleGear.wrapUV: image, front, back,
+	-- plain), else on the chest (MuscleGear.buildPrint: image, aspect, width, drop, lift). The TTT singlet.
+	print: { [string]: any }?,
+	-- Never in a crate or the Shop: given another way (the TTT singlet: Day 7 of the daily rewards).
+	rewardOnly: boolean?,
 }
 
 -- The invisible point at the Shop's counter (RoomProps), where the "Browse the shop" prompt sits.
@@ -109,6 +114,17 @@ ShopConfig.Items = {
 			ShortsRed = WHITE } },
 	{ id = "singlet_gold", name = "Black & Gold Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 1500,
 		colours = { Black = BLACK, Red = GOLD, Trim = GOLD, Patch = GOLD, Shorts = BLACK, ShortsRed = GOLD } },
+	-- TTT (GAME_DESIGN §47, user 2026-12-19): the release Day 7 reward. The user's own Tung Tung Sahur picture on the chest
+	-- (art/scripts/make_ttt_print_01.py fades its edges into Black); NO text or branding on it (user: "don't have any
+	-- branding like central on the singlet or the name TTT on the singlet just the design"), so its Patch is its body
+	-- colour. Espresso brown with wood-orange panels, his colours.
+	{ id = "ttt_singlet", name = "TTT", category = "SINGLETS", model = "MannequinSinglet", price = 0, rewardOnly = true,
+		colours = { Black = rgb(28, 20, 16), Red = rgb(196, 120, 52), Trim = rgb(232, 170, 90), Patch = rgb(28, 20, 16),
+			Shorts = rgb(28, 20, 16), ShortsRed = rgb(196, 120, 52) },
+		-- (all over, user 2026-12-19: "the design all around like the whole thing recolored"; texture
+		--  art/scripts/make_ttt_print_02.py: front panel u 0..496, back panel 512..1008, white at 1008..1024)
+		print = { mode = "wrap", image = "rbxassetid://125547489320319", -- art/ui/ttt/ttt_wrap.png (art/ui/ttt/ttt_images.json)
+			front = { 0, 496 / 1024 }, back = { 512 / 1024, 1008 / 1024 }, plain = { 1016 / 1024, 0.5 } } },
 
 	-- The rare suits: meet drops only (GearStatsConfig.Suits), never in a crate. No colour is near black: dark colours
 	-- hide the canvas's weave. The suits' seams are tonal (gear v15, user 2026-11-29: no gold thread) and their chest

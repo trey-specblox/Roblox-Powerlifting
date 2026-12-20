@@ -101,7 +101,8 @@ function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: numb
 	end
 	local looks: { string } = {}
 	for _, item in ipairs(ShopConfig.Items) do
-		if item.category == category then
+		-- (a reward-only look, the TTT singlet, never comes out of a crate)
+		if item.category == category and not item.rewardOnly then
 			table.insert(looks, item.id)
 		end
 	end

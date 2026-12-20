@@ -78,11 +78,15 @@ local function rollMystery(pool: any): DailyRewardConfig.Grant?
 	return table.clone(entries[#entries].grant)
 end
 
--- A copy of `grants` with every mystery rolled and every "Random" crate picked here (from GearStatsConfig.Crates).
-local function resolve(grants: { DailyRewardConfig.Grant }): { DailyRewardConfig.Grant }
+-- A copy of `grants` with every mystery rolled, every "Random" crate picked here (from GearStatsConfig.Crates), and a
+-- gear look the player already owns (`data`) swapped for DailyRewardConfig.ReleaseSinglet.FallbackCoins.
+local function resolve(grants: { DailyRewardConfig.Grant }, data: any?): { DailyRewardConfig.Grant }
 	local out: { DailyRewardConfig.Grant } = {}
 	for _, grant in ipairs(grants) do
 		local copy = table.clone(grant)
+		if copy.kind == "Item" and data and ProfileOperations.ownsItem(data, copy.item :: string) then
+			copy = { kind = "Coins", amount = DailyRewardConfig.ReleaseSinglet.FallbackCoins }
+		end
 		if copy.kind == "Mystery" then
 			local rolled = rollMystery(copy.pool)
 			if rolled == nil then
@@ -178,7 +182,7 @@ function DailyRewardService.start()
 		if spec == nil then
 			return { outcome = "Rejected" }
 		end
-		local grants = resolve(spec.grants)
+		local grants = resolve(spec.grants, data)
 		local outcome, claimed = PlayerDataService.claimDailyReward(player, grants, os.time())
 		if outcome == "Claimed" then
 			tellItems(player, grants)

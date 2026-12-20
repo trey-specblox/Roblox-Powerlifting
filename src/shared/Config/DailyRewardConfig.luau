@@ -39,7 +39,7 @@
 local DailyRewardConfig = {}
 
 export type Grant = { kind: string, amount: number?, count: number?, size: string?, minutes: number?, crate: string?,
-	factor: number?, meets: number?, pool: string? }
+	factor: number?, meets: number?, pool: string?, item: string? }
 export type Day = { grants: { Grant }, big: boolean? }
 export type Tier = { id: string, minutes: number, label: string, grants: { Grant } }
 
@@ -63,6 +63,10 @@ local function luckBoost(minutes: number): Grant
 end
 local function mystery(pool: string): Grant
 	return { kind = "Mystery", pool = pool }
+end
+-- A gear look (ShopConfig id) to own; one already owned pays ReleaseSinglet.FallbackCoins instead (DailyRewardService).
+local function item(id: string): Grant
+	return { kind = "Item", item = id }
 end
 
 -- The coin boost sizes a grant may give (the server refuses any other).
@@ -113,8 +117,8 @@ DailyRewardConfig.Calendar = {
 	{ grants = { crate("Belt") } },
 	{ grants = { coins(400) } },
 	{ grants = { booster("Big", 10), spins(1) } },
-	-- Day 7: the release singlet goes here once it is designed (see ReleaseSinglet). Until then: a Singlet crate.
-	{ grants = { crate("Singlet"), coins(500) }, big = true },
+	-- Day 7: the release singlet, TTT (see ReleaseSinglet), and coins.
+	{ grants = { item("ttt_singlet"), coins(500) }, big = true },
 	{ grants = { coins(300) } },
 	{ grants = { spins(1) } },
 	{ grants = { crate("WristWraps") } },
@@ -143,11 +147,11 @@ DailyRewardConfig.Calendar = {
 DailyRewardConfig.Days = #DailyRewardConfig.Calendar
 
 --[[
-	The release singlet (user 2026-12-19: day 7 "a tung tung sahur singlet ... just for release"): "TRIPLE T", made
-	obviously the Tung Tung Sahur character (user's decision, after Claude flagged the IP/moderation risk). NOT BUILT yet. Once it exists as an
+	The release singlet (user 2026-12-19: day 7 "a tung tung sahur singlet ... just for release"): the "TTT" singlet: the
+	user's own Tung Tung Sahur picture printed on the chest, no text or branding on it. NOT BUILT yet. Once it exists as an
 	item, Day 7's first grant becomes it, and a player who already owns it gets `FallbackCoins` instead.
 ]]
-DailyRewardConfig.ReleaseSinglet = { day = 7, itemId = "", FallbackCoins = 1000 }
+DailyRewardConfig.ReleaseSinglet = { day = 7, itemId = "ttt_singlet", FallbackCoins = 1000 }
 
 -- Playtime tiers: minutes connected today (UTC day): coin boosts by meets and mystery rewards (user 2026-12-19).
 -- [PROVISIONAL] sizes.
