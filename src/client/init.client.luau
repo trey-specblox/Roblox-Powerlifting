@@ -37,6 +37,9 @@ task.spawn(QuestTracker.start)
 -- The Daily Rewards button (left, under the coins) and screen: the login calendar and playtime rewards (GAME_DESIGN §47).
 local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
 task.spawn(DailyRewardsMenu.start)
+-- Smooth camera in every cutscene (user 2026-12-20: no sharp camera cuts or turns): runs after every scene's camera.
+local CinemaSmoother = require(script:WaitForChild("World"):WaitForChild("CinemaSmoother"))
+task.spawn(CinemaSmoother.start)
 local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
 task.spawn(CoachDialogue.start)
 

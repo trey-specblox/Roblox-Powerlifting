@@ -328,16 +328,32 @@ LocalMeetConfig.LiftMoment = {
 	-- How quickly the camera catches up with where it should be (higher = tighter).
 	WalkRate = 4,
 	SetRate = 2,
-	ReleaseRate = 6,
+	ReleaseRate = 3.5,
 	-- The walk out: this far behind and above the lifter, looking this far ahead of them (studs).
 	WalkBack = 10,
 	WalkUp = 2.5,
 	WalkAhead = 6,
 	-- (The State meet's walk out has the coach's ritual's shots now: Ritual.Walk.)
+	-- THE WALK OUT'S TRACKING SHOT (MeetLiftMoment, user 2026-12-20: the lifter the centre of attention, no jerking): the
+	-- camera travels with the lifter this far behind (Back) and to one side (Side) of their way to the bar and this far
+	-- up, looking at them this high above their root. It moves over to that place from wherever it was at this rate
+	-- (Blend, per second: about 1.5 s), comes in at InRate when something solid gets between and back out at OutRate.
+	-- At State and up (the ritual's long 42-degree lens) it stands RitualScale times as far.
+	Track = { Back = 6.5, Side = 3.5, Up = 2.2, LookUp = 1.5, Blend = 2, InRate = 22, OutRate = 2.5, RitualScale = 1.45,
+		-- how far ahead (seconds of their walk) it looks for walls coming between
+		LookAhead = 0.4,
+		-- the fastest it circles round them (degrees a second)
+		MostTurn = 80,
+		-- how far to each side of the camera it also checks for walls (studs)
+		SideCheck = 1.3,
+		-- the fastest it comes in or goes out for a wall (studs a second)
+		InSpeed = 24 },
 	-- The longest the camera stays on the platform after the lights; it normally leaves when the lifter does.
 	HoldMaxSeconds = 9,
 	-- Gliding back to behind the lifter before the player has the camera again.
-	ReleaseSeconds = 0.7,
+	-- (1.2 s, eased, circling round them: the quick 0.7 s slide round behind them was one of the jerks, user 2026-12-20.
+	-- ReleaseRate is no longer used by the walk back.)
+	ReleaseSeconds = 1.2,
 	ReleaseBack = 13,
 	ReleaseUp = 5,
 	CardSlideSeconds = 0.35,
@@ -375,15 +391,18 @@ LocalMeetConfig.Ritual = {
 	SlapLeadSeconds = 0.45,
 	-- What the coach shouts with the slaps (text only).
 	SendOffLines = { "LET'S GO!", "YOUR WEIGHT!", "THIS IS YOURS!", "BIG LIFT! GO!", "TAKE IT!" },
-	-- The shots at the chalk stand: when each one cuts in (seconds from "You're up").
+	-- The shots at the chalk stand: when each one starts (seconds from "You're up"). FEW SHOTS, GLIDED (user 2026-12-20:
+	-- "there is ALOT of camera angles switches ... Just have smooth camera movement, no sharp camera turns or changes"):
+	-- the over-the-coach shot was dropped (four angles in 5 s before), and World/CinemaSmoother glides from one shot to
+	-- the next instead of cutting. ("OverCoach" still exists in MeetRitualShot as the big coach's stand-in for Hands.)
 	Shots = {
 		{ name = "Face", from = 0 },
-		{ name = "OverCoach", from = 2.0 },
-		{ name = "Hands", from = 4.15 },
+		{ name = "Hands", from = 2.6 },
 		{ name = "SendOff", from = 5.1 },
 	},
-	-- The walk out: the Follow shot this long, then Side until the lifter is at the bar (MeetLiftMoment).
-	FollowSeconds = 2.6,
+	-- The walk out: the Follow shot this long, then Side until the lifter is at the bar (MeetLiftMoment). 0 since
+	-- 2026-12-20: one shot (Side) for the whole walk, no change of angle halfway.
+	FollowSeconds = 0,
 	-- Follow: this far behind the lifter and this far above (below: low) their middle, looking this far ahead of them.
 	-- Side: this far out to the side, this far ahead of them and this far above their middle, looking back at them (the
 	-- earlier State walk out's shot, clear of the side referees: straight out to the side sat behind their chairs).

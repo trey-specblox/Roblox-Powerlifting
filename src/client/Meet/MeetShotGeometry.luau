@@ -115,6 +115,12 @@ end
 local BODY_PARTS = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
 	"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
 
+-- Each body's box as last given (bodyBox: steadied against the limbs' own movement).
+type SteadyBox = { middle: Vector3, size: Vector3, at: number }
+local steadyBoxes: { [Model]: SteadyBox } = setmetatable({}, { __mode = "k" }) :: any
+local STEADY_SECONDS = 1.2 -- how slowly the box follows the moving limbs
+local STEADY_FORGET = 1.5 -- a body not looked at for this long starts fresh
+
 -- The box round `model`'s body (its R15 parts), turned as its root part: (its middle and turn, its size: X across, Y up,
 -- Z front to back), or nil when it has none. Instead of Model:GetBoundingBox for anyone with a body.
 function MeetShotGeometry.bodyBox(model: Model?): (CFrame?, Vector3?)
@@ -141,7 +147,25 @@ function MeetShotGeometry.bodyBox(model: Model?): (CFrame?, Vector3?)
 	if low.X > high.X then
 		return nil, nil
 	end
-	return frame * CFrame.new((low + high) / 2), high - low
+	-- STEADIED (user 2026-12-20, at a Local meet: "while waiting for the weight to be picked, i notice the camera keeps
+	-- moving like slightly and its weird" and "every movement the user does the camera is jerking and the lifter isnt
+	-- even the centered"): the box was read from the arms and legs as they move this frame, so every chalk clap and step
+	-- moved the shots framed from it. The box's middle and size (in the root's own space) now follow the moving limbs
+	-- slowly (STEADY_SECONDS), so the camera holds still while the body animates and still settles on a real change
+	-- (sitting to standing, a new body) within a second or two. The root itself is followed exactly.
+	local middle, size = (low + high) / 2, high - low
+	local now = os.clock()
+	local kept = steadyBoxes[model :: Model]
+	if kept == nil or now - kept.at > STEADY_FORGET then
+		kept = { middle = middle, size = size, at = now }
+		steadyBoxes[model :: Model] = kept
+	else
+		local k = 1 - math.exp(-(now - kept.at) / STEADY_SECONDS)
+		kept.middle = kept.middle:Lerp(middle, k)
+		kept.size = kept.size:Lerp(size, k)
+		kept.at = now
+	end
+	return frame * CFrame.new(kept.middle), kept.size
 end
 
 -- The size of `model`'s body (bodyBox), or nil.

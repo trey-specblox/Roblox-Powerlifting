@@ -240,6 +240,8 @@ local function step(dt: number)
 
 	local frame = CFrame.new(position) * rotation
 	camera.CameraType = Enum.CameraType.Scriptable
+	-- (the cutscenes' smoothing, World/CinemaSmoother, leaves the free camera alone)
+	camera:SetAttribute("CinemaSmoothOff", true)
 	camera.FieldOfView = fov
 	camera.CFrame = frame
 	-- Lighting, sound and streaming follow the focus (a scripted camera must set it).
@@ -287,6 +289,9 @@ local function setOn(want: boolean)
 		restoreUi()
 		local was = saved
 		saved = nil
+		if camera then
+			camera:SetAttribute("CinemaSmoothOff", nil)
+		end
 		if camera and was then
 			camera.FieldOfView = was.fov
 			camera.CameraType = if was.cameraType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else was.cameraType

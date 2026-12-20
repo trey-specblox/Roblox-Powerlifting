@@ -86,7 +86,30 @@ local function clearOf(subject: Vector3, eye: Vector3, params: RaycastParams): V
 	return eye
 end
 
+-- FEW SHOTS, HELD LONG (user 2026-12-20: "there is ALOT of camera angles switches. DO NOT HAVE SO MANY ... Just have
+-- smooth camera movement"): a shot is only taken when the one before has been on for at least MIN_SHOT_SECONDS (and
+-- isn't the same angle again); the rest of the list is skipped. World/CinemaSmoother glides from one to the next.
+local MIN_SHOT_SECONDS = 3
+local keptShots: { [any]: { CelebrationConfig.Shot } } = setmetatable({}, { __mode = "k" }) :: any
+
+local function fewShots(shots: { CelebrationConfig.Shot }): { CelebrationConfig.Shot }
+	local kept = keptShots[shots]
+	if kept == nil then
+		local list: { CelebrationConfig.Shot } = { shots[1] }
+		for i = 2, #shots do
+			local last = list[#list]
+			if shots[i].shot ~= last.shot and shots[i].at - last.at >= MIN_SHOT_SECONDS then
+				table.insert(list, shots[i])
+			end
+		end
+		keptShots[shots] = list
+		kept = list
+	end
+	return kept :: { CelebrationConfig.Shot }
+end
+
 local function shotAt(shots: { CelebrationConfig.Shot }, elapsed: number): string
+	shots = fewShots(shots)
 	local name = shots[1].shot
 	for _, shot in ipairs(shots) do
 		if elapsed >= shot.at then
