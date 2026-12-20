@@ -309,6 +309,20 @@ LocalMeetConfig.LiftMoment = {
 		Bench = { eye = Vector3.new(3.4, 4.2, -9), look = Vector3.new(0, 1.8, -0.5) },
 		Deadlift = { eye = Vector3.new(6.8, 3, 6.6), look = Vector3.new(0, 2.5, -1) },
 	} :: { [string]: { eye: Vector3, look: Vector3 } },
+	-- Your coach in the shot (MeetLiftMoment.coachClearEye; user 2026-12-19 on the Nationals deadlift, where he stood right
+	-- behind the lifter: "Just change the camera angle"): for these lifts the shot swings round the lifter in steps of
+	-- StepDegrees, up to MaxDegrees either way, until your coach (watching from behind them) stands clear beside them:
+	-- MarginDegrees between their sides, at least EdgeDegrees in from the frame's edge, the camera BodyRoom out of anyone
+	-- else. CoachSize stands in for a body not drawn yet.
+	CoachInShot = {
+		Lifts = { Deadlift = true } :: { [string]: boolean },
+		StepDegrees = 5,
+		MaxDegrees = 70,
+		MarginDegrees = 2,
+		EdgeDegrees = 8,
+		BodyRoom = 1,
+		CoachSize = Vector3.new(3.4, 6.5, 2),
+	},
 	-- The slow push in takes this long; how far it goes is StakesBuild.PushInShare.
 	PushInSeconds = 14,
 	-- How quickly the camera catches up with where it should be (higher = tighter).

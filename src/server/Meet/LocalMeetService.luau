@@ -3213,6 +3213,10 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				MeetFigures.showClipboard(LocalMeetVenue.coachFigure(lifter.platform), true)
 				lifter.coachHere = false
 				LocalMeetVenue.coachSays(lifter.platform, nil)
+				-- Where he will watch from, for the lift camera to keep him in sight (MeetLiftMoment.coachClearEye).
+				if lifter.platform.rack then
+					lifter.platform.rack:SetAttribute("CoachWatchAt", lifter.platform.coachDoorSpot.Position)
+				end
 				-- (Their word for the lifter once there, not on the way through the doorway, where the wall would cut it off.)
 				task.delay(LocalMeetConfig.CoachFollowSeconds, function()
 					if stillLifting(lifter) and lifter.outOnPlatform then

@@ -304,8 +304,107 @@ local function sideSpot(current: Run, root: BasePart, ahead: Vector3): Vector3
 	return at(current.sideSign :: number, current.sideAhead :: number)
 end
 
+--[[
+	Your coach watches the lift from behind the lifter (the platform's coachDoorSpot, which the server puts on the rack as
+	"CoachWatchAt"). In the deadlift's shot, from the front three-quarters, he stood exactly behind them in every hall: at
+	Nationals the gym owner's head on the lifter's back (user 2026-12-19: "Just change the camera angle"). For the lifts in
+	LiftMoment.CoachInShot the camera swings round the lifter, as little as it takes, at the shot's own distance and
+	height, until he stands clear beside them through the whole push in (`pushInShare`), inside the frame, with nobody
+	and nothing solid in the way; with no such way the set shot stays.
+]]
+local function coachClearEye(rack: Model, character: Model, eye: Vector3, look: Vector3, pushInShare: number,
+	rayParams: RaycastParams): Vector3
+	local spec = SETTINGS.CoachInShot
+	local watch = rack:GetAttribute("CoachWatchAt")
+	if typeof(watch) ~= "Vector3" then
+		return eye
+	end
+	local copy = MeetCoachLook.shownNear(watch, 10)
+	local coachSize = MeetShotGeometry.bodySize(copy) or spec.CoachSize
+	local lifterSize = MeetShotGeometry.bodySize(character) or spec.CoachSize
+	local coachHead = watch + Vector3.new(0, coachSize.Y * 0.85, 0)
+	local camera = Workspace.CurrentCamera
+	local viewport = camera.ViewportSize
+	local halfAcross = math.deg(math.atan(math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / math.max(viewport.Y, 1)))
+	-- Everyone else near the bar (walkersNear, kept from the walk out): the camera not inside them, nor them across the
+	-- line to him or to the lifter.
+	local others: { Model } = {}
+	local lifterRoot = character:FindFirstChild("HumanoidRootPart")
+	if lifterRoot and lifterRoot:IsA("BasePart") then
+		for _, body in ipairs(walkersNear(lifterRoot)) do
+			if body.Parent and body ~= copy then
+				table.insert(others, body)
+			end
+		end
+	end
+	local function flat(v: Vector3): Vector3
+		return Vector3.new(v.X, 0, v.Z)
+	end
+	-- He is clear of the lifter seen from `from`, and inside the frame.
+	local function clearFrom(from: Vector3): boolean
+		local toLifter, toCoach = flat(look - from), flat(coachHead - from)
+		if toLifter.Magnitude < 1 or toCoach.Magnitude < 1 then
+			return false
+		end
+		local apart = math.deg(math.acos(math.clamp(toLifter.Unit:Dot(toCoach.Unit), -1, 1)))
+		local need = math.deg(math.atan(lifterSize.X / 2 / toLifter.Magnitude))
+			+ math.deg(math.atan(coachSize.X / 2 / toCoach.Magnitude)) + spec.MarginDegrees
+		return apart >= need and apart <= halfAcross - spec.EdgeDegrees
+	end
+	-- (walls and anything else that takes rays, between the camera and his head and chest. The Nationals plate tree
+	-- takes none: it may stand in front of him from the waist down, his head and shoulders above it, which looks right
+	-- (Studio 2026-12-19); checked by its box it blocked every way round, the box standing far wider than its post.)
+	local seeParams = RaycastParams.new()
+	seeParams.FilterType = Enum.RaycastFilterType.Exclude
+	seeParams.FilterDescendantsInstances = if copy then { character, copy } else { character }
+	local coachChest = watch + Vector3.new(0, coachSize.Y * 0.6, 0)
+	local function seen(from: Vector3, point: Vector3): boolean
+		local hit = Workspace:Raycast(from, point - from, seeParams)
+		return hit == nil or hit.Instance.Transparency >= CLEAR_PART
+	end
+	local function spotOk(from: Vector3): boolean
+		local pushed = from:Lerp(look, pushInShare)
+		if not clearFrom(from) or not clearFrom(pushed) then
+			return false
+		end
+		-- (nothing solid between the lifter and the camera, nor between it and his head and chest)
+		local hit = Workspace:Raycast(look, from - look, rayParams)
+		if hit and hit.Instance.Transparency < CLEAR_PART then
+			return false
+		end
+		if not seen(from, coachHead) or not seen(from, coachChest) or not seen(pushed, coachChest) then
+			return false
+		end
+		for _, other in ipairs(others) do
+			local frame, size = MeetShotGeometry.bodyBox(other)
+			if frame and size then
+				local q = frame:PointToObjectSpace(from)
+				local room = size / 2 + Vector3.one * spec.BodyRoom
+				if math.abs(q.X) < room.X and math.abs(q.Y) < room.Y and math.abs(q.Z) < room.Z then
+					return false
+				end
+			end
+			if MeetShotGeometry.lineHits(other, from, coachHead) or MeetShotGeometry.lineHits(other, from, look) then
+				return false
+			end
+		end
+		return true
+	end
+	local offset = eye - look
+	local turns = math.floor(spec.MaxDegrees / spec.StepDegrees)
+	for step = 0, turns do
+		for _, sign in ipairs(if step == 0 then { 1 } else { 1, -1 }) do
+			local turned = CFrame.Angles(0, math.rad(sign * step * spec.StepDegrees), 0):VectorToWorldSpace(offset)
+			if spotOk(look + turned) then
+				return look + turned
+			end
+		end
+	end
+	return eye
+end
+
 -- The shot at the bar, in the world (LocalMeetConfig.LiftMoment.Shots are rack-local), or nil without a rack.
-local function shotAtBar(character: Model, lift: string): (Vector3?, Vector3?)
+local function shotAtBar(character: Model, lift: string, current: Run): (Vector3?, Vector3?)
 	local value = character:FindFirstChild(RACK_VALUE)
 	local rack = if value and value:IsA("ObjectValue") then value.Value else nil
 	local shot = SETTINGS.Shots[lift]
@@ -313,7 +412,11 @@ local function shotAtBar(character: Model, lift: string): (Vector3?, Vector3?)
 		return nil, nil
 	end
 	local frame = rack:GetPivot()
-	return frame:PointToWorldSpace(shot.eye), frame:PointToWorldSpace(shot.look)
+	local eye, look = frame:PointToWorldSpace(shot.eye), frame:PointToWorldSpace(shot.look)
+	if SETTINGS.CoachInShot.Lifts[lift] then
+		eye = coachClearEye(rack, character, eye, look, current.pushInShare, current.rayParams)
+	end
+	return eye, look
 end
 
 local function enterStage(current: Run, stage: Stage)
@@ -378,7 +481,7 @@ local function step(dt: number)
 		endRitual(current)
 	end
 	if current.stage == "Walk" and atBar then
-		current.eye, current.look = shotAtBar(character, current.lift)
+		current.eye, current.look = shotAtBar(character, current.lift, current)
 		if current.eye then
 			enterStage(current, "Set")
 			elapsed = 0
