@@ -105,6 +105,9 @@ type Run = {
 	releaseFrom: Vector3?,
 	releaseTo: Vector3?,
 	releaseAim: Vector3?,
+	-- How far back the camera is eased off the lifter's own body (offBody), and the bar shot's place before that.
+	bodyPush: number?,
+	baseEye: Vector3?,
 }
 
 local run: Run? = nil
@@ -556,6 +559,30 @@ local function clearedEye(current: Run, chest: Vector3, wanted: Vector3, dt: num
 	return chest + (wanted - chest) * kept
 end
 
+-- KEPT OFF THE LIFTER'S OWN BODY (Studio 2026-12-20, from the meet-effects session: on the bench's walk back the
+-- camera passed right through the lifter for about 2 seconds: it held close over the bench, and they sat up and got up
+-- into it). When any part of them comes within BODY_CLEAR of the camera, it eases back along its line of view (fast
+-- back, slowly in again) until clear.
+local BODY_CLEAR = 0.9
+local bodyOverlap = OverlapParams.new()
+bodyOverlap.FilterType = Enum.RaycastFilterType.Include
+local function offBody(current: Run, character: Model, eye: Vector3, look: Vector3, dt: number): Vector3
+	local back = eye - look
+	if back.Magnitude < 0.1 then
+		return eye
+	end
+	back = back.Unit
+	bodyOverlap.FilterDescendantsInstances = { character }
+	local need = 0
+	while need < 10 and #Workspace:GetPartBoundsInRadius(eye + back * need, BODY_CLEAR, bodyOverlap) > 0 do
+		need += 0.5
+	end
+	local kept = current.bodyPush or 0
+	kept += (need - kept) * (1 - math.exp(-(if need > kept then 14 else 2) * dt))
+	current.bodyPush = kept
+	return eye + back * kept
+end
+
 local function step(dt: number)
 	local current = run
 	if current == nil then
@@ -755,6 +782,7 @@ local function step(dt: number)
 		eye = clearedEye(current, chest, chest + orbitLerp(current.releaseFrom :: Vector3, current.releaseTo :: Vector3, k), dt)
 		-- Never behind a Nationals backdrop (user 2026-11-18: "your camera is seen going behind the screen").
 		eye = HallCameraGuard.clear(chest, eye)
+		eye = offBody(current, character, eye, chest, dt)
 		local turnIn = math.clamp(elapsed / (SETTINGS.ReleaseSeconds * 0.4), 0, 1)
 		look = (current.releaseAim :: Vector3):Lerp(chest, turnIn * turnIn * (3 - 2 * turnIn))
 		camera.CFrame = CFrame.lookAt(eye, look)
@@ -763,12 +791,14 @@ local function step(dt: number)
 		look = current.look :: Vector3
 		if current.stage == "Hold" then
 			-- The lights: the camera stays where the push in got to.
-			eye = camera.CFrame.Position
+			eye = current.baseEye or camera.CFrame.Position
 		else
 			-- The slow push in, while the lift runs.
 			local pushed = math.min(1, elapsed / SETTINGS.PushInSeconds) * current.pushInShare
 			eye = (current.eye :: Vector3):Lerp(look, pushed)
 		end
+		current.baseEye = eye
+		eye = offBody(current, character, eye, look, dt)
 		rate = SETTINGS.SetRate
 	end
 	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-rate * dt))
