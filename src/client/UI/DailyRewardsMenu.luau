@@ -206,7 +206,7 @@ local function grantLook(grant: DailyRewardConfig.Grant): (string?, string?, str
 		return BattlePassConfig.Icons.Coins, "x" .. tostring(grant.factor),
 			string.format("x%s COINS · %s", tostring(grant.factor), if meets == 1 then "NEXT MEET" else "NEXT " .. meets .. " MEETS")
 	elseif grant.kind == "LuckBoost" then
-		return nil, "x2", string.format("x2 LUCK %d MIN", grant.minutes or 0)
+		return nil, (grant.minutes or 0) .. "m", string.format("x2 LUCK %d MIN", grant.minutes or 0)
 	elseif grant.kind == "Mystery" then
 		return nil, "?", "MYSTERY REWARD"
 	end
@@ -245,7 +245,8 @@ local function grantPicture(parent: Instance, grant: DailyRewardConfig.Grant, po
 		})
 	elseif grant.kind == "Spins" or grant.kind == "LuckBoost" or grant.kind == "Mystery" then
 		-- The luck wheel (spins, the luck boost) or the gift (a mystery): the render once uploaded, else drawn.
-		local render = if grant.kind == "Mystery" then DailyRewardConfig.Icons.Gift else DailyRewardConfig.Icons.LuckWheel
+		local render = if grant.kind == "Mystery" then DailyRewardConfig.Icons.Gift
+			elseif grant.kind == "LuckBoost" then DailyRewardConfig.Icons.LuckBoost else DailyRewardConfig.Icons.LuckWheel
 		if render ~= "" then
 			make("ImageLabel", {
 				Name = "Picture", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),

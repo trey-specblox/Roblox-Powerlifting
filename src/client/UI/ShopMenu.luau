@@ -52,7 +52,7 @@ local CONFIRM_SECONDS = 3
 -- The menu closes when the player walks this far from where they opened it (studs).
 local CLOSE_DISTANCE = 20
 -- The right half's picture: the gear crate render (the battle pass's uploaded one; art/ui/battlepass/icon_gear_crate.png).
-local CRATE_PICTURE = "rbxassetid://83647025798504"
+local CRATE_PICTURE = "rbxassetid://95599503509689" -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; was the Blender render rbxassetid://83647025798504)
 
 local started = false
 -- Set by start(): opens the shop from the RANKS menu to open free rank crates (GAME_DESIGN §41), anywhere.
@@ -338,7 +338,7 @@ function ShopMenu.start()
 	end)
 	-- (the UI overhaul, user 2026-11-29: one style, a personality per screen) the Shop is a shop front with an awning;
 	-- its picture is the gear crate (the battle pass's uploaded render)
-	UIScreen.adopt(gui, holder, { title = "SHOP", accent = C.yellow, icon = "rbxassetid://83647025798504", personality = "store",
+	UIScreen.adopt(gui, holder, { title = "SHOP", accent = C.yellow, icon = CRATE_PICTURE, personality = "store",
 		sound = "BarRack",
 		-- (no faint crate behind: the right half shows the crate itself now) and the slash lines in the top-left and
 		-- bottom-right corners (top right is the coin count, bottom left the hint line)

@@ -1,5 +1,5 @@
 {
- "about": "The Daily Rewards screen's drawn pictures (src/shared/Config/DailyRewardConfig.luau Icons): flat 2D drawings from art/scripts/draw_reward_icons_01.py (user 2026-12-19: renders were 'too ai', then 'every detail' still 3D; these are flat). Upload: python art/scripts/upload_group_images.py art/ui/rewards/reward_icons.json",
+ "about": "The Daily Rewards screen's drawn pictures (src/shared/Config/DailyRewardConfig.luau Icons): flat 2D drawings from art/scripts/draw_reward_icons_01.py (user 2026-12-19: renders were 'too ai', then 'every detail' still 3D; these are flat). Upload: python art/scripts/upload_group_images.py art/ui/rewards/reward_icons.json GENERATED SET (2026-12-19, user liked it): ElevenLabs gpt-image-2.5-sunburst in the UI-Icon-Pack's glossy game-icon style, white cut out with art/scripts/cut_white_background_01.py; used everywhere (Daily Rewards, Battle Pass, Shop, Inventory, rare strongman).",
  "images": {
   "RewardGift": {
    "file": "art/ui/rewards/icon_gift.png",
@@ -11,6 +11,84 @@
    "file": "art/ui/rewards/icon_luck_wheel.png",
    "ids": {
     "image": "rbxassetid://102112723606704"
+   }
+  },
+  "GenGift": {
+   "file": "art/ui/rewards/generated/icon_gift_gen.png",
+   "ids": {
+    "image": "rbxassetid://92051820544301"
+   }
+  },
+  "GenLuckWheel": {
+   "file": "art/ui/rewards/generated/icon_wheel_gen.png",
+   "ids": {
+    "image": "rbxassetid://81528373953739"
+   }
+  },
+  "GenCoins": {
+   "file": "art/ui/rewards/generated/icon_coins_gen.png",
+   "ids": {
+    "image": "rbxassetid://95072400785470"
+   }
+  },
+  "GenGearCrate": {
+   "file": "art/ui/rewards/generated/icon_crate_gen.png",
+   "ids": {
+    "image": "rbxassetid://95599503509689"
+   }
+  },
+  "GenBoosterSmall": {
+   "file": "art/ui/rewards/generated/icon_booster_small_gen.png",
+   "ids": {
+    "image": "rbxassetid://100953944985550"
+   }
+  },
+  "GenBoosterBig": {
+   "file": "art/ui/rewards/generated/icon_booster_big_gen.png",
+   "ids": {
+    "image": "rbxassetid://80263436577050"
+   }
+  },
+  "GenBoosterHuge": {
+   "file": "art/ui/rewards/generated/icon_booster_huge_gen.png",
+   "ids": {
+    "image": "rbxassetid://124821489335562"
+   }
+  },
+  "GenLuckBoost": {
+   "file": "art/ui/rewards/generated/icon_luck_boost_gen.png",
+   "ids": {
+    "image": "rbxassetid://138174091356783"
+   }
+  },
+  "GenSteak": {
+   "file": "art/ui/rewards/generated/icon_steak_gen.png",
+   "ids": {
+    "image": "rbxassetid://130315068209236"
+   }
+  },
+  "GenXmasCrate": {
+   "file": "art/ui/rewards/generated/icon_xmas_crate_gen.png",
+   "ids": {
+    "image": "rbxassetid://126198931739652"
+   }
+  },
+  "GenPlate": {
+   "file": "art/ui/rewards/generated/icon_plate_gen.png",
+   "ids": {
+    "image": "rbxassetid://124571379709454"
+   }
+  },
+  "GenBeltGold": {
+   "file": "art/ui/rewards/generated/icon_belt_gold_gen.png",
+   "ids": {
+    "image": "rbxassetid://90074925330562"
+   }
+  },
+  "GenBeltRed": {
+   "file": "art/ui/rewards/generated/icon_belt_red_gen.png",
+   "ids": {
+    "image": "rbxassetid://85630982641448"
    }
   }
  }

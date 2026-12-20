@@ -81,15 +81,15 @@ end
 	art/ui/battlepass (art/ui/battlepass/battle_pass_icons.json keeps the files and their ids).
 ]]
 BattlePassConfig.Icons = {
-	Coins = "rbxassetid://103952969197298",
-	GearCrate = "rbxassetid://83647025798504",
-	ChristmasCrate = "rbxassetid://131486833080070",
-	CookSkip = "rbxassetid://109178020397530",
-	FreeBadge = "rbxassetid://81133881952750", -- a red 25 kg plate
+	Coins = "rbxassetid://95072400785470", -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; was the Blender render rbxassetid://103952969197298)
+	GearCrate = "rbxassetid://95599503509689", -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; was the Blender render rbxassetid://83647025798504)
+	ChristmasCrate = "rbxassetid://126198931739652", -- (2026-12-19 ElevenLabs set, art/ui/rewards/reward_icons.json; was rbxassetid://131486833080070)
+	CookSkip = "rbxassetid://130315068209236", -- (2026-12-19 ElevenLabs set, art/ui/rewards/reward_icons.json; was rbxassetid://109178020397530)
+	FreeBadge = "rbxassetid://124571379709454", -- a red 25 kg plate -- (2026-12-19 ElevenLabs set, art/ui/rewards/reward_icons.json; was rbxassetid://81133881952750)
 	-- (v3 2026-11-29: the whole belt, one strap overlapping itself, the lever on its hole rows, measured from the user's
 	-- SBD photos; then all gold for PREMIUM and all red for PREMIUM + 10 LEVELS, like the reference's same-colour emblems)
-	PremiumBadge = "rbxassetid://93860473456801",
-	PremiumPlusBadge = "rbxassetid://79741177164896",
+	PremiumBadge = "rbxassetid://90074925330562", -- (2026-12-19 ElevenLabs set, art/ui/rewards/reward_icons.json; was rbxassetid://93860473456801)
+	PremiumPlusBadge = "rbxassetid://85630982641448", -- (2026-12-19 ElevenLabs set, art/ui/rewards/reward_icons.json; was rbxassetid://79741177164896) (the gold belt recoloured red)
 }
 
 -- A reward's picture (nil for a title: the screen draws its name card).

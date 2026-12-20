@@ -73,7 +73,7 @@ local ICONS: { [string]: string } = {
 	Teleport = "rbxassetid://111639036913770",
 	Emotes = "rbxassetid://104791090944925",
 	Ranks = "rbxassetid://95632793186163",
-	Pass = "rbxassetid://93860473456801", -- (the battle pass's gold belt)
+	Pass = "rbxassetid://90074925330562", -- (the battle pass's gold belt; 2026-12-19 ElevenLabs set, was rbxassetid://93860473456801)
 	Admin = "rbxassetid://95930422265104",
 }
 -- Pictures drawn bigger than the rest; they stand out of the top of their tile (the reference pass's look).

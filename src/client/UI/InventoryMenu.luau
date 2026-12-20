@@ -75,7 +75,7 @@ local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 2
 -- (CRATES in MISC's place, user 2026-11-29: bought crates wait here to be opened; MISC held nothing)
 local CATEGORIES = { "ALL", "GEAR", "CRATES", "FOOD", "BOOSTS", "TROPHIES", "CLOTHES" }
 -- The crate tiles' picture: the gear crate render (the battle pass's uploaded one; art/ui/battlepass/icon_gear_crate.png).
-local CRATE_PICTURE = "rbxassetid://83647025798504"
+local CRATE_PICTURE = "rbxassetid://95599503509689" -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; was the Blender render rbxassetid://83647025798504)
 -- The equipment figure (art/scripts/draw_inventory_body_01.py; uploaded, art/ui/hudbar/hud_bar_icons.json).
 local BODY_IMAGE = "rbxassetid://118373603881865" -- art/ui/hudbar/icon_inventory_body.png (hud_bar_icons.json)
 

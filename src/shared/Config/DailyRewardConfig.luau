@@ -93,8 +93,10 @@ DailyRewardConfig.MysteryPools = {
 -- The pictures drawn for rewards with no game model: flat 2D drawings (art/scripts/draw_reward_icons_01.py,
 -- art/ui/rewards/). "" = not uploaded yet: the screen draws a stand-in.
 DailyRewardConfig.Icons = {
-	LuckWheel = "rbxassetid://102112723606704", -- art/ui/rewards/reward_icons.json
-	Gift = "rbxassetid://86426187184772",
+	-- (2026-12-19: the ElevenLabs game-icon set the user liked; the drawn ones were 102112723606704 / 86426187184772)
+	LuckWheel = "rbxassetid://81528373953739", -- art/ui/rewards/reward_icons.json
+	Gift = "rbxassetid://92051820544301",
+	LuckBoost = "rbxassetid://138174091356783",
 }
 
 -- The month's name, shown on the screen.
@@ -141,8 +143,8 @@ DailyRewardConfig.Calendar = {
 DailyRewardConfig.Days = #DailyRewardConfig.Calendar
 
 --[[
-	The release singlet (user 2026-12-19: day 7 "a tung tung sahur singlet ... just for release"). NOT BUILT: its look
-	isn't decided (a meme character: the user is asked about the IP and moderation risk first). Once it exists as an
+	The release singlet (user 2026-12-19: day 7 "a tung tung sahur singlet ... just for release"): "TRIPLE T", made
+	obviously the Tung Tung Sahur character (user's decision, after Claude flagged the IP/moderation risk). NOT BUILT yet. Once it exists as an
 	item, Day 7's first grant becomes it, and a player who already owns it gets `FallbackCoins` instead.
 ]]
 DailyRewardConfig.ReleaseSinglet = { day = 7, itemId = "", FallbackCoins = 1000 }

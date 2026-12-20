@@ -10,9 +10,14 @@ small white shine, and a thick dark outline round every piece, like the game ico
                        ribbon loops with their inside folds, a knot, two tails with notched ends)
   icon_luck_wheel.png  a prize wheel seen from the front: eight coloured wedges, a gold rim with light bulbs, a hub, a
                        red pointer at the top and a stand
+  icon_coins.png       (user 2026-12-19 "Yes do 1": the coin, crate and booster pictures redrawn to match) a stack of
+                       gold coins and one standing in front
+  icon_gear_crate.png  the CENTRAL gear crate: navy, yellow corner caps, grey bands and latch, CENTRAL on the front
+  icon_booster_small/big/huge.png  EXPERIMENT 861 (green test tube in a wooden stand), 862 (blue flask), 863 (gold
+                       flask with a crown): flat glass, liquid, cork and the CENTRAL / EXP / +% label
 
 Drawn at 3x and scaled down (smooth edges). Output cropped, at most 512 px.
-Run: python -I art/scripts/draw_reward_icons_01.py <out folder>
+Run: python -I art/scripts/draw_reward_icons_01.py <out folder> [icon names...]   (no names = all)
 """
 import math
 import os
@@ -24,6 +29,8 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 S = 3  # supersampling
 W = H = 1000
 INK = (20, 16, 28, 255)
+# the gift and wheel (uploaded) were drawn with the slow exact outline; the later icons use the fast one
+FAST_OUTLINE = False
 WHITE = (255, 255, 255, 255)
 
 
@@ -36,8 +43,16 @@ def P(points):
 
 
 def outlined(layer, width):
-    """The layer with a dark outline round its shape."""
+    """The layer with a dark outline round its shape (a blurred, thresholded copy of its shape: round and fast)."""
     alpha = layer.getchannel("A")
+    if FAST_OUTLINE:
+        sigma = width * S * 0.5
+        soft = alpha.filter(ImageFilter.GaussianBlur(sigma))
+        grown = soft.point(lambda a: 0 if a < 3 else min(255, (a - 3) * 40))
+        out = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+        out.paste(Image.new("RGBA", layer.size, INK), (0, 0), grown)
+        out.alpha_composite(layer)
+        return out
     k = 2 * width * S + 1
     grown = alpha
     # grow in steps (one big MaxFilter is slow)
@@ -232,7 +247,152 @@ def wheel():
     finish(base, "icon_luck_wheel.png")
 
 
+
+# ----------------------------------------------------------------------------------------------- COINS, CRATE, BOOSTERS
+def font(size):
+    """The game's title font (FredokaOne, from the Roblox install), else Arial Black."""
+    from PIL import ImageFont
+    import glob
+    found = sorted(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\content\fonts\FredokaOne-Regular.ttf")))
+    path_ttf = found[-1] if found else r"C:\Windows\Fonts\ariblk.ttf"
+    return ImageFont.truetype(path_ttf, size * S)
+
+
+def text(d, centre, words, size, fill, outline=0):
+    f = font(size)
+    x, y = centre
+    kw = dict(anchor="mm", font=f, fill=fill)
+    if outline:
+        kw.update(stroke_width=outline * S, stroke_fill=INK)
+    d.text((x * S, y * S), words, **kw)
+
+
+COIN, COIN_RIM = (255, 204, 44, 255), (232, 160, 20, 255)
+
+
+def coins():
+    base = canvas()
+
+    def coin_side(cx, cy, rx, ry, thick):
+        """A coin lying flat: a gold band (its edge) and the top ellipse with an inner ring."""
+        def draw(d, layer):
+            d.rectangle(P([(cx - rx, cy), (cx + rx, cy + thick)]), fill=COIN_RIM)
+            d.ellipse(P([(cx - rx, cy + thick - ry), (cx + rx, cy + thick + ry)]), fill=COIN_RIM)
+            d.ellipse(P([(cx - rx, cy - ry), (cx + rx, cy + ry)]), fill=COIN)
+            d.ellipse(P([(cx - rx * 0.7, cy - ry * 0.7), (cx + rx * 0.7, cy + ry * 0.7)]), outline=COIN_RIM, width=10 * S)
+            stroke(d, [(cx - rx * 0.45, cy - ry * 0.35), (cx - rx * 0.2, cy - ry * 0.5)], 12)
+        return piece(draw, 13)
+
+    # the stack (bottom first), then a loose coin on the left, then one standing in front on the right
+    for i, (cx, cy) in enumerate([(430, 700), (440, 620), (425, 540), (435, 460)]):
+        base.alpha_composite(coin_side(cx, cy, 210, 80, 60))
+    base.alpha_composite(coin_side(170, 760, 150, 58, 50))
+
+    def standing(d, layer):
+        cx, cy, r = 700, 640, 190
+        d.ellipse(P([(cx - r + 30, cy - r), (cx + r + 30, cy + r)]), fill=COIN_RIM)  # its edge, behind
+        d.ellipse(P([(cx - r, cy - r), (cx + r, cy + r)]), fill=COIN)
+        d.ellipse(P([(cx - r * 0.72, cy - r * 0.72), (cx + r * 0.72, cy + r * 0.72)]), outline=COIN_RIM, width=12 * S)
+        text(d, (cx, cy + 6), "C", 210, COIN_RIM)
+        stroke(d, [(cx - 120, cy - 60), (cx - 80, cy - 125)], 16)
+    base.alpha_composite(piece(standing, 14))
+    finish(base, "icon_coins.png")
+
+
+NAVY, NAVY_LID = (30, 46, 112, 255), (40, 60, 140, 255)
+STEEL, CAP = (150, 156, 170, 255), (255, 204, 40, 255)
+
+
+def crate():
+    base = canvas()
+
+    def draw_body(d, layer):
+        rrect(d, ((120, 420), (880, 860)), 22, NAVY)
+        d.rectangle(P([(120, 560), (880, 600)]), fill=STEEL)  # the band round the middle
+        d.rectangle(P([(120, 790), (880, 815)]), fill=CAP)      # a yellow stripe near the bottom
+        text(d, (500, 690), "CENTRAL", 110, WHITE)
+        for x0, x1 in ((120, 230), (770, 880)):                 # corner caps
+            rrect(d, ((x0, 420), (x1, 520)), 18, CAP)
+            rrect(d, ((x0, 760), (x1, 860)), 18, CAP)
+        rrect(d, ((440, 540), (560, 640)), 14, STEEL)            # the latch
+        rrect(d, ((470, 570), (530, 615)), 8, (90, 96, 110, 255))
+    base.alpha_composite(piece(draw_body))
+
+    def draw_lid(d, layer):
+        # a flat lid, a little wider than the box (not a roof)
+        rrect(d, ((95, 280), (905, 430)), 24, NAVY_LID)
+        d.rectangle(P([(230, 280), (275, 430)]), fill=STEEL)
+        d.rectangle(P([(725, 280), (770, 430)]), fill=STEEL)
+        for x0, x1 in ((95, 200), (800, 905)):
+            rrect(d, ((x0, 280), (x1, 370)), 18, CAP)
+        text(d, (500, 355), "GEAR CRATE", 66, WHITE)
+        stroke(d, [(300, 305), (420, 305)], 12)
+    base.alpha_composite(piece(draw_lid))
+    finish(base, "icon_gear_crate.png")
+
+
+GLASS = (196, 232, 250, 255)
+CORK = (196, 132, 72, 255)
+
+
+def label(d, cx, cy, w, h, band, exp, pct, crown=False):
+    rrect(d, ((cx - w / 2, cy - h / 2), (cx + w / 2, cy + h / 2)), 14, WHITE)
+    rrect(d, ((cx - w / 2, cy - h / 2), (cx + w / 2, cy - h / 2 + h * 0.26)), 14, band)
+    d.rectangle(P([(cx - w / 2, cy - h / 2 + h * 0.13), (cx + w / 2, cy - h / 2 + h * 0.26)]), fill=band)
+    text(d, (cx, cy - h / 2 + h * 0.13), "CENTRAL", int(h * 0.17), WHITE)
+    if crown:
+        d.polygon(P([(cx - 40, cy - h * 0.02), (cx - 40, cy - h * 0.12), (cx - 20, cy - h * 0.06), (cx, cy - h * 0.14),
+                     (cx + 20, cy - h * 0.06), (cx + 40, cy - h * 0.12), (cx + 40, cy - h * 0.02)]), fill=CAP)
+    text(d, (cx, cy + h * 0.08), exp, int(h * 0.21), (40, 40, 52, 255))
+    text(d, (cx, cy + h * 0.31), pct, int(h * 0.27), band)
+
+
+def booster(name, liquid, band, exp, pct, shape, crown=False):
+    base = canvas()
+    if shape == "tube":
+        def draw_stand(d, layer):
+            rrect(d, ((200, 660), (800, 940)), 20, (150, 92, 50, 255))
+            label(d, 500, 800, 520, 240, band, exp, pct)
+        def draw_tube(d, layer):
+            rrect(d, ((400, 150), (600, 760)), 100, GLASS)
+            rrect(d, ((420, 330), (580, 740)), 80, liquid)
+            rrect(d, ((380, 100), (620, 210)), 30, CORK)
+            for bx, by, br in ((470, 420, 14), (520, 520, 10), (480, 610, 12)):
+                d.ellipse(P([(bx - br, by - br), (bx + br, by + br)]), fill=WHITE)
+            stroke(d, [(440, 360), (440, 560)], 14)
+        base.alpha_composite(piece(draw_tube, 14))
+        base.alpha_composite(piece(draw_stand, 14))
+    else:
+        def draw_flask(d, layer):
+            neck = [(430, 150), (570, 150), (570, 380), (840, 840), (160, 840), (430, 380)]
+            d.polygon(P(neck), fill=GLASS)
+            liquid_top = 500
+            # the liquid fills the flask from liquid_top down (the flask's sides at that height)
+            def side_x(y):
+                t = (y - 380) / (840 - 380)
+                return 430 - (430 - 160) * t, 570 + (840 - 570) * t
+            lx0, lx1 = side_x(liquid_top)
+            d.polygon(P([(lx0 + 14, liquid_top), (lx1 - 14, liquid_top), (826, 826), (174, 826)]), fill=liquid)
+            rrect(d, ((400, 90), (600, 190)), 28, CORK)
+            for bx, by, br in ((470, 450, 14), (530, 420, 10), (500, 470, 8)):
+                d.ellipse(P([(bx - br, by - br), (bx + br, by + br)]), fill=WHITE)
+            label(d, 500, 680, 380, 230, band, exp, pct, crown)
+            stroke(d, [(400, 450), (290, 690)], 14)
+        base.alpha_composite(piece(draw_flask, 15))
+    finish(base, name)
+
+
+def boosters():
+    booster("icon_booster_small.png", (70, 220, 100, 255), (40, 170, 80, 255), "EXP 861", "+15%", "tube")
+    booster("icon_booster_big.png", (80, 160, 255, 255), (50, 110, 230, 255), "EXP 862", "+30%", "flask")
+    booster("icon_booster_huge.png", (255, 196, 60, 255), (236, 120, 30, 255), "EXP 863", "+50%", "flask", crown=True)
+
+
+ICONS = {"gift": gift, "wheel": wheel, "coins": coins, "crate": crate, "boosters": boosters}
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    gift()
-    wheel()
+    names = sys.argv[2:] or list(ICONS)
+    for icon_name in names:
+        FAST_OUTLINE = icon_name not in ("gift", "wheel")
+        ICONS[icon_name]()

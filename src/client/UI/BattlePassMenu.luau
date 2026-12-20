@@ -642,7 +642,12 @@ function BattlePassMenu.start()
 	local function isOpen(): boolean
 		return screen.Visible
 	end
-	shine(premiumBadge, 3.2, isOpen)
+	-- (the sweep clips: on its own inner frame, so the LOCKED tag sticking out above the badge isn't cut off, user
+	-- 2026-12-19 "the locked is being slightly hidden")
+	local premiumShine = make("Frame", { Name = "ShineClip", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
+		ZIndex = 7, Parent = premiumBadge })
+	corner(premiumShine, 12)
+	shine(premiumShine, 3.2, isOpen)
 	shine(premiumCard, 4.1, isOpen)
 	shine(deluxeCard, 4.7, isOpen)
 
