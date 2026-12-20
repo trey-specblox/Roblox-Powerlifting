@@ -1,0 +1,288 @@
+# A1 - HoAFq2P--dc "I Unlocked EVERY GYM in Gym League (Movie)"
+Game: Gym League (Roblox gym/lifting simulator). Range: 0:00-48:19, sheets 0001-0116.
+Video has NO SOUND for me (video-only download); sounds inferred only from captions (captions appear machine-translated from another language, so wording is odd).
+Coverage: sheets 0001-0116 read in order, every second of 0:00-48:19 (116 sheets x 25 s); 20 zooms (1:17-1:21, 1:52-1:55, 3:37-3:40, 5:06-5:12, 5:31-5:36, 5:43-5:48, 6:58-7:00, 7:01-7:03, 9:04-9:10, 9:52-9:56, 10:52-10:55, 13:08-13:11, 21:24-21:27, 21:36-21:40, 25:05-25:09, 25:46-25:51, 29:58-30:00, 32:30-32:33, 42:06-42:09, 47:17-47:20). Subtitles read for the whole range.
+Pure menus/talking stretches (still read): 2:53-3:12, 5:57-6:49, 9:35-10:47, 18:04-18:41, 20:50-21:17, 24:08-24:25, 25:17-25:36, 27:28-28:23, 29:25-29:43, 31:43-32:23, 38:45-39:06, 40:23-40:45, 44:31-45:02 (Discord patch notes), 45:25-45:55, 46:13-46:52.
+Editor (not game) effects: white chevrons/arrows, burned-in captions, black-and-white frames at sad moments (1:53, 7:11, 14:29, 20:35, 19:00 spinning, 28:37, 43:26), god-rays over the galaxy reveal (9:53), '?' marks (34:09), glitch smear (39:44), zoom-ins on results.
+
+## Effect log (appended as I read)
+NOTE: big white chevrons/arrows and caption words burned into the picture (0:00-0:12, 0:30, 1:37-1:39) are the YouTuber's EDIT, not the game. Treat bold captions/arrows/b&w as edit unless stated.
+
+- 0:00-0:30 Spawn lobby (talking). Player body = fat starter avatar with belly ("I see you have a belly"). Tutorial NPC talk with a glowing white ring under the player at the NPC (0:15-0:29) = "stand here" circle marker; dialogue box bottom.
+- 0:31-0:43 Hammer Curl machine: huge rotating DIAMOND icon floats above the station with the exercise name in big white outlined text ("Hammer Curl") + muscle icon (bicep) + target muscle % ("Biceps 70%", "Forearm 30%"). Standing on a purple pad. Right side: plate rack column (2/4/6/8 KG coloured plates yellow/green/blue, +/-), Auto Load, Remove Weights, Auto Train buttons. Bottom: blue energy bar "92/100" draining each rep. Top: "Tracked Quest: Total Power (11/50)" bar.
+- 0:44-0:50 Body Stats panel: avatar render + Stamina 100, Biceps 23, Forearm 10, Abs, Shoulders, Calves, Back (cm sizes).
+- 0:53-0:58 Adding plates: plates physically appear on the dumbbells (black discs, then grey) = loading is shown on the object.
+- ZOOM 1:17-1:21 (6fps): EVERY CLICK = one rep; each rep spawns a small "+0.6" pop-up with a muscle icon (bicep/forearm emoji-icon, red/white) on the body, drifting up and fading ~1 s; at fast clicking 4-6 pop-ups are on screen at once over the chest/arms. Cursor has a yellow "click burst" (3 short yellow lines) and a rising CLICK-SPEED MULTIPLIER beside the cursor: x1.6 -> x1.8 -> x1.9 -> x2.0 (caps at x2.0) - click faster = bigger multiplier, shown right where you click. Energy bar drops 1 per rep (92 -> 85).
+- 1:17.7 a vertical white light SHAFT rises out of the purple pad behind the lifter (thin bright beam, ~1/3 screen tall) while training.
+- 1:19.17-1:24 "SUPER SPEED MODE": energy snaps back to 99/100 and white anime SPEED LINES (radial streaks from all screen edges toward centre, ~25% of screen edge) appear and flicker for ~5 s; reps animate much faster; multiple +pop-ups. Captions: "We've just entered super speed mode... gaining momentum much faster... That's really cool". Body visibly slims (belly shrinks) across 1:17-1:30 = live body change from reps ("my belly disappeared!", "we can see our biceps").
+- 1:37-1:42 out of energy: character "falls"/collapses (captions "Nobody warned me I was just going to fall") - exhaustion = a physical fall.
+- 1:42-1:44 Leg press: weight list 1 KG...100 KG down the right; diamond icon "Legs 70% / Calves 30%".
+- 1:45-1:52 Aura reroll screen: dark backdrop, avatar centre with coloured glow, grid of aura icons each in their colour, "Roll Chances" list: Common 63.9%, Rare 25%, Epic 10%, Legendary 1% (purple Epic header, gold Legendary). "Premium Reroll / 10x Mythical Chance". Reroll costs money.
+- ZOOM 1:52-1:55: 1:53-1:54.5 leg press shown in black-and-white with a white light beam from top-left (looks like editor b&w gag; can't confirm game). Pop-ups "+0.6 / +1.4" muscle icons on legs. Multiplier x2.0 at cursor.
+- 1:55-1:58 Quests panel: "Claim Rewards" green button, Daily/Weekly unlimited quests with progress (Calves 48/12.5M etc).
+- 2:05-2:19 NPC gives money; Shop truck with green glowing ring on the floor in front (= interaction zone). Gym Store panel: Body Alters / Power-Ups / Limiteds tabs; Chocolate Bar 50$ (muscle growth + energy regen, 1 minute buff).
+- 2:24-2:39 Treadmill: diamond icon with heart "Stamina"; speed readout "10 st/s" with arrows; character runs.
+- 2:42-2:43 Daily Rewards panel: row of Day 1-7 tiles with item icons (potions, spins), yellow "Claim!" button; green toast at bottom "You have received your daily reward!". Then "Next Reward 24:00:00".
+- 2:49-2:51 Body Stats: Stamina 1,046, Legs 262, Biceps 224, Forearms 128, Calves 112, Triceps 84.
+- 2:53-3:12 Shop: VIP pass 349 Robux (gold hexagon badge "VIP", "+VIP Aura, +VIP title, 1.5x strength"), "Mutant Gene" 999. GYMs panel: Beach GYM, Underground GYM, The GYM, Golden GYM, Cyber GYM; each locked one shows padlock + "COMPLETE THE Tan / Rock / Steel / Diamond" (= gym unlock requires winning a named competition tier) + "Locked" button; Beach gym shows a photo thumbnail + Teleport. Purchase confirm dialog -> green toast "Thanks for purchasing!".
+- 3:13-3:22 Aura screen after buying VIP: avatar engulfed in big orange/yellow FIRE aura with glowing yellow eyes, black backdrop, "Exclusive" tag; aura icons in grid each glow in their own colour; question-mark "?" floating icons around avatar at 3:15 (mystery). Captions: "Oh my gosh there's our VIP aura. This is so amazing. Look at us!"
+- 3:23-3:37 Lat Pulldown (Back 70%/Biceps 30%): each rep pops "+0.9" back icons (blue back-muscle icon) scattered in a ring 1-2 body-widths around the lifter, not just on him. White light shaft behind again.
+- ZOOM 3:37-3:40 (6fps): 3:38.17 cut (edit) to 4 KG, title above name changed NEWBIE -> STARTER (rank title upgrade). Now with VIP aura: a golden-yellow flame BUBBLE ~1.5x body height wraps the lifter, with small yellow lightning crackles and embers, constantly flickering; pop-ups now "+3.6" (more weight = bigger number) in blue back icon + white bicep icon, 6-8 on screen, spread in a wide ring. Energy 1039/1040 (huge pool after treadmill). Multiplier x2.0 at cursor. "Recommended" mini-panel: per-muscle recommended kg next to weight list.
+- 3:38-3:47 aura flames fill ~1/3 of screen during lat pulldown; caption "It's so funny when our aura hits the machine".
+- 3:54-4:12 Body Stats panel left open while training: numbers TICK UP LIVE (Back 400 -> 456 -> 509...; Biceps 562 -> 705 -> 719) with tiny muscle-icon pop-ups flying across even the menu. Rate the Game popup (5 stars, Later) interrupts at 3:59 (clutter).
+- 4:13-4:19 Body visibly bigger: broad shoulders, big arms, small legs (caption "he has big arms, a huge back, and no legs" - muscles grow per trained muscle = disproportion is visible and funny).
+- 4:22-4:31 Abs station (bench/situp) with aura: big yellow fire burst, pop-ups; screen dims at 4:27-4:31 (likely menu opening behind/edit).
+- 4:33-4:34 Quests: Claim Rewards.
+- 4:35-4:51 Walking around; NPC dialogue rings (white glowing circle at NPC = talk spot, dims screen 4:42-4:43 during talk).
+- 4:52-5:02 SCHOOL COMPETITION entry: parked school bus; floor ring glows cyan/green with swirling light; big green floating title "School Competition" + "On cooldown" / "Starts in 26 sec" (counts down 25, 20, 19, 18, 15) + "Lobby 2/8" in green; signs with green "$$$" either side. Players stand in the glowing ring to queue.
+- ZOOM 5:06-5:12 (3fps): cut to an indoor gym-hall stage with BLACK LETTERBOX bars top and bottom (cinematic framing). Camera starts wide/low on centre court and slides/zooms in toward the two lifters (5:06.0-5:08.0, ~2 s push-in). Banner "ROUND 1 STARTING!" huge bright-green bold text with dark outline across the middle (~60% screen width) for ~2 s; a horizontal golden light STREAK wipes across behind it (5:06.67-5:07.33). Rank title + name above each player ("MUSCULAR" vs "STARTER"). Top: "ROUND 1/3" + timer 00:14 counting down.
+- 5:08-5:19 POSE MASH: "PRESS SPACE!" label over a long thin bar at the bottom; each press makes the avatar hit a new pose (double biceps, side chest...) and a small white 4-point STAR GLINT sparkles on the body (shoulder/elbow/knee), ~0.2 s each. The bar fills left->right and its colour warms from salmon/beige to yellow-green as it fills (5:09 -> 5:11.7). Opponent also poses with glints.
+- 5:20 "ROUND 2 STARTING!" green banner; 5:31 "ROUND 3 STARTING!".
+- ZOOM 5:31-5:36 (4fps): COUNTDOWN 3 -> 2 -> 1 in big teal/cyan bubbly numbers (~0.6 s each, centred over the player's chest, slight scale-in) then "GO!" in big gold/yellow bubbly letters (~1 s). Player body tints green during the countdown (selection highlight?). 
+- 5:24-5:43 Caption: "frantically pressing my spacebar... we are so close... couldn't do it... I'm spamming as fast as I can. Nothing." = mash with no visible feedback of WHY you lose (frustration). Round 3 he stops pressing; nothing moves.
+- ZOOM 5:43-5:48 (4fps): 5:43.75-5:45.0 whole screen goes BLACK & WHITE (desaturate, ~1.25 s) at timer 00:00 (may be game "time up" or editor gag; unclear), then colour returns with "2nd Place" in gold over the player + "($1.4x)" in green (reward multiplier for placement), on a soft horizontal light band; text slides up to head height (5:46.0-5:46.25), "You Got:" then reward ICONS POP IN one by one (protein chips bag x1 at 5:46.5, cash stack "482" at 5:46.75) with a scale pop; green "Continue" button. Small leaderboard top-right (names, total power, cash).
+- 5:50-5:53 "Match Results" panel slides over (dim), OK. Reward: $500 + tokens.
+- 5:57-6:31 Gym Store "Body Alters" = SKINS that need strength: grid of body textures (Normal, Gold, Shredded, Tan, Slate, Concrete, Rock, Metal, Shiny, Steel, Armored, Alien, Diamond, Water, Magma, Plasma) with lock icons and "750 - 2.5K" strength ranges, "1.5x Muscle Growth"; red warning text "Complete current body alter!" at 6:13. 6:08-6:11 player now GOLD skin (whole body metallic gold) = visible status. Limiteds tab: Starter Pack 349, Galaxy Pack 1999 with timer and stock counter (FOMO).
+- 6:33-6:49 Passes: VIP (OWNED), Auto Train, Galaxy Weight, Mutated Genes, Muscle Man etc. as glossy hexagon badges with prices.
+- 6:55-6:57 Body Stats panel numbers.
+- ZOOM 6:58-7:03 (6fps) FRONT SQUAT station (closest to our lift): diamond icon "Legs / Calves", barbell with BIG red + green plates that visibly get thicker when kg rises (26 KG -> 32 KG, plates added on the bar). Each click = one full squat rep (~0.5 s down-up), body sinks low and pops up; no struggle, no slow-down, no failure. Every rep throws pop-ups "+27.3" (red calf icon) and "+11.7" (white legs icon) around the body (number rises to +33.6/+14.4 with heavier plates = heavier weight -> bigger numbers, immediately visible). Gold aura flames + yellow lightning wrap the lifter, ~1.5x body size. Energy barely moves (1039/1040). Click multiplier x2.0 at cursor. "Like The Game" sign floating in world beside the station (clutter).
+- 7:00 Rate The Game popup again mid-training (annoying clutter).
+- 7:05-7:20 Body alter shop again; 7:11 a black-and-white frame of the shop (editor b&w again - b&w appears at "fail/denied" moments, so likely EDIT gag). 7:15 gold body flex close-up.
+- 7:21, 7:25 Aura screen with gold body + fire aura (purple "VIP Aura" title).
+- 7:26-7:31 Body Stats: "Buy Shredded" row with a green progress bar filling 99% -> 100% while training (unlock progress visible inside the stat panel). Captions "99% of the way there... that's it". Mission complete 1,500 power -> new body modifier.
+- 7:33-7:36 Quest Claim Rewards.
+- 7:39-7:54 Stone/"Shredded" skin; 7:41-7:50 NPC ring talk ("To unlock the next world you need 5,000 total power + third body shaper"). 7:52-7:54 close-up front view: ripped skin with visible abs = progression shown on the body.
+- 7:56-8:03 Gold body doing hammer curl (red/yellow plates on dumbbells), Push Press (barbell with red+green plates overhead), Lat Pulldown 100 KG list.
+- 8:13-8:21 Body alters: Tan; GYMs panel: Underground GYM LOCKED "COMPLETE THE Tan".
+- 8:19 popup "School Competition starts in 30 sec  [No] [Attend]" (competition invites appear as a prompt anywhere).
+- 8:24-8:43 Body Stats panel with live climbing numbers (Calves 2.52K -> 2.72K -> 3.07K -> 3.18K), weight goes 48 -> 52 -> 56 KG (auto load increments). Muscle-icon pop-ups float across the blurred background.
+- 8:44-8:52 Front squat (gold), Leg Press 100 KG.
+- 8:56-9:04 Body Stats header now "Unlock Next GYM" with every muscle at "100%" (green). Competition prompt again at the bottom.
+- ZOOM 9:04-9:10 (3fps) GYM UNLOCK: there is NO celebration. Player opens GYMs menu, Underground GYM shows padlock "LOCKED" + green "1,000$" button; click -> (9:08.33) padlock swaps to a dark photo thumbnail and button becomes "Teleport". That's all. Captions: "3 2 1 bang. Oh wait. Uh, that was a little disappointing." = ANTI-PATTERN: a big milestone with no fanfare feels flat.
+- 9:10-9:12 Quest reward claim ($2,500).
+- 9:15-9:20 Teleport LOADING screen: black, then a dark-red muscular silhouette with pink rim light + loading bar 64% + "Tips" text (teaser of the new gym's theme).
+- 9:21-9:31 Underground gym: dark brick room, warm lamps, green neon "$tore" sign; other players' aura fire visible at 9:21. Player label "MUSCULAR" rank title.
+- 9:35-9:51 Store: Energy Drink 1,000$, Protein Bar 100$; Limiteds pack purchase -> "Thanks for purchasing!" green toast.
+- ZOOM 9:52-9:56 (4fps) GALAXY aura reveal in the aura screen: body becomes a dark SILHOUETTE outlined in thin white, filled with purple nebula, white-purple glowing hair, white CONSTELLATION lines + star points drawn across the body, a glowing violet RING (portal) orbiting around the body (moves left over 9:54-9:56). Title "Galaxy / Exclusive" in purple. 9:53.75+ huge grey GOD-RAYS fan down from the top over everything incl. UI = editor overlay (covers menus), but shows the YouTuber adds rays to sell a reveal.
+- 9:58-9:59 Customize menu (titles/poses).
+- 10:00-10:13 Underground gym training: Barbell overhead/curl 280 KG, Front squat 100 KG on green platform; dark room.
+- 10:14-10:47 Buying passes: Galaxy Pack, Mutated Genes 999, Intelligent Trainer, Stamina Master (50% less vigor loss) - repeated confirm dialogs + "Thanks for purchasing!" toasts.
+- 10:48-10:49 "Thanks for purchasing" in world.
+- 10:50-11:06 Front squat (100 KG then 270 KG then 540 KG): plates are many thick black discs stacked on each side; with more weight YELLOW/GREEN/BLUE coloured plates get added (yellow 250, green 500, blue 750 KG) - you SEE the load grow.
+- ZOOM 10:52-10:55 (4fps): click multiplier ramps x1.6 (10:52.0) -> x1.8 (10:52.25) -> x2.0 (10:52.5) within half a second of clicking. Pop-ups now "+399" (red calf icon) / "+171" (white leg icon). 10:53.5 Galaxy aura switches ON INSTANTLY (no build-up): body turns dark navy silhouette with white star constellation lines, white-violet glowing hair, 2 violet rings (portals) orbiting the body, purple smoke at the feet, ~1.3x body size. Faint rainbow (red/green/blue) concentric rings bottom-right (10:53.5, 10:54.5-10:54.75) - another pop effect (likely a nearby player's/plate's ring; unclear).
+- 11:07-11:15 Body Stats live ticking: Calves 50.1K -> 52.3K -> 54.4K -> 56.6K -> 60.3K one tick per second (rolling counters in the menu). Captions ~11:00 "we're gaining about 200 points each time", 11:32 "2,000 strength points every time".
+- 11:16-11:26 Front squat 810 KG -> 1.04K KG: bar now carries HUGE plates - red bumper discs, blue, black, stacked to shoulder width+; 11:20-11:21 player zooms camera to a close-up of the loaded bar on his back (the bar loaded with giant plates is itself the trophy). Rank title above name changes MUSCULAR -> ATHLETE (11:20).
+- 11:27-11:35 Triceps Curl (4.52K KG): dumbbells glowing with violet rings; galaxy aura on arms.
+- 11:36-11:42 Stats: Triceps 5.70K..., Legs 62.6K, Back 13.4K.
+- 11:43-11:57 Walking; rank title above name now "CHAMPION" in gold (11:48+). Body very wide shoulders, tiny head (funny disproportion per caption 11:47 "my proportions look so strange").
+- 11:58-12:04 Push Press 90 KG -> 280 KG with galaxy aura (purple), rings orbit.
+- 12:05-12:07 Stats ticking. 12:08 hammer curl at 1.26K KG with red plates.
+- 12:12-12:31 Bench press (lying on bench, dumbbells/barbell with yellow plates at 280 KG, later blue/violet glowing plates with galaxy rings at 2.83K KG). Body Stats header "Buy Concrete" progress bar green filling (2.5K%?), next-skin progress always visible.
+- 12:33-12:36 Popup "Illegal Competition starts in 20 sec [No] [Attend]" over the stats panel.
+- 12:37-12:51 Illegal Competition queue in a back alley: big floating title "Illegal Competition", "Starts in 22 sec" ... "8 sec" countdown, "Lobby 1/8"; lime-green swirling ring on the ground; player stands in it. Rank title "HERO" above name.
+- 12:52-13:04 Competition stage (warehouse, forklift): letterbox bars; "GO!" gold; player body glows WHITE-HOT (bright bloom on the skin: body lit like a light bulb) during posing; "PRESS SPACE!" bar nearly empty, pink sliver = barely progressing (caption: "I can't do anything", competing in a gym above his level -> score zero).
+- 13:05-13:06 "ROUND 2 STARTING!" green banner; 13:07-13:08 countdown 3, 2, 1 (cyan).
+- ZOOM 13:08-13:11 (4fps): 13:09.0 hard cut to RESULT: entire background BLURS (depth-of-field blur), "1st Place" big gold text + "($1x)" green with a thin horizontal light line under it; 13:09.75 text slides up to the top, "You Got:", Continue button; 13:10.0 reward icons POP IN (energy drink bottle x1, cash stack 3.15K) slightly overshooting scale. 13:13 blur, 13:14-13:17 "Match Results" panel (only player). Captions: "3 thousand dollars... Wait, we received a score of ZERO" - 1st place with zero score because alone in lobby (hollow win).
+- 13:18 black fade, 13:19 back to street with cyan swoosh trail on ground.
+- 13:20-13:28 Stats: skin now grey Concrete. Quests.
+- 13:29-13:44 Underground gym; store Protein Bar 100$; front close-up of grey concrete-skin body 13:42-13:43 (head small vs giant torso).
+- 13:50-14:01 Abs machine 2.5K -> 4.82K KG; Body Stats header "Buy Rock" bar.
+- 14:02-14:07 Galaxy aura switched on while Body Stats open: the purple/black glow BLEEDS through the panel (aura visible around the panel's avatar render and in world); at 14:04-14:07 huge galaxy body silhouette, rings orbiting knees/hands, purple lightning; body = black starfield silhouette.
+- 14:08 Front squat 11.7K KG with black portal rings around the plates.
+- 14:12-14:24 Rock skin (dark grey stone), rank title "MYTHICAL". Body Alters shop: Slate, Metal etc.
+- 14:29 a b&w frame while walking (caption ~14:27-14:29 "Man, this sucks") - confirms b&w = EDITOR gag at sad moments, not the game.
+- 14:30-14:32 Wide Curl 20K KG with giant violet-glowing dumbbells; rank title "DIVINE" with sparkle, power "7.43M" above name.
+- 14:36-14:41 Stats header "Unlock Next GYM"; GYMs menu: The GYM LOCKED 10,000$.
+- 14:45-14:54 Illegal Competition "On cooldown" sign floating in alley.
+- 14:55-14:58 GYM UNLOCK #2: The GYM: padlock -> photo thumbnail + Teleport (again just a menu swap), 14:58 black fade (teleport). Caption 14:51-14:56 "Gamers, did you see that? $15,000. Academy number three. The academy has been unlocked." (excitement comes from the YouTuber, game gives nothing).
+- 14:59-15:10 The GYM (3rd gym): modern red-floored gym with green walls, glass windows. Other players with blue/orange fire auras next to the "Basic Competition" ring at 14:59-15:01 (multiplayer auras = social show-off). Other players show 600 million power.
+- 15:11-15:15 Metal skin looks like normal skin ("Wait, metal. I seem normal").
+- 15:18-15:36 Lat pulldown 59K KG etc, treadmill 768 st/s.
+- 15:37-15:42 Body Stats: Stamina 280K, Back 10.3M, Biceps 10.7M (huge numbers, K/M suffixes).
+- 15:48 GAME SETTINGS panel: toggles "Pop-up: On", "Show My Aura: On", "Show Others Aura: On", "Bigger Muscles: On" = players can switch off the number pop-ups and auras (game knows these effects can clutter/lag).
+- 15:49 galaxy aura near "Basic Competition" sign with pause icon.
+- 15:50-16:06 Galaxy aura standing: hair turns into a blinding WHITE GLOW BALL over the head (16:02-16:05: white bloom sphere ~ head size x2), purple smoke, rings orbit. Settings panel again: Titles / Music / SFX / Pop-up toggles.
+- 15:56-16:00 Store: Shiny skin; power-ups Protein Powder 1K$, Protein Shake 350$, Cheap Body Oil 350$ (oils boost competition money).
+- 16:07-16:14 Barfix 54K KG (dumbbell icon diamond "Barfix").
+- 16:17-16:23 Basic Competition queue: green ring, title + "Starts in 9 sec" -> "0 sec", "Lobby 2/8".
+- 16:24-16:36 Basic competition stage (dark red room): letterbox, "ROUND 1 STARTING!" green; posing with galaxy aura (aura shows in competitions too - your cosmetics are on stage). "ROUND 2 STARTING!", countdown 3.
+- 16:37-16:44 Result "2nd Place ($1.4x)", You Got: drink x1, cash 5.46K; Match Results panel with Name / Score columns. Captions: "not the slightest chance... I'm trying my best... zero points, baby".
+- 16:45-17:04 Galaxy body walking; new rank title "SUPERNOVA" (16:55) with power number above the name. 16:51 caption "we just died" (energy ran out = character died/collapsed; not clearly visible). Stats header "Buy Shiny".
+- 17:05-17:27 Walking with galaxy aura (glowing white head orb, purple rings); Body Alters shop Shiny/Steel/Armored; "Basic Competition starts in ... [No][Attend]" prompt under the player.
+- 17:28-17:31 Competition result: Match Results panel (2 players) on red stage.
+- 17:33-17:53 Quests & NPC talk (white ring under the player, dialogue box).
+- 17:56-17:59 Body Stats "Shiny" with Back 387M, Triceps 862M.
+- 18:04-18:12 Power-ups store: Chips, Master Drink, Chicken Wings 75$, Protein Powder 1K$.
+- 18:13-18:16 Eating many power-ups: purple lightning crackles around the galaxy body.
+- 18:21-18:28 Forearm station; stats Steel; "Buy Steel" header.
+- 18:32-18:41 Ultra Potion Pack 869 Robux purchase -> "Thanks for purchasing!".
+- 18:46-18:52 BUFF BAR: the row of active buff icons above the energy bar now spans ~1/2 screen width (~18 icons with timers) - clutter; energy bar text "billions".
+- 18:53-18:54 Push Press 1.9M KG: plates glow with violet ring portals at both ends.
+- 18:55-18:59 Stats Shoulders 1.34B..., 19:00-19:03 b&w ROTATING panel = editor gag.
+- 19:04-19:09 Shoulder press machine 1M-5M KG list; other player "choi..." beside.
+- 19:11-19:16 Body now dark steel/black skin, very wide; leaderboards boards on the wall (glowing LED-framed boards red/green/blue) at 19:12-19:15.
+- 19:17-19:22 GYM UNLOCK #3 (Golden GYM 50,000$): padlock -> photo + Teleport -> black screen 19:22. Same no-fanfare menu swap.
+- 19:23-19:34 Golden gym: gold walls with vertical LED light strips, glossy black-white checker floor, "Shiny Competition" title over a cyan glowing ring.
+- 19:35-19:47 Treadmill next to another player (both running, "24576 st/s"); 19:45-19:46 white anime SPEED LINES return (super speed mode, ~2 s).
+- 19:50-20:00 Golden gym pull machine; other player with white spiky hair stands in front of camera (other players block the view - no camera handling for crowds).
+- 20:01-20:15 Body Stats "Buy Armored" bar; numbers in B (billions).
+- 20:16-20:21 ARMORED skin: body covered in silver metallic plates - big visual change. Title "SUPREME".
+- 20:22-20:32 Bench/lying station with a black-violet portal ring on the barbell (78M -> 80.6M KG); "Buy Alien 13%" progress header.
+- 20:33-20:38 Galaxy aura in golden gym; 20:35 b&w frame (editor).
+- 20:39-20:49 Alien skin shop (purple), walking near "Shiny Competition" ring (cyan).
+- 20:50-21:07 Power-ups: Cheap Body Oil 350$, Shiny Oil 2K$, Creatine Powder 2.5K$, Premium Body Oil 2.5K$ (oils = competition boost).
+- 21:08-21:17 Shiny Competition ring; Quests Monthly.
+- ZOOM 21:24-21:26 (4fps) SHINY COMPETITION (silver Steel skin, solo front view, orange wall stage): countdown "1" cyan with green body tint, "GO!" gold (~0.5 s), then mash: each press = new pose + 1-2 tiny gold STAR glints on the body; bar fills fast (beige -> yellow-green) within ~1 s at 21:25.25-21:26.
+- 21:18-21:36 After using oils (caption "we really crushed it in this round... perfect round") the PRESS SPACE bar stays FULL GREEN the whole round. No extra fanfare for a perfect round in-game.
+- ZOOM 21:36-21:40 (3fps): 21:37.33 bar disappears + small leaderboard pops top-right; 21:37.67 "1st Place" appears SMALL at waist height and scale-pops to full size by 21:38.0 (~0.33 s) on a horizontal warm-gold glow band; "($1x)" green. 21:39.0 "You Got:" + rewards (GYM oil bottle x1, cash 13.5K) + Continue; 21:39.33 view zooms in (letterbox gone - likely editor zoom). Captions: "13,000. Wait, why is it a 1x multiplier? ... Ooh, 98.3. This is crazy." -> the SCORE is not shown big in the result; he finds 98.3 in a small panel. Weak: the number that matters is hidden.
+- 21:43 Match Results; 21:44-21:56 golden gym; "Buy Diamond" header; Alien skin (purple).
+- 21:57-22:04 DIAMOND skin: whole body glossy ice-blue crystal; Triceps curl 200M KG with violet portal-ring dumbbells.
+- 22:05-22:23 Body Stats left open for ~18 s while training: numbers tick (Triceps 6978 -> 7238...), aura rings peek above panel. Caption "a full energy bar grants us 2% progress" (grind).
+- 22:29-22:33 "Unlock Next GYM" header; competition prompt "Shiny Competition starts in 9 sec [No][Attend]".
+- 22:34-22:40 Water skin (glossy translucent blue) bought; 22:41-22:42 front close-up: glossy blue water body (title "PARAGON").
+- 22:43-22:45 GYMs: Cyber GYM LOCKED 100,000$.
+- 22:46-23:04 Shiny Competition queue: title + "School Competition is starting!", "Lobby 1/8", glowing lime ring with gold sparkle rim.
+- 23:05-23:09 Competition shown BLURRED (editor blur? or DOF) with green toast "Successfully redeemed the rewards!" (oil used).
+- 23:10 "2nd Place ($1.4x)" + glow band; 23:11-23:12 rewards GYM oil x1 + cash 14.9K; 23:13-23:16 Match Results table with ranks 1-3 coloured icons and SCORES (97.7, 96.4...) - close race decided by small decimals, shown only in a small table.
+- 23:17-23:22 red warning text across the bottom ("complete the tutorial before participating...") - bug.
+- 23:24-23:32 Front close-ups of water body, title PARAGON.
+- 23:36-23:43 GYMs list: teleport previews for each unlocked gym (Beach, Underground, The GYM, Golden), Cyber GYM 100,000$ -> unlock -> grey loading 23:43 (no fanfare again).
+- 23:44-23:50 CYBER GYM: dark room with neon cyan/green line lighting, giant glowing white-cyan muscle STATUE at the entrance (23:45), "Olympia Competition" ring. Caption 23:46 "This looks absolutely incredible" - the NEW PLACE is the reward.
+- 23:51-24:07 (new session) beach gym; GYMs now list "Gravity GYM - COMPLETE THE Plasma - Locked". Body alters list grows (Emperor, Sun, Plasma, Calcium...).
+- 24:08-24:25 Codes panel "Follow Us": typing codes; green toasts "5x Pose & Aura Roll Claimed!", "1x Protein Shake Claimed!", "Powerups & 3x (Pose & Aura) Roll Claimed!" (text appears both in panel and under it).
+- 24:26-24:34 Galaxy aura walking near shop.
+- 24:35-24:36 loading screen (Roblox teleport). 24:37-24:46 Cyber gym again with galaxy aura: neon line ceiling, glowing white statue/"W" sign; "Olympia Competition" ring.
+- 24:47-24:55 Body Alters list: Diamond equipped, Plasma/Magma/Sun/Emperor/Calcium locked with strength ranges.
+- 24:57-25:04 Aura screen with Galaxy: rings orbit randomly around the silhouette.
+- ZOOM 25:05-25:07 (4fps) AURA ROLL CYCLE (spins: "Spin: 13 -> 12"): aura NAME + RARITY text flashes over the avatar's chest, changing every ~0.25 s: "Super Saiyan God / Legendary" (GOLD-orange gradient text) -> "Nen / Rare" (blue) -> "Pink Aura / Common" (white) -> "Green Aura / Common" -> "Orange Aura / Common" -> "Nen / Rare" -> "Super Saiyan God / Legendary" again... the slot cycles through and repeatedly FLASHES the Legendary name to tease before landing. Green "Skip" button under it. Text colour = rarity colour.
+- 25:15-25:16 a teal/cyan fire aura result "Curse / Rare" (teal smoke flames around the water body).
+- 25:17-25:36 Shop: more passes; Instant Cash packs ($250,000 etc.).
+- ZOOM 25:46-25:51 (3fps): rolls on the water body with orange fire background: "Pink Aura Common" + red text "You already have this aura :(" (duplicate feedback); 25:46.67 lands "Super Saiyan / Epic" (purple text) -> the aura APPLIES immediately (yellow-orange flames + yellow lightning crackle); 25:48.0 previews Galaxy, 25:48.67-25:49.67 Super Saiyan equipped: body turns translucent cyan-gold with huge yellow flame burst filling the right half of the screen. Rarity list on the right shows Mythical (0.1%) red tier at the bottom ("Ultra Instinct"). 25:50 editor zoom onto the list.
+- 25:50-26:11 More rolls with Super Saiyan equipped (yellow flame burst fills the screen behind the cyan body): names flash in rarity colours (Pink Aura white, Common Fog, Default, Dark purple "Epic", Nen blue, Red Aura, Curse blue, Purple blue "Rare", Esper purple, Rage blue); repeated red "You already have this aura :(" on duplicates. Caption: "Dark. A brand new aura" / "we went from three to nine auras" (collection count).
+- 26:12-26:13 switches back to Galaxy (best money boost).
+- 26:14-26:15 Super Saiyan aura in Cyber gym world: yellow flame pillar around the player, with "Olympia Competition" prompt.
+- 26:16-26:33 Galaxy walking in cyber gym (rings drift on the floor around the player); Body Stats "Buy Water".
+- 26:34-26:39 Treadmill 786,432 st/s with water body (caption: "step on the treadmill when you enter a new world" - energy cap).
+- 26:40-26:53 Treadmill with huge water body (back view).
+- 26:54-26:55 Olympia Competition queue ("School Competition is starting!").
+- 26:56-26:59 Olympia stage: black bars, cyan horizontal light bars behind; countdown 3, 2, 1 in teal over the galaxy body, "GO!" gold.
+- 27:00-27:15 Mashing, bar barely moves (red sliver at the left edge) -> caption "we haven't made any progress, I'm spamming... What is the point?" Galaxy rings orbit. "ROUND 1/3" label.
+- 27:16-27:18 "ROUND 2 STARTING!", 3, 2 (cut by editor).
+- 27:19-27:22 "1st Place ($1x)" small, cash 18.9K reward pops; 27:22 editor zoom in; 27:23-27:24 Match Results.
+- 27:28-27:32 Body Alters: Water costs money; red "Not enough money" text at 27:32.
+- 27:33-27:39 Buying $250,000 Instant Cash with Robux (2499) -> "Thanks for purchasing!".
+- 27:42-27:45 Water body equipped; 27:46-27:53 body is SMALL/THIN again under the galaxy aura (caption "wow, we're thin again. It's crazy to see this") = each new body alter RESETS visible muscle size (fresh growth loop; the shrink itself shown without any transition).
+- 27:55-28:23 Stats; Power-ups store in cyber gym (Rurate, Shiny Oil 3K$, Random Potion 15K$, Creatine 5.25K$, Small Speed Potion 35K$...); red text "You have reached the max..." 28:10 (buff stack cap).
+- 28:29-28:44 Stats panel live (T = trillions); 28:37-28:39 b&w shrinking panel = editor gag ("nothing is going up, still 0% progress").
+- 28:45-28:49 Lat pulldown 800M KG with galaxy aura; captions "we're going into Super Saiyan mode... still 1%".
+- 28:50-28:59 Stats.
+- 29:00-29:03 Rank title "PHENOMENAL"; galaxy close-up, black portal ring close to camera (fills 1/4 screen).
+- 29:05-29:22 Bench/Shoulders station 6.81B KG, stats.
+- 29:25-29:43 Hyper Pump pass + Ultra Potion Pack bought (Robux) -> "Thanks for purchasing!".
+- 29:49 red text "You have reached the maximum ... purchase" (cap).
+- ZOOM 29:58-29:59.3 (6fps) BENCH PRESS (Cyber gym, 7.55B KG): lifter on bench, bar ends are BLACK-HOLE PORTALS (glowing violet rimmed black discs ~2x head size) instead of plates; a tall cyan light pillar rises behind. Each rep: arms press up/down ~0.5 s, pop-ups "+32.9B" / "+98.9B" with muscle icons. Energy bar DRAINS IN BIG CHUNKS per rep: 2,093,258,973 -> 1,824,299,020 -> 1,733,845,429 -> 1,644,794,102 -> 1,502,544,858 -> 1,491,333,202 -> 1,394,495,979 -> 1,048,544,979 -> 973,014,375 in 1.3 s (~10% per rep) = the "cost" of a heavy rep is shown as an emptying bar (closest thing to struggle in this game). Multiplier ramps x1.5 -> x1.7 -> x1.8 -> x2.0. "Olympia Competition starts in 28 sec [No][Attend]" prompt sits under the lifter during training.
+- 30:25-30:27 Bench press (water body) with portal plates; 30:28-30:46 galaxy walking, rank "UNRIVALED"; 30:34 aura screen.
+- 30:47-30:49 store. 30:54-31:07 Bench 14B KG with portals and cyan light pillar; stats (Chest 43.4T...).
+- 31:08-31:13 Quests Monthly.
+- 31:14-31:26 Crunch station: glowing cyan-white MUSCLE STATUE behind the machine (decor); 31:25-31:26 top-left money feed list "$ 30,000$ / $ 60,000$ / $ 80,000$" stacking (cash income ticker).
+- 31:27-31:39 Galaxy walking; Shop $250,000 cash.
+- 31:40-31:41 another player's title "DIVINE RULER" (gold) floating - status visible to others.
+- 31:43-32:23 long store browsing (Small Pump Potion 15K$, Creatine, Protein Powder, Shiny Oil, Protein Shake, Rurate, Steak, Cheap Protein Powder, Protein Bar, Master Drink); Olympia prompt counting down "Starts in 18 sec ... 3 sec" under the store panel.
+- 32:24-32:26 Olympia queue: title + "Starts in 2 sec / 1 sec", Lobby 1/8.
+- 32:27 "ROUND 1 STARTING!"; 32:28-32:29 3, 2.
+- ZOOM 32:30-32:33 (3fps): PRESS SPACE bar COLOUR RAMP: empty (32:30) -> RED-salmon sliver (32:30.33) -> orange (32:30.67) -> tan (32:31) -> yellow-tan (32:31.33-32:32) -> yellow-green (32:32.33) -> full bright GREEN (32:32.67) in ~2.3 s of mashing. Each press: a new pose (double biceps / lat spread) + tiny white star glints. Camera slowly drifts/pushes. Galaxy aura visible on stage.
+- 32:34-32:37 bar stays full green; 32:38 "ROUND 2 STARTING!"; 32:39 "3"; 32:40-32:41 a dark settings/leaderboard panel (editor or menu); 32:42-32:46 round 2 bar full green; 32:47 "ROUND 3 STARTING!"; 32:48-32:49 3, 2; 32:50-32:54 round 3 bar filling.
+- 32:55-32:58 Result "1st Place" + Protein shake x1 + cash 31.5K; Match Results. Caption 32:31-32:37 "we're really making progress... at least in the first round we can basically strike a pose. That's really cool" = filling the bar fully triggers a completed POSE (the reward moment of the mash is the full pose). 32:37 "why is there no music?" / 33:25 "maybe that's why there are no sound effects, I left it turned off" (he played with SFX off for a while - sound clearly matters to him).
+- 33:00-33:10 Galaxy walking; Crunch station (water body lying, portal ring on the chest).
+- 33:11-33:21 Stats; 33:22-33:23 Abs station: body glows; caption 33:19 "we finally have our first maximum attribute. 100% in the abdomen. Let's go, gamers" - no game feedback seen for the 100% max.
+- 33:27-33:29 Game Settings: Titles Open, Music 0%, SFX 60%, Pop-up On.
+- 33:30-33:50 Triceps curl, Lat pulldown (water body, blue), stats; GYMs list Gravity GYM LOCKED "Plasma".
+- 33:51-34:04 Stats panel live (Back 51.4T -> 56.5T).
+- 34:05-34:09 cyber gym; Barfix 19B KG; 34:09 white "?" marks around the stats panel = editor gag ("is this better or worse?").
+- 34:10-34:22 Deadlift station (34:15: "Deadlift" diamond, 16.7B KG, portal plates) - shown only 1 s; lat pulldown water body.
+- 34:23-34:40 Body Stats: the panel's avatar render HIGHLIGHTS the trained muscle in bright YELLOW, blinking on/off (34:26, 34:31-34:32 biceps yellow; 36:28-36:34 abs/chest yellow blinking) = "this muscle is growing" cue on the body diagram. Header "Buy Magma" bar.
+- 34:41-35:31 MAGMA skin: black body with glowing orange LAVA CRACKS; body thin again after the skin change. Wrist curl with violet portal dumbbells. Water/Plasma/Magma shop.
+- 35:37-35:49 Treadmill 786,432 st/s; 35:44-35:49 camera pushed into the station's big diamond icon "Stamina 100%" (icon fills 1/3 screen - world icons can block the view).
+- 35:50-35:54 brown skin front close-up (title "VIP").
+- 35:57-36:03 Crunch 20B KG: lifter lying, a black portal ring on the chest; cyan statue behind.
+- 36:06-36:13 Ultra Potion Pack again -> "Thanks for purchasing!".
+- 36:15-36:23 galaxy aura idle in corridor (rings orbit, purple lightning crackles).
+- 36:24-36:39 Crunch + stats with yellow muscle highlight blinking; energy bar 3.17T.
+- 36:40-37:19 Stats panel (Magma body), Lat pulldown 10B KG (orange body arms up), Crunch, Biceps curl, Wrist curl with violet portal rings; galaxy toggled on/off.
+- 37:20-37:29 store: Plasma skin.
+- 37:30-37:53 Wrist curl 20B KG: another player's lava-skin with matching portal plates beside; 37:43 camera close-up of 2 big portal rings filling 1/2 screen; galaxy aura ON 37:48+ (rings multiply around: ~8 violet rings on screen = very busy).
+- 37:54-38:02 GYMs: Gravity GYM locked "Plasma"; Stats "Buy Plasma" bar.
+- 38:03-38:18 galaxy walking past glowing statues and "Olympia Competition On cooldown" signs; other player "PARAGON tonkatsu" with blue body.
+- 38:19-38:44 Quests; PLASMA skin equipped (purple crystal), then Sun skin (white) previewed.
+- 38:45-39:06 Store (Chocolate Bar etc) open ~20 s while "Olympia Competition Starts in 30/25/20 sec [No][Attend]" prompt counts down under it.
+- 39:07-39:09 Bench Press with plasma (purple glitter) body, portal plates.
+- 39:10-39:13 Bench press plasma body (purple crystal), giant black portal plates either side (each ~1.5x the head), arms up/down.
+- 39:14-39:23 Stats; 39:24-39:28 Bench with galaxy aura: rings + muscle-icon pop-ups everywhere (~10 on screen), overhead camera.
+- 39:29-39:43 Stats: avatar render toggles plasma/galaxy; muscle highlight in white/yellow on chest (39:31-39:37). Caption: "just a game of patience... ~1000% increase in muscle mass with all passes".
+- 39:44 glitch/pixel-smear transition (editor).
+- 39:45-39:47 Triceps curl: huge purple plasma body, title "VIP".
+- 39:48-40:11 Stats; 40:04 caption "There you go. 100% on the triceps" - again no in-game celebration for maxing a muscle (only the % text).
+- 40:12-40:22 galaxy walking past "Olympia Competition".
+- 40:23-40:45 long store browsing.
+- 40:46-41:05 Lat pulldown plasma; stats (yellow highlight on legs 41:02).
+- 41:06-41:13 Bench press: purple body lying, portal plates, camera overhead/close.
+- 41:14-41:19 Shop.
+- 41:20-41:23 GYMs: Gravity GYM LOCKED -> 41:22 thumbnail + Teleport (unlock possible). Caption 41:29-41:55: "Gamers, honestly, I don't know if I've ever been happier completing a challenge than this one... we can unlock the next gym... after about 10 hours of training. How much money? 500." - the biggest emotional milestone of the video gets a padlock swap and a $500 number.
+- 41:24-41:31 bench with galaxy; 41:32-41:39 galaxy walking, Olympia prompt.
+- 41:40-41:48 Sun skin preview (white); aura screen; Stats "Unlock Next GYM".
+- 41:49-42:05 galaxy walking; GYMs: Gravity GYM LOCKED 500,000$.
+- ZOOM 42:06-42:09 (3fps) GYM UNLOCK #5 (Gravity, the big 10-hour goal): 42:07.33 click 500,000$ -> 42:07.67 padlock simply swaps to a picture of the new gym (a domed spaceship) + "Teleport" button. No sound cue visible, no flash, no banner, no confetti. -> 42:09-42:15 seven seconds of plain black "Loading..." with a spinner.
+- 42:16-42:22 Gravity gym: spaceship interior (round porthole windows, red floor), out the door: alien green-yellow sky, blue ground, domed ship. Caption "Wait, is there an outside? Oh, that's so cool" - the new environment is what sells the moment.
+- 42:23-42:54 LEADERBOARD WALL: three tall boards with neon frames - "Top 100 Strongest" (red), "Top 100 Money" (green), "Top 100 Time Played" (blue) with avatars and numbers (3.05Qn...). Player walks along reading them ("three quintillion... a thousand times more than me"). "Dragon Competition - On cooldown" sign.
+- 42:55-43:12 Gravity gym; inside the ship: white glowing head orb, plasma/galaxy body.
+- 43:13-43:23 Wrist curl 2.21B KG(?) in gravity gym: purple plasma body with portal-ring dumbbells; caption "two little training sessions and we're dead... Click once. We died." - energy cost in a new gym is massive: ONE click empties the bar (43:24-43:27 the bar empties, character drops). 43:26-43:27 b&w frame (editor, "we died").
+- 43:28-43:54 Treadmill in gravity gym (speed readout climbs to 50,331,648 st/s); coloured concentric ring icon (red/cyan) at the right edge = a speaker/sound object? (unclear).
+- 43:55-44:10 NEW SESSION (update 3): beach gym; new purple-white armored body skin (Frieza-like). "Like The Game" floating sign everywhere.
+- 44:11-44:20 GYM PASS (season/battle pass) panel: grid of level tiles with green checkmarks (+50, +100... rewards), "Six Paths Aura" prize on the right, "BUY SKIPS". GYM Crate panel: "Spin for 2x Aura" with crate tiles (Mega Potion, Hellsing Aura...). Daily Rewards grid (Day 1-30 tiles with locks), "Godspeed Aura" prize; green toast "You have received your daily reward!". Quests with +XP rows.
+- 44:30 Daily Rewards "Next Reward 23:59:xx".
+- 44:31-45:02 Discord update log (editor shows patch notes: new gym, body alters, powerups, auras, poses, music, gear system, crates, Skip Animation changes...). Not gameplay.
+- 45:03-45:24 GYMs list now has Pirate GYM LOCKED "Emperor"; Body Stats; shop: new body alters Leopard, Fish, Hakki.
+- 45:25-45:44 Emperor skin equipped; new Fruits (Cash Fruit, Toning Fruit "35% better posing", Divine Fruit) locked.
+- 45:45-45:55 Codes: "2x Toning Fruit Claimed!", "1x Divine Fruit Claimed!" green toasts.
+- 45:59-46:03 teleport to Gravity gym: Roblox loading with gym thumbnail, then a loading screen showing a white/purple muscle figure + "Game is loading" bar.
+- 46:04-46:12 SEAKING PACK world showcase: a red-neon lit pedestal with a 3-headed muscle model, big floating "SEAKING PACK" title + stock counter "9872/10000" + price, giant green "BUY" sign, "LIMITED TIME PACK" (FOMO in the world). Other player's title "UNIVERSE CONQUEROR".
+- 46:13-46:44 Poses / Customize (Appearance sliders: Body, Hair...) and GEARS panel: equipment icons incl. "Red Lifting Belt", "Golden Lifting Belt", "Cowboy Belt", sweatbands, bandana, Exo Skeleton, Emperor Horns, Oni Mask - each with stat bonuses (Training Speed +x%, Stamina Regen). Gear Slot locked (399 Robux).
+- 46:45-46:57 Insufficient Funds -> Buy Robux page -> "Thanks for purchasing!".
+- 46:58-47:04 Aura screen: CONQUEROR aura: dense red lightning/vein tendrils around the white body, red title "Conqueror".
+- 47:05-47:09 aura grid tooltips (Galaxy 2.5x cash, Demon Emperor 2x cash); editor zooms.
+- ZOOM 47:17-47:20 (3fps) CONQUEROR aura in world: every ~0.3 s a fresh burst of jagged RED lightning slashes and black-red curved blades erupts around the player (covers ~1/2 screen at 47:18.33), plus red droplet sparks; constantly re-spawns, never still. Title above name "FILTHY RICH". The Seaking pack showcase glows red behind.
+- 47:21-47:52 Gears: Seaking gear equipped -> 3 serpent HEADS sprout from the back of the character (47:31-47:38) = equipment visible on the body; extra slot purchase "Thanks for purchasing!".
+- 47:53-48:01 GYM Crate "Spin for OP Aura" panel (Hellsing Aura red, gold aura), GYM PASS level grid.
+- 48:02-48:19 Outdoors: Basic Gear Crate / Premium Gear Crate stands (gold crates with "GYM LEAGUE" logo, floating odds boards with % per item, green "E" prompt). 48:19 crate spin reel (horizontal strip of gear icons) starts - my range ends here.
+
+## Core loop
+Click (or Auto Train) at a machine: every click = one rep that costs energy and throws +N muscle pop-ups; muscles grow live and visibly, until each muscle hits 100% for the current "body alter" (skin). Buy the next skin -> body resets thin, grow again; enough skins -> pay to unlock the next gym (world). Side loop: queue for a posing competition (mash Space for 3 rounds) for money; roll auras (rarity gacha) that wrap your body in big VFX.
+
+## TOP PATTERNS (what makes it feel good, with evidence)
+1. Every input gets an instant, stacked, on-body answer: each click = rep animation + 1-2 "+N" pop-ups with a muscle icon drifting up from the body; at fast clicking 4-10 are on screen at once (1:17-1:21, 3:37-3:40, 6:58-7:03). Numbers scale with load (+0.6 -> +3.6 -> +27.3 -> +399 -> +98.9B).
+2. Speed is rewarded where you look: a click-speed multiplier sits next to the cursor and climbs x1.5 -> x2.0 within half a second (1:17, 10:52, 29:58). A "super speed mode" adds white anime speed lines around the screen edge for a few seconds (1:19-1:24, 19:45).
+3. Load is visible on the object: plates appear/grow on the bar as kg rises (0:53, 6:58 -> 7:01, 10:50, 11:16-11:21 bar stacked with giant plates; later plates replaced by black-hole portals 29:58). The player zooms the camera onto his loaded bar as a trophy (11:20).
+4. The body IS the progress bar: belly shrinks, arms/back balloon live (1:17-1:30, 4:13); skins (gold, rock, steel, armored, water, magma, plasma) are huge visible status changes; rank titles above the name upgrade (NEWBIE -> STARTER -> MUSCULAR -> ATHLETE -> CHAMPION -> MYTHICAL -> DIVINE -> SUPERNOVA -> PARAGON -> UNRIVALED -> FILTHY RICH).
+5. Auras make every rep look powerful: always-on flame/lightning/galaxy/red-blade VFX 1.3-2x body size that keep re-spawning (3:38, 10:53, 47:17). Rarity is colour-coded everywhere (Common white, Rare blue, Epic purple, Legendary gold, Mythical red).
+6. Anticipation before a reveal: aura roll flashes names in rarity colours every ~0.25 s and repeatedly flashes the Legendary name before landing (25:05-25:07); duplicates get red "You already have this aura :(" text.
+7. Competition presentation: queue ring with big countdown title ("Starts in 9 sec", "Lobby 2/8"), cut to a letterboxed stage, slow camera push-in, huge green "ROUND 1 STARTING!" with a gold light streak, cyan 3-2-1, gold "GO!", mash bar that ramps red -> orange -> yellow -> green (32:30-32:33), white star glints on each pose, then a result "1st/2nd Place ($1.4x)" that scale-pops on a gold light band with background blur and reward icons popping in one by one (5:43-5:48, 13:08-13:11, 21:37-21:40).
+8. The cost of a heavy rep is shown: energy bar drains in big chunks per rep at heavy loads (bench, 29:58: ~10% per rep) and the lifter collapses/"dies" when empty (1:37, 43:21).
+
+ANNOYING / WEAK (also useful):
+- Big milestones have NO fanfare: every gym unlock is a padlock icon swapping to a thumbnail + "Teleport" button, then a black loading screen (9:08, 14:56, 19:21, 23:42, 42:07). Captions: "3 2 1 bang. Oh wait... that was a little disappointing" (9:01); the 10-hour goal (41:29-42:15) got nothing. Maxing a muscle to 100% (33:19, 40:04) also gets no in-game moment.
+- Mash results are opaque: he spams and "nothing", with no reason shown (5:24, 16:28, 27:00); the decisive score (98.3, 97.7 vs 96.4) is hidden in a small table, not shown big (21:42, 23:15).
+- Clutter: Rate-the-Game pop-ups mid-training (3:59, 7:00), "Like The Game" signs everywhere, competition prompts under the player, buff icon row across half the screen (18:46), 8+ aura rings at once (37:48), giant station icon blocking the view (35:44). The game itself offers toggles for Pop-ups/My Aura/Others' Aura (15:48) - proof these effects can overwhelm.
+- No struggle at all in the lift itself: every rep is the same fast loop, never slows, never fails.
+
+## Ideas for a powerlifting attempt (cheap = C)
+- (C) On every mash press / timing hit: a small "+kg" or "+drive" pop-up with an icon rising from the bar or the lifter's chest, plus a tiny white star glint; several stacked at high mash speed.
+- (C) A press-speed multiplier text right by the action (x1.2 -> x2.0) so mashing faster is visibly rewarded; at top speed briefly add white anime speed lines at the screen edges (the "grind breakthrough" moment).
+- (C) Mash/drive bar that ramps colour red -> orange -> yellow -> green as it fills (exact ramp at 32:30-32:33); full green = lockout.
+- (C) Attempt intro like their round start: letterbox bars, slow camera push-in on the platform, big bold "ATTEMPT 3 - 250 KG" title with a gold light streak wiping behind, then a countdown-free command ("SQUAT!") in gold - reuse our referee commands instead of 3-2-1.
+- (C) Show the cost: a stamina/effort bar that drops in chunks per mash at heavy weights and visibly runs low in the grind; if it empties, the lift fails (gives the "struggle" the user wants, unlike Gym League's flat reps).
+- (C) Plates must be visible and loaded on the bar as the attempt weight rises; give the camera a beat on the loaded bar before the walk-out (Gym League players zoom on it themselves).
+- (C) Verdict like their result: background blur, "GOOD LIFT" scale-pops from small to full in ~0.3 s on a horizontal gold light band, then reward icons pop in one by one. Show the big number (kg / PR / total) LARGE - do not hide the score in a table.
+- (Medium) Do what Gym League fails to do on milestones: a PR / meet record / total gets its own moment (banner, flash, crowd), since the YouTuber's biggest disappointment was unlock moments with no fanfare.
+- (Medium) Optional cosmetic aura/glow on the lifter during the grind that intensifies with effort (flicker more, grow) - but keep it small and toggleable (their 15:48 settings show auras clutter).
+- (Medium) Rank title above the name upgraded by meet results (visible to others).
+- Avoid: pop-ups/prompts during an attempt (our no-screen-clutter rule agrees), rings/VFX that hide the lifter, and an identical rep loop with no slow-down.
