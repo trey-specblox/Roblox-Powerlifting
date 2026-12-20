@@ -74,6 +74,12 @@ local CARD_TOP = 168
 local LEFT = 172
 -- The standings' top in the lobby: on the right, under EXIT.
 local STANDINGS_TOP_RIGHT = 110
+-- During a meet, against the left edge (user 2026-12-20: "move this panel more to the left, the panel blocks the entire
+-- view of the lifter its weights and the rack"; at LEFT, 172, it reached the middle of the screen). The meet tabs that
+-- LEFT makes room for are hidden while lifting. Its top is lower than the card's, so its title tag (24 above it) clears
+-- the REWARDS button and the boost note under it (to 164 from the top, Studio 2026-12-20).
+local STANDINGS_LEFT_LIFTING = 24
+local STANDINGS_TOP_LIFTING = 194
 local ROWS = 8
 local ROW_HEIGHT = 30
 local STANDINGS_WIDTH = 470
@@ -421,7 +427,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		local anchor = standingsHolder.AnchorPoint
 		local offsetX, offsetY = standingsSize.X * anchor.X, standingsSize.Y * anchor.Y
 		standingsHolder.Position = if lifting
-			then UDim2.fromOffset(LEFT + offsetX, CARD_TOP + offsetY)
+			then UDim2.fromOffset(STANDINGS_LEFT_LIFTING + offsetX, STANDINGS_TOP_LIFTING + offsetY)
 			else UDim2.new(1, -24 - standingsSize.X + offsetX, 0, STANDINGS_TOP_RIGHT + offsetY)
 	end
 

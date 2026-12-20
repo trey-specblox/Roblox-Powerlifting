@@ -155,11 +155,23 @@ local SPOTTERS_MODE_ATTRIBUTE = "SpottersClearMode"
 local WAIT_BEHIND_WALL = 5
 local COACH_FROM_DOORWAY = 4.5
 -- The coach's line through a doorway, this far to the side of the lifter's, and how far round the lifter they go at the chalk stand.
-local COACH_LINE_ASIDE = 1
+-- (0: the middle of the doorway. The gym owner is 6.46 studs wide with his arms, Studio 2026-12-20, and a doorway is
+-- 6 wide, so a line beside the lifter's put an arm and shoulder through the frame. He walks it a second after the
+-- lifter, never beside them.)
+local COACH_LINE_ASIDE = 0
 -- Where the coach watches the lift: this far to the side of the platform's middle (away from the doorway), this far
--- in front of the back wall (the biggest coach, the gym owner, is 2.4 deep; the lifter's walk-in line is 3 off it).
-local COACH_WATCH_ASIDE = 4.5 -- (3.5: from the squat camera the lifter's own body hid him, Studio 2026-12-02)
-local COACH_WATCH_OFF_WALL = 1.3
+-- in front of the back wall.
+-- (user 2026-12-20: "the gym owner will literally phase through the wall ... have half his body go through the wall and
+-- walk". He walked along the wall 0.8 studs from it, sideways, with his 3.23-stud half-width toward it. Measured
+-- 2026-12-20, the coaches' figures: gym owner 3.23 half-width, 1.55 in front of his middle and 1.44 behind; squat coach
+-- 2.31 half-width, 2.07 behind. So he walks out of the doorway straight to 3.6 off the wall and stays on that line:
+-- walking along it and turning on his spot (his corners reach 3.58 from his middle) never touch the wall, and his
+-- front stays 0.85 behind the platform's back edge.)
+-- ASIDE: 5.5 keeps him clear of the widest lifter (2.16 half-width) at the walk-in corner on the platform's middle, and
+-- of a neighbouring platform's coach in its own doorway 12 studs away. (3.5: from the squat camera the lifter's own
+-- body hid him, Studio 2026-12-02; 4.5 until 2026-12-20.)
+local COACH_WATCH_ASIDE = 5.5
+local COACH_WATCH_OFF_WALL = 3.6
 local COACH_ROUND_LIFTER = 4
 local CHAIR_SEAT_TOP = 1.84
 -- The stands (LocalMeet_01's Bleachers: 24 wide, 12 deep, four steps of 1.5).
@@ -801,7 +813,8 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 				Vector3.new(liftAt.X, centre.Y, liftAt.Z)),
 			coachWay = {
 				centre + Vector3.new(doorX + side * COACH_LINE_ASIDE, 0, Z_BACK + 1),
-				centre + Vector3.new(doorX + side * COACH_LINE_ASIDE, 0, Z_BACK - 0.8),
+				-- (straight out to his watching line before he turns along the wall: COACH_WATCH_OFF_WALL)
+				centre + Vector3.new(doorX + side * COACH_LINE_ASIDE, 0, Z_BACK - COACH_WATCH_OFF_WALL),
 			},
 			coachBackVia = nil,
 			coachFrontVia = waitAt + Vector3.new(0, 0, COACH_ROUND_LIFTER),
