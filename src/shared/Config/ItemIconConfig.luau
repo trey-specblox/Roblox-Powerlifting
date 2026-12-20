@@ -42,6 +42,8 @@ ItemIconConfig.Icons = {
 	wraps_knee_red = "rbxassetid://100532352889464",
 	wraps_knee_grey = "rbxassetid://118263277102705",
 	wraps_knee_green = "rbxassetid://103559058331816",
+	-- the TTT singlet (2026-12-19): its outline filled with the front of its all-over print (art/scripts/make_ttt_item_icon_01.py)
+	ttt_singlet = "rbxassetid://139134651827087",
 } :: { [string]: string }
 
 function ItemIconConfig.icon(itemId: string): string?

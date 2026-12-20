@@ -42,6 +42,43 @@
    "ids": {
     "image": "rbxassetid://118373603881865"
    }
+  },
+  "GenHudMeets": {
+   "file": "art/ui/hudbar/generated/icon_hud_meets_gen.png",
+   "ids": {
+    "image": "rbxassetid://78930299721731"
+   }
+  },
+  "GenHudInventory": {
+   "file": "art/ui/hudbar/generated/icon_hud_inventory_gen.png",
+   "ids": {
+    "image": "rbxassetid://87422007101247"
+   }
+  },
+  "GenHudTeleport": {
+   "file": "art/ui/hudbar/generated/icon_hud_teleport_gen.png",
+   "ids": {
+    "image": "rbxassetid://84121912808497"
+   }
+  },
+  "GenHudEmotes": {
+   "file": "art/ui/hudbar/generated/icon_hud_emotes_gen.png",
+   "ids": {
+    "image": "rbxassetid://73839760053258"
+   }
+  },
+  "GenHudRanks": {
+   "file": "art/ui/hudbar/generated/icon_hud_ranks_gen.png",
+   "ids": {
+    "image": "rbxassetid://98771804403064"
+   }
+  },
+  "GenHudAdmin": {
+   "file": "art/ui/hudbar/generated/icon_hud_admin_gen.png",
+   "ids": {
+    "image": "rbxassetid://102469214618321"
+   }
   }
- }
+ },
+ "sounds": {}
 }

@@ -6,6 +6,12 @@
    "ids": {
     "image": "rbxassetid://125547489320319"
    }
+  },
+  "TTTItemIcon": {
+   "file": "art/ui/ttt/ttt_item_icon.png",
+   "ids": {
+    "image": "rbxassetid://139134651827087"
+   }
   }
  }
 }

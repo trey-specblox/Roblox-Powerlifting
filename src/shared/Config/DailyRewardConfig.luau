@@ -103,6 +103,9 @@ DailyRewardConfig.Icons = {
 	LuckBoost = "rbxassetid://138174091356783",
 }
 
+-- The claim sound (ElevenLabs Sound Effects, art/sounds/ui/ui_sounds.json; user OK 2026-12-19).
+DailyRewardConfig.ClaimSound = { id = "rbxassetid://73359465436369", volume = 0.6 }
+
 -- The month's name, shown on the screen.
 DailyRewardConfig.Season = "LAUNCH MONTH"
 
@@ -163,6 +166,10 @@ DailyRewardConfig.Playtime = {
 	{ id = "P60", minutes = 60, label = "1 HOUR", grants = { mystery("Big") } },
 	{ id = "P120", minutes = 120, label = "2 HOURS", grants = { coinBoost(2, 3), mystery("Big") } },
 } :: { Tier }
+
+-- The screen opens by itself this many seconds after joining when today's day or a playtime tier is ready to claim
+-- (once per session; not during a lift or a meet turn). User OK 2026-12-19.
+DailyRewardConfig.AutoOpenSeconds = 8
 
 -- How often the server adds connected time to the save (seconds), and the most one step may add.
 DailyRewardConfig.PlayTickSeconds = 30

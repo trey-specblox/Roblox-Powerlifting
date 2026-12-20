@@ -975,7 +975,19 @@ function InventoryMenu.start()
 		if typeof(view) == "table" then
 			itemsView = view
 			if holder.Visible then
-				refreshAll()
+				-- (a reward can bring a gear look as well, the TTT singlet from Daily Rewards 2026-12-20: re-read the gear
+				--  too, so an open Inventory shows it without closing)
+				task.spawn(function()
+					local ok, newGear = pcall(function()
+						return gearRemotes.get:InvokeServer()
+					end)
+					if ok and newGear then
+						gearView = newGear
+					end
+					if holder.Visible then
+						refreshAll()
+					end
+				end)
 			end
 		end
 	end)

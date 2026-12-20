@@ -1,0 +1,11 @@
+{
+ "about": "UI sounds made with ElevenLabs Sound Effects (eleven_text_to_sound_v3; user OK 2026-12-19). DailyRewardClaim: 'Short bright game reward claim sound for a powerlifting game's daily rewards screen: a satisfying sparkling chime with a quick jingle of coins'. Upload: python art/scripts/upload_group_images.py art/sounds/ui/ui_sounds.json",
+ "sounds": {
+  "DailyRewardClaim": {
+   "file": "art/sounds/ui/daily_reward_claim.mp3",
+   "ids": {
+    "audio": "rbxassetid://73359465436369"
+   }
+  }
+ }
+}

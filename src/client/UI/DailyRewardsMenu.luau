@@ -41,6 +41,7 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
+local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local C = UIStyle.Colours
 local make = UIFancy.make
 
@@ -61,6 +62,14 @@ local TICK_GREEN = Color3.fromRGB(46, 200, 100)
 local DOT_RED = Color3.fromRGB(235, 40, 50)
 
 local started = false
+
+-- Small words grow on short screens (phones: the whole panel is scaled to about 0.44 there, and 12-16 px captions became
+-- unreadable, iPhone 17 Pro check 2026-12-20). Read when a tile is drawn.
+local function small(size: number): number
+	local camera = workspace.CurrentCamera
+	local short = camera ~= nil and camera.ViewportSize.Y < 520
+	return if short then math.floor(size * 1.4 + 0.5) else size
+end
 
 local function corner(target: GuiObject, radius: number)
 	UIFancy.corner(target, UDim.new(0, radius))
@@ -273,7 +282,7 @@ local function grantPicture(parent: Instance, grant: DailyRewardConfig.Grant, po
 		end
 	end
 	if badge then
-		local tag = words(slot, "Badge", UDim2.new(0, 0, 1, -22), UDim2.new(1, -4, 0, 22), 18, 2, nil, Enum.TextXAlignment.Right)
+		local tag = words(slot, "Badge", UDim2.new(0, 0, 1, -22), UDim2.new(1, -4, 0, 22), small(18), 2, nil, Enum.TextXAlignment.Right)
 		tag.Text = badge
 		tag.ZIndex = z + 6
 	end
@@ -304,7 +313,7 @@ local function captionOf(grants: { DailyRewardConfig.Grant }): string
 end
 
 local function playCue(name: string)
-	local cue = MeetSoundConfig.Cues[name]
+	local cue = if name == "Claim" then DailyRewardConfig.ClaimSound else MeetSoundConfig.Cues[name]
 	if cue == nil then
 		return
 	end
@@ -502,7 +511,7 @@ function DailyRewardsMenu.start()
 		local outcome = answer.outcome
 		setView(answer.view)
 		if outcome == "Claimed" then
-			playCue("LightsGood")
+			playCue("Claim")
 			local spec = DailyRewardConfig.day(answer.day)
 			local got = if typeof(answer.got) == "table" then answer.got elseif spec then spec.grants else {}
 			say(string.format("DAY %d CLAIMED: %s", answer.day or 0, captionOf(got)), C.yellow)
@@ -523,7 +532,7 @@ function DailyRewardsMenu.start()
 		end
 		setView(answer.view)
 		if answer.outcome == "Claimed" then
-			playCue("LightsGood")
+			playCue("Claim")
 			local got = if typeof(answer.got) == "table" then answer.got else tier.grants
 			say(string.format("%s REWARD: %s!", tier.label, captionOf(got)), C.yellow)
 			UIMotion.sparkle(body, UDim2.fromScale(0.5, 0.84), 8, C.yellow)
@@ -576,7 +585,7 @@ function DailyRewardsMenu.start()
 		head.ZIndex = 4
 		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 92), Parent = tile })
 		grantRow(area, spec.grants, 84, 60, 3)
-		local caption = words(tile, "Caption", UDim2.fromOffset(6, 132), UDim2.new(1, -12, 0, 40), 14, 1.5)
+		local caption = words(tile, "Caption", UDim2.fromOffset(4, 130), UDim2.new(1, -8, 0, 44), small(14), 1.5)
 		caption.Text = captionOf(spec.grants)
 		caption.ZIndex = 4
 		local foot = make("Frame", {
@@ -584,7 +593,7 @@ function DailyRewardsMenu.start()
 			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 28), ZIndex = 4, Parent = tile,
 		})
 		corner(foot, 14)
-		local footWords = words(foot, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 16, 2)
+		local footWords = words(foot, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), small(16), 2)
 		footWords.ZIndex = 5
 		if state == "claimed" then
 			footWords.Text = "CLAIMED"
@@ -628,7 +637,7 @@ function DailyRewardsMenu.start()
 		head.ZIndex = 4
 		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 66), Parent = tile })
 		grantRow(area, tier.grants, 62, 56, 3)
-		local caption = words(tile, "Caption", UDim2.fromOffset(6, 96), UDim2.new(1, -12, 0, 32), 12, 1.5)
+		local caption = words(tile, "Caption", UDim2.fromOffset(4, 95), UDim2.new(1, -8, 0, 36), small(12), 1.5)
 		caption.Text = captionOf(tier.grants)
 		caption.ZIndex = 4
 		if claimed then
@@ -645,7 +654,7 @@ function DailyRewardsMenu.start()
 				Position = UDim2.new(0, 10, 1, -38), Size = UDim2.new(1, -20, 0, 28), ZIndex = 4, Parent = tile,
 			})
 			corner(foot, 14)
-			local footWords = words(foot, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 16, 2)
+			local footWords = words(foot, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), small(16), 2)
 			footWords.ZIndex = 5
 			footWords.TextColor3 = Color3.fromRGB(200, 204, 214)
 			if claimed then
@@ -675,7 +684,7 @@ function DailyRewardsMenu.start()
 		-- Header.
 		local head = words(daily, "DailyHead", UDim2.fromOffset(28, 22), UDim2.fromOffset(520, 36), 32, 3, nil, Enum.TextXAlignment.Left)
 		head.Text = "DAILY LOGIN REWARDS"
-		local season = words(daily, "Season", UDim2.fromOffset(28, 58), UDim2.fromOffset(700, 22), 16, 1.5, Color3.fromRGB(200, 206, 230), Enum.TextXAlignment.Left)
+		local season = words(daily, "Season", UDim2.fromOffset(28, 58), UDim2.fromOffset(760, 24), small(16), 1.5, Color3.fromRGB(200, 206, 230), Enum.TextXAlignment.Left)
 		season.Text = string.format("%s  ·  DAY %d OF %d  ·  MISS A DAY AND YOU START AGAIN AT DAY 1", DailyRewardConfig.Season,
 			current.day, days)
 		resetLabel = words(daily, "Reset", UDim2.new(1, -330, 0, 24), UDim2.fromOffset(300, 32), 24, 2.5, nil, Enum.TextXAlignment.Right)
@@ -744,7 +753,7 @@ function DailyRewardsMenu.start()
 		end
 
 		-- (between the claim button and the playtime line, clear of the board's bottom plate)
-		status = words(daily, "Status", UDim2.fromOffset(28, 404), UDim2.new(1, -56, 0, 20), 16, 2)
+		status = words(daily, "Status", UDim2.fromOffset(28, 404), UDim2.new(1, -56, 0, 20), small(16), 2)
 		status.Text = sayText
 		status.TextColor3 = sayColour
 	end
@@ -827,6 +836,13 @@ function DailyRewardsMenu.start()
 			playedLabel.Text = "PLAYED TODAY: " .. clockText(playedNow())
 		end
 	end
+	-- A meet starting closes it (Studio 2026-12-20: left open when the meet began, it was hidden on each lift and came
+	-- back over the final standings and scorecard at the end: screens never overlap).
+	player:GetAttributeChangedSignal("LocalMeetHall"):Connect(function()
+		if player:GetAttribute("LocalMeetHall") ~= nil then
+			holder.Visible = false
+		end
+	end)
 	tab.Activated:Connect(function()
 		if holder.Visible then
 			holder.Visible = false
@@ -836,12 +852,27 @@ function DailyRewardsMenu.start()
 	end)
 
 	gui.Parent = player:WaitForChild("PlayerGui")
-	-- The first view, for the "!".
+	-- The first view, for the "!"; and (user OK 2026-12-19) the screen opens by itself once, a little after joining,
+	-- when something is ready to claim, unless the player is lifting, on a meet turn or already in another full menu.
 	task.spawn(function()
 		task.wait(2)
 		local answer = ask(remotes.get)
 		if answer then
 			setView(answer)
+		end
+		task.wait(math.max(0, DailyRewardConfig.AutoOpenSeconds - 2))
+		local otherMenu = false
+		for _, name in ipairs({ "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen" }) do
+			local screen = player.PlayerGui:FindFirstChild(name)
+			local panel = screen and screen:FindFirstChild("Panel")
+			if panel and panel:IsA("GuiObject") and panel.Visible then
+				otherMenu = true
+			end
+		end
+		if anyReady() and not holder.Visible and not otherMenu and not MenuKeys.isOnTurn()
+			and player:GetAttribute("LocalMeetHall") == nil
+			and MenuKeys.allowed(false) and gui.Enabled then
+			task.spawn(open)
 		end
 	end)
 end

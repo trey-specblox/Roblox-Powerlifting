@@ -55,6 +55,7 @@ KINDS = {  # file suffix -> (asset type, content type)
     ".png": ("Image", "image/png"),
     ".glb": ("Model", "model/gltf-binary"),
     ".wav": ("Audio", "audio/wav"),
+    ".mp3": ("Audio", "audio/mpeg"),
 }
 
 

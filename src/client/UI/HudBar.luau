@@ -67,14 +67,14 @@ local LABEL_H = 26
 	art/ui/hudbar/hud_bar_icons.json.
 ]]
 local ICONS: { [string]: string } = {
-	Meets = "rbxassetid://106990624717305",
+	Meets = "rbxassetid://78930299721731", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://106990624717305)
 	Stats = "rbxthumb://type=AvatarHeadShot&id=" .. Players.LocalPlayer.UserId .. "&w=150&h=150",
-	Inventory = "rbxassetid://120055669939218",
-	Teleport = "rbxassetid://111639036913770",
-	Emotes = "rbxassetid://104791090944925",
-	Ranks = "rbxassetid://95632793186163",
+	Inventory = "rbxassetid://87422007101247", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://120055669939218)
+	Teleport = "rbxassetid://84121912808497", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://111639036913770)
+	Emotes = "rbxassetid://73839760053258", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://104791090944925)
+	Ranks = "rbxassetid://98771804403064", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95632793186163)
 	Pass = "rbxassetid://90074925330562", -- (the battle pass's gold belt; 2026-12-19 ElevenLabs set, was rbxassetid://93860473456801)
-	Admin = "rbxassetid://95930422265104",
+	Admin = "rbxassetid://102469214618321", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95930422265104)
 }
 -- Pictures drawn bigger than the rest; they stand out of the top of their tile (the reference pass's look).
 -- (user 2026-11-29: the trophy stuck out over its box even at 1.15x: "make it fit into the box". Every picture now stays
