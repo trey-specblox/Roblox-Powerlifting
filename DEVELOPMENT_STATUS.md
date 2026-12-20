@@ -13,7 +13,7 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
-**DAILY + PLAYTIME REWARDS (user 2026-12-19, two reference pictures; GAME_DESIGN §47). STUDIO-TESTED (one player, a real Regional meet for the coin boost), NOT COMMITTED, NOT SAVED, NOT PUBLISHED.**
+**DAILY + PLAYTIME REWARDS (user 2026-12-19, two reference pictures; GAME_DESIGN §47). STUDIO-TESTED (one player, a real Regional meet for the coin boost), COMMITTED 1c636d7, NOT SAVED to Roblox, NOT PUBLISHED, NOT PUSHED.**
 - Saved data version 41 `dailyRewards` (streak day, last claim UTC day, today's playtime seconds, tiers claimed today) with migration 40 -> 41; ops in `ProfileOperations` (getDailyRewards, claimDailyReward, addPlaySeconds, claimPlaytimeReward, adminSetDailyDay); wrappers in `PlayerDataService` (coin grants tell the coin screens).
 - `DailyRewardConfig`: 30-day calendar (one table to swap monthly), playtime tiers 5/10/15/30/60/120 min. Grants: coins, luck spins (not lost to the banked cap), Stat Gain Boosters and gear crates into the Inventory. Never CN. Day 7 = Singlet crate + 500 coins until the release singlet exists (`ReleaseSinglet`, design not decided).
 - `DailyRewardService` (server/Economy): GetRewards / ClaimDaily / ClaimPlay / RewardsChanged; picks "Random" crates; adds connected time every 30 s by the server clock; refreshes the Inventory after item grants.
