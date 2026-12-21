@@ -93,6 +93,8 @@ local PowerPhaseConfig = require(Shared:WaitForChild("Config"):WaitForChild("Pow
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MeetLiftProgress = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetLiftProgress"))
+-- How the lift feels (display only): the grind, the sparks, the grade words.
+local LiftJuice = require(script.Parent.LiftJuice)
 local C = UIStyle.Colours
 
 local PowerUI = {}
@@ -495,6 +497,12 @@ local function redraw()
 	current.target.setClosing(completionFraction(challenge, state.progress))
 	-- At a meet the bench bar comes down as the ring closes (GAME_DESIGN §37.5).
 	MeetLiftProgress.report(completionFraction(challenge, state.progress))
+	-- The grind: the ring slipping back while mashing is trouble (LiftJuice). A hold pauses it.
+	if state.outcome ~= "Passed" and state.phaseState ~= "Hold" then
+		LiftJuice.progress(completionFraction(challenge, state.progress))
+		-- Danger: lots of the ring still to close with the clock running out.
+		LiftJuice.closeness(completionFraction(challenge, state.progress), state.elapsedSeconds / challenge.durationSeconds, true)
+	end
 	-- And a State rack's big screen shows it all: the ring, the cue (0 mash, 1 get ready, 2 hold, 3 done), the hold and the holds done.
 	MeetLiftProgress.live(completionFraction(challenge, state.progress),
 		if state.outcome == "Passed" then 3 elseif state.phaseState == "Hold" then 2 elseif state.phaseState == "HoldWarning" then 1 else 0,
@@ -597,6 +605,10 @@ end
 ]]
 function PowerUI.registerPress()
 	recordTransition(true)
+	-- A spark off the ring for every press.
+	if not finished and visuals then
+		LiftJuice.mash((visuals :: Visuals).target.holder)
+	end
 end
 
 --[[

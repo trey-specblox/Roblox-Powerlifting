@@ -7193,6 +7193,39 @@ attempt**, as above. Today everyone lifts at once, so nobody waits long enough t
 > were made with ElevenLabs Sound Effects, the style the user picked by ear over Text to Speech
 > (2026-11-05). Prompts and ids: `art/sounds/elevenlabs_shouts.json`.
 
+#### How a meet lift feels (user, 2026-12-20, approved: "Yes start")
+
+The user: "meets are very anti climatic, like there is no signs of struggle", "the act of doing the squat and bench and
+deadlift have no feeling to it". From the study of 13 Roblox videos (References/Game Feel Study), four effects were
+approved (a fifth, a big referee-command stamp, was left out). Display only: the server still judges every press and lift.
+
+| # | Effect | Decision |
+|---|---|---|
+| 1 | **The grind** | While the lift is going badly *right now* (squat marker off the bar, power ring slipping or barely gaining, typing bar sagging), the lifter's screen edges close in dark red and pulse like a heartbeat, the camera trembles a little, the bar rattles and the hall yells harder. A heavy attempt (over 85%) starts a little tense. Recovering eases it all off. Real meets stay LOUD: nothing goes quiet. |
+| 2 | **Grades** | Every timing press is graded in the ring's own middle: PERFECT! (gold, chime, faint gold flash, sparks), GOOD (tick), EARLY / LATE (dull thud). Sparks off the ring per mash press, off the letter per typed letter; a wrong letter pulses the red edges. The squat marker locking on gives a tick. |
+| 3 | **Lockout hit** | A made lift: a short soft white flash, a small camera kick, chalk and a ring off the hands. A no lift: the colour drains for a moment and the red edges flash. A deadlift set down or a bar racked throws dust on the platform for everyone near, bigger the heavier the bar. |
+| 4 | **Verdict ladder** | GOOD LIFT / NO LIFT pops in. What the lift did (the meet's moment) takes over the meet card's banner when it shows: a new best gold with the kg gained ("NEW BEST!! +2.5 KG"), a gym record purple ("NEW GYM RECORD!!!"), with sparks and photographers' flashes; a gym record also pulses the hall's light gold for everyone near. |
+
+**Second round (user, 2026-12-20, after trying it):** "add sound affects for more stuff like if you hit a perfect there
+is a satisfying sound affect", "if the lifter is failing the lift there should be a noise that lifters would want to
+escape that drastically increases momentum or fear the closer the lifter gets to failure", "if any failure animations
+have it where the lifter is getting hurt like for squat when the lifter folds foward, there should be a indication like
+the screen goes blurry", "it is very akward at the end of the lift like its just silence", "add like failure noises".
+
+- **Danger:** a drone that swells and speeds up the closer the lift is to failing (the squat's control meter draining
+  toward empty; the bench's or deadlift's clock running out with the ring or bar still short). The heartbeat races with
+  it, and the view starts to blur at the very edge of failure. It cuts off the instant the lift is made.
+- **Hurt:** a missed squat or bench whose bar comes down on the safeties blurs the view hard and clears over about 1.7 s,
+  with a red flash and the crash. A dropped deadlift gets a lighter version.
+- **End of a lift:** a reward sting 0.3 s after the lockout on a good lift, a fail sting on a no lift.
+- **The wind sound** at the start of squat and bench was the old gym recording "BarShake" (mostly breathing), used as
+  the grind's rattle; replaced by a real plate rattle.
+
+Pushed back on (user's pasted list): slow motion at lockout (fights the live minigame and crowd), a zoom during the set-up
+(the meet camera already pushes in), a calm vignette before heavy attempts (reads as the rejected hush), confetti (not a
+real-meet thing). Numbers: `LiftJuiceConfig`; code: client `Lifting/LiftJuice`, `Meet/LiftWorldFx`. Sounds: ElevenLabs,
+`art/sounds/lift_juice_sounds.json`.
+
 ### 37.3 Still open
 
 - **Lift animations for computer lifters** (they only stand on the

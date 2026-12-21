@@ -25,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
+local LiftWorldFx = require(script.Parent:WaitForChild("LiftWorldFx"))
 
 local MeetSoundController = {}
 
@@ -304,6 +305,8 @@ function MeetSoundController.start()
 	local remotes = LocalMeetRemotes.waitForClient(ReplicatedStorage)
 	remotes.sound.OnClientEvent:Connect(function(name: string, at: Vector3, volume: number?)
 		play(name, at, volume)
+		-- A bar landing or racked throws dust on the platform for everyone near (LiftWorldFx).
+		LiftWorldFx.onCue(name, at)
 	end)
 end
 

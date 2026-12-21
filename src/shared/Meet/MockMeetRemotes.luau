@@ -103,6 +103,8 @@ export type MeetState = {
 	stakesLevel: number?,
 	-- (Local meet, Result) what a good lift just did, shown in place of GOOD LIFT ("NEW BEST!"), when anything.
 	moment: string?,
+	-- (Local meet, Result, with a moment) how many kg it beat the lifter's best by, when it did.
+	gainKg: number?,
 	-- (Local meet, Choose and the Waiting after it) the lifter is chalking up: ChalkView (client MeetChalkShot).
 	chalk: ChalkView?,
 	-- (State and up, the Waiting of their turn) the coach's ritual cinematic plays (client MeetRitualShot).

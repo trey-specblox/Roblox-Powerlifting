@@ -58,6 +58,8 @@ local Simulation = require(LiftingFolder:WaitForChild("ControlSimulation"))
 local ControlPhaseConfig = require(ConfigFolder:WaitForChild("ControlPhaseConfig"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MeetLiftProgress = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetLiftProgress"))
+-- How the lift feels (display only): the grind, the sparks, the grade words.
+local LiftJuice = require(script.Parent.LiftJuice)
 local C = UIStyle.Colours
 
 -- Must match what the server enforces when it replays the reported clicks.
@@ -328,6 +330,10 @@ local function redraw()
 	current.meterFill.Size = UDim2.new(1, 0, fraction, 0)
 	-- At a meet the squat goes down as the meter fills (GAME_DESIGN §37.5).
 	MeetLiftProgress.report(fraction)
+	-- The grind: off the bar is trouble (LiftJuice).
+	LiftJuice.control(state.effectiveInside, fraction, current.marker)
+	-- Danger: the meter draining toward empty (a lost lift), sooner the less time is left.
+	LiftJuice.closeness(fraction, state.elapsedSeconds / challenge.maxPhaseSeconds, not state.effectiveInside)
 	-- And a State rack's big screen shows it all.
 	MeetLiftProgress.live(state.barPosition / challenge.trackHeightPx, state.markerPosition / challenge.trackHeightPx,
 		if state.effectiveInside then 1 else 0, fraction)

@@ -98,6 +98,8 @@ local TypingPhaseConfig = require(Shared:WaitForChild("Config"):WaitForChild("Ty
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MeetLiftProgress = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetLiftProgress"))
+-- How the lift feels (display only): the grind, the sparks, the grade words.
+local LiftJuice = require(script.Parent.LiftJuice)
 local C = UIStyle.Colours
 
 local TypingUI = {}
@@ -529,6 +531,12 @@ local function redraw(delta: number)
 	current.barFill.Size = UDim2.new(1, -6, fraction, 0)
 	-- At a meet the deadlift comes up as the bar rises (GAME_DESIGN §37.5).
 	MeetLiftProgress.report(fraction)
+	-- The grind: the bar sagging, or rising too slowly, is trouble (LiftJuice).
+	if state.outcome == "Running" then
+		LiftJuice.progress(fraction)
+		-- Danger: the bar still low with the clock running out.
+		LiftJuice.closeness(fraction, state.elapsedSeconds / challenge.durationSeconds, true)
+	end
 
 	-- A completed pull turns white, like a meet's white light.
 	local done = state.outcome == "Passed"
@@ -542,12 +550,14 @@ local function redraw(delta: number)
 	if state.wrongTokens > lastWrongCount then
 		lastWrongCount = state.wrongTokens
 		flashUntil = os.clock() + WRONG_FLASH_SECONDS
+		LiftJuice.typed(false, current.keys)
 		if hooks ~= nil then
 			hooks.onMiss()
 		end
 	end
 	if state.correctTokens > lastCorrectCount then
 		lastCorrectCount = state.correctTokens
+		LiftJuice.typed(true, current.cursor)
 		if hooks ~= nil then
 			hooks.onHit()
 		end
@@ -866,6 +876,18 @@ end
 --[[
 	True while a phase is on screen awaiting input.
 ]]
+-- The letter to type next, or nil. For Studio's test auto-player (Dev/LiftAutoPlay); the game itself never asks.
+function TypingUI.nextToken(): string?
+	local challenge, state = activeChallenge, activeState
+	if challenge == nil or state == nil then
+		return nil
+	end
+	local expected = state.expectedIndex
+	local cueIndex = tokenCue[expected]
+	local cue = cueIndex and challenge.cues[cueIndex]
+	return cue and cue.tokens[expected - (cueFirstToken[cueIndex] or 1) + 1]
+end
+
 function TypingUI.isRunning(): boolean
 	return not finished
 end

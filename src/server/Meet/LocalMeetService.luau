@@ -2661,7 +2661,9 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 		string.format("%s KG  ·  %s", kgText(weightKg), if good then "GOOD LIFT" else "NO LIFT"), lightsText(lifter.lights) },
 		if good then "good" else "bad")
 	sendState(lifter, "Result", { lift = lift, attemptNumber = attemptNumber, declaredKg = weightKg, verdict = result,
-		lights = lifter.lights, moment = moment })
+		lights = lifter.lights, moment = moment,
+		-- (a new best: by how much, for the lifter's moment line; client LiftJuice)
+		gainKg = if moment and bestBefore and weightKg > bestBefore then weightKg - bestBefore else nil })
 	log("%s %s attempt %d: %s kg %s (stakes level %d%s%s)", lifter.name, lift, attemptNumber, kgText(weightKg), result,
 		lifter.stakesLevel or 1, if lifter.stakesLine then ", " .. lifter.stakesLine else "", if moment then " -> " .. moment else "")
 	updateStandings(current)

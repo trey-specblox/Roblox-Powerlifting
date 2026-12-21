@@ -46,6 +46,8 @@ local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local GymRecordAnnouncer = require(script.Parent:WaitForChild("GymRecordAnnouncer"))
+-- A made lift's moment on the banner: its pop, tier look and sparks (display only).
+local LiftJuice = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftJuice"))
 local C = UIStyle.Colours
 
 local MockMeetUI = {}
@@ -691,6 +693,8 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			-- A Local meet's good lift that did something says so ("NEW BEST!", GAME_DESIGN §37.5).
 			setBanner(if good then state.moment or "GOOD LIFT" else "NO LIFT", if good then C.white else C.red,
 				if good then C.ink else C.white)
+			-- (a best turns gold, a record purple, with sparks: LiftJuice, user-approved 2026-12-20)
+			LiftJuice.decorateMoment(banner, bannerText, state)
 			-- The Local meet's referees' lights after the weight.
 			sub.RichText = state.lights ~= nil
 			sub.Text = kgText(state.declaredKg or 0) .. " kg" .. (if state.lights then "     " .. lightDots(state.lights) else "")

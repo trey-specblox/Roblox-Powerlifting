@@ -1,0 +1,101 @@
+{
+ "about": "Meet lift feel sounds (LiftJuiceConfig.Sounds), ElevenLabs Sound Effects v3, prompt influence 0.75-0.8, 2 takes each, made 2026-12-20 (first 7: 22 credits; the user's feedback round: 38 credits). Picked by measurement (Claude can't hear: the user should listen). Levelled to -3 dBFS peak, trimmed, WAV. Audio kept outside the repo in D:/ClaudeScratch/juicestudy/sounds/final (made by make_lift_sounds.py); uploaded as group audio by art/scripts/upload_group_images.py, which writes the ids here. ElevenLabs flow 42dwZxuyKo7Hovku5OHk.",
+ "sounds": {
+  "Heartbeat": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_heartbeat.wav",
+   "take": "heartbeat_b",
+   "prompt": "Powerlifting meet, a lifter grinding through a maximal squat: one deep, heavy human heartbeat felt in the chest, two muffled low thumps (lub-dub), tense and close, dry, no music, no crowd, no voice.",
+   "ids": {
+    "audio": "rbxassetid://121873211966927"
+   }
+  },
+  "Perfect": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_perfect.wav",
+   "take": "perfect2_b",
+   "prompt": "Powerlifting video game: an extremely satisfying perfect-timing hit, a punchy soft bass thump layered with a crisp bright crystal chime and a quick sparkling glitter tail, clean and rewarding, no voice, no music, no whoosh. (second version, replaces the first)",
+   "ids": {
+    "audio": "rbxassetid://123717438367501"
+   }
+  },
+  "Good": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_good.wav",
+   "take": "good_b",
+   "prompt": "Powerlifting video game: a short, soft, clean confirmation tick for a good press in a lifting minigame, a gentle click with a tiny bright tone, quick and neutral, no voice, no music.",
+   "ids": {
+    "audio": "rbxassetid://96568665641901"
+   }
+  },
+  "Miss": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_miss.wav",
+   "take": "miss_a",
+   "prompt": "Powerlifting video game: a short, dull, muted thud for a badly timed press in a lifting minigame, a low soft knock with a slight buzz, disappointing but not harsh, no voice, no music.",
+   "ids": {
+    "audio": "rbxassetid://80479554662210"
+   }
+  },
+  "Typed": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_typed.wav",
+   "take": "typed_a",
+   "prompt": "Powerlifting video game: one very short light tap for typing a letter quickly in a deadlift minigame, a small crisp click with a faint metallic tick, quiet, no voice, no music.",
+   "ids": {
+    "audio": "rbxassetid://89485411541662"
+   }
+  },
+  "Lockout": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_lockout.wav",
+   "take": "lockout_b",
+   "prompt": "Powerlifting meet: the instant a very heavy barbell is locked out, a deep punchy impact whoomph with the heavy iron plates clanking and rattling once on the bar, a short puff of chalk dust, powerful and satisfying, no voice, no crowd, no music.",
+   "ids": {
+    "audio": "rbxassetid://115198716746517"
+   }
+  },
+  "Photos": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_photos.wav",
+   "take": "photos_a",
+   "prompt": "Powerlifting meet, a big lift was just made: several press photographers' camera shutters firing rapidly from around the arena, with electronic flash pops and quick recharge whines, overlapping clicks at different distances, no voice, no crowd noise, no music.",
+   "ids": {
+    "audio": "rbxassetid://100009448219083"
+   }
+  },
+  "DangerLoop": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_dangerloop.wav",
+   "take": "danger_b",
+   "prompt": "Powerlifting meet, a lifter about to fail a maximal lift: a tense, seamless danger drone that builds dread, a low pulsing sub-bass throb with a slow heartbeat-like pulse and the strained metallic creak of an overloaded steel barbell, ominous and pressing, no voice, no music, no crowd. (4 s, loop on; tail crossfaded into the head)",
+   "ids": {
+    "audio": "rbxassetid://138771956527518"
+   }
+  },
+  "Rattle": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_rattle.wav",
+   "take": "rattle_b",
+   "prompt": "Powerlifting meet: heavy iron plates on an overloaded barbell rattling and clinking against each other while the steel bar shakes and creaks under strain during a grinding squat, close, metallic, no breathing, no voice, no wind, no crowd.",
+   "ids": {
+    "audio": "rbxassetid://129313964034423"
+   }
+  },
+  "Success": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_success.wav",
+   "take": "success_b",
+   "prompt": "Powerlifting video game reward sound for completing a heavy lift: a deep punchy bass boom, then a bright rising sparkle and a short triumphant shimmer that feels very satisfying and earned, like a big success in an arcade game, no voice, no crowd.",
+   "ids": {
+    "audio": "rbxassetid://121784300908637"
+   }
+  },
+  "Fail": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_fail.wav",
+   "take": "fail_a",
+   "prompt": "Powerlifting video game failure sound for a missed lift: a heavy low impact thud followed by a short descending deflating tone, dramatic and disappointing, clearly a fail, no voice, no crowd, no music.",
+   "ids": {
+    "audio": "rbxassetid://92810443420635"
+   }
+  },
+  "Hurt": {
+   "file": "D:/ClaudeScratch/juicestudy/sounds/final/lift_hurt.wav",
+   "take": "hurt_b",
+   "prompt": "Powerlifting meet, a lifter collapses under a failed heavy squat: the loaded barbell crashes down onto steel safety arms with a loud metallic clang and a heavy body thud, a painful impact, then a short high ringing in the ears, no voice, no crowd, no music.",
+   "ids": {
+    "audio": "rbxassetid://119443578456214"
+   }
+  }
+ }
+}

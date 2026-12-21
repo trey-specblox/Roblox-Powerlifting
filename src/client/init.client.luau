@@ -246,6 +246,8 @@ task.spawn(require(script:WaitForChild("World"):WaitForChild("MuscleGearJoints")
 local DevFolder = script:WaitForChild("Dev")
 local LiftAttemptDebugTrigger = require(DevFolder:WaitForChild("LiftAttemptDebugTrigger"))
 LiftAttemptDebugTrigger.start()
+-- STUDIO TEST ONLY: with workspace StudioAutoPlay = true, plays the bench mash and deadlift typing (effects tests).
+require(DevFolder:WaitForChild("LiftAutoPlay")).start()
 
 -- TEMPORARY (6D.2a). Studio only, and only while the server's GymRackWatchProbe is ENABLED:
 -- shows its PASS/FAIL results on screen. Display only; it sends nothing to the server.

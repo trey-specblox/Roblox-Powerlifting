@@ -374,6 +374,10 @@ function GymRecordAnnouncer.start()
 			return
 		end
 		local first = news.records[1]
+		-- The hall's light pulses gold for everyone near the record setter (LiftWorldFx).
+		if typeof(news.userId) == "number" then
+			require(script.Parent:WaitForChild("LiftWorldFx")).recordPulse(news.userId)
+		end
 		local name = coloured(news.name, "#FACE24")
 		local verb = if first.previousKg == nil then "set a new"
 			elseif first.own then "raised their own"

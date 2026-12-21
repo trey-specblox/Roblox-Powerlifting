@@ -95,6 +95,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local SkillCheckConfig = require(Shared:WaitForChild("Config"):WaitForChild("SkillCheckConfig"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+-- How the lift feels (display only): the press's grade word, sound and sparks.
+local LiftJuice = require(script.Parent.LiftJuice)
+local IS_STUDIO = RunService:IsStudio()
+-- The press's grade word (LiftJuice), kept in the ring's middle through the verdict; nil when there is none.
+local gradeWord: string? = nil
 local C = UIStyle.Colours
 local TEXT = UIStyle.TextSizes
 
@@ -673,6 +678,7 @@ function SkillCheckUI.run(challenge: any, report: PressReporter)
 	current.gui.Enabled = true
 
 	local startClock = os.clock()
+	gradeWord = nil
 	activeStartClock = startClock
 	activeReport = report
 	activeFinished = false
@@ -690,12 +696,20 @@ function SkillCheckUI.run(challenge: any, report: PressReporter)
 		if elapsed >= challenge.timeoutSeconds then
 			-- The ring passed the zone without a press.
 			showState(current, "late")
+			LiftJuice.timingMissed()
 			finish(nil)
 			return
 		end
 
 		showState(current, stateForAngle(angle))
 		updatePop(current)
+
+		-- STUDIO TEST ONLY: the workspace attribute StudioSkillCheckPressAt (degrees from the zone's middle, e.g. 0 = dead
+		-- centre, -30 = early) presses by itself there, so a test can show each grade (a press window is ~0.09 s).
+		local pressAt = if IS_STUDIO then workspace:GetAttribute("StudioSkillCheckPressAt") else nil
+		if typeof(pressAt) == "number" and angle >= centreDeg + pressAt then
+			SkillCheckUI.pressNow()
+		end
 	end)
 end
 
@@ -726,6 +740,13 @@ function SkillCheckUI.pressNow()
 			-- Caught before the zone: no WAIT any more; the verdict will say.
 			current.word.Text = ""
 		end
+		-- At a meet the press gets its grade in the ring's middle: PERFECT! / GOOD / EARLY / LATE (LiftJuice).
+		local grade, tint = LiftJuice.timingPress(angle, activeZoneStartDeg, activeZoneArcDeg, current.face)
+		if grade and tint then
+			gradeWord = grade
+			current.word.Text = grade
+			current.word.TextColor3 = tint
+		end
 		flash(current)
 	end
 
@@ -753,7 +774,8 @@ function SkillCheckUI.showVerdict(verdictText: string, passed: boolean)
 
 	applyInstruction(current, "")
 	current.detail.Text = ""
-	current.word.Text = ""
+	-- (a graded press keeps its word: PERFECT! next to the verdict)
+	current.word.Text = gradeWord or ""
 	current.wordScale.Scale = 1
 	current.verdict.TextColor3 = color
 	current.verdict.Text = verdictText

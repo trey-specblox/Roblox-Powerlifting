@@ -51,6 +51,8 @@ local SequenceInput = require(script.Parent.SequenceInput)
 local LetterPad = require(script.Parent.LetterPad)
 local TypingUI = require(script.Parent.TypingUI)
 local SkillCheckUI = require(script.Parent.SkillCheckUI)
+-- How the lift feels: the grind, the grades, the lockout hit and the verdict's pop (display only).
+local LiftJuice = require(script.Parent.LiftJuice)
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local C = UIStyle.Colours
 
@@ -375,6 +377,7 @@ local function onPresentPhase(payload: any)
 	setTouchControls(false)
 
 	local challenge = payload.challenge
+	LiftJuice.beginPhase(challenge.phase, challenge.intensityPercent)
 
 	setBanner(
 		string.format("%s  %d / %d", challenge.displayName or payload.phaseName, payload.phaseIndex, payload.phaseCount),
@@ -468,6 +471,7 @@ local function onAnnouncePhaseResult(payload: any)
 	end
 
 	releaseInput()
+	LiftJuice.endPhase()
 
 	if payload.passed and payload.hasNextPhase then
 		--[[
@@ -510,6 +514,7 @@ local function onAnnounceAttemptResult(payload: any)
 	local kind: BannerKind = if passed then "good" else "noLift"
 
 	setBanner(payload.verdictText, kind)
+	LiftJuice.verdict(passed, if bannerParts then bannerParts.slab else nil)
 	setStatus(string.format(
 		"%s  %.1f kg  (%.0f%%)%s",
 		payload.liftName,
@@ -544,6 +549,7 @@ function LiftAttemptController.start()
 	ControlUI.mount(playerGui, ControlInput.promptText())
 	PowerUI.mount(playerGui, POWER_PROMPT)
 	TypingUI.mount(playerGui, if LetterPad.isWanted() then LetterPad.promptText() else SequenceInput.promptText())
+	LiftJuice.start()
 	--[[
 		The typing pull's input is a hidden, focusable TextBox rather than a set of
 		keybinds, so it needs mounting like a UI even though the player never sees it.
