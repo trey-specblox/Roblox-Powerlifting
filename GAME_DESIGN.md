@@ -2057,7 +2057,7 @@ multiplayer-only, not because progression requires it.
   and takes them out of their friends' server and chat.
 - **How a Mock Meet runs** (built 2026-10-28 from the approved plan; the numbers are
   **[PROVISIONAL]**): the weigh-in shows the class; for each lift (squat, bench,
-  deadlift) three attempts. **Choose:** the opener suggestion is 90% of Competition
+  deadlift) three attempts. **Choose:** the opener suggestion is 95% (90% until 2026-12-20) of Competition
   Number (rounded down to 2.5 kg); weights move in 2.5 kg steps, inside the usual
   attempt range of 40% to 125% of Competition Number; 60 s to choose, and when time
   runs out the opener is the suggestion, after a miss the same weight, after a good
@@ -7149,6 +7149,53 @@ selection."
   updates when another player declares. The coach says the same thing in their bubble.
 - This replaces the earlier IF MADE / IF MISSED / NEEDED FOR 1ST-2ND-3RD lines (§37.4).
 
+**The meet's panels, redrawn (user, 2026-12-20: "they are so basic and simple that it looks overcrowded on the screen, and
+confusing for new lifters", then "easily understandable, but higher tier players to be more effiecient with it, like there
+should be more areas telling the lifter what the user needs to win or get 2nd or get 3rd or what points u gain or how much
+you gain"; mock 2 "looks good"; pictures in References/Meet Panels). This replaces the QUICK PICK / THE RACE panel above,
+the standings and the SCORECARD beside a lifter, at every meet that uses the screen (Mock, Local, Regional, State, Nationals):**
+
+- **Choosing a weight.** WHAT YOU NEED: a row each for 1st, 2nd and 3rd with who that means beating, what the place pays
+  (coins and State points), the weight it takes and how hard that weight is. Tap a row to pick it. Places that take the
+  same weight share a row ("BEAT EVERYONE"). Spare rows: a safe weight, a new best. A place out of reach shows dimmed.
+- **The shares of your max** (user: "i dont want players to have to keep clicking + ... Add the choices, of like the
+  percentages"): one button per share, each a different weight the lifter may take, with its true % and kg.
+- **The number starts at 95% of the lift's CN** (user: "i think the base number should be 95%"; it was 90%), rounded down to
+  2.5 kg. It is also what a lifter who runs out of time opens with. On screen the CN is called "YOUR MAX".
+- **IF YOU MAKE IT / IF YOU MISS:** the place, points and total it gives, a new best, and what a miss costs.
+- **Keys** for quick players: 1 2 3 a row, the arrows the weight, Enter locks it in.
+- **Where you stand:** one strip at the top left (place, what the next place takes, nine attempts, total, points). Tap it
+  for everyone, with the kg it takes to pass each. The final standings open by themselves.
+- **The verdict's card** says what the lift gained: place, points, total.
+- **During the lift nothing else shows:** the strip, the card and LEAVE hide from the walk out until the lift's own verdict
+  has gone. The coin counter and REWARDS are away for the whole meet; coins earned show beside the strip.
+- **Every boxy panel in this style** (user, 2026-12-21: "Looks good, can replace all panels that have this with the same
+  style"): a dark navy panel with two cut corners in a gold frame, slanted tags and rows. It is the shared UIStyle.panel, so
+  the walk-out card, the lift minigames, the MEETS list, the standings, the warm-up, cheer and lift-off cards, the training
+  menu, the treadmill, the E prompts and the admin panel all have it. The full menus (Shop, Stats, Ranks, Inventory,
+  Emotes, Teleport, Daily Rewards) keep their own personalities.
+- **Phones get their own, smaller panels** (user, 2026-12-21, two phone pictures of version 2000: "The pulses are good, the
+  panels are huge tho for mobile it takes up a lottt of space, and the coach people takes up screen space when the lifter is
+  walking out"). The words stay the same size, the panels round them shrink: the opened table from 41% x 72% of the screen to
+  about a quarter x 37% (only the lifts already begun), the weight chooser from about 40% x 70% to a third x 60%, the card
+  after a lift to a quarter, the walk-out name card and the coach's speech bubble to about two thirds. An opened table closes
+  by itself for the lifter's own turn. **Nobody stands in front of the lifter:** your coach waits in the chalk room until you
+  are at the bar, and if he still comes between the camera and you (the walk back) he fades out on your screen until clear.
+- **Choosing a weight at State and Nationals shows the lifter from a clear side** (Claude, 2026-12-21, found in the overnight
+  test: the camera was left behind the bench, inside the coach's head and beside the caller): as the choice opens the camera
+  turns, in half a second, to the lifter's front, or the nearest side nobody stands on. The player can still turn it. The
+  caller's speech bubble no longer grows to half the screen when he is close.
+- **The winner's walk at State and Nationals** (Claude, 2026-12-21, from the user's rule that coaches never walk through
+  banners): the scene opens with the winner and their coach on the open floor behind the line for the podium and they walk
+  straight up to it, never through the stage, the awards' wall or the podium; the camera never stands behind that wall.
+- **Nothing opens over the weight choice** (Claude, 2026-12-21, from the standing rule that screens never overlap): a menu
+  left open closes as the meet starts and as each choice opens; the menu keys wait until the weight is locked in or the
+  panel is folded away. In a meet hall on a phone the MEETS list starts closed, like the standings; its + opens it.
+- **On phones the red danger pulse reaches the edges of the glass**, closes in round (not a box) and fades out when the lift
+  ends (user, 2026-12-21).
+- **The heads are the lifters' own** (user: "make sure its the head of the users character"): their skin colour, face, hair,
+  hat and glasses, copied from the character in the hall.
+
 **Over the limit (user, 2026-11-06: "A lifter should be able to attempt heavier weights ... if they
 succeed it wont go towards their CN, but they will get performance bonuses that stack with their
 other bonuses"; numbers picked by the user from options):**
@@ -7220,6 +7267,11 @@ the screen goes blurry", "it is very akward at the end of the lift like its just
 - **End of a lift:** a reward sting 0.3 s after the lockout on a good lift, a fail sting on a no lift.
 - **The wind sound** at the start of squat and bench was the old gym recording "BarShake" (mostly breathing), used as
   the grind's rattle; replaced by a real plate rattle.
+- **The crowd cheers for the whole celebration** (user, 2026-12-20: "while the lifter is celebrating their should still be
+  cheering"): after a good lift the crowd stays up from the first cheer until the celebration, cheers right through it
+  with single shouts over the top, and settles just after it ends. Another lifter's celebration gets a quieter cheer. A
+  miss reaction gets none. The celebration moves themselves keep their lengths. Numbers:
+  `MeetSoundConfig.CelebrationCheer`; code: client `Meet/CelebrationCheer`.
 
 Pushed back on (user's pasted list): slow motion at lockout (fights the live minigame and crowd), a zoom during the set-up
 (the meet camera already pushes in), a calm vignette before heavy attempts (reads as the rejected hush), confetti (not a
@@ -7248,11 +7300,6 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   close the active build's three Competition Numbers are to that class's references (PP, §29.2).
   Far away looks skinny (light) or fat (heavy); close looks muscular, and big and buff in the
   heavy classes. A 53 kg starter is measured against the 59 kg references, so starts skinny.
-- **The crowd cheers for the whole celebration** (user, 2026-12-20: "while the lifter is celebrating their should still be
-  cheering"): after a good lift the crowd stays up from the first cheer until the celebration, cheers right through it
-  with single shouts over the top, and settles just after it ends. Another lifter's celebration gets a quieter cheer. A
-  miss reaction gets none. The celebration moves themselves keep their lengths. Numbers:
-  `MeetSoundConfig.CelebrationCheer`; code: client `Meet/CelebrationCheer`.
 - **Technique stats do not change the body** (Claude's suggestion, accepted). They count in
   every class, so they would make a lifter look fully built the moment they moved up. Technique
   is skill, not muscle.

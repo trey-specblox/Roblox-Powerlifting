@@ -43,6 +43,7 @@ local LocalMeetLobbyUI = require(script.Parent:WaitForChild("LocalMeetLobbyUI"))
 local LocalMeetAwards = require(script.Parent:WaitForChild("LocalMeetAwards"))
 local LocalMeetWarmUpUI = require(script.Parent:WaitForChild("LocalMeetWarmUpUI"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
+local MeetLensClear = require(script.Parent:WaitForChild("MeetLensClear"))
 local MeetChalkShot = require(script.Parent:WaitForChild("MeetChalkShot"))
 local MeetRitualShot = require(script.Parent:WaitForChild("MeetRitualShot"))
 local MeetsTab = require(script.Parent:WaitForChild("MeetsTab"))
@@ -221,10 +222,9 @@ function LocalMeetController.start()
 	fitLeavePrompts()
 
 	-- The lifter's own meet screen: the Mock Meet's, with the Local meet's title.
-	MockMeetController.attach(remotes, LocalMeetConfig.PlatformAttribute, {
+	local meetScreen = MockMeetController.attach(remotes, LocalMeetConfig.PlatformAttribute, {
 		guiName = "LocalMeet",
 		tag = "LOCAL MEET",
-		sub = "REFEREES  ·  COACH WATCHING",
 		liftMoment = true,
 		-- (on a phone, no LEAVE bar: a stray tap withdrew the lifter; the venue's EXIT sign is the way out)
 		leaveOnPhone = false,
@@ -235,6 +235,11 @@ function LocalMeetController.start()
 	remotes.state.OnClientEvent:Connect(MeetRitualShot.onState)
 	-- The lifter's turn on their own screen: the camera and the card.
 	remotes.state.OnClientEvent:Connect(MeetLiftMoment.onState)
+	-- (and your coach never in front of them)
+	MeetLensClear.start()
+	remotes.state.OnClientEvent:Connect(function(state: any)
+		MeetLensClear.setPhase(if typeof(state) == "table" then state.phase else nil)
+	end)
 
 	local lobby: LocalMeetRemotes.LobbyState? = nil
 	local standings: LocalMeetRemotes.Standings? = nil
@@ -309,6 +314,7 @@ function LocalMeetController.start()
 			MeetRitualShot.stop()
 			MeetChalkShot.stop(true)
 			MeetLiftMoment.stop(true)
+			MeetLensClear.setPhase(nil)
 			ui.setClearView(false)
 		end
 	end
@@ -326,9 +332,11 @@ function LocalMeetController.start()
 	player:GetAttributeChangedSignal(LocalMeetConfig.VenueAttribute):Connect(refresh)
 	player:GetAttributeChangedSignal(LocalMeetConfig.PlatformAttribute):Connect(refresh)
 	refresh()
-	-- In a join zone (the State arena's): the zone's own panel shows, the MEETS card steps aside.
+	-- In a join zone (the State arena's) or at a warm-up rack: that panel shows, the MEETS card steps aside (Studio
+	-- 2026-12-21: the WARM-UP card stood over its SIGN UP button).
+	local warmUpShown = false
 	local function zoneChanged()
-		ui.setInZone(player:GetAttribute(LocalRoomConfig.ZoneAttribute) ~= nil)
+		ui.setInZone(player:GetAttribute(LocalRoomConfig.ZoneAttribute) ~= nil or warmUpShown)
 	end
 	player:GetAttributeChangedSignal(LocalRoomConfig.ZoneAttribute):Connect(zoneChanged)
 	zoneChanged()
@@ -375,6 +383,8 @@ function LocalMeetController.start()
 	remotes.standings.OnClientEvent:Connect(function(newStandings: LocalMeetRemotes.Standings)
 		standings = newStandings
 		ui.drawStandings(standings)
+		-- (the lifter's own: the strip at the top left, and what their lift gained)
+		meetScreen.setStandings(standings)
 	end)
 	-- The awards ceremony: the podium camera, the cheer, the winner's theme song and celebration.
 	remotes.awards.OnClientEvent:Connect(function(moment: LocalMeetRemotes.AwardsMoment)
@@ -393,6 +403,10 @@ function LocalMeetController.start()
 	})
 	warmUp.gui.Parent = player:WaitForChild("PlayerGui")
 	remotes.warmUpState.OnClientEvent:Connect(warmUp.draw)
+	warmUp.gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		warmUpShown = warmUp.gui.Enabled
+		zoneChanged()
+	end)
 
 	-- The countdown, a few times a second.
 	local nextDraw = 0

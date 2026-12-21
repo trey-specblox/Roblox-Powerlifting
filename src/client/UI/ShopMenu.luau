@@ -153,6 +153,10 @@ function ShopMenu.start()
 			oddsLimit.Parent = odds
 			local stats = UIStyle.text(info, "Stats_" .. rarity.id, UDim2.fromOffset(206, y), UDim2.fromOffset(212, 24), SIZES.small, C.muted)
 			stats.Text = GearStats.statText(rarity.id)
+			if UIStyle.isTouchOnly() then
+				-- (shorter words, so they come out readable in the same room: 5 points on a phone, Studio 2026-12-21)
+				stats.Text = string.gsub(string.gsub(stats.Text, "TECHNIQUE", "TECH"), "TRAINING", "TRAIN")
+			end
 			stats.TextScaled = true
 		end
 		-- The odds shown are the odds rolled: with this player's luck from the cow's wheel applied (GAME_DESIGN §40.7),

@@ -45,6 +45,7 @@ local MeetFolder = script.Parent.Parent:WaitForChild("Meet")
 local MeetSoundController = require(MeetFolder:WaitForChild("MeetSoundController"))
 local LiftWorldFx = require(MeetFolder:WaitForChild("LiftWorldFx"))
 local CelebrationCheer = require(MeetFolder:WaitForChild("CelebrationCheer"))
+local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 
 local LiftJuice = {}
 
@@ -72,6 +73,8 @@ local LIFT_SHOUTS: { [string]: { string } } = {
 type Screen = {
 	gui: ScreenGui,
 	edges: { Frame },
+	-- (phones only) a soft slanted strip over each corner, so the red closes in round rather than as a box
+	corners: { Frame },
 	flash: Frame,
 	sparks: { Frame },
 	dots: { Frame },
@@ -110,6 +113,8 @@ local ladderToken = 0
 -- How close the lift is to failing (0..1), from the minigame's own clock and meter (LiftJuice.closeness).
 local targetDanger = 0
 local danger = 0
+-- The red edges as drawn now (0..1.4).
+local edgesShown = 0
 -- The blur: fear near failure, and the hit of a failed lift that hurts (LiftJuice.hurt).
 local blur: BlurEffect? = nil
 local hurtStarted = -math.huge
@@ -155,6 +160,29 @@ local function edgeStrip(gui: ScreenGui, side: string): Frame
 	return strip
 end
 
+-- A strip lying across one corner of the screen, dark at the corner and clear inwards.
+local CORNERS = {
+	{ at = Vector2.new(0, 0), turn = 45 }, { at = Vector2.new(1, 0), turn = 135 },
+	{ at = Vector2.new(1, 1), turn = 225 }, { at = Vector2.new(0, 1), turn = 315 },
+}
+local function cornerStrip(gui: ScreenGui, index: number): Frame
+	local strip = Instance.new("Frame")
+	strip.Name = "Corner" .. index
+	strip.AnchorPoint = Vector2.new(0.5, 0.5)
+	strip.Position = UDim2.fromScale(CORNERS[index].at.X, CORNERS[index].at.Y)
+	strip.Rotation = CORNERS[index].turn
+	strip.BorderSizePixel = 0
+	strip.BackgroundColor3 = GRIND.EdgeColour
+	strip.BackgroundTransparency = 1
+	strip.Parent = gui
+	local gradient = Instance.new("UIGradient")
+	-- (its middle is the corner itself: the outer half is off the screen)
+	gradient.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(0.75, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	gradient.Parent = strip
+	return strip
+end
+
 local function build(): Screen
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LiftJuice"
@@ -165,7 +193,23 @@ local function build(): Screen
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local edges = { edgeStrip(gui, "Top"), edgeStrip(gui, "Bottom"), edgeStrip(gui, "Left"), edgeStrip(gui, "Right") }
+	-- The edges and the flash reach the glass: a phone keeps a normal gui clear of its notch and rounded corners, so the
+	-- red stopped short of the screen's sides, like a box (user's phone, 2026-12-21).
+	local whole = Instance.new("ScreenGui")
+	whole.Name = "LiftJuiceEdges"
+	whole.ResetOnSpawn = false
+	whole.ScreenInsets = Enum.ScreenInsets.None
+	whole.DisplayOrder = -2
+	whole.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	whole.Parent = gui.Parent
+
+	local edges = { edgeStrip(whole, "Top"), edgeStrip(whole, "Bottom"), edgeStrip(whole, "Left"), edgeStrip(whole, "Right") }
+	local corners: { Frame } = {}
+	if UIStyle.isTouchOnly() then
+		for index = 1, #CORNERS do
+			corners[index] = cornerStrip(whole, index)
+		end
+	end
 
 	local flash = Instance.new("Frame")
 	flash.Name = "Flash"
@@ -174,7 +218,7 @@ local function build(): Screen
 	flash.BackgroundColor3 = Color3.new(1, 1, 1)
 	flash.BackgroundTransparency = 1
 	flash.ZIndex = 5
-	flash.Parent = gui
+	flash.Parent = whole
 
 	-- The sparks fly over everything (above the panels they come off); the edges, the flash and the photographers'
 	-- flashes stay under them.
@@ -211,7 +255,7 @@ local function build(): Screen
 	end
 
 	return {
-		gui = gui, edges = edges, flash = flash,
+		gui = gui, edges = edges, corners = corners, flash = flash,
 		sparks = poolOf(SPARK_POOL, "Spark", 10, false), dots = poolOf(DOT_POOL, "PhotoFlash", 14, true),
 	}
 end
@@ -236,6 +280,12 @@ local function setEdges(current: Screen, amount: number)
 	right.Size = UDim2.fromScale(reach * 0.75, 1)
 	right.Position = UDim2.fromScale(1 - reach * 0.75, 0)
 	for _, strip in current.edges do
+		strip.BackgroundTransparency = transparency
+	end
+	local whole = current.flash.AbsoluteSize
+	local deep = whole.Y * GRIND.CornerReach * math.clamp(amount, 0, 1.4)
+	for _, strip in current.corners do
+		strip.Size = UDim2.fromOffset(deep * 2, whole.Y * 2)
 		strip.BackgroundTransparency = transparency
 	end
 end
@@ -648,7 +698,10 @@ local function stepScreen(deltaTime: number)
 	local bpm = GRIND.BeatsPerMinute[1] + (GRIND.BeatsPerMinute[2] - GRIND.BeatsPerMinute[1]) * fear
 	beatPhase = (beatPhase + deltaTime * bpm / 60) % 1
 	local beat = math.max(0, 1 - beatPhase * 4) -- a quick swell at the start of each beat
-	setEdges(current, math.max(trouble, danger * DANGER.EdgeShare) * (1 + GRIND.BeatSwell * beat))
+	-- (the feeling can end at once, a made lift; what is seen fades out)
+	edgesShown = math.max(math.max(trouble, danger * DANGER.EdgeShare) * (1 + GRIND.BeatSwell * beat),
+		edgesShown - GRIND.EdgeFadePerSecond * deltaTime, 0)
+	setEdges(current, edgesShown)
 	local function loop(sound: Sound?, loud: number, speed: number)
 		if sound == nil then
 			return

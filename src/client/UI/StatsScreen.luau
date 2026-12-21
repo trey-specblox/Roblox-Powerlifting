@@ -51,7 +51,8 @@ local StatsScreen = {}
 
 local OPEN_KEY = Enum.KeyCode.C
 local PANEL_WIDTH, PANEL_HEIGHT = 940, 520
-local RADAR_RADIUS = 118
+-- (118 before 2026-12-21: LOCKOUT stood against the lift numbers beside it, and DEPTH AWARENESS lay on the radar's corner)
+local RADAR_RADIUS = 92
 local started = false
 
 local function kgText(kg: number): string
@@ -581,12 +582,13 @@ function StatsScreen.start()
 				SIZES.small, C.white, UIStyle.heading(), Enum.TextXAlignment.Center)
 			label.TextYAlignment = Enum.TextYAlignment.Center
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label:SetAttribute("KeepSmall", true)
 			-- (a label that would run past the card's right edge is set right-aligned against that edge instead: DEPTH
-			-- AWARENESS stuck out of the card, the UI overhaul 2026-11-29)
+			-- AWARENESS stuck out of the card, the UI overhaul 2026-11-29), and raised, where the radar is narrower
 			local rightLimit = PANEL_WIDTH - 16 - radar.Position.X.Offset
 			if labelAt.X + 75 > rightLimit then
 				label.AnchorPoint = Vector2.new(1, 0.5)
-				label.Position = UDim2.fromOffset(rightLimit, labelAt.Y)
+				label.Position = UDim2.fromOffset(rightLimit, labelAt.Y - 20)
 				label.TextXAlignment = Enum.TextXAlignment.Right
 			end
 			-- Name in white, value in yellow under it (rich text keeps it one label).

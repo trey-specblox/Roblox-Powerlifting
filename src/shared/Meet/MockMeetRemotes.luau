@@ -91,6 +91,10 @@ export type MeetState = {
 	banner: string?,
 	-- A Local, Regional or State meet: which, for the screen's title.
 	meetTitle: string?,
+	-- The same as an id (MeetLevelConfig.Levels), for what each place pays; absent in the Mock Meet, which pays nothing.
+	level: string?,
+	-- A meet with only one real player: ladder points for finishing only (MeetLevelConfig.ladderPointsFor).
+	solo: boolean?,
 	-- This walk out gets the cinematic camera (the State meet, user 2026-11-06).
 	walkOutShot: boolean?,
 	-- (Local meet, Choose) where the lifter stands and what this attempt can do: RaceView.

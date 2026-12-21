@@ -54,6 +54,7 @@ local SkillCheckUI = require(script.Parent.SkillCheckUI)
 -- How the lift feels: the grind, the grades, the lockout hit and the verdict's pop (display only).
 local LiftJuice = require(script.Parent.LiftJuice)
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local UIShapes = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIShapes"))
 local C = UIStyle.Colours
 
 local LiftAttemptController = {}
@@ -72,7 +73,7 @@ local SKILL_CHECK_TAP_IGNORE_SECONDS = 0.35
 
 local SKILL_CHECK_PROMPT = if UIStyle.isTouchOnly() then "TAP IN THE ZONE" else "CLICK OR PRESS SPACE IN THE ZONE"
 -- The power phase wants volume, not timing, so its prompt says so plainly.
-local POWER_PROMPT = "MASH TO BUILD POWER - HOLD WHEN TOLD TO HOLD"
+local POWER_PROMPT = if UIStyle.isTouchOnly() then "MASH, THEN HOLD WHEN TOLD" else "MASH TO BUILD POWER - HOLD WHEN TOLD TO HOLD"
 
 local started = false
 local remotes: LiftingRemotes.RemoteSet? = nil
@@ -100,27 +101,29 @@ local shownPhaseKind: string? = nil
 ]]
 type BannerKind = "phase" | "next" | "good" | "noLift"
 
-type BannerStyle = { slab: Color3, text: Color3, edge: Color3, slashes: Color3 }
+type BannerStyle = { slab: Color3, text: Color3, edge: Color3 }
 
 local BANNER_STYLES: { [BannerKind]: BannerStyle } = {
-	phase = { slab = C.ink, text = C.white, edge = C.white, slashes = C.yellow },
-	next = { slab = C.yellow, text = C.ink, edge = C.white, slashes = C.ink },
-	good = { slab = C.white, text = C.ink, edge = C.ink, slashes = C.ink },
-	noLift = { slab = C.red, text = C.white, edge = C.white, slashes = C.white },
+	phase = { slab = C.ink, text = C.white, edge = C.yellow },
+	next = { slab = C.yellow, text = C.ink, edge = C.white },
+	good = { slab = C.white, text = C.ink, edge = C.ink },
+	noLift = { slab = C.red, text = C.white, edge = C.white },
 }
 
 -- The banner's top edge, its height and text size, then the status line under it (pixels).
 local BANNER_TOP = 14
 local BANNER_HEIGHT = 50
+local BANNER_LEAN = 15
+-- After a good lift the minigame's panel stays this long.
+local GOOD_LIFT_PANEL_SECONDS = 0.8
 local BANNER_TEXT_SIZE = math.max(32, UIStyle.TextSizes.heading)
 local STATUS_GAP = 14
 local STATUS_HEIGHT = 32
 local STATUS_TEXT_SIZE = UIStyle.TextSizes.body
 
 type BannerParts = {
-	slab: Frame,
-	edge: UIStroke,
-	slashes: { Frame },
+	fill: Frame,
+	edge: Frame,
 }
 
 local bannerLabel: TextLabel? = nil
@@ -143,42 +146,29 @@ local function buildBanner(parent: Instance): (TextLabel, BannerParts, TextLabel
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = parent
 
-	-- The slab: the text and then the slashes, side by side.
-	local slab = UIStyle.frame(gui, "Banner", UDim2.new(0.5, 0, 0, BANNER_TOP), UDim2.fromOffset(0, BANNER_HEIGHT), C.ink, -3)
+	-- The slab: a slanted tag, like the panels' headings (UIStyle.titleTag), as wide as its words.
+	local slab = UIStyle.frame(gui, "Banner", UDim2.new(0.5, 0, 0, BANNER_TOP), UDim2.fromOffset(200, BANNER_HEIGHT), C.ink)
 	slab.AnchorPoint = Vector2.new(0.5, 0)
-	slab.AutomaticSize = Enum.AutomaticSize.X
+	slab.BackgroundTransparency = 1
 	slab.Visible = false
-	local edge = UIStyle.stroke(slab, C.white, 2)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 22)
-	padding.PaddingRight = UDim.new(0, 18)
-	padding.Parent = slab
-	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 10)
-	layout.Parent = slab
+	local edge = UIShapes.slant(slab, "Edge", UDim2.fromOffset(0, 0), 200, BANNER_HEIGHT, C.yellow, BANNER_LEAN)
+	edge.Size = UDim2.fromScale(1, 1)
+	local fill = UIShapes.slant(slab, "Fill", UDim2.fromOffset(3.5, 3), 193, BANNER_HEIGHT - 6, C.ink, BANNER_LEAN - 1.5)
+	fill.Size = UDim2.new(1, -7, 1, -6)
+	fill.ZIndex = 2
 
-	local banner = UIStyle.label(slab, "Text", UDim2.fromOffset(0, 0), UDim2.new(0, 0, 1, 0), C.white, UIStyle.heading())
+	local banner = UIStyle.label(slab, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), C.white, UIStyle.heading(),
+		Enum.TextXAlignment.Center)
 	banner.TextScaled = false
+	banner.TextWrapped = false
 	banner.TextSize = BANNER_TEXT_SIZE
-	banner.AutomaticSize = Enum.AutomaticSize.X
-	banner.LayoutOrder = 1
-
-	local slashHolder = Instance.new("Frame")
-	slashHolder.Name = "Slashes"
-	slashHolder.BackgroundTransparency = 1
-	slashHolder.Size = UDim2.fromOffset(24, BANNER_HEIGHT * 0.6)
-	slashHolder.LayoutOrder = 2
-	slashHolder.Parent = slab
-	UIStyle.slashes(slashHolder, UDim2.fromOffset(0, 0), BANNER_HEIGHT * 0.6)
-	local slashes: { Frame } = {}
-	for _, child in slashHolder:GetChildren() do
-		if child:IsA("Frame") then
-			table.insert(slashes, child)
-		end
+	banner.ZIndex = 3
+	-- (TextBounds is in real pixels: the screen's own scale is taken out again)
+	local function fitToWords()
+		local scale = if slab.AbsoluteSize.Y > 0 then slab.AbsoluteSize.Y / BANNER_HEIGHT else 1
+		slab.Size = UDim2.fromOffset(math.ceil(banner.TextBounds.X / scale) + 2 * BANNER_LEAN + 36, BANNER_HEIGHT)
 	end
+	banner:GetPropertyChangedSignal("TextBounds"):Connect(fitToWords)
 
 	banner:GetPropertyChangedSignal("Text"):Connect(function()
 		slab.Visible = banner.Text ~= ""
@@ -208,7 +198,7 @@ local function buildBanner(parent: Instance): (TextLabel, BannerParts, TextLabel
 		status.Visible = status.Text ~= ""
 	end)
 
-	return banner, { slab = slab, edge = edge, slashes = slashes }, status
+	return banner, { fill = fill, edge = edge }, status
 end
 
 -- Sets the banner's text, and its look if `kind` is given (an empty text hides it).
@@ -219,12 +209,9 @@ local function setBanner(text: string, kind: BannerKind?)
 		label.Text = text
 		if kind ~= nil then
 			local style = BANNER_STYLES[kind]
-			parts.slab.BackgroundColor3 = style.slab
-			parts.edge.Color = style.edge
+			parts.fill.BackgroundColor3 = style.slab
+			parts.edge.BackgroundColor3 = style.edge
 			label.TextColor3 = style.text
-			for _, slash in parts.slashes do
-				slash.BackgroundColor3 = style.slashes
-			end
 		end
 	end
 end
@@ -529,6 +516,15 @@ local function onAnnounceAttemptResult(payload: any)
 		rather than on a number this file picked.
 	]]
 	local holdSeconds = payload.resultHoldSeconds or 2.5
+	-- A good lift: the minigame's panel goes as soon as its last word is read (the banner says GOOD LIFT), so nothing covers
+	-- the lifter's lockout (Studio 2026-12-21). A miss keeps it: it says what went wrong.
+	if passed then
+		task.delay(math.min(GOOD_LIFT_PANEL_SECONDS, holdSeconds), function()
+			if activeAttemptId == nil then
+				hidePhaseUI()
+			end
+		end)
+	end
 	task.delay(holdSeconds, function()
 		-- Only clear if nothing new has started since.
 		if activeAttemptId == nil then

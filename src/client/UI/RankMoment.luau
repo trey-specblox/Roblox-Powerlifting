@@ -199,6 +199,7 @@ local function ceremony(rankBefore: number, rankAfter: number, ranksGained: numb
 		Name = "Dim", Text = "", AutoButtonColor = false, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1,
 		BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = gui,
 	})
+	UIStyle.toTheGlass(dim)
 	local stage = make("Frame", {
 		Name = "Stage", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(900, 620), Parent = gui,

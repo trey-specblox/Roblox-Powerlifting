@@ -26,6 +26,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
+local AwardsWall = require(Shared:WaitForChild("Meet"):WaitForChild("AwardsWall"))
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 
 local SETTINGS = LocalMeetConfig.MeetEnd
@@ -95,7 +96,7 @@ local function stop(skipped: boolean)
 end
 
 -- The first solid thing (not a body: people never block the shot, they ARE the shot) from `from` along `along`.
-local function blockedAt(from: Vector3, along: Vector3): number?
+local function solidAt(from: Vector3, along: Vector3): number?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = {}
@@ -118,6 +119,11 @@ local function blockedAt(from: Vector3, along: Vector3): number?
 		end
 	end
 	return nil
+end
+
+-- Whichever is nearer: something solid, or the awards' wall.
+local function blockedAt(from: Vector3, along: Vector3): number?
+	return AwardsWall.nearer(solidAt(from, along), from, along)
 end
 
 --[[

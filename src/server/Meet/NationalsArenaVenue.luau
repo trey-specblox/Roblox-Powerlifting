@@ -700,6 +700,7 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 			walkOut = { floorSpot(CURTAIN_SPLIT_X, THROUGH_BACK_Y), floorSpot(CURTAIN_SPLIT_X, THROUGH_FRONT_Y),
 				floorSpot(-1.2, THROUGH_FRONT_Y), floorSpot(0, STEPS_FOOT_Y), floorSpot(0, STEPS_TOP_Y, STAGE_H) },
 			styleFrom = floorSpot(CURTAIN_SPLIT_X, THROUGH_FRONT_Y),
+			straightToLine = true,
 			rack = platformRack,
 			privateTags = {},
 			display = display,

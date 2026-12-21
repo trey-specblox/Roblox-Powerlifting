@@ -31,6 +31,7 @@ local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("Kitche
 local RareStrongmanRemotes = require(Shared:WaitForChild("World"):WaitForChild("RareStrongmanRemotes"))
 
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
+local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
@@ -257,8 +258,8 @@ local function build(): ScreenGui
 	sounds.Buy = make("Sound", { SoundId = GearStatsConfig.Sounds.Big, Volume = 0.6, Parent = screen })
 	sounds.Open = make("Sound", { SoundId = KitchenConfig.Sounds.BagThud, Volume = 0.7, Parent = screen })
 
-	make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35,
-		Parent = screen })
+	UIStyle.toTheGlass(make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.35, Parent = screen }))
 	-- The bag: 16:9, as big as fits.
 	local bag = make("Frame", { Name = "Bag", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(0.94, 0.94), BackgroundColor3 = BLACK, Parent = screen })

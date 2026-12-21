@@ -56,7 +56,9 @@ local RENDER_NAME = "MeetLiftMoment"
 -- The attribute and value MeetLiftAnimation puts on a character while it is set up at a bar.
 local LIFT_ATTRIBUTE = "MeetLift"
 local RACK_VALUE = "MeetRack"
-local CARD_SIZE = Vector2.new(480, 130)
+-- (a phone gets a smaller card, user 2026-12-21: "the panels are huge tho for mobile")
+local TOUCH = UIStyle.isTouchOnly()
+local CARD_SIZE = if TOUCH then Vector2.new(344, 86) else Vector2.new(480, 130)
 local CARD_SHOWN = UDim2.fromOffset(0, 0)
 -- Below the bottom of the screen: the card's place is about 170 px up from it.
 local CARD_HIDDEN = UDim2.fromOffset(0, 260)
@@ -160,18 +162,19 @@ local function buildCard(): Card
 	local holder = Instance.new("Frame")
 	holder.Name = "Holder"
 	holder.BackgroundTransparency = 1
-	holder.Position = UDim2.new(0.5, -CARD_SIZE.X / 2, 1, -170)
+	holder.Position = UDim2.new(0.5, -CARD_SIZE.X / 2, 1, if TOUCH then -100 else -170)
 	holder.Size = UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y)
 	holder.Parent = gui
 
 	local panel, body = UIStyle.panel(holder, "Card", CARD_HIDDEN, UDim2.fromOffset(CARD_SIZE.X, CARD_SIZE.Y))
 	panel.Visible = false
-	local tag = UIStyle.titleTag(panel, "Tag", "", UDim2.fromOffset(-14, -24), UDim2.fromOffset(300, 38))
-	local name = UIStyle.label(body, "Name", UDim2.fromOffset(20, 22), UDim2.fromOffset(280, 44), C.white, UIStyle.heading())
-	local kg = UIStyle.label(body, "Kg", UDim2.fromOffset(304, 20), UDim2.fromOffset(156, 50), C.yellow, UIStyle.heading(),
-		Enum.TextXAlignment.Right)
-	local stakes = UIStyle.label(body, "Stakes", UDim2.fromOffset(20, 76), UDim2.fromOffset(440, 32), C.yellow,
-		UIStyle.heading())
+	local tag = UIStyle.titleTag(panel, "Tag", "", UDim2.fromOffset(-14, -24), if TOUCH then UDim2.fromOffset(236, 34) else UDim2.fromOffset(300, 38))
+	local name = UIStyle.label(body, "Name", UDim2.fromOffset(20, 22), if TOUCH then UDim2.fromOffset(188, 30)
+		else UDim2.fromOffset(280, 44), C.white, UIStyle.heading())
+	local kg = UIStyle.label(body, "Kg", UDim2.fromOffset(304, 20), if TOUCH then UDim2.fromOffset(116, 34)
+		else UDim2.fromOffset(156, 50), C.yellow, UIStyle.heading(), Enum.TextXAlignment.Right)
+	local stakes = UIStyle.label(body, "Stakes", if TOUCH then UDim2.fromOffset(16, 48) else UDim2.fromOffset(20, 76),
+		if TOUCH then UDim2.fromOffset(312, 24) else UDim2.fromOffset(440, 32), C.yellow, UIStyle.heading())
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return { panel = panel, tag = tag, name = name, kg = kg, stakes = stakes, token = 0 }
@@ -188,8 +191,13 @@ local function showCard(state: MockMeetRemotes.MeetState)
 	built.stakes.Text = stakes or ""
 	built.stakes.Visible = stakes ~= nil
 	-- With no stakes line the name and weight sit in the middle of the card.
-	built.name.Position = UDim2.fromOffset(20, if stakes then 22 else 40)
-	built.kg.Position = UDim2.fromOffset(304, if stakes then 20 else 38)
+	if TOUCH then
+		built.name.Position = UDim2.fromOffset(16, if stakes then 14 else 28)
+		built.kg.Position = UDim2.fromOffset(212, if stakes then 12 else 26)
+	else
+		built.name.Position = UDim2.fromOffset(20, if stakes then 22 else 40)
+		built.kg.Position = UDim2.fromOffset(304, if stakes then 20 else 38)
+	end
 	built.panel.Position = CARD_HIDDEN
 	built.panel.Visible = true
 	TweenService:Create(built.panel, TweenInfo.new(SETTINGS.CardSlideSeconds, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),

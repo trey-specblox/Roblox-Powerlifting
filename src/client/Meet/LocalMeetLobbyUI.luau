@@ -36,6 +36,7 @@ local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Local
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local UIShapes = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIShapes"))
 local HudBar = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HudBar"))
 local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local C = UIStyle.Colours
@@ -82,10 +83,12 @@ local STANDINGS_LEFT_LIFTING = 24
 local STANDINGS_TOP_LIFTING = 194
 local ROWS = 8
 local ROW_HEIGHT = 30
+local ROW_COLOUR = Color3.fromRGB(26, 34, 66)
 local STANDINGS_WIDTH = 470
 -- Where the first row starts (under the title tag and the column heads), and the room for the player's own line under the last.
 local ROWS_TOP = 44
 local FOOT_HEIGHT = 28
+local STANDINGS_FOOT = 14
 -- The columns, across the panel (user, 2026-11-06: place, name, weight class, total, points).
 local COLUMN = {
 	placeWidth = 42,
@@ -103,6 +106,8 @@ local LIST_ROW_HEIGHT = 58 * LIST_SCALE
 local LIST_BUTTON_HEIGHT = 42 * LIST_SCALE
 local LIST_BUTTON_WIDTH = 122 * LIST_SCALE
 local LIST_GAP = 8 * LIST_SCALE
+-- Room under the last row, so it stays clear of the panel's cut corner.
+local LIST_FOOT = 28
 -- The five halls and the State meet.
 local MEET_COUNT = 6
 -- The DEPARTURES-board look (user 2026-11-29: Teleport's board style belongs on "the meet menu, spectated sign up panel"):
@@ -225,9 +230,11 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- ------------------------------------------------ the MEETS list
 	local cardHolder, card = UIStyle.panel(gui, "Card", UDim2.fromOffset(LEFT, CARD_TOP),
 		-- Room for the NATIONALS row too (fitCard shortens the card while it isn't shown).
-		UDim2.fromOffset(LIST_WIDTH, LIST_TOP + (MEET_COUNT + 1) * LIST_ROW_HEIGHT + 10))
+		UDim2.fromOffset(LIST_WIDTH, LIST_TOP + (MEET_COUNT + 1) * LIST_ROW_HEIGHT + LIST_FOOT))
 	UIStyle.titleTag(cardHolder, "Tag", "MEETS", UDim2.fromOffset(-14, -24), UDim2.fromOffset(180, 40), nil, "star")
-	UIStyle.collapsible(cardHolder)
+	-- On a phone it is closed in the hall, where it stood over a quarter of the view (Studio 2026-12-21): the + opens it.
+	-- The MEETS button elsewhere always shows it open (setMode).
+	local setListOpen = UIStyle.collapsible(cardHolder, not ON_PHONE)
 	-- Never under the bottom bar's buttons (user 2026-11-29, a phone: the list ran under them): the card shrinks, its top
 	-- staying put, when the two would meet.
 	UIStyle.keepAboveBottom(cardHolder, function(): number
@@ -322,7 +329,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- The card is as tall as its rows: the meets, and the NATIONALS row when it shows.
 	local function fitCard(withNationals: boolean)
 		local rows = MEET_COUNT + (if withNationals then 1 else 0)
-		local height = UDim2.new(1, 0, 0, LIST_TOP + rows * LIST_ROW_HEIGHT + 10)
+		local height = UDim2.new(1, 0, 0, LIST_TOP + rows * LIST_ROW_HEIGHT + LIST_FOOT)
 		for _, name in ipairs({ "Body", "Back" }) do
 			local piece = cardHolder:FindFirstChild(name)
 			if piece and piece:IsA("GuiObject") then
@@ -334,7 +341,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local nationalsShown = false
 
 	-- ------------------------------------------------ the STANDINGS
-	local standingsSize = Vector2.new(STANDINGS_WIDTH, ROWS_TOP + ROWS * ROW_HEIGHT + FOOT_HEIGHT + 8)
+	local standingsSize = Vector2.new(STANDINGS_WIDTH, ROWS_TOP + ROWS * ROW_HEIGHT + FOOT_HEIGHT + STANDINGS_FOOT)
 	local standingsHolder, standingsBody = UIStyle.panel(gui, "Standings",
 		UDim2.new(1, -24 - standingsSize.X, 0, STANDINGS_TOP_RIGHT), UDim2.fromOffset(standingsSize.X, standingsSize.Y))
 	local standingsTag = UIStyle.titleTag(standingsHolder, "Tag", "STANDINGS", UDim2.fromOffset(-14, -24),
@@ -343,7 +350,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local setStandingsOpen = UIStyle.collapsible(standingsHolder, not ON_PHONE)
 	-- The box is only as tall as its rows, and the line about the player's own place.
 	local function fitStandings(rowCount: number, hasYouLine: boolean)
-		local height = UDim2.new(1, 0, 0, ROWS_TOP + math.max(rowCount, 1) * ROW_HEIGHT + (if hasYouLine then FOOT_HEIGHT else 0) + 8)
+		local height = UDim2.new(1, 0, 0, ROWS_TOP + math.max(rowCount, 1) * ROW_HEIGHT + (if hasYouLine then FOOT_HEIGHT else 0) + STANDINGS_FOOT)
 		for _, name in ipairs({ "Body", "Back" }) do
 			local piece = standingsHolder:FindFirstChild(name)
 			if piece and piece:IsA("GuiObject") then
@@ -367,13 +374,12 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local rows: { { back: Frame, place: TextLabel, name: TextLabel, class: TextLabel, total: TextLabel, points: TextLabel } } = {}
 	for index = 1, ROWS do
 		local y = ROWS_TOP + (index - 1) * ROW_HEIGHT
-		-- The player's own row stands out, so they can find themselves at a glance.
-		local back = UIStyle.frame(standingsBody, "RowBack_" .. index, UDim2.fromOffset(8, y - 3), UDim2.new(1, -16, 0, ROW_HEIGHT - 2),
-			C.yellow)
-		back.BackgroundTransparency = 0.82
+		-- A slanted bar per lifter, as in the lifter's own table (MeetStrip); the player's own row is yellow, so they can
+		-- find themselves at a glance.
+		local back = UIShapes.slant(standingsBody, "RowBack_" .. index, UDim2.fromOffset(10, y - 3), STANDINGS_WIDTH - 20,
+			ROW_HEIGHT - 3, ROW_COLOUR, 7)
 		back.Visible = false
-		UIStyle.stroke(back, C.yellow, 1, 0.2)
-		local place = UIStyle.label(standingsBody, "Place_" .. index, UDim2.fromOffset(16, y), UDim2.fromOffset(COLUMN.placeWidth, 22), C.yellow,
+		local place = UIStyle.label(standingsBody, "Place_" .. index, UDim2.fromOffset(22, y), UDim2.fromOffset(COLUMN.placeWidth, 22), C.yellow,
 			UIStyle.heading())
 		local name = UIStyle.label(standingsBody, "Name_" .. index, UDim2.fromOffset(COLUMN.name, y), UDim2.fromOffset(COLUMN.nameWidth, 22), C.white,
 			UIStyle.heading())
@@ -408,6 +414,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 
 	local liftingNow = false
 	local inVenueNow = false
+	local listOpenNow = false
 	local clearView = false
 	local inZoneNow = false
 	ui.setMode = function(inVenue: boolean, lifting: boolean, listOpen: boolean)
@@ -417,10 +424,16 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			setStandingsOpen(true)
 		end
 		liftingNow = lifting
-		inVenueNow = inVenue
+		if listOpen and not inVenue and (inVenueNow or not listOpenNow) then
+			setListOpen(true)
+		elseif ON_PHONE and inVenue and not inVenueNow then
+			setListOpen(false)
+		end
+		inVenueNow, listOpenNow = inVenue, listOpen
 		exit.Visible = inVenue and not lifting and not ON_PHONE
 		cardHolder.Visible = not lifting and not inZoneNow
-		standingsHolder.Visible = inVenue and not clearView
+		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
+		standingsHolder.Visible = inVenue and not clearView and not lifting
 		-- In the lobby on the right (under EXIT), so short screens fit it beside the card; while lifting in the
 		-- card's place on the left, as the meet screen's scorecard is on the right. fitToScreen anchors the panel
 		-- at its centre, so place the centre.
@@ -434,7 +447,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- The lifter's turn (MeetLiftMoment): nothing over the view until the verdict.
 	ui.setClearView = function(clear: boolean)
 		clearView = clear
-		standingsHolder.Visible = inVenueNow and not clear
+		standingsHolder.Visible = inVenueNow and not clear and not liftingNow
 	end
 
 	-- (user rule: UIs never overlap; Studio 2026-12-17: in the State arena's join zone the MEETS card covered the zone
@@ -660,20 +673,26 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 				continue
 			end
 			local own = data.userId == me
-			row.back.Visible = own
+			-- (dark words on the yellow row)
+			local words = if own then C.ink else C.white
+			row.back.Visible = true
+			row.back.BackgroundColor3 = if own then C.yellow else ROW_COLOUR
+			row.place.TextColor3 = if own then C.ink else C.yellow
+			row.total.TextColor3 = words
+			row.class.TextColor3 = if own then C.ink else C.muted
 			row.place.Text = if data.place then placeText(data.place) else "—"
 			row.name.Text = data.name
-			row.name.TextColor3 = if own then C.yellow else C.white
+			row.name.TextColor3 = words
 			row.class.Text = data.classLabel
 			row.total.Text = kgText(data.subtotalKg)
 			if data.status == "Bombed" then
 				row.points.Text, row.points.TextColor3 = "BOMB", C.red
 			elseif data.status == "Withdrawn" then
-				row.points.Text, row.points.TextColor3 = "OUT", C.muted
+				row.points.Text, row.points.TextColor3 = "OUT", if own then C.ink else C.muted
 			elseif data.points then
-				row.points.Text, row.points.TextColor3 = string.format("%.2f", data.points), if own then C.yellow else C.white
+				row.points.Text, row.points.TextColor3 = string.format("%.2f", data.points), words
 			else
-				row.points.Text, row.points.TextColor3 = "—", C.muted
+				row.points.Text, row.points.TextColor3 = "—", if own then C.ink else C.muted
 			end
 		end
 		fitStandings(shownRows, myIndex ~= nil)

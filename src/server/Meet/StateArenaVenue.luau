@@ -920,6 +920,7 @@ function StateArenaVenue.build(): (Venue?, string?)
 			},
 			-- The walk style starts as they draw level with their banner (user 2026-11-11).
 			styleFrom = frame * Vector3.new(lifterLine, 0, GANTRY_BEHIND),
+			straightToLine = true,
 			rack = gear:FindFirstChild("CompetitionRack") :: Model?,
 			privateTags = {},
 			display = display,

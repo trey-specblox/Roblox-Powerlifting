@@ -361,7 +361,7 @@ local function buildScreen(): Screen
 		UIStyle.stroke(face, C.ink, 2)
 		local letter = UIStyle.text(face, "Letter", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), TEXT.heading, C.ink,
 			UIStyle.heading(), Enum.TextXAlignment.Center)
-		letter.Text = Config.LaneLabels[lane]
+		letter.Text = if UIStyle.isTouchOnly() then "TAP" else Config.LaneLabels[lane] -- (a phone has no D F J K)
 		letter.ZIndex = 2
 	end
 

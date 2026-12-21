@@ -218,6 +218,8 @@ export type Platform = {
 	-- end-of-meet walk to the podium starts on the platform and steps off its front (MeetEndScene, user 2026-11-25).
 	platformTop: CFrame?,
 	frontFloor: Vector3?,
+	-- (State and Nationals) the end-of-meet walk goes straight up to the line for the podium from behind it (MeetEndScene).
+	straightToLine: boolean?,
 	-- The LEAVE sign's prompt point beside waitSpot (Local meet halls only; LocalMeetService gives it a hold-to-leave
 	-- prompt that only this platform's lifter sees).
 	leavePoint: BasePart?,
@@ -500,6 +502,11 @@ function LocalMeetVenue.awardsStage(middle: Vector3): (Model, BasePart?, { CFram
 	local backdrop = prop("AwardsBackdrop", "AwardsBackdrop", middle + Vector3.new(0, PLATFORM_HEIGHT, -half + 2))
 	local backdropTitle: BasePart? = nil
 	if backdrop then
+		-- (rays pass through decor: the end scene finds this wall by its tag, AwardsWall)
+		local wall = backdrop:FindFirstChild("AwardsBackdrop_Panel", true)
+		if wall then
+			game:GetService("CollectionService"):AddTag(wall, "AwardsWall")
+		end
 		local title = backdrop:FindFirstChild("AwardsBackdrop_Title", true) :: BasePart?
 		backdropTitle = title
 		if title then

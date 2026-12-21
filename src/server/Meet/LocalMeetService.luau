@@ -801,6 +801,9 @@ local function sendState(lifter: Lifter, phase: string, extra: { [string]: any }
 		attempts = attemptViews(lifter),
 		-- The screen's title: which level this meet is.
 		meetTitle = if lifter.hall.meet then MeetLevelConfig.Levels[(lifter.hall.meet :: Meet).level].label else nil,
+		-- What the panels need to say what each place pays (client MeetChoiceMath; display only).
+		level = if lifter.hall.meet then (lifter.hall.meet :: Meet).level else nil,
+		solo = if lifter.hall.meet then (lifter.hall.meet :: Meet).solo else nil,
 	}
 	if extra then
 		for key, value in pairs(extra) do
@@ -5859,7 +5862,7 @@ function LocalMeetService.adminSkipToEnd(player: Player, place: number): (boolea
 	local testSkip = require(script.Parent:WaitForChild("MeetTestSkip"))
 	local current: Meet? = nil
 	local mine: Lifter? = nil
-	for _, hall in ipairs(halls) do
+	for _, hall in ipairs(if nationalsHall and RunService:IsStudio() then { nationalsHall :: Hall, table.unpack(halls) } else halls) do
 		for _, lifter in ipairs(if hall.meet then hall.meet.lifters else {}) do
 			if lifter.player == player and not lifter.withdrawn then
 				current, mine = hall.meet, lifter
@@ -5878,7 +5881,7 @@ function LocalMeetService.adminSkipToEnd(player: Player, place: number): (boolea
 		end
 		return false, "Sign up for a meet first (MEETS), then press this. Or press it while you lift in one."
 	end
-	if current.hall.nationals then
+	if current.hall.nationals and not RunService:IsStudio() then -- (Studio: to look at its awards without 15 minutes of lifts)
 		return false, "Nationals can't be skipped."
 	end
 	if current.final or (current :: any).testSkipped then

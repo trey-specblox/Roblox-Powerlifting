@@ -240,6 +240,7 @@ function BattlePassMenu.start()
 		BackgroundColor3 = Color3.fromRGB(8, 10, 22), BackgroundTransparency = 1, BorderSizePixel = 0, Parent = screen })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(40, 44, 80), Color3.fromRGB(10, 10, 18)),
 		Parent = backdrop })
+	UIStyle.toTheGlass(backdrop)
 	local content = make("Frame", { Name = "Content", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(DESIGN_W, DESIGN_H), Parent = screen })
 	local contentScale = make("UIScale", { Parent = content })
@@ -746,6 +747,8 @@ function BattlePassMenu.start()
 			blur = nil
 		end
 	end
+
+	MenuKeys.onCloseMenus(BattlePassMenu.close)
 
 	local function toggle()
 		if screen.Visible then

@@ -60,6 +60,8 @@ local PURPLE_TOP, PURPLE_BOTTOM = Color3.fromRGB(176, 92, 255), Color3.fromRGB(1
 local GREY_TOP, GREY_BOTTOM = Color3.fromRGB(120, 124, 136), Color3.fromRGB(70, 72, 82)
 local TICK_GREEN = Color3.fromRGB(46, 200, 100)
 local DOT_RED = Color3.fromRGB(235, 40, 50)
+-- How long the screen that opens by itself after joining waits for a busy player (seconds).
+local AUTO_OPEN_WAIT = 60
 
 local started = false
 
@@ -861,17 +863,25 @@ function DailyRewardsMenu.start()
 			setView(answer)
 		end
 		task.wait(math.max(0, DailyRewardConfig.AutoOpenSeconds - 2))
-		local otherMenu = false
-		for _, name in ipairs({ "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen" }) do
-			local screen = player.PlayerGui:FindFirstChild(name)
-			local panel = screen and screen:FindFirstChild("Panel")
-			if panel and panel:IsA("GuiObject") and panel.Visible then
-				otherMenu = true
+		local function free(): boolean
+			for _, name in ipairs({ "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel",
+				"MeetPicker" }) do
+				local screen = player.PlayerGui:FindFirstChild(name)
+				local panel = screen and (screen:FindFirstChild("Panel") or screen:FindFirstChild("Screen"))
+				if panel and panel:IsA("GuiObject") and panel.Visible then
+					return false
+				end
 			end
+			return not MenuKeys.screenBusy() and MenuKeys.allowed(false) and gui.Enabled
+				and player:GetAttribute("LocalMeetHall") == nil
 		end
-		if anyReady() and not holder.Visible and not otherMenu and not MenuKeys.isOnTurn()
-			and player:GetAttribute("LocalMeetHall") == nil
-			and MenuKeys.allowed(false) and gui.Enabled then
+		-- (busy: it waits for them, a minute at most; the button's "!" says it either way. Studio 2026-12-21: it opened over
+		-- the treadmill game)
+		local giveUpAt = os.clock() + AUTO_OPEN_WAIT
+		while not free() and os.clock() < giveUpAt do
+			task.wait(1)
+		end
+		if anyReady() and not holder.Visible and free() then
 			task.spawn(open)
 		end
 	end)

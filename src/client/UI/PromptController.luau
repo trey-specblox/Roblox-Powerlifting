@@ -24,12 +24,15 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIShapes = require(script.Parent:WaitForChild("UIShapes"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
 local PromptController = {}
 
 local TILE_WIDTH, TILE_HEIGHT = 250, 64
+-- A phone's tile: smaller (at full size it was over a third of the screen's width), still a finger's height.
+local PHONE_TILE = 0.72
 local started = false
 
 -- The key shown on the cap.
@@ -56,18 +59,28 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	billboard.ResetOnSpawn = false
 	billboard.Adornee = prompt.Parent :: Instance
 	billboard.Parent = screen
+	if UIStyle.isTouchOnly() then
+		-- (its size and what is in it shrink together)
+		local scale = Instance.new("UIScale")
+		scale.Name = "Phone"
+		scale.Scale = PHONE_TILE
+		scale.Parent = billboard
+		billboard.Size = UDim2.fromOffset((TILE_WIDTH + 12) * PHONE_TILE, (TILE_HEIGHT + 12) * PHONE_TILE)
+		billboard.SizeOffset /= PHONE_TILE
+	end
 
-	-- The tile: a yellow slab behind, the navy face in front (a button, for touch and mouse clicks).
-	UIStyle.frame(billboard, "Back", UDim2.fromOffset(6, 6), UDim2.fromOffset(TILE_WIDTH, TILE_HEIGHT), C.yellow)
+	-- The tile: the panels' shape, gold frame and cut corners (a button, for touch and mouse clicks).
 	local tile = Instance.new("TextButton")
 	tile.Name = "Tile"
 	tile.Text = ""
 	tile.AutoButtonColor = false
 	tile.BorderSizePixel = 0
-	tile.BackgroundColor3 = C.navy
+	tile.BackgroundTransparency = 1
+	tile.Position = UDim2.fromOffset(3, 3)
 	tile.Size = UDim2.fromOffset(TILE_WIDTH, TILE_HEIGHT)
 	tile.Parent = billboard
-	UIStyle.stroke(tile, C.white, 2)
+	UIShapes.cutFill(tile, 2, 12, UIShapes.Navy[1], UIShapes.Navy[2]).ZIndex = 0
+	UIShapes.goldFrame(tile, 13, 3).ZIndex = 0
 
 	local cap = UIStyle.frame(tile, "Key", UDim2.fromOffset(10, 10), UDim2.fromOffset(44, 44), C.yellow)
 	UIStyle.stroke(cap, C.ink, 2)
@@ -117,9 +130,9 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	table.insert(connections, prompt.PromptButtonHoldEnded:Connect(resetBar))
 	table.insert(connections, prompt.Triggered:Connect(function()
 		resetBar()
-		tile.BackgroundColor3 = C.yellow
+		cap.BackgroundColor3 = C.white
 		task.delay(0.12, function()
-			tile.BackgroundColor3 = C.navy
+			cap.BackgroundColor3 = C.yellow
 		end)
 	end))
 

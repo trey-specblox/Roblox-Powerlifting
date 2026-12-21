@@ -131,6 +131,10 @@ local SHOW_DEV = UIStyle.ShowDevReadouts
 local PANEL_WIDTH = 680
 local TITLE_WIDTH = 320
 local TITLE_HEIGHT = 44
+-- A phone draws this panel at under half size: two lines of bigger words fit, not three (the instruction was cut off after
+-- "HOLD", Studio 2026-12-21). The weight and the % are in the line under the banner already.
+local TOUCH = UIStyle.isTouchOnly()
+local TOUCH_TEXT = 34
 local INSTRUCTION_Y = 32
 local DETAIL_Y = 62
 local PROGRESS_Y = 94
@@ -246,7 +250,7 @@ local function panelLine(parent: Instance, name: string, y: number, height: numb
 	label.TextScaled = true
 	local fit = Instance.new("UITextSizeConstraint")
 	fit.MaxTextSize = textSize
-	fit.MinTextSize = math.min(textSize, TEXT.small)
+	fit.MinTextSize = if TOUCH then 9 else math.min(textSize, TEXT.small)
 	fit.Parent = label
 	return label
 end
@@ -382,13 +386,16 @@ local function build(instructionText: string): Visuals
 	local titleText = UIStyle.titleTag(panelHolder, "Tag", "",
 		UDim2.new(0.5, -TITLE_WIDTH / 2, 0, -TITLE_HEIGHT / 2 - 4), UDim2.fromOffset(TITLE_WIDTH, TITLE_HEIGHT), nil, "chevron")
 
-	local instruction = panelLine(panel, "Instruction", INSTRUCTION_Y, 26, TEXT.body, C.white, UIStyle.heading())
+	local instruction = if TOUCH then panelLine(panel, "Instruction", INSTRUCTION_Y - 2, 44, TOUCH_TEXT, C.white, UIStyle.heading())
+		else panelLine(panel, "Instruction", INSTRUCTION_Y, 26, TEXT.body, C.white, UIStyle.heading())
 	instruction.Text = instructionText
 
 	local detail = panelLine(panel, "Detail", DETAIL_Y, 26, TEXT.body, C.muted)
+	detail.Visible = not TOUCH
 
 	-- "POWER 62%" at heading size, then "HOLDS 0/2" at body size (rich text, see redraw).
-	local readout = panelLine(panel, "Readout", PROGRESS_Y, 34, TEXT.body, C.white, UIStyle.heading())
+	local readout = if TOUCH then panelLine(panel, "Readout", PROGRESS_Y - 12, 44, TOUCH_TEXT, C.white, UIStyle.heading())
+		else panelLine(panel, "Readout", PROGRESS_Y, 34, TEXT.body, C.white, UIStyle.heading())
 	readout.RichText = true
 	readout.TextScaled = false -- short and fixed: keep the rich-text sizes exact
 
@@ -555,9 +562,9 @@ local function redraw()
 	local percent = string.format("%.0f%%", completionFraction(challenge, state.progress) * 100)
 	local holdCount = #challenge.holdTriggers
 	current.readout.Text = if holdCount > 0
-		then string.format('<font size="%d">POWER %s</font>      HOLDS %d/%d', TEXT.heading, percent,
+		then string.format('<font size="%d">POWER %s</font>      HOLDS %d/%d', if TOUCH then TOUCH_TEXT else TEXT.heading, percent,
 			state.holdsCompleted, holdCount)
-		else string.format('<font size="%d">POWER %s</font>', TEXT.heading, percent)
+		else string.format('<font size="%d">POWER %s</font>', if TOUCH then TOUCH_TEXT else TEXT.heading, percent)
 
 	local devReadout = current.devReadout
 	if devReadout then

@@ -34,6 +34,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoachVoiceConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachVoiceConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
+local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 
 local CoachVoice = {}
 
@@ -201,6 +202,21 @@ local function refreshActive()
 	end
 end
 
+-- A phone gets the coach's bubble at two thirds of its size (user 2026-12-21: "the panels are huge tho for mobile"): it is
+-- made in pixels, 320 wide, over 40% of a phone's screen. Its size and what is in it shrink together.
+local PHONE_BUBBLE = 0.66
+local function phoneSize(billboard: BillboardGui)
+	if not UIStyle.isTouchOnly() or billboard:FindFirstChild("Phone") then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = "Phone"
+	scale.Scale = PHONE_BUBBLE
+	scale.Parent = billboard
+	billboard.Size = UDim2.new(billboard.Size.X.Scale, billboard.Size.X.Offset * PHONE_BUBBLE, billboard.Size.Y.Scale,
+		billboard.Size.Y.Offset * PHONE_BUBBLE)
+end
+
 -- Says every new line of the bubble under `billboard` (a coach's CoachTag) in the voice `voiceOf()` gives. (A rack
 -- several lifters share hands its tags on to whoever lifts, so the same tag can arrive again: listened to once.)
 local function listen(billboard: BillboardGui, voiceOf: () -> string)
@@ -233,6 +249,7 @@ local function watchRooms()
 		end
 		local function tag(d: Instance)
 			if d:IsA("BillboardGui") and d.Name == "CoachTag" then
+				phoneSize(d)
 				task.spawn(listen, d, voiceOf)
 			end
 		end
@@ -267,6 +284,7 @@ function CoachVoice.start()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local function meetTag(child: Instance)
 		if child:IsA("BillboardGui") and child.Name == "CoachTag" then
+			phoneSize(child)
 			task.spawn(function()
 				refreshActive()
 				listen(child, function()

@@ -40,6 +40,7 @@ local CoachVoiceConfig = require(ConfigFolder:WaitForChild("CoachVoiceConfig"))
 local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
+local AwardsWall = require(Shared:WaitForChild("Meet"):WaitForChild("AwardsWall"))
 
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 local LocalMeetVenue = require(script.Parent:WaitForChild("LocalMeetVenue"))
@@ -129,7 +130,7 @@ function MeetEndScene.allGood(histories: { [string]: { { result: string? } } }):
 end
 
 -- The first solid thing from `from` along `along` (bodies, see-through and non-query parts don't count), or nil.
-local function blockedAt(from: Vector3, along: Vector3): number?
+local function solidAt(from: Vector3, along: Vector3): number?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = {}
@@ -148,6 +149,11 @@ local function blockedAt(from: Vector3, along: Vector3): number?
 		end
 	end
 	return nil
+end
+
+-- The same, and the awards' wall, which rays pass through.
+local function blockedAt(from: Vector3, along: Vector3): number?
+	return AwardsWall.nearer(solidAt(from, along), from, along)
 end
 
 -- The floor's height under `at` (a platform's top where there is one), or `at`'s own.
@@ -265,7 +271,13 @@ local function walkAway(coach: Model, lifterAt: CFrame, alive: () -> boolean)
 	local back = -lifterAt.LookVector
 	local bestDir, bestRoom = right, -1
 	for _, dir in ipairs({ right, (right + back).Unit, back, (right - back).Unit }) do
-		local room = blockedAt(start + Vector3.new(0, 3, 0), dir * (SETTINGS.LeaveStuds + 2)) or (SETTINGS.LeaveStuds + 2)
+		local along = dir * (SETTINGS.LeaveStuds + 2)
+		local room = blockedAt(start + Vector3.new(0, 3, 0), along) or (SETTINGS.LeaveStuds + 2)
+		-- (his whole width clear of the awards' wall and its end post, not only his middle)
+		for _, off in ipairs({ -1, 1 }) do
+			local beside = start + Vector3.new(0, 3, 0) + dir:Cross(Vector3.yAxis) * off * (SETTINGS.RouteBodyRadius + 1)
+			room = math.min(room, AwardsWall.hit(beside, along) or room)
+		end
 		if room > bestRoom then
 			bestRoom, bestDir = room, dir
 		end
@@ -454,11 +466,21 @@ local function runBeat(beat: Beat, remotes: any, stillOn: () -> boolean, began: 
 				coachLead = { off + startAt.RightVector * walkSpot.side }
 			end
 		end
-		local routeLifter, routeCoach = pairRoute(startAt, stage.slot, walkSpot.side)
-		table.move(routeLifter, 1, #routeLifter, #lead + 1, lead)
-		table.move(routeCoach, 1, #routeCoach, #coachLead + 1, coachLead)
-		lifterPoints, coachPoints = lead, coachLead
 		local keep = SETTINGS.WalkSpeed * (SETTINGS.WalkLineAt + seconds + SETTINGS.LineTail + SETTINGS.WalkSpareSeconds)
+		if beat.platform.straightToLine then
+			-- (State and Nationals, Studio 2026-12-21: pathfinding finds no way from behind the curtain and doesn't see the thin awards'
+			-- wall, so the champion and the coach walked through the stage and that wall) straight up to their place in the
+			-- line from behind it, along the open floor in front of the stages: nothing to go round and no turn at the end.
+			lifterAt = stage.slot * CFrame.new(0, 0, keep)
+			if beat.onArrived and beat.player.Parent then
+				beat.onArrived(lifterAt)
+			end
+		else
+			local routeLifter, routeCoach = pairRoute(startAt, stage.slot, walkSpot.side)
+			table.move(routeLifter, 1, #routeLifter, #lead + 1, lead)
+			table.move(routeCoach, 1, #routeCoach, #coachLead + 1, coachLead)
+		end
+		lifterPoints, coachPoints = lead, coachLead
 		local lifterStart, firstAhead = lastStretch(lifterAt.Position, lead, stage.slot.Position, keep)
 		if lifterStart then
 			local ahead = flat((lead[firstAhead] or stage.slot.Position) - lifterStart)

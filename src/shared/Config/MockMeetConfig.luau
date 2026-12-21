@@ -71,7 +71,8 @@ MockMeetConfig.ReadySeconds = 60
 MockMeetConfig.ResultSeconds = 5
 
 -- The opener suggestion: this share of the Competition Number, rounded down to WeightStepKg.
-MockMeetConfig.OpenerSuggestionPercent = 0.90
+-- (0.95 since 2026-12-20, user: "i think the base number should be 95%"; 0.90 before)
+MockMeetConfig.OpenerSuggestionPercent = 0.95
 -- The size of the + and - buttons; also what every declared weight must be a multiple of.
 MockMeetConfig.WeightStepKg = 2.5
 

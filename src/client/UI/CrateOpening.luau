@@ -108,6 +108,7 @@ local function buildScreen(): Screen
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false, Parent = player:WaitForChild("PlayerGui") })
 	local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(6, 8, 18),
 		BackgroundTransparency = 1, BorderSizePixel = 0, Parent = gui })
+	UIStyle.toTheGlass(shade)
 	local panel = make("Frame", { Name = "Panel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(PANEL_W, PANEL_H), BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, Visible = false, Parent = gui })
 	make("UICorner", { CornerRadius = UDim.new(0, 12), Parent = panel })

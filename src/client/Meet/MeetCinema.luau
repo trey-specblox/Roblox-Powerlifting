@@ -77,6 +77,17 @@ local function bar(gui: ScreenGui, name: string, top: boolean): Frame
 	frame.Position = UDim2.fromScale(0, if top then 0 else 1)
 	frame.Size = UDim2.fromScale(1, SETTINGS.BarShare)
 	frame.Parent = gui
+	-- Black on past the bar, out to the glass: a phone keeps this gui clear of its notch and corners, and the scene showed
+	-- round the bars' ends (Studio's phone, 2026-12-21).
+	local beyond = Instance.new("Frame")
+	beyond.Name = "Beyond"
+	beyond.BackgroundColor3 = Color3.new(0, 0, 0)
+	beyond.BorderSizePixel = 0
+	beyond.AnchorPoint = Vector2.new(0.5, if top then 1 else 0)
+	beyond.Position = UDim2.fromScale(0.5, if top then 1 else 0)
+	beyond.Size = UDim2.new(1, 600, 1, 200)
+	beyond.ZIndex = 0
+	beyond.Parent = frame
 	return frame
 end
 
@@ -86,6 +97,8 @@ local function build(): Screen
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 20
+	gui.ClipToDeviceSafeArea = false -- (the bars' ends, see bar)
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
 
 	local top = bar(gui, "TopBar", true)
@@ -118,14 +131,19 @@ local function build(): Screen
 	end
 
 	-- The subtitle: in the bottom bar.
-	local subtitle = UIStyle.text(bottom, "Subtitle", UDim2.fromScale(0.15, 0.1), UDim2.fromScale(0.7, 0.8), 22, C.white,
+	-- (clear of SKIP, 150 px from the right: on a phone it covered the end of the line; there the words start at the left)
+	local left = if UIStyle.isTouchOnly() then 12 else 160
+	local subtitle = UIStyle.text(bottom, "Subtitle", UDim2.new(0, left, 0.1, 0), UDim2.new(1, -left - 160, 0.8, 0), 22, C.white,
 		UIStyle.font(Enum.FontWeight.SemiBold), Enum.TextXAlignment.Center)
 	subtitle.TextScaled = true
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = 24
 	limit.Parent = subtitle
 
-	local skip = UIStyle.button(bottom, "Skip", "SKIP", UDim2.new(1, -150, 0.5, -18), UDim2.fromOffset(130, 36), "outline",
+	-- (a phone's bar is lower than the button: there it stands on the bar's foot, a little over its top, its border whole)
+	local small = UIStyle.isTouchOnly()
+	local skip = UIStyle.button(bottom, "Skip", "SKIP", if small then UDim2.new(1, -136, 1, -37) else UDim2.new(1, -150, 0.5, -18),
+		if small then UDim2.fromOffset(120, 32) else UDim2.fromOffset(130, 36), "outline",
 		function()
 			local action = skipAction
 			if action then

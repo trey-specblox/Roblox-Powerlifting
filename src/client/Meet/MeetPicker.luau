@@ -278,10 +278,13 @@ function MeetPicker.build(): Picker
 	local backdrop = make("TextButton", { Name = "Backdrop", Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Parent = screen })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(SCREEN_TOP, SCREEN_BOTTOM), Parent = backdrop })
+	UIStyle.toTheGlass(backdrop)
 
 	-- the header band: title, subtitle, the red X
 	local header = make("Frame", { Name = "Header", BackgroundColor3 = Color3.fromRGB(14, 10, 26), BackgroundTransparency = 0.25,
-		BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, HEADER_H), ZIndex = 5, Parent = screen })
+		BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
+		-- (past the edges, so on a phone the band reaches the glass like the backdrop, UIStyle.toTheGlass)
+		Size = UDim2.new(1, 320, 0, HEADER_H), ZIndex = 5, Parent = screen })
 	make("Frame", { Name = "Line", BackgroundColor3 = Color3.fromRGB(90, 76, 140), BackgroundTransparency = 0.4, BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 2), ZIndex = 5, Parent = header })
 	-- (its words and the X are laid out at design size in a centred frame that scales with the screen)
@@ -532,7 +535,7 @@ function MeetPicker.build(): Picker
 		local scale = math.clamp(math.min(view.X / (DESIGN_W + 120), view.Y / 760), 0.3, 1.15)
 		contentScale.Scale = scale
 		headerScale.Scale = math.clamp(scale, 0.55, 1)
-		header.Size = UDim2.new(1, 0, 0, HEADER_H * headerScale.Scale)
+		header.Size = UDim2.new(1, 320, 0, HEADER_H * headerScale.Scale)
 		content.Position = UDim2.new(0.5, 0, 0, HEADER_H * headerScale.Scale)
 		content.Size = UDim2.fromOffset(DESIGN_W + 80, math.max(100, (view.Y - HEADER_H * headerScale.Scale) / scale))
 	end

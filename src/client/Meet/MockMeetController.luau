@@ -25,8 +25,10 @@ local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockM
 local MeetFolder = Shared:WaitForChild("Meet")
 local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
 local AttemptRules = require(MeetFolder:WaitForChild("AttemptRules"))
+local CoinRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("CoinRemotes"))
 
 local MockMeetUI = require(script.Parent:WaitForChild("MockMeetUI"))
+local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
 
 local MockMeetController = {}
 
@@ -44,9 +46,10 @@ local started = false
 --[[
 	Runs one meet screen: shown while the player attribute `attribute` is set,
 	drawing `remotes.state`, sending the choice, LIFT and LEAVE. The Mock Meet
-	and the Local meet (LocalMeetController) each run one.
+	and the Local meet (LocalMeetController) each run one. Returns the screen, so the
+	Local meet can give it everyone's standings.
 ]]
-function MockMeetController.attach(remotes: ScreenRemotes, attribute: string, options: MockMeetUI.Options?)
+function MockMeetController.attach(remotes: ScreenRemotes, attribute: string, options: MockMeetUI.Options?): MockMeetUI.Ui
 	local player = Players.LocalPlayer
 
 	local state: MockMeetRemotes.MeetState? = nil
@@ -165,14 +168,23 @@ function MockMeetController.attach(remotes: ScreenRemotes, attribute: string, op
 		ui.gui.Enabled = inMeet
 		if not inMeet then
 			state, chosenKg, deadline = nil, nil, nil
+			ui.draw(nil)
+			ui.setStandings(nil)
 		end
-		for _, name in ipairs({ "Scorecard", "Action", "Leave", "Title" }) do
+		-- Out of a meet nothing of it stays; in one, each piece shows and hides by the state (MockMeetUI.draw). LEAVE shows
+		-- at once, before the first state.
+		for _, name in ipairs({ "Strip", "Action", "Leave" }) do
 			local child = ui.gui:FindFirstChild(name)
 			if child and child:IsA("GuiObject") then
-				child.Visible = inMeet and (name ~= "Action" or (state ~= nil and state.phase ~= "Lifting"))
-					and child:GetAttribute("HiddenOnPhone") ~= true
+				if not inMeet then
+					child.Visible = false
+				elseif state == nil then
+					child.Visible = name == "Leave" and child:GetAttribute("HiddenOnPhone") ~= true
+				end
 			end
 		end
+		-- The coin counter and REWARDS stay away while a meet is on (user 2026-12-20: too much on the screen).
+		MenuKeys.setInMeet(options and options.guiName or "MockMeet", inMeet)
 	end
 	player:GetAttributeChangedSignal(attribute):Connect(refresh)
 	refresh()
@@ -182,6 +194,16 @@ function MockMeetController.attach(remotes: ScreenRemotes, attribute: string, op
 			ui.setTimer(if deadline then deadline - os.clock() else nil)
 		end
 	end)
+	-- Coins earned during the meet show beside the strip: the counter's own pop-up is off the screen.
+	task.spawn(function()
+		CoinRemotes.waitForClient(ReplicatedStorage).OnClientEvent:Connect(function(news: CoinRemotes.CoinChange)
+			if player:GetAttribute(attribute) ~= nil and typeof(news) == "table"
+				and typeof(news.change) == "number" and typeof(news.reason) == "string" then
+				ui.coins(news.change, news.reason)
+			end
+		end)
+	end)
+	return ui
 end
 
 function MockMeetController.start()

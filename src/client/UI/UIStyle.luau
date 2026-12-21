@@ -10,10 +10,12 @@
 	change here changes the whole game.
 
 	The pieces:
-		panel        a dark navy panel with a faint grid, a white frame, a thin
-		             inner line and a yellow slab peeking out behind it
-		titleTag     a slanted black tag with a white edge and heavy italic
-		             text, two yellow slashes after it (a panel's heading)
+		panel        a dark navy panel with two cut corners in a gold frame
+		             (user 2026-12-20: every panel in the meet's new style;
+		             before: a grid, a white frame and a yellow slab behind,
+		             which plainPanel still draws for the full menus)
+		titleTag     a slanted black tag with a yellow edge and heavy italic
+		             text (a panel's heading)
 		sectionHead  a small heading inside a panel: text, yellow slashes and a
 		             thin white line running on
 		button       "outline" (navy, white edge), "primary" (yellow, black
@@ -28,7 +30,10 @@
 ]]
 
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
+
+local UIShapes = require(script.Parent:WaitForChild("UIShapes"))
 
 local UIStyle = {}
 
@@ -181,11 +186,9 @@ UIStyle.cue = cue
 
 --[[
 	A panel: returns the holder (place and size it; nothing is drawn on it) and
-	the body (put the content in it). The faint grid is drawn every `GRID`
-	pixels over the body's size at the time it is built, so build panels at
-	their final size.
+	the body (put the content in it). Its shape follows its size, so either may
+	be resized later ("Body" and "Back" together).
 ]]
-local GRID = 22
 function UIStyle.panel(parent: Instance, name: string, position: UDim2, size: UDim2): (Frame, Frame)
 	local holder = Instance.new("Frame")
 	holder.Name = name
@@ -193,20 +196,53 @@ function UIStyle.panel(parent: Instance, name: string, position: UDim2, size: UD
 	holder.Position = position
 	holder.Size = size
 	holder.Parent = parent
-	-- The yellow slab behind, peeking out at the bottom right.
-	frame(holder, "Back", UDim2.fromOffset(7, 7), UDim2.fromScale(1, 1), C.yellow)
+	-- (the gold frame is its own piece behind the content, so a caller can hide or resize it with the body)
+	local back = frame(holder, "Back", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), C.yellow)
+	back.BackgroundTransparency = 1
+	UIShapes.goldFrame(back, UIShapes.Cut, UIShapes.FrameThick)
 	local body = frame(holder, "Body", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), C.navy)
+	body.BackgroundTransparency = 1
+	local fill = UIShapes.cutFill(body, UIShapes.FrameThick - 1, UIShapes.Cut - 2, UIShapes.Navy[1], UIShapes.Navy[2])
+	fill.ZIndex = 0
+	return holder, body
+end
+
+--[[
+	Turns a panel (UIStyle.panel's holder) back into the plain box under a full
+	menu: a square navy body with a faint grid, a white frame and a yellow slab
+	behind. The full menus have their own personalities drawn round that box
+	(UIScreen.adopt: the locker, the shop front, the board...), which the cut
+	corners don't fit. The grid is drawn over the panel's size as it is now.
+]]
+local GRID = 22
+function UIStyle.plainPanel(holder: Frame)
+	local back, body = holder:FindFirstChild("Back"), holder:FindFirstChild("Body")
+	if not (back and back:IsA("Frame") and body and body:IsA("Frame")) then
+		return
+	end
+	local gold, fill = back:FindFirstChild("GoldFrame"), body:FindFirstChild("Fill")
+	if gold then
+		gold:Destroy()
+	end
+	if fill then
+		fill:Destroy()
+	end
+	back.Position = UDim2.fromOffset(7, 7)
+	back.BackgroundTransparency = 0
+	body.BackgroundTransparency = 0
 	stroke(body, C.white, 2)
 	local shade = Instance.new("UIGradient")
 	shade.Rotation = 90
 	shade.Color = ColorSequence.new(C.navy, C.navyDeep)
 	shade.Parent = body
-	-- The faint grid.
+	-- The faint grid, under everything already in the body.
+	local size = holder.Size
 	local grid = Instance.new("Frame")
 	grid.Name = "Grid"
 	grid.BackgroundTransparency = 1
 	grid.Size = UDim2.fromScale(1, 1)
 	grid.ClipsDescendants = true
+	grid.ZIndex = 0
 	grid.Parent = body
 	local width = if size.X.Scale == 0 then size.X.Offset else 1200
 	local height = if size.Y.Scale == 0 then size.Y.Offset else 800
@@ -219,39 +255,57 @@ function UIStyle.panel(parent: Instance, name: string, position: UDim2, size: UD
 	-- A thin inner line.
 	local inner = frame(body, "Inner", UDim2.fromOffset(5, 5), UDim2.new(1, -10, 1, -10), C.white)
 	inner.BackgroundTransparency = 1
+	inner.ZIndex = 0
 	stroke(inner, C.white, 1, 0.65)
-	return holder, body
 end
 
 --[[
 	Makes a panel (UIStyle.panel's holder) see-through, so the world behind it
 	still shows (user 2026-11-01: the lift minigames hid the lift itself).
-	`amount` is the background's transparency, 0 (solid) to 1 (clear).
+	`amount` is the background's transparency, 0 (solid) to 1 (clear). The gold
+	frame stays: it only runs round the edge.
 ]]
 function UIStyle.seeThrough(holder: Frame, amount: number)
 	local body = holder:FindFirstChild("Body")
-	local back = holder:FindFirstChild("Back")
-	if body and body:IsA("Frame") then
-		body.BackgroundTransparency = amount
-	end
-	if back and back:IsA("Frame") then
-		back.BackgroundTransparency = math.min(1, amount + 0.15)
+	local fill = body and body:FindFirstChild("Fill")
+	if fill then
+		UIShapes.seeThrough(fill, amount)
 	end
 end
 
 -- How see-through the lift minigames' panels are (0 solid, 1 clear).
 UIStyle.MinigameTransparency = 0.45
 
--- A slanted black tag with a white edge: a panel's heading. `accent` colours its mark; `mark` picks it (Cue).
+--[[
+	A slanted black tag with a yellow edge: a panel's heading. `accent` colours
+	the edge. (`mark` is from the older look, which had a small mark after the
+	words; it is not drawn.) A tag that hung out over its panel's left side now
+	stands on its top edge.
+]]
 function UIStyle.titleTag(parent: Instance, name: string, text: string, position: UDim2, size: UDim2,
-	accent: Color3?, mark: Cue?): TextLabel
-	local tag = frame(parent, name, position, size, C.ink, -4)
+	accent: Color3?, _mark: Cue?): TextLabel
+	local w, h = size.X.Offset, size.Y.Offset
+	local spot = if position.X.Scale == 0 and position.X.Offset < 0
+		then UDim2.new(0, 24, position.Y.Scale, position.Y.Offset) else position
+	local tag = frame(parent, name, spot, size, C.ink)
+	tag.BackgroundTransparency = 1
 	tag.ZIndex = 5
-	stroke(tag, C.white, 2)
-	local label = UIStyle.label(tag, "Text", UDim2.new(0, 12, 0.14, 0), UDim2.new(1, -44, 0.72, 0), C.white, UIStyle.heading())
-	label.ZIndex = 5
+	-- (one frame holds the drawn pieces: recolour the tag's edge with its BackgroundColor3)
+	local look = frame(tag, "Look", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), accent or C.yellow)
+	look.BackgroundTransparency = 1
+	look.ZIndex = 5
+	local lean = math.floor(h * 0.3)
+	local edge = UIShapes.slant(look, "Edge", UDim2.fromOffset(0, 0), w, h, accent or C.yellow, lean)
+	edge.ZIndex = 1
+	local fill = UIShapes.slant(look, "Fill", UDim2.fromOffset(3, 2.5), w - 6, h - 5, C.ink, lean - 1)
+	fill.ZIndex = 2
+	look:GetPropertyChangedSignal("BackgroundColor3"):Connect(function()
+		edge.BackgroundColor3 = look.BackgroundColor3
+	end)
+	local label = UIStyle.label(tag, "Text", UDim2.new(0, lean + 4, 0.15, 0), UDim2.new(1, -2 * lean - 8, 0.7, 0), C.white,
+		UIStyle.heading(), Enum.TextXAlignment.Center)
+	label.ZIndex = 6
 	label.Text = text
-	cue(tag, mark, UDim2.new(1, -30, 0.12, 0), size.Y.Offset * 0.76, accent)
 	return label
 end
 
@@ -387,6 +441,74 @@ UIStyle.TextSizes = {
 }
 UIStyle.ShowDevReadouts = false
 
+--[[
+	SMALL PRINT ON A PHONE (Studio 2026-12-21: a phone shrinks the menus to under half size, and Stats and Ranks came out at
+	5 to 7 points). A small label grows up to PHONE_GROWTH, but only as far as the whole text really fits the box it has,
+	with no word broken; never smaller than its set size. Measured, not TextScaled with a UITextSizeConstraint: those limits
+	don't shrink with a UIScale, so the text ran over its neighbours. Worked out again when the box or the text's length
+	changes, or its words do (a running clock keeps its size: digits count as the same).
+]]
+local SMALL_PRINT, PHONE_GROWTH = 18, 1.4
+local function growSmallPrint(label: TextLabel, base: number)
+	local fittedFor = ""
+	local waiting = false
+	local function boundsAt(words: string, size: number, width: number): Vector2?
+		local params = Instance.new("GetTextBoundsParams")
+		params.Text = words
+		params.Font = label.FontFace
+		params.Size = size
+		params.Width = width
+		params.RichText = label.RichText
+		local ok, bounds = pcall(function()
+			return TextService:GetTextBoundsAsync(params)
+		end)
+		return if ok then bounds else nil
+	end
+	local function refit()
+		waiting = false
+		-- (KeepSmall: words standing free beside other things, where a bigger one would run into them)
+		if label.Text == "" or label.AbsoluteSize.X < 4 or label.TextScaled or label:GetAttribute("KeepSmall") == true then
+			return
+		end
+		local scale = 1
+		local at: Instance? = label
+		while at and at:IsA("GuiObject") do
+			local own = at:FindFirstChildOfClass("UIScale")
+			scale *= if own then math.max(own.Scale, 0.01) else 1
+			at = at.Parent
+		end
+		local box = label.AbsoluteSize / scale
+		local key = string.format("%s %.0f %.0f", string.gsub(label.Text, "%d", "0"), box.X, box.Y)
+		if key == fittedFor then
+			return
+		end
+		fittedFor = key
+		-- (the longest word must fit across, or it would be broken in two)
+		local longest = ""
+		for word in string.gmatch(if label.RichText then label.ContentText else label.Text, "%S+") do
+			longest = if #word > #longest then word else longest
+		end
+		for size = math.floor(base * PHONE_GROWTH), base + 1, -1 do
+			local whole = boundsAt(label.Text, size, if label.TextWrapped then box.X else 100000)
+			local word = boundsAt(longest, size, 100000)
+			if whole and word and whole.Y <= box.Y + 1 and whole.X <= box.X + 1 and word.X <= box.X then
+				label.TextSize = size
+				return
+			end
+		end
+		label.TextSize = base
+	end
+	local function ask()
+		if not waiting then
+			waiting = true
+			task.defer(refit)
+		end
+	end
+	label:GetPropertyChangedSignal("Text"):Connect(ask)
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(ask)
+	ask()
+end
+
 -- A label with a FIXED text size (wrapping), for text that must stay readable rather than shrink to fit.
 function UIStyle.text(parent: Instance, name: string, position: UDim2, size: UDim2, textSize: number, colour: Color3?,
 	font: Font?, align: Enum.TextXAlignment?): TextLabel
@@ -394,6 +516,9 @@ function UIStyle.text(parent: Instance, name: string, position: UDim2, size: UDi
 	label.TextScaled = false
 	label.TextSize = textSize
 	label.TextWrapped = true
+	if textSize <= SMALL_PRINT and UIStyle.isTouchOnly() then
+		growSmallPrint(label, textSize)
+	end
 	return label
 end
 
@@ -450,6 +575,23 @@ function UIStyle.screenScale(): number
 end
 
 --[[
+	Makes a full-screen backdrop reach the glass. A phone keeps every screen inside its safe area (clear of the camera notch
+	and the round corners), so a dark backdrop of size 1 x 1 stopped short on both sides with the game bright beside it
+	(Studio 2026-12-21, as the red pulse and the cutscene's bars before it). It reaches past the edges on every device;
+	what is past them is simply off the screen. Its own screen's other pieces stay where they are.
+]]
+local PAST_THE_GLASS = 160 -- (pixels each way: the widest phone notch is about 62)
+function UIStyle.toTheGlass(backdrop: GuiObject)
+	local gui = backdrop:FindFirstAncestorOfClass("ScreenGui")
+	if gui then
+		gui.ClipToDeviceSafeArea = false
+	end
+	backdrop.AnchorPoint = Vector2.new(0.5, 0.5)
+	backdrop.Position = UDim2.fromScale(0.5, 0.5)
+	backdrop.Size = UDim2.new(1, PAST_THE_GLASS * 2, 1, PAST_THE_GLASS * 2)
+end
+
+--[[
 	A phone or tablet with no keyboard attached: its prompts say TAP, and it has no key hints.
 	In Studio only, the workspace attribute ForcePhoneScreens (set before pressing Play) shows
 	the phone screens, because Studio can't pretend to be a touch device from a script.
@@ -482,7 +624,8 @@ function UIStyle.collapsible(holder: Frame, startOpen: boolean?, rightRoom: numb
 	button.ZIndex = 6
 	button.Parent = holder
 	stroke(button, C.white, 2)
-	local openAt = UDim2.new(1, -size - (rightRoom or 0), 0, -size * 0.6)
+	-- (left of the panel's cut corner)
+	local openAt = UDim2.new(1, -size - math.max(rightRoom or 0, UIShapes.Cut + 8), 0, -size * 0.6)
 	local closedAt = if tag and tag:IsA("GuiObject")
 		then UDim2.new(tag.Position.X.Scale, tag.Position.X.Offset + tag.Size.X.Offset + 10, 0, -size * 0.6)
 		else openAt

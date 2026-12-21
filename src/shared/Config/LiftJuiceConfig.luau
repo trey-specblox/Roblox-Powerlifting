@@ -45,6 +45,11 @@ LiftJuiceConfig.Grind = {
 	-- The heartbeat pulse: beats per minute from calm to full trouble, and how much the edges swell on a beat.
 	BeatsPerMinute = { 72, 150 },
 	BeatSwell = 0.25,
+	-- The edges never vanish in one frame when the lift ends: they lose at most this much a second (1 = full trouble), so
+	-- the last beat fades out (user 2026-12-21, a phone).
+	EdgeFadePerSecond = 1.6,
+	-- Phones: how far in the rounded corners reach (share of the screen's height, at full trouble).
+	CornerReach = 0.5,
 	-- The camera tremble at full trouble (studs, degrees), and how often it changes direction (per second).
 	TrembleStuds = 0.06,
 	TrembleDegrees = 0.35,

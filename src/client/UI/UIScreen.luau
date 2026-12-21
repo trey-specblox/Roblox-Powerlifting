@@ -38,6 +38,7 @@ local TweenService = game:GetService("TweenService")
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local GuiService = game:GetService("GuiService")
 local MeetSoundConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local C = UIStyle.Colours
@@ -370,10 +371,23 @@ local PERSONALITIES: { [string]: (Frame, Color3) -> () } = {
 	Gives the menu its full-screen look and its motion (see the top). `gui` is the menu's ScreenGui, `holder` its panel
 	(UIStyle.panel's holder, with "Tag" and "Back").
 ]]
+-- The full menu open now. Only one at a time (Studio 2026-12-21: E at the shop while Daily Rewards was open stacked the two).
+local openHolder: Frame? = nil
+
+-- Closes the full menu that is open, if any (a meet's weight choice needs the screen).
+function UIScreen.closeOpen()
+	local holder = openHolder
+	if holder and holder.Parent then
+		holder.Visible = false
+	end
+end
+
 function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 	local accent = options.accent or C.yellow
 	local player = Players.LocalPlayer
 	local restOrder = gui.DisplayOrder
+	-- (its personality is drawn round a plain box, not the cut-corner panel)
+	UIStyle.plainPanel(holder)
 
 	-- The backdrop, its own screen just under the menu.
 	local back = make("ScreenGui", { Name = gui.Name .. "Backdrop", ResetOnSpawn = false, IgnoreGuiInset = true,
@@ -381,6 +395,7 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 	local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1),
 		BackgroundTransparency = 0, BorderSizePixel = 0, Parent = back })
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(26, 32, 70), Color3.fromRGB(6, 8, 18)), Parent = shade })
+	UIStyle.toTheGlass(shade)
 	local inPanel = options.inPanel ~= false
 	if inPanel then
 		-- the backdrop's screen stays (the growing box and the streaks are drawn on it), with nothing filling it
@@ -687,6 +702,17 @@ function UIScreen.adopt(gui: ScreenGui, holder: Frame, options: Options)
 		end
 		wasOpen = open
 		openToken += 1
+		-- (one full menu at a time, and no "E ..." tile of the world behind it)
+		if open then
+			local other = openHolder
+			openHolder = holder
+			if other and other ~= holder and other.Parent then
+				other.Visible = false
+			end
+		elseif openHolder == holder then
+			openHolder = nil
+		end
+		PromptController.hide("Menu " .. gui.Name, open)
 		hideNews(open)
 		-- the bottom bar steps aside for every full menu (the SHOP is not on the bar)
 		local HudBar = require(script.Parent:WaitForChild("HudBar")) :: any

@@ -27,6 +27,14 @@
 	luck picks, the Kitchen's picker, the cutscenes' captions and SKIP, the cardio game), the bottom menu bar and the
 	boost chips step aside, and come back as they were when it goes.
 
+	CUTSCENES (Studio 2026-12-21: the bottom menu bar stood over the whole awards ceremony): while the film look is on
+	(MeetCinema) the same screens stay away. It hides the meet's own panel, which was what kept the bar off, so the bar
+	came back a moment into the scene.
+
+	CHOOSING A WEIGHT (Studio 2026-12-21: a Stats screen left open before the meet stood over the weight chooser): as a meet
+	starts, and as each choice opens, an open menu closes (MockMeetUI calls closeMenus), and no menu's key works while the
+	chooser is up. Folded away with its -, the keys work again.
+
 	Each screen is held off for any number of reasons at once (the turn, a lift, a conversation, a panel at the bottom) and
 	gets its own way back only when none is left.
 
@@ -57,23 +65,58 @@ local BAR_BLOCKERS: { [string]: string } = {
 -- What steps aside for them: the bottom menu bar and the boost / luck chips.
 local BAR_SCREENS = { "HudBar", "Boosts" }
 
+-- Off the screen for the whole of a meet, not only the turn (user 2026-12-20, the meet's screen was too crowded; coins
+-- earned meanwhile show beside the meet's own strip, MeetStrip).
+local HIDDEN_IN_MEET = { "Coins", "DailyRewards" }
+
 local onTurn = false
+-- The meet screens (by ScreenGui name) that have the player in a meet now.
+local inMeet: { [string]: boolean } = {}
 -- Whether a lift attempt was running at the last check (and a conversation is open, a bottom panel is up).
 local lifting = false
 local talking = false
 local barBlocked = false
+-- The meet's weight chooser is up (MockMeetUI).
+local choosing = false
+-- How each menu that UIScreen doesn't dress closes itself (closeMenus).
+local closers: { () -> () } = {}
+-- A cutscene is on (its black bars are up).
+local film = false
 -- Each screen held off now: whether it should be on once nothing holds it off any more, and the watcher that keeps it off.
 local wanted: { [ScreenGui]: boolean } = {}
 local watchers: { [ScreenGui]: RBXScriptConnection } = {}
 
 function MenuKeys.allowed(gameProcessed: boolean): boolean
 	return not gameProcessed and UserInputService:GetFocusedTextBox() == nil
-		and not LiftAttemptController.isAttemptActive() and not onTurn
+		and not LiftAttemptController.isAttemptActive() and not onTurn and not choosing
 end
 
 -- Whether the lifter is on their turn at a meet (the side menus are hidden).
 function MenuKeys.isOnTurn(): boolean
 	return onTurn
+end
+
+-- Whether something else has the player's screen now: their turn, a lift, a talk, a cutscene, or a panel at the bottom (a
+-- rack's panel, the treadmill game, a meet's screen). A screen that opens by itself waits for this (Daily Rewards).
+function MenuKeys.screenBusy(): boolean
+	return onTurn or lifting or talking or film or barBlocked or choosing
+end
+
+-- The weight chooser opened (`on`), or closed / was folded away.
+function MenuKeys.setChoosing(on: boolean)
+	choosing = on
+end
+
+-- A menu says how it closes, so a meet can close it (closeMenus).
+function MenuKeys.onCloseMenus(close: () -> ())
+	table.insert(closers, close)
+end
+
+-- Closes whatever menu is open: a meet needs the screen.
+function MenuKeys.closeMenus()
+	for _, close in ipairs(closers) do
+		close()
+	end
 end
 
 -- Holds off what should be off now (every HIDDEN_ON_TURN screen on the turn, while lifting or talking; the bar and the
@@ -84,13 +127,18 @@ local function apply()
 		return
 	end
 	local off: { [string]: boolean } = {}
-	if onTurn or lifting or talking then
+	if onTurn or lifting or talking or film then
 		for _, name in ipairs(HIDDEN_ON_TURN) do
 			off[name] = true
 		end
 	end
 	if barBlocked then
 		for _, name in ipairs(BAR_SCREENS) do
+			off[name] = true
+		end
+	end
+	if next(inMeet) ~= nil then
+		for _, name in ipairs(HIDDEN_IN_MEET) do
 			off[name] = true
 		end
 	end
@@ -156,12 +204,29 @@ local function bottomPanelUp(): boolean
 	return false
 end
 
+-- Whether a cutscene has the screen now (MeetCinema's own ScreenGui; by name, as that module needs this folder).
+local function filmOn(): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local gui = playerGui and playerGui:FindFirstChild("MeetCinema")
+	return gui ~= nil and gui:IsA("ScreenGui") and gui.Enabled
+end
+
 -- The lifter's turn at a meet starts (`on`) or is over: the side menus go, or come back as they were.
 function MenuKeys.setOnTurn(on: boolean)
 	if on == onTurn then
 		return
 	end
 	onTurn = on
+	apply()
+end
+
+-- A meet starts or ends for the player on the meet screen `screen` (MockMeetController; the Mock Meet and the official
+-- meets each have one).
+function MenuKeys.setInMeet(screen: string, on: boolean)
+	if (inMeet[screen] == true) == on then
+		return
+	end
+	inMeet[screen] = if on then true else nil
 	apply()
 end
 
@@ -199,9 +264,11 @@ if RunService:IsClient() then
 		since = 0
 		local now = LiftAttemptController.isAttemptActive()
 		local blocked = bottomPanelUp()
-		if now ~= lifting or blocked ~= barBlocked then
+		local filming = filmOn()
+		if now ~= lifting or blocked ~= barBlocked or filming ~= film then
 			lifting = now
 			barBlocked = blocked
+			film = filming
 			apply()
 		end
 	end)

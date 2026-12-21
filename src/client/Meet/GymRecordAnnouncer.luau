@@ -437,7 +437,12 @@ function GymRecordAnnouncer.start()
 		local there = news.userId == player.UserId or player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil
 			or (news.hall ~= nil and player:GetAttribute(LocalMeetConfig.HallAttribute) == news.hall)
 		local watch = if there or typeof(news.watch) ~= "string" then nil else news.watch
-		local place = string.lower(news.where) .. (if news.hall then " " .. news.hall else "")
+		-- (only the Local and Regional halls have numbers a player knows: it said "at nationals 99", Studio 2026-12-21)
+		local place = string.lower(news.where)
+		local numbered = string.find(place, "local") ~= nil or string.find(place, "regional") ~= nil
+		if news.hall and numbered then
+			place ..= " " .. news.hall
+		end
 		show(string.format("%s is going for a %s: %s (%s) at %s", coloured(news.name, "#FACE24"),
 			levelText(news.records[1].level), recordsText(news.records), news.classLabel, place),
 			ATTEMPT_SECONDS, watch, nil, news.hall)
