@@ -339,7 +339,9 @@ LocalMeetConfig.LiftMoment = {
 	-- up, looking at them this high above their root. It moves over to that place from wherever it was at this rate
 	-- (Blend, per second: about 1.5 s), comes in at InRate when something solid gets between and back out at OutRate.
 	-- At State and up (the ritual's long 42-degree lens) it stands RitualScale times as far.
-	Track = { Back = 6.5, Side = 3.5, Up = 2.2, LookUp = 1.5, Blend = 2, InRate = 22, OutRate = 2.5, RitualScale = 1.45,
+	-- (2026-12-20, the coach filling the deadlift's frame: now AHEAD of them (Ahead), Back only as the last way out, and
+	-- never within PersonRoom studs of anyone's body.)
+	Track = { Ahead = 6, Back = 6.5, Side = 3.5, Up = 2.2, PersonRoom = 1.5, LookUp = 1.5, Blend = 2, InRate = 22, OutRate = 2.5, RitualScale = 1.45,
 		-- how far ahead (seconds of their walk) it looks for walls coming between
 		LookAhead = 0.4,
 		-- the fastest it circles round them (degrees a second)
@@ -347,15 +349,21 @@ LocalMeetConfig.LiftMoment = {
 		-- how far to each side of the camera it also checks for walls (studs)
 		SideCheck = 1.3,
 		-- the fastest it comes in or goes out for a wall (studs a second)
-		InSpeed = 24 },
+		InSpeed = 24,
+		-- out of the chalk room it follows in their footsteps: this far behind (studs of their way), this quickly
+		TrailBack = 6, TrailRate = 7,
+		-- the walk back from the bench: the same, and how long (seconds) it takes to get going
+		HomeBack = 7, HomeRate = 4, HomeEase = 1.4,
+		-- and how far behind it stops, once they are at the chalk stand
+		HomeStop = 4.6 },
 	-- The longest the camera stays on the platform after the lights; it normally leaves when the lifter does.
 	HoldMaxSeconds = 9,
 	-- Gliding back to behind the lifter before the player has the camera again.
 	-- (1.2 s, eased, circling round them: the quick 0.7 s slide round behind them was one of the jerks, user 2026-12-20.
 	-- ReleaseRate is no longer used by the walk back.)
 	ReleaseSeconds = 1.2,
-	ReleaseBack = 13,
-	ReleaseUp = 5,
+	ReleaseBack = 11,
+	ReleaseUp = 3.5,
 	CardSlideSeconds = 0.35,
 }
 

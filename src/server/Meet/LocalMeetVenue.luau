@@ -159,7 +159,7 @@ local COACH_FROM_DOORWAY = 4.5
 -- 6 wide, so a line beside the lifter's put an arm and shoulder through the frame. He walks it a second after the
 -- lifter, never beside them.)
 local COACH_LINE_ASIDE = 0
--- Where the coach watches the lift: this far to the side of the platform's middle (away from the doorway), this far
+-- Where the coach watches the lift: this far to the side of the platform's middle (the screen's left), this far
 -- in front of the back wall.
 -- (user 2026-12-20: "the gym owner will literally phase through the wall ... have half his body go through the wall and
 -- walk". He walked along the wall 0.8 studs from it, sideways, with his 3.23-stud half-width toward it. Measured
@@ -240,9 +240,14 @@ export type Platform = {
 	-- Where they stop to watch the lift, having followed the lifter out; behind or in front of the lifter while they chalk up (floor
 	-- points, facing).
 	coachDoorSpot: CFrame,
+	-- Where a computer lifter's coach stands all meet, off their own way in and out (nil: coachDoorSpot).
+	coachStandSpot: CFrame?,
 	-- After the lift the coach walks back AHEAD of the lifter, at once (Nationals: he watches from the lifter's own way back);
 	-- nil: he follows once they have gone past.
 	coachLeadsBack: boolean?,
+	-- Before a lift he talks to them through (all but squat) he waits in front of the chalk stand already (LocalMeetService
+	-- coachFollowBack); nil: he walks round to it once they are there.
+	coachWaitsInFront: boolean?,
 	-- The coach's own line through the doorway or round the banner, beside the lifter's: first point on the waiting side.
 	coachWay: { Vector3 },
 	-- On the way to behind or in front of the lifter at the chalk stand, a point to go round them by (nil: the straight line is clear).
@@ -782,6 +787,17 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 			Vector3.zAxis, Vector3.new(leaveX, 7, Z_BACK + WALL), "LEAVE", { "Hold to leave the meet" }, "bar", 30)
 		-- (its middle at head height under the sign: at the floor the lifter's own body hid the prompt from the camera)
 		local leavePoint = point("LeavePoint_" .. index, Vector3.new(leaveX, 3, Z_BACK + WALL + 1.5))
+		local sharesDoorway = index == LocalMeetConfig.MaxLifters - 1
+		-- A place to watch from by the back wall, `way` (1 or -1, along X) to the side of the platform's middle.
+		local function watchSpot(way: number): CFrame
+			return CFrame.lookAt(centre + Vector3.new(x + way * COACH_WATCH_ASIDE, 0, Z_BACK - COACH_WATCH_OFF_WALL),
+				Vector3.new(liftAt.X, centre.Y, liftAt.Z))
+		end
+		-- (the deadlift's shot from the side that shows him on the screen's left too: MeetLiftMoment.shotAtBar)
+		local rackHere = gear:FindFirstChild("CompetitionRack")
+		if rackHere then
+			rackHere:SetAttribute("CoachOnLeft", not sharesDoorway)
+		end
 		table.insert(platforms, {
 			index = index,
 			leavePoint = leavePoint,
@@ -806,11 +822,16 @@ function LocalMeetVenue.build(hallIndex: number): (Venue?, string?)
 			-- Watching the lift (user 2026-12-02: "when coach's spectate, they cannot be seen"; by the doorway, 16 studs to
 			-- the side, he stood in the dark behind the spotters, only his name tag showing; then "coaches CANNOT be right
 			-- there on the platform the coach should be watching behind the lifter on the wall"): against the back wall
-			-- BEHIND the lifter, just off the platform's middle on the side away from the doorway (the lifter walks in
-			-- from the doorway's side to the middle and back, never past him), where the lift camera sees him over
-			-- their shoulder.
-			coachDoorSpot = CFrame.lookAt(centre + Vector3.new(x - side * COACH_WATCH_ASIDE, 0, Z_BACK - COACH_WATCH_OFF_WALL),
-				Vector3.new(liftAt.X, centre.Y, liftAt.Z)),
+			-- BEHIND the lifter, where the lift camera sees him over their shoulder.
+			-- ON THE SCREEN'S LEFT (user 2026-12-20, circling the gap in front of the doorway in a picture of a squat: "Where i
+			-- circled thats where the coach should be"; he stood on the right, behind the rack's upright): +X, for every
+			-- platform. For all but the last that is in front of the doorway: he comes out after the lifter has passed, and
+			-- goes back in AHEAD of them (coachLeadsBack), so he is never in their way.
+			-- (The last but one platform shares its doorway with the last, whose lifter would walk into him: the other side.)
+			coachDoorSpot = watchSpot(if sharesDoorway then -1 else 1),
+			coachLeadsBack = not sharesDoorway and side > 0,
+			coachStandSpot = watchSpot(-side),
+			coachWaitsInFront = true,
 			coachWay = {
 				centre + Vector3.new(doorX + side * COACH_LINE_ASIDE, 0, Z_BACK + 1),
 				-- (straight out to his watching line before he turns along the wall: COACH_WATCH_OFF_WALL)

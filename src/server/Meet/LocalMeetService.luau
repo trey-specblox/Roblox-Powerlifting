@@ -205,6 +205,8 @@ type Lifter = {
 	lights: { string }?,
 	-- The lift of the round being lifted (for the big screen's "going for a new CN").
 	currentLift: string?,
+	-- Their coach talks to them from in front of the chalk stand before the next lift (every one but a squat: startChalk).
+	coachTalksNext: boolean?,
 	-- For the big screen's fun facts, read at the weigh-in: the class's best Total, the Local wins and whether
 	-- they have qualified for State in this class this season.
 	bestTotalKg: number?,
@@ -1765,6 +1767,16 @@ local function startChalk(lifter: Lifter, lift: string, ritual: boolean?)
 	MeetFigures.showClipboard(LocalMeetVenue.coachFigure(platform), not onBack)
 	lifter.coachHere, lifter.coachLine = false, nil
 	LocalMeetVenue.coachSays(platform, nil)
+	-- (Already waiting in front of the stand, coachFollowBack: he stays there. Sent by the way round he left his place, went
+	-- behind them and came back, right across the camera as the choosing opened, Studio 2026-12-20.)
+	local via = if onBack then platform.coachBackVia else platform.coachFrontVia
+	local coachNow = LocalMeetVenue.coachFigure(platform)
+	if not onBack and coachNow then
+		local apart = coachNow:GetPivot().Position - platform.coachFrontSpot.Position
+		if Vector3.new(apart.X, 0, apart.Z).Magnitude < 2.5 then
+			via = nil
+		end
+	end
 	-- (moved back until the coach's and the lifter's own bodies are clear of each other, NationalsScenes.clearOf)
 	coachWalk(lifter, NationalsScenes.clearOf(if onBack then platform.coachBackSpot else platform.coachFrontSpot,
 		characterOf(lifter), NationalsScenes.coachShown(lifter.player and PlayerDataService.getCoaching(lifter.player))
@@ -1772,7 +1784,7 @@ local function startChalk(lifter: Lifter, lift: string, ritual: boolean?)
 		lifter.coachTrack = MeetChalk.play(coach, if onBack then chalk.CoachBackAnimationId else chalk.CoachTalkAnimationId)
 		lifter.coachHere = true
 		LocalMeetVenue.coachSays(platform, lifter.coachLine)
-	end, if onBack then platform.coachBackVia else platform.coachFrontVia)
+	end, via)
 end
 
 --[[
@@ -1857,8 +1869,16 @@ local function coachFollowBack(lifter: Lifter)
 		return
 	end
 	local token = lifter.coachToken
-	-- (Nationals: he watches from the walkway the lifter walks back along, so he goes now, ahead of them, at the same pace.)
+	-- (Nationals: he watches from the walkway the lifter walks back along; Local: in front of the doorway they go back
+	-- through. So he goes now, ahead of them, at the same pace.)
 	if platform.coachLeadsBack then
+		-- A lift he talks to them through next: straight to his place in front of the chalk stand, there before them.
+		-- (From behind them he walked round as they chose the weight, right across the camera, hiding them: a picture from
+		-- the meet-panels session, 2026-12-20.)
+		if platform.coachWaitsInFront and lifter.coachTalksNext then
+			coachWalk(lifter, platform.coachFrontSpot)
+			return
+		end
 		local rest = platform.coachSpot
 		coachWalk(lifter, CFrame.lookAt(rest, Vector3.new(platform.waitSpot.X, rest.Y, platform.waitSpot.Z)))
 		return
@@ -2669,6 +2689,7 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 	updateStandings(current)
 	-- Rack the bar and walk away (§37.5): back to the warm-up room, while the others still lift. After a good lift
 	-- soon after its finish; after a miss once its fail animation has played. A walk out that started meanwhile wins.
+	lifter.coachTalksNext = not (lift == "Squat" and attemptNumber < MeetConfig.AttemptsPerLift)
 	local token = lifter.walkToken
 	local finish = StationAnimationConfig.MeetStages[lift].finish
 	-- (A miss: right after its own fail animation, not a flat ResultSeconds that left him standing frozen; user
@@ -3221,7 +3242,27 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 					lifter.platform.rack:SetAttribute("CoachWatchAt", lifter.platform.coachDoorSpot.Position)
 				end
 				-- (Their word for the lifter once there, not on the way through the doorway, where the wall would cut it off.)
+				-- (behind them, just after the back slap: he steps aside at once, or the camera went past his shoulder as it
+				-- followed them out, a third of the screen for most of a second, Studio 2026-12-21)
+				local coachBehind = LocalMeetVenue.coachFigure(lifter.platform)
+				if coachBehind and lifter.platform.coachWaitsInFront then
+					local aside, front = lifter.platform.coachSpot, lifter.platform.coachFrontSpot.Position
+					local at = ComputerLifters.positionOf(coachBehind).Position
+					if (at - aside).Magnitude < (at - front).Magnitude then
+						local wait = lifter.platform.waitSpot.Position
+						coachWalk(lifter, CFrame.lookAt(aside, Vector3.new(wait.X, aside.Y, wait.Z)))
+					end
+				end
 				task.delay(LocalMeetConfig.CoachFollowSeconds, function()
+					-- LOCAL MEETS: ONLY ONCE THEY ARE AT THE BAR. The lifter's camera follows a few steps behind them through
+					-- the doorway, and he walks twice as fast as a slow walk style (EntranceConfig): he got between the two and
+					-- his back filled the screen (user 2026-12-21, a phone picture of a bench walk out: "the coach people takes
+					-- up screen space when the lifter is walking out").
+					if lifter.platform.coachWaitsInFront then
+						waitUntil(lifter.walkOutSeconds or WALK_OUT_TIMEOUT_SECONDS, function()
+							return lifter.liftAnim ~= nil or not lifter.outOnPlatform or not stillLifting(lifter)
+						end)
+					end
 					if stillLifting(lifter) and lifter.outOnPlatform then
 						coachWalk(lifter, lifter.platform.coachDoorSpot, function()
 							-- A third attempt that decides places gets his scream instead (MeetCoachCalls, user 2026-11-25).
@@ -4578,7 +4619,8 @@ local function runMeet(current: Meet)
 			LocalMeetVenue.staffFor(lifter.platform, player)
 			-- A computer lifter's coach stays where they can watch (coachWalk says why).
 			if player == nil then
-				ComputerLifters.moveBody(LocalMeetVenue.coachFigure(lifter.platform), lifter.platform.coachDoorSpot)
+				ComputerLifters.moveBody(LocalMeetVenue.coachFigure(lifter.platform),
+					lifter.platform.coachStandSpot or lifter.platform.coachDoorSpot)
 			end
 		end
 		boardFor(lifter, { "WEIGH-IN", string.format("%s CLASS  ·  %.1f KG", lifter.classLabel, lifter.bodyweightKg) })

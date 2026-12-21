@@ -585,8 +585,21 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 		local own = MuscleBody.coachTemplates(build)
 		if own and swapBody(figure, build, figure.Name, own) then
 			local wear = coachSpec.wear
-			task.spawn(MuscleWear.dress, figure, { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping,
-				belt = wear.belt })
+			local want = { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping, belt = wear.belt }
+			-- (tried again until they are on: as a server starts, with everything being built at once, a garment now and then
+			-- isn't made, and the gym owner stood without his shorts all server long, Studio 2026-12-20)
+			task.spawn(function()
+				for try = 1, 8 do
+					if MuscleWear.dress(figure, want) then
+						return
+					end
+					task.wait(2 * try)
+					if figure.Parent == nil or figure:FindFirstChild(ClothesConfig.FolderName) then
+						return
+					end
+				end
+				warn("[LifterBodyService] " .. build .. " could not be dressed")
+			end)
 			return true
 		end
 	end

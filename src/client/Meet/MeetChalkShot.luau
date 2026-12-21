@@ -64,17 +64,28 @@ type Follower = {
 	attachment: Attachment?,
 }
 
+-- A shot worked out (step), in the world, and what it was worked out for.
+type Held = { root: Vector3, ahead: Vector3, coachIn: boolean, viewport: Vector2, panelEdge: number, fov: number, eye: Vector3, look: Vector3 }
+-- The way in to it: which shot, when it began, the camera's place from the lifter then, where it looked, how much of the
+-- way out from them is clear.
+type Glide = { to: Held, at: number, from: Vector3, aim: Vector3, share: number, eye: Vector3, look: Vector3, done: boolean,
+	turn: number, seconds: number }
 type Run = {
 	chalk: MockMeetRemotes.ChalkView,
 	lifter: Follower?,
 	coach: Follower?,
 	-- The way from the stand out to the camera (the open side, unless your coach stands in the way there), when it is
 	-- checked again, and the solid things round the stand (gathered once).
-	way: Vector3?,
-	wayCheckAt: number?,
 	solid: { BasePart }?,
 	-- The shot as last worked out (step): held exactly until something that matters changes.
-	held: { root: Vector3, way: Vector3, coachIn: boolean, viewport: Vector2, fov: number, eye: Vector3, look: Vector3 }?,
+	held: Held?,
+	glide: Glide?,
+	-- Your coach walking up: where he was last, since when, and whether he has arrived and stopped.
+	coachAt: Vector3?,
+	coachSince: number?,
+	coachStood: boolean?,
+	-- He goes to the lifter's back (squat), not in front of them.
+	onBack: boolean,
 }
 local run: Run? = nil
 
@@ -150,15 +161,30 @@ end
 local FRAME_SHARE = 0.85
 local FRAME_PITCH = 0.12
 local FRAME_LEAST = 5
-local PANEL_MARGIN = 0.06
+local PANEL_MARGIN = 0.03
 local COACH_IN_SHOT_STUDS = 7
--- The lifter alone fills this share of the frame's half height (and of the clear part's half width): room round them
--- for your coach beside them (0.85, the old group's share, cut their head off with the coach looming, Studio 2026-12-20).
-local LIFTER_SHARE = 0.6
+-- The lifter stands at most this far off the screen's middle (of its half width) to keep the coach off the panels; and
+-- nobody is further left than LEFT_EDGE. (It was -0.46, beside the standings panel; since the new meet panels,
+-- 2026-12-20, there is only a strip at the top there.)
+local OFF_MIDDLE = 0.1
+local LEFT_EDGE = -0.92
+-- Your coach has arrived when he hasn't moved for this long.
+local COACH_STILL_SECONDS = 0.35
+-- How long the camera takes to come round to the shot.
+local GLIDE_SECONDS = 1.6
+local wallParams = RaycastParams.new()
+wallParams.FilterType = Enum.RaycastFilterType.Exclude
+wallParams.RespectCanCollide = true
+-- The camera attribute that turns off the cutscenes' smoothing (World/CinemaSmoother): this shot is smooth by itself.
+local NO_SMOOTH = "CinemaSmoothOff"
 -- The held shot is worked out again only when the lifter's root moves this far (studs).
 local HOLD_MOVE = 0.75
 -- How far round toward the lifter's front the camera turns from the open side (1 = 45 degrees).
 local FRONT_TURN = 0.8
+local TALK_TURN = 0.45
+-- The coach's tag and speech bubble over his head (MeetFigures): studs up to their middle, and their height in pixels, for
+-- when the tag itself isn't found.
+local BUBBLE_UP, BUBBLE_PIXELS = 2.6, 130
 
 -- How wide the clear part of the screen is, beside the docked choose panel.
 local function clearWidth(viewport: Vector2): number
@@ -179,12 +205,15 @@ local function step(dt: number)
 	follow(current.lifter)
 	follow(current.coach)
 	-- The coach's ritual has the camera (State and up, MeetRitualShot): only the puffs and sounds here.
+	local camera = Workspace.CurrentCamera
 	if MeetCinema.ritualCamera then
+		camera:SetAttribute(NO_SMOOTH, nil)
 		return
 	end
-	local camera = Workspace.CurrentCamera
+	if camera:GetAttribute(NO_SMOOTH) ~= true then
+		camera:SetAttribute(NO_SMOOTH, true)
+	end
 	local viewport = camera.ViewportSize
-	local shot = SETTINGS.Shot
 	local out = current.chalk.out
 	local shown = current.coach and MeetCoachLook.shownAs(current.coach.figure)
 	local character = Players.LocalPlayer.Character
@@ -194,122 +223,241 @@ local function step(dt: number)
 	if facing and facing:IsA("BasePart") then
 		local front = Vector3.new(facing.CFrame.LookVector.X, 0, facing.CFrame.LookVector.Z)
 		if front.Magnitude > 0.1 then
-			out = (Vector3.new(out.X, 0, out.Z).Unit + front.Unit * FRONT_TURN).Unit
+			-- (your coach in front of them, talking: side on to the two, just enough from in front that the lifter's face shows,
+			-- so they face each other across the frame. Turned as far to the lifter's front as on squat he stood nearer the
+			-- lens, his back over their face, bench, Studio 2026-12-20)
+			local turn = if current.onBack then FRONT_TURN else TALK_TURN
+			out = (Vector3.new(out.X, 0, out.Z).Unit + front.Unit * turn).Unit
 		end
 	end
 	local head = character and character:FindFirstChild("Head")
 	local chest = character and character:FindFirstChild("UpperTorso")
 	--[[
-		FRAMED FROM WHAT IT MUST SHOW (user 2026-12-19, on the gym owner's chalking: "the wait thing is too far out, and not
-		centered on the lifters screen"; it stood a fixed 10 studs back, x1.4 for the gym owner, with the group 58% across
-		the space left of the panel): the lifter and your coach (when he is near), head to feet and side to side, fill
-		FRAME_SHARE of the screen's height and width from the chosen side, centred; moved sideways only as far as keeps them
-		clear of the choose panel on the right.
+		BOTH WHOLE, YOUR LIFTER IN THE MIDDLE, AND STILL (user 2026-12-20, at Local meets: "while waiting for the weight to
+		be picked, i notice the camera keeps moving like slightly and its weird", "the camera is not centered on the user
+		still", then "coach is too close, cam keeps moviing with the lifter, cant even see the coach cam too close"):
+		  * the lifter is the middle of the screen, and the lifter AND the coach are whole in the frame, clear of the
+		    choose panel: the camera goes back as far as that takes (`fit`), the lifter at most OFF_MIDDLE off the middle;
+		  * the shot is worked out ONCE, with room for the coach where he is about to stand (`coachAt`), and then stands
+		    still in the world. It is worked out again only when the coach has stopped somewhere it doesn't show whole, the
+		    lifter has walked HOLD_MOVE studs, or the screen or panel changed size: never for an arm, a clap or a slap.
 	]]
-	--[[
-		YOUR LIFTER IN THE MIDDLE, AND STILL (user 2026-12-20, at a Local meet: "while waiting for the weight to be picked,
-		i notice the camera keeps moving like slightly and its weird" and "The user is supposed to be the center of
-		attention"). The shot used to centre the lifter AND the coach as a pair (the lifter well off to one side) and was
-		framed again every frame from the moving arms, so it crept in and out with every clap. Now:
-		  * the lifter's body fills the clear part of the screen (left of the choose panel), in its middle; your coach
-		    beside them is in the shot as far as he fits;
-		  * the framing is worked out once and then held exactly (moving only with the lifter's root), and only worked out
-		    again when the lifter really moves, the way round changes, the coach comes or goes, or the screen changes.
-	]]
-	local function boxKeys(model: Model?): { Vector3 }
+	-- The corners of `model`'s own body parts, as if its root stood at `place` (nil: where it is). (Its real outline: the
+	-- one box round everything stood the camera so far back the lifter was 29% of the screen's height.)
+	local function bodyKeys(model: Model?, place: CFrame?): { Vector3 }
 		local found: { Vector3 } = {}
-		local at, size = MeetShotGeometry.bodyBox(model)
-		if at and size then
-			for _, sx in ipairs({ -0.5, 0.5 }) do
-				for _, sy in ipairs({ -0.5, 0.5 }) do
-					table.insert(found, at * Vector3.new(size.X * sx, size.Y * sy, 0))
+		local root = model and model:FindFirstChild("HumanoidRootPart")
+		if model == nil or root == nil or not root:IsA("BasePart") then
+			return found
+		end
+		local move = if place then place * root.CFrame:Inverse() else CFrame.identity
+		for _, name in ipairs(MeetShotGeometry.BodyParts) do
+			local piece = model:FindFirstChild(name)
+			if piece and piece:IsA("BasePart") then
+				local frame, half = move * piece.CFrame, piece.Size / 2
+				for _, sx in ipairs({ -1, 1 }) do
+					for _, sy in ipairs({ -1, 1 }) do
+						for _, sz in ipairs({ -1, 1 }) do
+							table.insert(found, frame * Vector3.new(half.X * sx, half.Y * sy, half.Z * sz))
+						end
+					end
 				end
 			end
 		end
 		return found
 	end
 	local lifterRoot = character and character:FindFirstChild("HumanoidRootPart")
+	local rootAt = if lifterRoot and lifterRoot:IsA("BasePart") then lifterRoot.Position else current.chalk.at
+	-- The coach counts once he is near and has stood still for COACH_STILL_SECONDS (not while he walks up).
 	local shownRoot = shown and shown:FindFirstChild("HumanoidRootPart")
-	local coachIn = shown ~= nil and shownRoot ~= nil and shownRoot:IsA("BasePart") and lifterRoot ~= nil and lifterRoot:IsA("BasePart")
-		and ((shownRoot :: BasePart).Position - (lifterRoot :: BasePart).Position).Magnitude < COACH_IN_SHOT_STUDS
-	local lifterAt = MeetShotGeometry.bodyBox(character)
-	local middle = if lifterAt then lifterAt.Position else current.chalk.at
-	local panelEdge = clearWidth(viewport) / viewport.X * 2 - 1 - PANEL_MARGIN
-	-- the clear part of the screen: from its left edge (-1) to the panel's edge; its middle, and its half width
-	local clearMiddle = (panelEdge - 1) / 2
-	local clearHalf = (panelEdge + 1) / 2
-	local function keysFor(way: Vector3): { Vector3 }
-		-- the lifter alone (your coach beside them is in the shot as far as he fits: fitting him on both sides stood the
-		-- camera so far back the lifter was small and half behind him, Studio 2026-12-20)
-		local keys = boxKeys(character)
-		if #keys == 0 then
-			table.insert(keys, current.chalk.at)
+	if not current.coachStood and shownRoot and shownRoot:IsA("BasePart") then
+		local at = shownRoot.Position
+		if current.coachAt == nil or (at - current.coachAt :: Vector3).Magnitude > 0.05 then
+			current.coachAt, current.coachSince = at, os.clock()
+		elseif os.clock() - (current.coachSince or 0) > COACH_STILL_SECONDS and (at - rootAt).Magnitude < COACH_IN_SHOT_STUDS then
+			current.coachStood = true
 		end
-		return keys
 	end
-	local function framed(way: Vector3): (Vector3, number)
-		local level = Vector3.new(way.X, 0, way.Z).Unit
-		local back = (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit
-		return MeetShotGeometry.frameKeys(keysFor(way), back, camera.FieldOfView, FRAME_LEAST, LIFTER_SHARE * clearHalf, LIFTER_SHARE, 0, 0)
+	local coachIn = current.coachStood == true and shown ~= nil
+	local panelEdge = clearWidth(viewport) / viewport.X * 2 - 1 - PANEL_MARGIN
+	local tanV = math.tan(math.rad(camera.FieldOfView / 2))
+	local tanH = tanV * viewport.X / math.max(viewport.Y, 1)
+	-- How far `keys` reach on the screen from `frame` (-1..1 each way): left, right, low, high.
+	local function reachOf(frame: CFrame, keys: { Vector3 }): (number, number, number, number)
+		local left, right, low, high = math.huge, -math.huge, math.huge, -math.huge
+		for _, key in ipairs(keys) do
+			local q = frame:PointToObjectSpace(key)
+			local depth = math.max(-q.Z, 0.5)
+			local x, y = q.X / depth / tanH, q.Y / depth / tanV
+			left, right, low, high = math.min(left, x), math.max(right, x), math.min(low, y), math.max(high, y)
+		end
+		return left, right, low, high
 	end
-	-- From the open side, unless your coach stands between it and the lifter (the gym owner hid them at a Local meet,
-	-- Studio 2026-12-18): then the first way round (a little turned, then the far side) where he hides neither their
-	-- head nor chest and nothing solid stands in the way. Kept while it works; looked at twice a second.
-	if shown and head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
-		local now = os.clock()
-		if current.way == nil or now >= (current.wayCheckAt or 0) then
-			current.wayCheckAt = now + 0.5
+	-- (which way they face: they turn to the stand only once they are there, and the shot goes by it)
+	local ahead = if lifterRoot and lifterRoot:IsA("BasePart") then lifterRoot.CFrame.LookVector else -out
+	ahead = Vector3.new(ahead.X, 0, ahead.Z)
+	ahead = if ahead.Magnitude > 1e-3 then ahead.Unit else -out
+	local held = current.held
+	local again = held == nil or (rootAt - held.root).Magnitude > HOLD_MOVE or held.ahead:Dot(ahead) < 0.97 or held.viewport ~= viewport
+		or math.abs(held.panelEdge - panelEdge) > 0.02 or math.abs(held.fov - camera.FieldOfView) > 0.01
+	if held and coachIn and not held.coachIn then
+		-- He has arrived. Whole in the shot, and off the panel, as expected? Then it stays exactly as it is.
+		held.coachIn = true
+		local left, right, low, high = reachOf(CFrame.lookAt(held.eye, held.look), bodyKeys(shown))
+		again = again or left < -0.97 or right > panelEdge + PANEL_MARGIN or low < -0.97 or high > 0.97
+	end
+	if again then
+		local lifterAt = MeetShotGeometry.bodyBox(character)
+		local middle = if lifterAt then lifterAt.Position else current.chalk.at
+		local lifterKeys = bodyKeys(character)
+		if #lifterKeys == 0 then
+			table.insert(lifterKeys, current.chalk.at)
+		end
+		-- Where the coach stands, or is about to: behind them on the camera's side on squat (MeetCoachLook's back slap),
+		-- else across the stand from them, talking.
+		local function coachAt(way: Vector3): CFrame
+			local across = ahead:Cross(Vector3.yAxis)
+			local side = if way:Dot(across) > 0 then 1 else -1
+			local height = if shownRoot and shownRoot:IsA("BasePart") then shownRoot.Position.Y else rootAt.Y
+			local here = Vector3.new(rootAt.X, height, rootAt.Z)
+			if current.onBack then
+				return MeetCoachLook.backPlace(current.coach and current.coach.figure, here, ahead, side)
+			end
+			return CFrame.lookAt(here + ahead * SETTINGS.CoachFrontAheadStuds, here)
+		end
+		-- The camera and what it looks at, from `way`: back until everyone fits.
+		-- (his speech bubble too: it was cut off by the top of the screen, deadlift, Studio 2026-12-20)
+		local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+		local tag = playerGui and playerGui:FindFirstChild("CoachTag")
+		local bubbleUp = if tag and tag:IsA("BillboardGui") then tag.StudsOffset.Y else BUBBLE_UP
+		local bubbleTall = (if tag and tag:IsA("BillboardGui") then tag.Size.Y.Offset else BUBBLE_PIXELS) / math.max(viewport.Y, 1)
+		local shownHead = shown and shown:FindFirstChild("Head")
+		local function fit(way: Vector3): (Vector3, Vector3)
+			local keys = table.clone(lifterKeys)
+			local place = if coachIn then nil else coachAt(way)
+			for _, key in ipairs(bodyKeys(shown, place)) do
+				table.insert(keys, key)
+			end
+			local bubble: Vector3? = nil
+			if shownHead and shownHead:IsA("BasePart") and shownRoot and shownRoot:IsA("BasePart") then
+				local at = shownHead.Position
+				if place then
+					at = place * shownRoot.CFrame:PointToObjectSpace(at)
+				end
+				bubble = at + Vector3.new(0, bubbleUp, 0)
+			end
+			local level = Vector3.new(way.X, 0, way.Z).Unit
+			local back = (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit
+			local eye, look = middle, middle
+			for step = 0, 40 do
+				local distance = FRAME_LEAST + step * 0.5
+				local frame = CFrame.lookAt(middle + back * distance, middle)
+				local left, right, low, high = reachOf(frame, keys)
+				-- (off the choose panel on the right, inside the screen on the left, else the lifter in the very middle)
+				local across = if panelEdge < right then panelEdge - right elseif left < LEFT_EDGE then LEFT_EDGE - left else 0
+				-- up or down: everyone in the middle, moved up as far as the bubble's top needs, their feet still in
+				local lift = (low + high) / 2
+				local bubbleFits = true
+				if bubble then
+					local _, _, _, middleOfIt = reachOf(frame, { bubble })
+					local least, most = middleOfIt + bubbleTall - 0.92, low + 0.96
+					bubbleFits = least <= most
+					lift = math.clamp(lift, math.min(least, most), most)
+				end
+				local shift = frame.RightVector * (-across * distance * tanH) + frame.UpVector * (lift * distance * tanV)
+				eye, look = frame.Position + shift, middle + shift
+				if math.abs(across) <= OFF_MIDDLE and left + across >= LEFT_EDGE - 1e-3 and right + across <= panelEdge + 1e-3
+					and (high - low) / 2 <= FRAME_SHARE and bubbleFits then
+					break
+				end
+			end
+			return eye, look
+		end
+		-- From the open side, unless your coach stands between it and the lifter (the gym owner hid them at a Local meet,
+		-- Studio 2026-12-18) or something solid does: then the first way round where neither happens.
+		if head and head:IsA("BasePart") and chest and chest:IsA("BasePart") then
 			if current.solid == nil then
-				current.solid = MeetShotGeometry.solidNear(current.chalk.at, 12, head.Position.Y - 4.5)
+				current.solid = MeetShotGeometry.solidNear(current.chalk.at, 16, head.Position.Y - 4.5)
 			end
 			local solid = current.solid or {}
 			local function clear(way: Vector3): boolean
-				local aim, distance = framed(way)
-				local level = Vector3.new(way.X, 0, way.Z).Unit
-				local eye = aim + (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit * distance
-				return not MeetShotGeometry.lineHits(shown :: Model, eye, head.Position)
-					and not MeetShotGeometry.lineHits(shown :: Model, eye, chest.Position)
-					and not MeetShotGeometry.insideAny(solid, eye, 0.5)
-					and not MeetShotGeometry.lineHitsParts(solid :: { any }, eye, head.Position)
-			end
-			if current.way == nil or not clear(current.way :: Vector3) then
-				local chosen = out
-				for _, degrees in ipairs({ 0, 20, -20, 40, -40, 180, 160, -160 }) do
-					local way = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(out)
-					if clear(way) then
-						chosen = way
-						break
-					end
+				local eye = fit(way)
+				if MeetShotGeometry.insideAny(solid, eye, 0.5) or MeetShotGeometry.lineHitsParts(solid :: { any }, eye, head.Position) then
+					return false
 				end
-				current.way = chosen
+				return not coachIn or not (MeetShotGeometry.lineHits(shown :: Model, eye, head.Position)
+					or MeetShotGeometry.lineHits(shown :: Model, eye, chest.Position))
+			end
+			for _, degrees in ipairs({ 0, 20, -20, 40, -40, 180, 160, -160 }) do
+				local way = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(out)
+				if clear(way) then
+					out = way
+					break
+				end
 			end
 		end
-		out = current.way :: Vector3
+		local eye, look = fit(out)
+		MeetCoachLook.setShotWay(eye - rootAt)
+		held = { root = rootAt, ahead = ahead, coachIn = coachIn, viewport = viewport, panelEdge = panelEdge, fov = camera.FieldOfView,
+			eye = eye, look = look }
+		current.held = held
 	end
-	local rootAt = if lifterRoot and lifterRoot:IsA("BasePart") then lifterRoot.Position else current.chalk.at
-	local held = current.held
-	local eye: Vector3, look: Vector3
-	if held and (rootAt - held.root).Magnitude < HOLD_MOVE and held.way:Dot(out) > 0.9995 and held.coachIn == coachIn
-		and held.viewport == viewport and math.abs(held.fov - camera.FieldOfView) < 0.01 then
-		-- nothing that matters has changed: exactly the same shot (it moves only with the lifter's root)
-		eye, look = rootAt + held.eye, rootAt + held.look
+	local still = held :: Held
+	local goal = CFrame.lookAt(still.eye, still.look)
+	-- THE WAY IN: from where the camera is, round the lifter to the shot, looking at them, in GLIDE_SECONDS; tucked in close
+	-- to them past a wall. (Straight there, it met the wall between the platforms and the chalk stands as a new round
+	-- opened, and snapped the rest of the way, 10 studs and 44 degrees in a frame, Studio 2026-12-20.) Then dead still.
+	local chestAt = rootAt + Vector3.new(0, 1.5, 0)
+	if current.glide == nil or (current.glide.to ~= still and current.glide.done) then
+		local cf = camera.CFrame
+		current.glide = { to = still, at = os.clock(), from = cf.Position - chestAt, share = 1, done = false,
+			eye = still.eye, look = still.look,
+			aim = cf.Position + cf.LookVector * math.max(1, (chestAt - cf.Position):Dot(cf.LookVector)), turn = 0, seconds = GLIDE_SECONDS }
+		-- Round the side your coach isn't on: going past him his back filled the screen as the bench's choosing opened
+		-- (Studio 2026-12-20). (Where he is about to stand, if he isn't there yet.)
+		local function yaw(v: Vector3): number
+			return math.atan2(v.X, v.Z)
+		end
+		local start = yaw(cf.Position - chestAt)
+		local turn = (yaw(still.eye - chestAt) - start + math.pi) % (2 * math.pi) - math.pi
+		local coachRoot = shown and shown:FindFirstChild("HumanoidRootPart")
+		if coachRoot and coachRoot:IsA("BasePart") then
+			local at = if coachIn then coachRoot.Position
+				elseif current.onBack then MeetCoachLook.backPlace(current.coach and current.coach.figure, rootAt, ahead,
+					if out:Dot(ahead:Cross(Vector3.yAxis)) > 0 then 1 else -1).Position
+				else rootAt + ahead * SETTINGS.CoachFrontAheadStuds
+			local toCoach = (yaw(at - chestAt) - start + math.pi) % (2 * math.pi) - math.pi
+			local passes = toCoach * turn > 0 and math.abs(toCoach) < math.abs(turn)
+			-- (not all the way round for a small move, where he is hardly passed)
+			if passes and math.abs(turn) > math.rad(100) then
+				turn -= (if turn > 0 then 2 else -2) * math.pi
+			end
+		end
+		current.glide.turn = turn
+		current.glide.seconds = math.max(GLIDE_SECONDS, math.abs(math.deg(turn)) / 90)
+	end
+	local glide = current.glide :: Glide
+	-- (the shot worked out again on the way there, as they walk up: the same glide carries on, its end drifting over)
+	glide.to = still
+	local near = 1 - math.exp(-6 * dt)
+	glide.eye, glide.look = glide.eye:Lerp(still.eye, near), glide.look:Lerp(still.look, near)
+	local since = os.clock() - glide.at
+	local t = math.clamp(since / glide.seconds, 0, 1)
+	local k = t * t * (3 - 2 * t)
+	if glide.done or (t >= 1 and (glide.eye - still.eye).Magnitude < 0.01 and (glide.share > 0.995 or since > glide.seconds * 3)) then
+		glide.done = true
+		camera.CFrame = goal
 	else
-		local distance
-		look, distance = framed(out)
-		local level = Vector3.new(out.X, 0, out.Z).Unit
-		eye = look + (level * math.cos(FRAME_PITCH) + Vector3.yAxis * math.sin(FRAME_PITCH)).Unit * distance
-		-- The lifter in the middle of the clear part (moved sideways, not turned).
-		local frame = CFrame.lookAt(eye, look)
-		local tanH = math.tan(math.rad(camera.FieldOfView / 2)) * viewport.X / math.max(viewport.Y, 1)
-		local q = frame:PointToObjectSpace(middle)
-		local depth = math.max(-q.Z, 0.5)
-		local shift = frame.RightVector * (q.X / depth / tanH - clearMiddle) * depth * tanH
-		eye += shift
-		look += shift
-		current.held = { root = rootAt, way = out, coachIn = coachIn, viewport = viewport, fov = camera.FieldOfView,
-			eye = eye - rootAt, look = look - rootAt }
+		local offset = MeetLiftMoment.orbitLerp(glide.from, glide.eye - chestAt, k, glide.turn)
+		wallParams.FilterDescendantsInstances = if character then { character } else {}
+		local free = MeetLiftMoment.clearOfWalls(chestAt, chestAt + offset, wallParams)
+		local share = (free - chestAt).Magnitude / math.max(offset.Magnitude, 0.01)
+		-- (in fast, out slowly, never so fast that it reads as a cut)
+		local change = (share - glide.share) * (1 - math.exp(-(if share < glide.share then 22 else 5) * dt))
+		local most = 40 * dt / math.max(offset.Magnitude, 0.5)
+		glide.share += math.clamp(change, -most, most)
+		camera.CFrame = CFrame.lookAt(chestAt + offset * glide.share, glide.aim:Lerp(glide.look, k))
 	end
-	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-shot.Rate * dt))
 end
 
 local function clearFollower(follower: Follower?)
@@ -326,6 +474,8 @@ function MeetChalkShot.stop(restore: boolean)
 	end
 	run = nil
 	RunService:UnbindFromRenderStep(RENDER_NAME)
+	Workspace.CurrentCamera:SetAttribute(NO_SMOOTH, nil)
+	MeetCoachLook.setShotWay(nil)
 	clearFollower(current.lifter)
 	clearFollower(current.coach)
 	if restore then
@@ -355,6 +505,7 @@ function MeetChalkShot.onState(state: MockMeetRemotes.MeetState)
 		chalk = chalk,
 		lifter = makeFollower(Players.LocalPlayer.Character, SETTINGS.LifterAnimationId, LIFTER_MOMENTS, "LeftHand"),
 		coach = makeFollower(chalk.coach, SETTINGS.CoachBackAnimationId, COACH_MOMENTS, "RightHand"),
+		onBack = state.lift == "Squat",
 	}
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, step)

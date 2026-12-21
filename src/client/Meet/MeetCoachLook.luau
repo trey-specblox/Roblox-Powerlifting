@@ -34,6 +34,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
@@ -42,13 +43,21 @@ local MeetCoachLook = {}
 -- The meet coach's own shirt colour (MeetFigures OUTFITS.Coach.top): the parts in it are the shirt.
 local GYM_COACH_TOP = Color3.fromRGB(28, 40, 78)
 local TAG_WIDTH = 150
-local FIGURES_WAIT_SECONDS = 10
+-- (the server builds the coaches' own bodies as it starts: they reach a player about 27 s into a new server)
+local FIGURES_WAIT_SECONDS = 120
 
 local started = false
 -- The platform coach being stood in for -> the copy shown in his place (MeetChalkShot reads it).
 local doubles: { [Model]: Model } = {}
 -- Copies whose slaps land hard (Squatavious's jump slap): MeetChalkShot plays the louder slap and a bigger puff.
 local hardSlappers: { [Model]: boolean } = {}
+-- The gym owner's back slap (below): how far round off the lifter's back he stands.
+local SLAP_ANGLE = math.rad(50)
+-- He leads with the shoulder of the arm that reaches (turned this far), and leaves SLAP_GAP studs between his body and
+-- theirs (user 2026-12-20: "coach is too close"; he stood square on, his belly at their back).
+local SLAP_TURN = math.rad(55)
+-- Copies that chalk the lifter's back from diagonally behind (the gym owner: his back slap below).
+local asiders: { [Model]: boolean } = {}
 
 --[[
 	COACH SQUATAVIOUS'S JUMP SLAP (user 2026-11-24: "With squatavious Maby just have it where he jumps up in a funny way
@@ -184,6 +193,25 @@ function MeetCoachLook.sizeFactor(figure: Model?): number
 	return math.max(1, torso.Size.Magnitude / SHOT_TORSO)
 end
 
+-- The way from the lifter to the choosing shot's camera (nil: no such shot): which side of them he chalks their back from.
+local shotWay: Vector3? = nil
+function MeetCoachLook.setShotWay(way: Vector3?)
+	shotWay = way
+end
+
+-- Where the coach shown for `figure` will stand to chalk the back of a lifter at `at` facing `ahead`, on the side `side`
+-- (1 their right, -1 their left): MeetChalkShot frames him there before he arrives.
+local ASIDE_STUDS = 3.7
+function MeetCoachLook.backPlace(figure: Model?, at: Vector3, ahead: Vector3, side: number): CFrame
+	local shown = figure and doubles[figure]
+	local across = ahead:Cross(Vector3.yAxis)
+	if shown and asiders[shown] then
+		local away = -ahead * math.cos(SLAP_ANGLE) + across * side * math.sin(SLAP_ANGLE)
+		return CFrame.lookAt(at + away * ASIDE_STUDS, at) * CFrame.Angles(0, -side * SLAP_TURN, 0)
+	end
+	return CFrame.lookAt(at - ahead * LocalMeetConfig.Chalk.CoachBehindStuds, at)
+end
+
 -- Whether the coach shown for `figure` slaps hard (Squatavious's jump slap: the louder slap, the bigger puff).
 function MeetCoachLook.slapsHard(figure: Model?): boolean
 	local shown = figure and doubles[figure]
@@ -266,10 +294,170 @@ local function clipboardParts(figure: Model): { BasePart }
 end
 
 --[[
+	THE GYM OWNER'S BACK SLAP, MADE TO LAND (user 2026-12-20, a picture of the chalking: "the gym owner is not even like
+	touching the lifter or making a make believe back slap, also the hands go from behind the coach all the way through
+	the coach to then in front the coach, again has to be realistic no reason why and arms should be going inside each
+	other"). His big round body can't stand right behind the lifter the way the gym coach's loop was made for: kept clear
+	of their back, his hands stopped short in the air, and the loop's arm swing passed through his own belly. So while
+	the back loop plays, his copy:
+	  * stands DIAGONALLY behind the lifter (SLAP_ANGLE off their back, on the camera's side), facing their
+	    upper back, just close enough that his near hand reaches it (SLAP_REACH of his arm) and never nearer than his
+	    belly allows;
+	  * puts his NEAR hand on their upper back, palm flat on it, by a two-joint arm solve (shoulder and elbow bent to land
+	    the hand on the spot, the elbow down and out): rubbing the chalk in round the loop's rub times, pulled back
+	    SLAP_WIND studs before each of the two slaps and landing flat on the slap times (LocalMeetConfig.Chalk.SlapAt);
+	  * lets his FAR arm hang at his side, outside his body;
+	  * eases into all of it and back out (SLAP_EASE per second), so nothing jumps.
+	Display only, this screen only.
+]]
+local SLAP_REACH = 0.97
+local SLAP_GAP = 1
+local SLAP_WIND = 0.75
+local SLAP_WIND_SECONDS = 0.22
+local SLAP_EASE = 4
+local SLAP_RUB_RADIUS = 0.14
+local SLAP_RUB_SECONDS = 0.6
+
+type ArmChain = { shoulder: any, elbow: any, wrist: any, upper: BasePart, hand: BasePart, sign: number }
+
+local function jointIn(part: Instance?, name: string): any
+	local joint = part and part:FindFirstChild(name)
+	return if joint and (joint:IsA("AnimationConstraint") or joint:IsA("Motor6D")) then joint else nil
+end
+
+-- A joint's two frames: in its parent part's space, in its child part's space (nil when it isn't set up that way).
+local function jointFrames(joint: any): (CFrame?, CFrame?)
+	if joint:IsA("Motor6D") then
+		return joint.C0, joint.C1
+	end
+	local a0, a1 = joint.Attachment0, joint.Attachment1
+	if a0 == nil or a1 == nil then
+		return nil, nil
+	end
+	return a0.CFrame, a1.CFrame
+end
+
+local function armChainOf(model: Model, side: string, sign: number): ArmChain?
+	local upper, lower, hand = model:FindFirstChild(side .. "UpperArm"), model:FindFirstChild(side .. "LowerArm"),
+		model:FindFirstChild(side .. "Hand")
+	local shoulder, elbow, wrist = jointIn(upper, side .. "Shoulder"), jointIn(lower, side .. "Elbow"), jointIn(hand, side .. "Wrist")
+	if shoulder == nil or elbow == nil or wrist == nil or upper == nil or hand == nil or not upper:IsA("BasePart")
+		or not hand:IsA("BasePart") then
+		return nil
+	end
+	for _, joint in ipairs({ shoulder, elbow, wrist }) do
+		local c0, c1 = jointFrames(joint)
+		if c0 == nil or c1 == nil then
+			return nil
+		end
+		-- (the parent end must be the torso / upper arm / lower arm side)
+		if joint:IsA("AnimationConstraint") and (joint.Attachment1.Parent ~= joint.Parent) then
+			return nil
+		end
+	end
+	return { shoulder = shoulder, elbow = elbow, wrist = wrist, upper = upper, hand = hand, sign = sign }
+end
+
+-- The child part's frame for `joint` turned by `transform`, from its parent part's frame.
+local function childFrame(joint: any, parentFrame: CFrame, transform: CFrame): CFrame
+	local c0, c1 = jointFrames(joint)
+	return parentFrame * (c0 :: CFrame) * transform * (c1 :: CFrame):Inverse()
+end
+
+-- The joint turn that points `bone` (in the child part's space, from the joint) along `direction` in the world.
+local function aimJoint(joint: any, parentFrame: CFrame, bone: Vector3, direction: Vector3): CFrame
+	local c0, c1 = jointFrames(joint)
+	local frame = parentFrame * (c0 :: CFrame)
+	local from = (c1 :: CFrame):VectorToObjectSpace(bone)
+	local to = frame:VectorToObjectSpace(direction)
+	if from.Magnitude < 1e-4 or to.Magnitude < 1e-4 then
+		return CFrame.identity
+	end
+	from, to = from.Unit, to.Unit
+	local axis = from:Cross(to)
+	local dot = math.clamp(from:Dot(to), -1, 1)
+	if axis.Magnitude < 1e-6 then
+		return CFrame.identity
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(dot))
+end
+
+-- Shoulder, elbow and wrist turns that put the hand's middle on `target` (the elbow bent toward `pole`) with the palm
+-- facing `palmFacing`; also how far short the hand stays (studs, 0 when it reaches).
+local function solveArm(chain: ArmChain, torsoFrame: CFrame, target: Vector3, pole: Vector3, palmFacing: Vector3)
+	: (CFrame, CFrame, CFrame, number)
+	local s0, s1 = jointFrames(chain.shoulder)
+	local e0, e1 = jointFrames(chain.elbow)
+	local w0, w1 = jointFrames(chain.wrist)
+	local shoulderAt = (torsoFrame * (s0 :: CFrame)).Position
+	local upperBone = (e0 :: CFrame).Position - (s1 :: CFrame).Position
+	local lowerBone = ((w0 :: CFrame) * (w1 :: CFrame):Inverse()).Position - (e1 :: CFrame).Position
+	local l1, l2 = upperBone.Magnitude, lowerBone.Magnitude
+	local toTarget = target - shoulderAt
+	local want = toTarget.Magnitude
+	local d = math.clamp(want, math.abs(l1 - l2) + 0.05, l1 + l2 - 0.02)
+	local dir = if want > 1e-3 then toTarget.Unit else Vector3.new(0, -1, 0)
+	local a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+	local h = math.sqrt(math.max(0, l1 * l1 - a * a))
+	local bend = pole - dir * pole:Dot(dir)
+	bend = if bend.Magnitude > 1e-3 then bend.Unit else dir:Cross(Vector3.yAxis).Unit
+	local elbowAt = shoulderAt + dir * a + bend * h
+	local shoulderTurn = aimJoint(chain.shoulder, torsoFrame, upperBone, elbowAt - shoulderAt)
+	local upperFrame = childFrame(chain.shoulder, torsoFrame, shoulderTurn)
+	local handAt = shoulderAt + dir * d
+	local elbowTurn = aimJoint(chain.elbow, upperFrame, lowerBone, handAt - (upperFrame * (e0 :: CFrame)).Position)
+	local lowerFrame = childFrame(chain.elbow, upperFrame, elbowTurn)
+	-- the palm: turned about the forearm's line until it faces `palmFacing` (a right palm faces -X, a left one +X)
+	local wristFrame = lowerFrame * (w0 :: CFrame)
+	local handRest = wristFrame * (w1 :: CFrame):Inverse()
+	local along = handRest.Position - wristFrame.Position
+	local wristTurn = CFrame.identity
+	if along.Magnitude > 1e-3 then
+		along = along.Unit
+		local palm = handRest:VectorToWorldSpace(Vector3.new(-chain.sign, 0, 0))
+		local p = palm - along * palm:Dot(along)
+		local f = palmFacing - along * palmFacing:Dot(along)
+		if p.Magnitude > 1e-3 and f.Magnitude > 1e-3 then
+			p, f = p.Unit, f.Unit
+			local angle = math.atan2(along:Dot(p:Cross(f)), p:Dot(f))
+			wristTurn = CFrame.fromAxisAngle(wristFrame:VectorToObjectSpace(along), angle)
+		end
+	end
+	return shoulderTurn, elbowTurn, wristTurn, math.max(0, want - d)
+end
+
+-- How far the hand is pulled back off the back (studs) at loop time `t`: up before each slap, flat on it at the slap.
+local function slapWind(t: number): number
+	local out = 0
+	for _, at in ipairs(LocalMeetConfig.Chalk.SlapAt) do
+		local x = t - at
+		if x > -SLAP_WIND_SECONDS and x < 0 then
+			out += SLAP_WIND * math.sin(math.pi * (x + SLAP_WIND_SECONDS) / SLAP_WIND_SECONDS)
+		end
+	end
+	return out
+end
+
+-- The small circle the hand rubs on the back round each of the loop's rub times: (across, up) in studs.
+local function slapRub(t: number): (number, number)
+	local across, up = 0, 0
+	for _, at in ipairs(LocalMeetConfig.Chalk.RubAt) do
+		local x = t - at
+		if math.abs(x) < SLAP_RUB_SECONDS then
+			local amount = SLAP_RUB_RADIUS * (1 - math.abs(x) / SLAP_RUB_SECONDS)
+			local turn = x / SLAP_RUB_SECONDS * 4 * math.pi
+			across += math.cos(turn) * amount
+			up += math.sin(turn) * amount
+		end
+	end
+	return across, up
+end
+
+--[[
 	Stands a copy of `template` (a lift coach's dressed figure) in for `figure` on this screen until `billboard` (the
 	coach's tag in this player's screen) goes away. Returns whether it did.
 ]]
-local function standIn(figure: Model, template: Model, billboard: BillboardGui, jumps: boolean): boolean
+local function standIn(figure: Model, template: Model, billboard: BillboardGui, jumps: boolean, sideSlap: boolean?): boolean
 	local theirRoot = figure:FindFirstChild("HumanoidRootPart")
 	local theirHumanoid = figure:FindFirstChildOfClass("Humanoid")
 	if theirRoot == nil or not theirRoot:IsA("BasePart") or theirHumanoid == nil or doubles[figure] then
@@ -314,6 +502,24 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 	end
 	local joints = jointPairs(copy, figure)
 	local mine, theirs = clipboardParts(copy), clipboardParts(figure)
+	-- THE GYM OWNER'S BACK SLAP (see above): his arms, his torso's joints, and how far into it he is (0..1).
+	local arms: { ArmChain } = {}
+	local rootJoint = jointIn(copy:FindFirstChild("LowerTorso"), "Root")
+	local waistJoint = jointIn(copy:FindFirstChild("UpperTorso"), "Waist")
+	if sideSlap and rootJoint and waistJoint then
+		local right, left = armChainOf(copy, "Right", 1), armChainOf(copy, "Left", -1)
+		if right and left then
+			arms = { right, left }
+		end
+	end
+	local slapIn = 0
+	local slapSide: number? = nil
+	-- His spot for this back loop: worked out as it starts and kept, his feet planted while only his arm follows the
+	-- lifter (worked out each frame, he slid about the floor as they bent over the bowl, Studio 2026-12-20).
+	local slapStand: CFrame? = nil
+	if #arms == 2 then
+		asiders[copy] = true
+	end
 	-- A short coach stands lower, a long-legged one higher: each on his own legs, the same floor.
 	local lift = humanoid.HipHeight - theirHumanoid.HipHeight
 	local hideConnection = hideHere(figure, true)
@@ -484,6 +690,98 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 				pair[1].Transform = pair[2].Transform
 			end
 		end
+		if #arms == 2 then
+			local character = Players.LocalPlayer.Character
+			local lifterTorso = character and character:FindFirstChild("UpperTorso")
+			local lifterRoot = character and character:FindFirstChild("HumanoidRootPart")
+			local ready = t ~= nil and lifterTorso ~= nil and lifterTorso:IsA("BasePart") and lifterRoot ~= nil
+				and lifterRoot:IsA("BasePart")
+			slapIn += ((if ready then 1 else 0) - slapIn) * math.min(1, (dt or 0) * SLAP_EASE)
+			if not ready and slapIn < 0.01 then
+				slapSide, slapStand = nil, nil
+			end
+			if slapIn > 0.002 and lifterTorso and lifterTorso:IsA("BasePart") and lifterRoot and lifterRoot:IsA("BasePart") then
+				local loopTime = t or LocalMeetConfig.Chalk.SlapAt[2] + 1
+				local look = lifterRoot.CFrame.LookVector
+				local ahead = Vector3.new(look.X, 0, look.Z)
+				ahead = if ahead.Magnitude > 1e-3 then ahead.Unit else Vector3.new(0, 0, -1)
+				local across = ahead:Cross(Vector3.yAxis)
+				if slapSide == nil then
+					-- (behind them on the camera's side: the camera looks at the lifter from in front, so he is behind them and
+					-- his hand on their back shows over their shoulder; on the far side it was hidden by their body. The
+					-- choosing shot says which side it takes: the camera itself is still on its way there as a round opens, and
+					-- he took the far side from it, Studio 2026-12-20)
+					local camera = Workspace.CurrentCamera
+					local way = shotWay or (camera.CFrame.Position - lifterRoot.Position)
+					slapSide = if way:Dot(across) > 0 then 1 else -1
+				end
+				local side = slapSide :: number
+				local size = lifterTorso.Size
+				-- the spot his hand works on: the top of their shoulder on his side, toward the back (the trap: rule 9 of the
+				-- animation gate, "the coach SLAPS the lifter's shoulders, traps and neck"; on the upper back it was hidden
+				-- behind their body from the shot in front of them), just under their head's bottom; its surface faces up
+				-- and back
+				local lifterHead = character and character:FindFirstChild("Head")
+				local trapY = if lifterHead and lifterHead:IsA("BasePart") then lifterHead.Position.Y - lifterHead.Size.Y / 2 - 0.25
+					else lifterTorso.Position.Y + size.Y * 0.4
+				local spot = lifterTorso.CFrame:PointToWorldSpace(Vector3.new(side * size.X * 0.3, 0, size.Z * 0.2))
+				spot = Vector3.new(spot.X, trapY, spot.Z)
+				local backOut = (Vector3.new(0, 0.8, 0) - lifterTorso.CFrame.LookVector * 0.6).Unit
+				-- where he stands: diagonally behind, his near shoulder SLAP_REACH of his arm from the spot as they stand up
+				-- straight (over their root, not where the bend has it now)
+				local away = (-ahead * math.cos(SLAP_ANGLE) + across * side * math.sin(SLAP_ANGLE)).Unit
+				local near = if side > 0 then arms[2] else arms[1]
+				local far = if side > 0 then arms[1] else arms[2]
+				local s0 = jointFrames(near.shoulder)
+				local e0 = jointFrames(near.elbow)
+				local w0, w1 = jointFrames(near.wrist)
+				local armLength = ((e0 :: CFrame).Position - (select(2, jointFrames(near.shoulder)) :: CFrame).Position).Magnitude
+					+ (((w0 :: CFrame) * (w1 :: CFrame):Inverse()).Position - (select(2, jointFrames(near.elbow)) :: CFrame).Position).Magnitude
+				-- (his shoulder's place on his body, from his root, standing: sideways, up, forward)
+				local restTorso = childFrame(waistJoint, childFrame(rootJoint, CFrame.identity, CFrame.identity), CFrame.identity)
+				local shoulderRest = (restTorso * (s0 :: CFrame)).Position
+				local floorY = (base.Position + Vector3.new(0, lift, 0)).Y
+				local rise = spot.Y - (floorY + shoulderRest.Y)
+				local reach = SLAP_REACH * armLength
+				-- (that shoulder's place once he is turned: out to the side, and forward; -Z is forward)
+				local out = math.abs(shoulderRest.X)
+				local sideways = out * math.cos(SLAP_TURN) + shoulderRest.Z * math.sin(SLAP_TURN)
+				local forwards = out * math.sin(SLAP_TURN) - shoulderRest.Z * math.cos(SLAP_TURN)
+				local distance = math.sqrt(math.max(0, reach * reach - sideways * sideways - rise * rise)) + forwards
+				local lifterFlat = Vector3.new(lifterRoot.Position.X, floorY, lifterRoot.Position.Z)
+				local spotFlat = lifterFlat + across * side * size.X * 0.3 - ahead * size.Z * 0.2
+				local at = spotFlat + away * distance
+				-- never nearer than his body, theirs and the gap between allow
+				local apart = depthOf(copy) / 2 + depthOf(character) / 2 + SLAP_GAP
+				if (at - lifterFlat).Magnitude < apart then
+					at = lifterFlat + (at - lifterFlat).Unit * apart
+				end
+				local stand = slapStand or CFrame.lookAt(at, spotFlat) * CFrame.Angles(0, near.sign * SLAP_TURN, 0)
+				slapStand = stand
+				root.CFrame = root.CFrame:Lerp(stand, slapIn)
+				-- the arms, from where this frame puts his torso
+				local lowerTorso = childFrame(rootJoint, root.CFrame, rootJoint.Transform)
+				local torsoFrame = childFrame(waistJoint, lowerTorso, waistJoint.Transform)
+				local rubAcross, rubUp = slapRub(loopTime)
+				local handDepth = near.hand.Size.X / 2
+				local target = spot + backOut * (handDepth + slapWind(loopTime)) + across * rubAcross
+					- lifterTorso.CFrame.LookVector * rubUp
+				local outward = root.CFrame.RightVector * near.sign
+				local sT, eT, wT = solveArm(near, torsoFrame, target, Vector3.new(0, -1, 0) + outward * 0.7, -backOut)
+				near.shoulder.Transform = near.shoulder.Transform:Lerp(sT, slapIn)
+				near.elbow.Transform = near.elbow.Transform:Lerp(eT, slapIn)
+				near.wrist.Transform = near.wrist.Transform:Lerp(wT, slapIn)
+				-- the far arm hanging at his side, outside his body, palm in
+				local fs0 = jointFrames(far.shoulder)
+				local farShoulder = (torsoFrame * (fs0 :: CFrame)).Position
+				local farOut = root.CFrame.RightVector * far.sign
+				local hang = farShoulder + Vector3.new(0, -armLength * 0.92, 0) + farOut * 0.35 + root.CFrame.LookVector * 0.1
+				local fsT, feT, fwT = solveArm(far, torsoFrame, hang, -root.CFrame.LookVector + farOut * 0.3, -farOut)
+				far.shoulder.Transform = far.shoulder.Transform:Lerp(fsT, slapIn)
+				far.elbow.Transform = far.elbow.Transform:Lerp(feT, slapIn)
+				far.wrist.Transform = far.wrist.Transform:Lerp(fwT, slapIn)
+			end
+		end
 		if #mine == #theirs then
 			for i, part in ipairs(mine) do
 				part.Transparency = theirs[i].Transparency
@@ -517,6 +815,7 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 		doubles[figure] = nil
 		syncers[figure] = nil
 		hardSlappers[copy] = nil
+		asiders[copy] = nil
 		copy:Destroy()
 		if figure.Parent then
 			hideHere(figure, false)
@@ -628,6 +927,30 @@ function MeetCoachLook.start()
 		return CoachingConfig.OwnerId
 	end
 
+	-- The figure named `id`, whole, or nil when it doesn't come. (The folder reaches the player before what is in it: looked
+	-- into the moment it appeared it was empty, and a meet joined early in a new server showed the platform's plain coach
+	-- under the gym owner's name for the whole meet, Studio 2026-12-20.)
+	local function figureOf(id: string): Instance?
+		local folder = ReplicatedStorage:WaitForChild(CoachingConfig.FiguresFolder, FIGURES_WAIT_SECONDS)
+		local figure = folder and folder:WaitForChild(id, 15)
+		if figure == nil then
+			return nil
+		end
+		-- (his clothes go on a little after his body is made: without them for at most 12 s)
+		figure:WaitForChild(ClothesConfig.FolderName, 12)
+		-- (its parts come one by one too: until no more have come for half a second)
+		local count = -1
+		for _ = 1, 20 do
+			local now = #figure:GetDescendants()
+			if now == count and figure:FindFirstChild("HumanoidRootPart") then
+				break
+			end
+			count = now
+			task.wait(0.5)
+		end
+		return figure
+	end
+
 	-- A coach's tag arrived on this screen: that platform's coach is this player's coach for this meet.
 	local function dress(billboard: BillboardGui)
 		local active = activeCoach()
@@ -642,9 +965,11 @@ function MeetCoachLook.start()
 		if coach == nil and figure and figure:IsA("Model") then
 			-- The gym owner: his own figure since 2026-12-01 (CoachingService builds it, named by his id); while it
 			-- isn't there, the platform's coach as he is, his chalking hands kept under the shoulder line.
-			local folder = ReplicatedStorage:WaitForChild(CoachingConfig.FiguresFolder, FIGURES_WAIT_SECONDS)
-			local template = folder and folder:FindFirstChild(CoachingConfig.OwnerId)
-			if template and template:IsA("Model") and standIn(figure, template, billboard, false) then
+			local template = figureOf(CoachingConfig.OwnerId)
+			if not billboard:IsDescendantOf(game) or not figure:IsDescendantOf(Workspace) then
+				return -- the meet ended while waiting
+			end
+			if template and template:IsA("Model") and standIn(figure, template, billboard, false, true) then
 				return
 			end
 			capOwnHands(figure, billboard)
@@ -654,8 +979,10 @@ function MeetCoachLook.start()
 			return
 		end
 		-- His own body, standing in for the platform's coach.
-		local folder = ReplicatedStorage:WaitForChild(CoachingConfig.FiguresFolder, FIGURES_WAIT_SECONDS)
-		local template = folder and folder:FindFirstChild(active)
+		local template = figureOf(active)
+		if not billboard:IsDescendantOf(game) or not figure:IsDescendantOf(Workspace) then
+			return
+		end
 		if template and template:IsA("Model") and standIn(figure, template, billboard, active == "Squat") then
 			return
 		end

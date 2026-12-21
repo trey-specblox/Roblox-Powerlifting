@@ -114,6 +114,7 @@ end
 -- 2026-12-19: the Nationals opening stood him 1,175 studs off and filmed the sky). These read the body's own parts.
 local BODY_PARTS = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
 	"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
+MeetShotGeometry.BodyParts = BODY_PARTS
 
 -- Each body's box as last given (bodyBox: steadied against the limbs' own movement).
 type SteadyBox = { middle: Vector3, size: Vector3, at: number }
