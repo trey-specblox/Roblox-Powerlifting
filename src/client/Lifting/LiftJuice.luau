@@ -44,6 +44,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 local MeetFolder = script.Parent.Parent:WaitForChild("Meet")
 local MeetSoundController = require(MeetFolder:WaitForChild("MeetSoundController"))
 local LiftWorldFx = require(MeetFolder:WaitForChild("LiftWorldFx"))
+local CelebrationCheer = require(MeetFolder:WaitForChild("CelebrationCheer"))
 
 local LiftJuice = {}
 
@@ -504,6 +505,8 @@ function LiftJuice.verdict(passed: boolean, banner: GuiObject?)
 		kickStarted = os.clock()
 		play("Lockout")
 		task.delay(HIT.SuccessDelay, play, "Success")
+		-- The crowd stays up until the celebration.
+		CelebrationCheer.lifted()
 		local character = Players.LocalPlayer.Character
 		if character then
 			LiftWorldFx.chalkHands(character)

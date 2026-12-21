@@ -7248,6 +7248,11 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
   close the active build's three Competition Numbers are to that class's references (PP, §29.2).
   Far away looks skinny (light) or fat (heavy); close looks muscular, and big and buff in the
   heavy classes. A 53 kg starter is measured against the 59 kg references, so starts skinny.
+- **The crowd cheers for the whole celebration** (user, 2026-12-20: "while the lifter is celebrating their should still be
+  cheering"): after a good lift the crowd stays up from the first cheer until the celebration, cheers right through it
+  with single shouts over the top, and settles just after it ends. Another lifter's celebration gets a quieter cheer. A
+  miss reaction gets none. The celebration moves themselves keep their lengths. Numbers:
+  `MeetSoundConfig.CelebrationCheer`; code: client `Meet/CelebrationCheer`.
 - **Technique stats do not change the body** (Claude's suggestion, accepted). They count in
   every class, so they would make a lifter look fully built the moment they moved up. Technique
   is skill, not muscle.

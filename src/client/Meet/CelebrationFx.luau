@@ -37,6 +37,7 @@ local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild(
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local CelebrationCinema = require(script.Parent:WaitForChild("CelebrationCinema"))
+local CelebrationCheer = require(script.Parent:WaitForChild("CelebrationCheer"))
 
 local CelebrationFx = {}
 
@@ -402,6 +403,8 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 		return running[figure] == token and figure.Parent ~= nil
 	end
 	local kit = prepare(figure)
+	-- The hall cheers until it ends (not a miss reaction).
+	local settle = if CelebrationConfig.byId[id] then CelebrationCheer.begin(figure) else function() end
 	local function stillMine(): boolean
 		return (running[figure] == nil or running[figure] == token) and figure.Parent ~= nil
 	end
@@ -462,6 +465,7 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 			if sound then
 				sound:Destroy()
 			end
+			settle()
 			if running[figure] == token then
 				running[figure] = nil
 			end
@@ -482,6 +486,7 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 			end
 		end
 		task.delay(math.max(0, celebration.seconds - elapsed) + 0.3, function()
+			settle()
 			if running[figure] == token then
 				running[figure] = nil
 			end

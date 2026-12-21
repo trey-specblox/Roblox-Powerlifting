@@ -746,6 +746,8 @@ function SkillCheckUI.pressNow()
 			gradeWord = grade
 			current.word.Text = grade
 			current.word.TextColor3 = tint
+			-- The lit disc is gold too, so it steps back: the grade reads on the dark ring.
+			current.face.BackgroundTransparency = FACE_FAINT
 		end
 		flash(current)
 	end

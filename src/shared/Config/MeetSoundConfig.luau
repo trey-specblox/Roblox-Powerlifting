@@ -256,6 +256,30 @@ MeetSoundConfig.RackGlideSeconds = 0.3
 -- From the lights to the crowd's cheer, or from a missed bar landing to the groan.
 MeetSoundConfig.CrowdDelaySeconds = 0.25
 
+-- The crowd stays up while a lifter celebrates (client CelebrationCheer, user 2026-12-20), on the CrowdCheer recording.
+MeetSoundConfig.CelebrationCheer = {
+	-- The player's own celebration, and someone else's near them (one at a time).
+	OwnVolume = 0.7,
+	OthersVolume = 0.28,
+	-- After the player's own good lift: from this long after the lights (the first cheer is dying by then) the crowd is
+	-- held at this volume until the celebration starts, or this long at most.
+	BridgeAfterSeconds = 4.5,
+	BridgeVolume = 0.45,
+	BridgeLongestSeconds = 9,
+	-- How fast it swells and settles, the least it lasts, and the most (a looping celebration over the walk back).
+	RiseSeconds = 0.8,
+	SettleSeconds = 2.2,
+	ShortestSeconds = 3,
+	LongestSeconds = 25,
+	-- The recording (7 s) is steady from 0.5 s to 5.5 s: pieces of that part, starting at a random point, crossfaded.
+	ClipFrom = 0.5,
+	ClipSpread = 1.2,
+	PieceSeconds = 3.8,
+	CrossfadeSeconds = 1,
+	-- Single voices over the player's own (goodShouts): seconds between them.
+	ShoutGap = { 1.3, 2.4 },
+}
+
 export type Background = {
 	-- A Model or Folder directly in Workspace: the player is "in" it inside its bounding box (each child's, for a Folder).
 	place: string,
