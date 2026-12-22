@@ -36,6 +36,7 @@ local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 local MeetChalk = require(script.Parent:WaitForChild("MeetChalk"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local PodiumFloat = require(script.Parent:WaitForChild("PodiumFloat"))
+local RefereeReach = require(script.Parent:WaitForChild("RefereeReach"))
 local MuscleMedalFit = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleMedalFit"))
 
 local T = CeremonyConfig.Times
@@ -201,7 +202,15 @@ local function waitUntil(clock: number, going: () -> boolean)
 end
 
 -- Where a hand's grip hole is (the medal's hold point): CeremonyConfig.GripFromWrist off its WristRigAttachment.
+-- (a referee on the muscle body holds it in his Grip hand shape's bar point, welded to his hand: RefereeReach puts
+--  that hand where the old figure's was)
 local function gripOf(figure: Model, side: string): Vector3?
+	local shapes = figure:FindFirstChild("HandShapes")
+	local shape = shapes and shapes:FindFirstChild("Grip_" .. side)
+	local point = shape and shape:GetAttribute("BarPoint")
+	if shape and shape:IsA("BasePart") and typeof(point) == "Vector3" then
+		return shape.CFrame * point
+	end
 	local hand = figure:FindFirstChild(side .. "Hand")
 	local wrist = hand and hand:FindFirstChild(side .. "WristRigAttachment")
 	if wrist == nil or not wrist:IsA("Attachment") then
@@ -229,6 +238,8 @@ local function placeMedal(referee: Model, lifter: Model, place: number, folder: 
 	end
 	-- (the referee reaches as high as this lifter's head: a muscle body's own version of his clip)
 	local refTrack = play(referee, MuscleMoveAnimations.swap(lifter, CeremonyConfig.Animations.RefPlaceMedal))
+	local classKg = lifter:GetAttribute("LifterMuscleClass")
+	RefereeReach.follow(referee, "Medal", refTrack, if typeof(classKg) == "number" then classKg else nil)
 	-- a muscle body's medal is fitted to it (MuscleMedalFit), made while he lifts the ribbon
 	local fitted: MuscleMedalFit.Fit? = nil
 	local fitting = true
@@ -470,7 +481,8 @@ function MeetCeremony.run(args: Args): () -> ()
 		-- (user 2026-12-13, again: "delays and stuff" at the awards) the referee walks to this lifter's spot WHILE they
 		-- walk up, straight from where he stepped aside: before, he walked all the way back to his start between lifters
 		-- and only then did the next one set off, two walks one after the other each time.
-		local refAtEarly = if referee then awardSpot * CFrame.new(spot.x, 0, -spot.d) * CFrame.Angles(0, math.pi, 0) else nil
+		local refAtEarly = if referee then awardSpot * CFrame.new(spot.x, 0, -(spot.d - RefereeReach.nearer(referee, "Medal")))
+			* CFrame.Angles(0, math.pi, 0) else nil
 		local refThere = referee == nil
 		if referee and refAtEarly then
 			local walker: Model = referee
@@ -497,7 +509,8 @@ function MeetCeremony.run(args: Args): () -> ()
 				table.insert(made, part)
 			end
 			-- The handshake: half a step to its own spot first.
-			local shakeAt = awardSpot * CFrame.new(shake.x, 0, -shake.d) * CFrame.Angles(0, math.pi, 0)
+			local shakeAt = awardSpot * CFrame.new(shake.x, 0, -(shake.d - RefereeReach.nearer(referee, "Shake")))
+				* CFrame.Angles(0, math.pi, 0)
 			local before = floorOf(referee)
 			local started = os.clock()
 			while going() and os.clock() - started < 0.4 do
@@ -506,6 +519,7 @@ function MeetCeremony.run(args: Args): () -> ()
 			end
 			setFloor(referee, shakeAt)
 			local refShake = play(referee, CeremonyConfig.Animations.RefHandshake)
+			RefereeReach.follow(referee, "Shake", refShake)
 			play(lifter, CeremonyConfig.Animations.LifterHandshake)
 			-- (a beat after the hands part, not the clip's end)
 			waitUntil(os.clock() + math.min(T.HandshakeLength, T.HandshakeTo + AFTER_MOVE_SECONDS), going)

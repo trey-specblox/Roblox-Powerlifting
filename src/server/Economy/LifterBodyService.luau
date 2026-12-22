@@ -40,6 +40,7 @@ local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("Wei
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleWear = require(script.Parent:WaitForChild("MuscleWear"))
+local MuscleOutfit = require(script.Parent:WaitForChild("MuscleOutfit"))
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
@@ -48,6 +49,7 @@ local LifterBodyService = {}
 
 local TEMPLATES_FOLDER = "LifterBodyTemplates"
 local TOO_FAST_SECONDS = 0.25
+local MUSCLE_STAFF = Color3.fromRGB(24, 24, 27)
 
 -- The Humanoid body scales that leave a part at exactly its own size (swapBody sets them).
 local NEUTRAL_SCALES: { [string]: number } = { BodyWidthScale = 1, BodyDepthScale = 1, BodyHeightScale = 1,
@@ -628,6 +630,50 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 		end
 	end
 	return true
+end
+
+--[[
+	THE MEET STAFF ON MUSCLE BODIES IN THEIR JOB'S CLOTHES (user 2026-12-19: "all NPCs ... muscle bodies instead of the
+	old ones, and real clothes for their job"; the referees' suits, liked 2026-12-21). `staff` names the outfit
+	(MuscleOutfit) and the body it was fitted on. Skin from the figure's head. Returns false, nothing changed, when the
+	muscle body is off or the outfit or the body cannot be made: the caller then gives the figure its old body.
+]]
+export type Staff = { outfit: string, classKg: number, level: number }
+-- (the body parts a whole suit covers: only the head and the hands show)
+local UNDER_A_SUIT = { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm",
+	"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }
+function LifterBodyService.prepareStaff(figure: Model, build: string, staff: Staff): boolean
+	if not (LifterBodyService.enabled() and LifterBodyService.muscleEnabled()) or LifterBodyService.hasBody(figure)
+		or not MuscleOutfit.has(staff.outfit) then
+		return false
+	end
+	local body = MuscleOutfit.staffBody(staff.classKg, staff.level)
+	if body == nil or not swapBody(figure, build, figure.Name, body) then
+		return false
+	end
+	if not MuscleOutfit.wear(figure, staff.outfit, body.rest, ClothesConfig.FolderName, UNDER_A_SUIT) then
+		-- (never a bare referee: a plain singlet stands in, once the figure is in the world)
+		task.spawn(function()
+			local deadline = os.clock() + 30
+			while figure.Parent == nil and os.clock() < deadline do
+				task.wait(0.1)
+			end
+			MuscleWear.dress(figure, { cut = "singlet", main = MUSCLE_STAFF, panel = MUSCLE_STAFF, piping = MUSCLE_STAFF })
+		end)
+	end
+	return true
+end
+
+-- Builds a staff body and outfit ahead, in the background, so the first figure does not wait for them.
+function LifterBodyService.warmStaff(staff: Staff)
+	if LifterBodyService.enabled() and LifterBodyService.muscleEnabled() and MuscleOutfit.has(staff.outfit) then
+		task.spawn(function()
+			local body = MuscleOutfit.staffBody(staff.classKg, staff.level)
+			if body then
+				MuscleOutfit.warm(staff.outfit, body.rest)
+			end
+		end)
+	end
 end
 
 --[[

@@ -1379,7 +1379,7 @@ function LocalMeetVenue.staffPlatform(platform: Platform)
 	for index, seat in ipairs(platform.refSeats) do
 		local hips = seat.Position
 		local line, figure = MeetFigures.build(platform.staff, "Referee", Vector3.new(hips.X, hips.Y - CHAIR_SEAT_TOP, hips.Z),
-			liftAt, hips.Y)
+			liftAt, hips.Y, { person = index })
 		-- The head referee (the middle chair) gives the commands (refereeSays).
 		if index == 2 then
 			platform.headRefLine = line

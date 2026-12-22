@@ -40,6 +40,7 @@ local LiftOffLineUp = require(Shared:WaitForChild("Meet"):WaitForChild("LiftOffL
 local LocalMeetVenue = require(script.Parent:WaitForChild("LocalMeetVenue"))
 local MeetFigures = require(script.Parent:WaitForChild("MeetFigures"))
 local MeetChalk = require(script.Parent:WaitForChild("MeetChalk"))
+local RefereeReach = require(script.Parent:WaitForChild("RefereeReach"))
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 local MuscleBody = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleBody"))
 
@@ -596,6 +597,8 @@ function NationalsScenes.opening(args: OpeningArgs): boolean
 		talk = MeetChalk.play(announcer, OPENING.AnnounceAnimationId)
 		if talk then
 			talk.Looped = false
+			-- (the suited referee's microphone to his mouth: the clip was made for the old figure)
+			RefereeReach.holdMic(announcer, talk)
 		end
 	end
 	if waitUntil(tSpeak, stillOn) then

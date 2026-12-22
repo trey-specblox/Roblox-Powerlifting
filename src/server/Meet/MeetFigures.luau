@@ -104,6 +104,7 @@ local OUTFITS: { [Kind]: { skin: Color3, top: Color3, trousers: Color3, tag: str
 		tag = "CALLER",
 	},
 	-- A referee's white shirt and black trousers.
+	-- (only on the old body, if the suit cannot be made: see REFEREES)
 	Referee = {
 		skin = Color3.fromRGB(160, 112, 82),
 		top = Color3.fromRGB(236, 236, 232),
@@ -112,6 +113,25 @@ local OUTFITS: { [Kind]: { skin: Color3, top: Color3, trousers: Color3, tag: str
 	},
 }
 
+--[[
+	THE REFEREES (user 2026-12-19 "referees need suits", the suit liked 2026-12-21 with "normal roblox heads"): a navy
+	blazer, white shirt, red tie, grey trousers and black shoes (art/scripts/build_referee_suit_01.py) on the muscle body
+	it was fitted on, an ordinary 83 kg man, each with a classic Roblox head, the classic smile and catalog hair (avatar
+	accessories are open use: any game may load them). Three people, so the three chairs never hold triplets; the middle
+	one is the head referee.
+]]
+local REFEREE_STAFF: LifterBodyService.Staff = { outfit = "Referee", classKg = 83, level = 0.2 }
+local CLASSIC_FACE = "rbxasset://textures/face.png"
+type Person = { skin: Color3, hair: string?, face: string? }
+local REFEREES: { Person } = {
+	{ skin = Color3.fromRGB(160, 112, 82) },
+	-- (white hair with a side part, reading glasses)
+	{ skin = Color3.fromRGB(234, 192, 160), hair = "92479881243826", face = "4197739997" },
+	{ skin = Color3.fromRGB(198, 140, 104), hair = "12299883619" }, -- Business Man Comb Over
+}
+MeetFigures.HeadReferee = 2
+local nextReferee = 0
+
 -- ---------------------------------------------------------------- sitting, getting up and sitting back down
 
 --[[
@@ -119,7 +139,9 @@ local OUTFITS: { [Kind]: { skin: Color3, top: Color3, trousers: Color3, tag: str
 	back down (the Nationals judge and announcer, GAME_DESIGN §39). `share` 1 = seated, 0 = standing just in front of
 	the chair, its feet where they were while it sat.
 ]]
-type Joint = { attachment: Attachment?, attachmentBase: CFrame?, motor: Motor6D?, motorBase: CFrame?, sign: number }
+type Joint = { attachment: Attachment?, attachmentBase: CFrame?, motor: Motor6D?, motorBase: CFrame?, sign: number,
+	-- (its turn when seated; nil = the legs' quarter turn)
+	turn: CFrame? }
 type Seated = {
 	joints: { Joint },
 	-- The chair's floor point under the hips, the way the figure faces, and how far ahead of the hips the feet are.
@@ -132,6 +154,10 @@ type Seated = {
 	share: number,
 }
 local seatedFigures: { [Model]: Seated } = {}
+-- A seated referee in a suit rests his hands on his thighs (the pose of the suit's picture the user liked, 2026-12-21).
+-- Where his wrists lie: this far along the thighs from the hips, over the middle of each thigh, this far above its top.
+local WRIST_ALONG, WRIST_OVER = 0.72, 0.13
+local ARMS_ON_THIGHS = "HandsOnThighs"
 
 -- A leg joint's turn goes on the joint's attachment on the body side (an AnimationConstraint's, or a Motor6D's on an
 -- older rig), which the limb follows.
@@ -158,7 +184,8 @@ local function poseSeated(figure: Model, seat: Seated, share: number)
 	seat.share = share
 	local angle = math.rad(90) * share
 	for _, joint in ipairs(seat.joints) do
-		local turn = CFrame.Angles(angle * joint.sign, 0, 0)
+		local turn = if joint.turn then CFrame.identity:Lerp(joint.turn, share)
+			else CFrame.Angles(angle * joint.sign, 0, 0)
 		if joint.motor and joint.motorBase then
 			joint.motor.C0 = joint.motorBase * turn
 		end
@@ -170,6 +197,56 @@ local function poseSeated(figure: Model, seat: Seated, share: number)
 	local y = seat.standY - (seat.standY - seat.seatY) * (1 - math.cos(angle))
 	local here = Vector3.new(floor.X, y, floor.Z)
 	figure:PivotTo(CFrame.lookAt(here, here + seat.forward))
+end
+
+--[[
+	One arm's three joints turned so the hand lies flat on the thigh of a seated figure (standing straight still, its
+	joints read from there): the wrist over the thigh, the elbow out to the side and a little back, the fingers toward
+	the knee, the palm down. Nothing when the arm's joints are not there or it cannot reach.
+]]
+local function armOnThigh(figure: Model, side: string, thighHalf: number): { Joint }
+	local shoulder = jointOf(figure:FindFirstChild(side .. "Shoulder", true), 1)
+	local elbow = jointOf(figure:FindFirstChild(side .. "Elbow", true), 1)
+	local wrist = jointOf(figure:FindFirstChild(side .. "Wrist", true), 1)
+	local hip = jointOf(figure:FindFirstChild(side .. "Hip", true), 1)
+	if not (shoulder and elbow and wrist and hip and shoulder.attachment and elbow.attachment and wrist.attachment
+		and hip.attachment) then
+		return {}
+	end
+	local pivot = figure:GetPivot()
+	local function at(joint: Joint): Vector3
+		return pivot:PointToObjectSpace((joint.attachment :: Attachment).WorldPosition)
+	end
+	local s, e, w, h = at(shoulder), at(elbow), at(wrist), at(hip)
+	local out = if side == "Left" then -1 else 1
+	local goal = Vector3.new(h.X, h.Y + thighHalf + WRIST_OVER, h.Z - WRIST_ALONG)
+	local upper, lower = (e - s).Magnitude, (w - e).Magnitude
+	local way = goal - s
+	local far = math.min(way.Magnitude, (upper + lower) * 0.995)
+	local along = way.Unit
+	-- the elbow: on the circle both bones reach, toward the side and the back
+	local pole = Vector3.new(out, 0, 0.6)
+	pole = (pole - along * pole:Dot(along)).Unit
+	local foot = (upper * upper - lower * lower + far * far) / (2 * far)
+	local bent = s + along * foot + pole * math.sqrt(math.max(upper * upper - foot * foot, 0))
+	local function turnOf(from: Vector3, to: Vector3): CFrame
+		local a, b = from.Unit, to.Unit
+		local axis = a:Cross(b)
+		return if axis.Magnitude < 1e-5 then CFrame.identity
+			else CFrame.fromAxisAngle(axis.Unit, math.atan2(axis.Magnitude, a:Dot(b)))
+	end
+	local first = turnOf(e - s, bent - s)
+	local both = turnOf(first:VectorToWorldSpace(w - e), s + along * far - bent) * first
+	-- (at rest a hand hangs fingers down, palm in: +X on the left hand, -X on the right)
+	local fingers = Vector3.new(-out * 0.12, -0.1, -1).Unit
+	local palm = Vector3.new(0, -1, 0)
+	palm = (palm - fingers * palm:Dot(fingers)).Unit
+	local x = palm * -out
+	local hand = CFrame.fromMatrix(Vector3.zero, x, -fingers, x:Cross(-fingers))
+	shoulder.turn = first
+	elbow.turn = first:Inverse() * both
+	wrist.turn = both:Inverse() * hand
+	return { shoulder, elbow, wrist }
 end
 
 -- Seats a figure standing over `at` (the chair's floor point under its hips), its thighs resting on `seatTop`.
@@ -195,6 +272,13 @@ sitFigure = function(figure: Model, at: Vector3, seatTop: number)
 			thickness = math.min(upper.Size.X, upper.Size.Z) / 2
 			if knee and knee.attachment then
 				thigh = (hip.attachment.WorldPosition - knee.attachment.WorldPosition).Magnitude
+			end
+		end
+	end
+	if figure:GetAttribute(ARMS_ON_THIGHS) == true then
+		for _, side in ipairs({ "Left", "Right" }) do
+			for _, joint in ipairs(armOnThigh(figure, side, thickness)) do
+				table.insert(joints, joint)
 			end
 		end
 	end
@@ -379,7 +463,8 @@ end
 	quest coaches, GAME_DESIGN §40.6, each in their lift's colour).
 ]]
 -- build: the body (ClothesConfig.Bodies; the coaches' own, QuestConfig.Coaches[lift].body); nil = the staff build.
-export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: string? }
+-- person: which of the three REFEREES (nil = the next one round).
+export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: string?, person: number? }
 --[[
 	Seats a figure's name tag just above the top of the figure (its head, hair or hat), with the tag's BOTTOM edge there
 	at every distance (user 2026-11-21: "fix the ui sinking inside the chef, and not staying on top of the character ...
@@ -472,11 +557,10 @@ local function wearHeadwear(figure: Model, head: BasePart,
 	folder.Parent = figure
 end
 
-function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
-	local head = figure:FindFirstChild("Head")
-	if head == nil or not head:IsA("BasePart") then
-		return
-	end
+-- A plain CLASSIC Roblox head with `texture` as its face, in place of the figure's own (which stays, unseen, for the neck
+-- joint and the hair's marks). Studio 2026-12-01: today's standard head is a dynamic head whose sculpted eyes and nose
+-- show in the game and bent the coaches' face drawings out of shape.
+local function classicHead(figure: Model, head: BasePart, texture: string)
 	if head:IsA("MeshPart") then
 		head.TextureID = ""
 	end
@@ -485,9 +569,6 @@ function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 			child:Destroy()
 		end
 	end
-	-- The face goes on a plain CLASSIC head shape (Studio 2026-12-01: today's standard head is a dynamic head whose
-	-- sculpted eyes and nose show in the game and bent the face drawing out of shape; Studio's edit mode showed it
-	-- smooth). The real head stays, unseen, for the neck joint and the hair's marks.
 	head.Transparency = 1
 	local shape = Instance.new("Part")
 	shape.Name = "HeadShape"
@@ -510,9 +591,17 @@ function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	local face = Instance.new("Decal")
 	face.Name = "face"
 	face.Face = Enum.NormalId.Front
-	face.Texture = "rbxassetid://" .. coachLook.face
+	face.Texture = texture
 	face.Parent = shape
 	shape.Parent = figure
+end
+
+function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
+	local head = figure:FindFirstChild("Head")
+	if head == nil or not head:IsA("BasePart") then
+		return
+	end
+	classicHead(figure, head, "rbxassetid://" .. coachLook.face)
 	if coachLook.headwear then
 		wearHeadwear(figure, head, coachLook.headwear, coachLook.headScale)
 	end
@@ -571,6 +660,18 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 		description.HairAccessory = coachLook.hair or ""
 		description.FaceAccessory = coachLook.faceAccessory or ""
 	end
+	local person: Person? = nil
+	if kind == "Referee" then
+		nextReferee = nextReferee % #REFEREES + 1
+		person = REFEREES[(((look and look.person) or nextReferee) - 1) % #REFEREES + 1]
+		local who = person :: Person
+		description.HeadColor = who.skin
+		-- (the hands take the arms' colour: his own skin too, never the outfit's default)
+		description.LeftArmColor = who.skin
+		description.RightArmColor = who.skin
+		description.HairAccessory = who.hair or ""
+		description.FaceAccessory = who.face or ""
+	end
 	local ok, result = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
@@ -588,12 +689,23 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 	end
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	-- The cartoon body (§38.1: staff get the same bodies; open hands when talking or relaxed, user 2026-11-12), in
-	-- their outfit's colours: a tee, joggers, dark sneakers.
-	LifterBodyService.prepareFigure(figure, (look and look.build) or LifterBuild.BuildRules.Spotter, {
-		Shirt = { item = "Tee", colour = outfit.top },
-		Bottom = { item = "Joggers", colour = outfit.trousers },
-		Shoes = { item = "Sneakers", colour = Color3.fromRGB(34, 34, 38) },
-	})
+	-- their outfit's colours: a tee, joggers, dark sneakers. The referees: the muscle body in the suit.
+	local suited = person ~= nil and LifterBodyService.prepareStaff(figure, LifterBuild.BuildRules.Spotter, REFEREE_STAFF)
+	if suited then
+		figure:SetAttribute(ARMS_ON_THIGHS, true)
+	else
+		LifterBodyService.prepareFigure(figure, (look and look.build) or LifterBuild.BuildRules.Spotter, {
+			Shirt = { item = "Tee", colour = outfit.top },
+			Bottom = { item = "Joggers", colour = outfit.trousers },
+			Shoes = { item = "Sneakers", colour = Color3.fromRGB(34, 34, 38) },
+		})
+	end
+	if person then
+		local head = figure:FindFirstChild("Head")
+		if head and head:IsA("BasePart") then
+			classicHead(figure, head, CLASSIC_FACE)
+		end
+	end
 	if coachLook then
 		MeetFigures.coachHead(figure, coachLook)
 	end
@@ -974,5 +1086,10 @@ function MeetFigures.say(label: TextLabel?, line: string?)
 	local bubble = label.Parent :: GuiObject
 	bubble.Visible = line ~= nil
 end
+
+-- The referees' body and suit are made ahead (3 - 5 s of building, once a server), a little after the server has started,
+-- so the first meet's staff does not wait for them.
+local WARM_AFTER_SECONDS = 25
+task.delay(WARM_AFTER_SECONDS, LifterBodyService.warmStaff, REFEREE_STAFF)
 
 return MeetFigures
