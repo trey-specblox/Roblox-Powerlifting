@@ -44,6 +44,10 @@ CardioRhythmService.start()
 local CardioRhythmLeaderboard = require(WorldFolder:WaitForChild("CardioRhythmLeaderboard"))
 CardioRhythmLeaderboard.start()
 
+-- The Champions Walk's saved class boards: best meet total per weight class, the top 3 on each podium (their own
+-- ordered stores; the players' saves are only read).
+require(WorldFolder:WaitForChild("ChampionsWalkBoards")).start()
+
 -- The strongman beach's filler (GAME_DESIGN §45): implements, the event lane, the camp. Decor only.
 require(WorldFolder:WaitForChild("StrongmanBeach")).build()
 

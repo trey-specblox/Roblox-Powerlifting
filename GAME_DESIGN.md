@@ -9057,6 +9057,11 @@ extremely out of place." Choices the user picked:
   Then (user: "Make the leaderboard longer", picked "Taller" and "All 9"): every board is taller (14 studs instead of 9,
   a screen about 7.5 wide x 9.8 tall: room for a top-10 list), the barbell floating over its new top.
   Until the saved-leaderboards job: champion trophies on the podiums and "coming soon" boards.
+  DECIDED 2026-12-22 (the user picked both recommended options): each class board ranks players by their BEST MEET
+  TOTAL in that class (the best total of ONE finished meet, Mock meets included: the same number as the Ranks page,
+  so players who already lifted show up at once), top 10 on the board; the podium shows the TOP 3 as their own
+  characters (1st dancing in the middle, 2nd and 3rd standing on their steps). MOST ROBUX SPENT stays "coming soon"
+  until the game sells anything.
 - **Inside after 4a:** the ground floor is ALL TRADING (user picked "All trading": booths everywhere downstairs, no
   juice bar or lounge there; seating only upstairs); the upstairs Hall of Fame is photos and usernames (testers, fun
   facts; user: "The upstairs hall of fame will just be photos and usernames of players"): its statue plinths go (the

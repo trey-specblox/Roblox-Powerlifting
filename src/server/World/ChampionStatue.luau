@@ -22,7 +22,9 @@
 	numbers hold for every avatar.
 
 	PERFORMANCE: one character (about 15 parts and its accessories, no shadows, no collision, no touch) and one
-	looping animation per spot; an avatar is loaded only when the number 1 changes. Ten spots in the whole map (nine on the Champions Walk, one at the Hercules Hold).
+	looping animation per spot; an avatar is loaded only when the number 1 changes. 26 spots in the whole map (since
+	2026-12-22 the Champions Walk's eight class podiums show their top 3: 24 there, its MOST ROBUX SPENT podium one, the
+	Hercules Hold one). They stream: only the ones near a player are sent to that player's device.
 ]]
 
 local Players = game:GetService("Players")
@@ -31,6 +33,9 @@ local ChampionStatue = {}
 
 export type Options = {
 	dance: number?, -- 1, 2 or 3 (neighbouring spots take different ones)
+	-- Stands there instead, breathing (Roblox's own R15 idle): the Champions Walk's 2nd and 3rd places (user
+	-- 2026-12-22 picked "Top 3 characters": the 1st dances in the middle, the 2nd and 3rd stand on their steps).
+	still: boolean?,
 	maxHeight: number?, -- default 6.0 studs
 	onShown: ((shown: boolean) -> ())?, -- the character appeared (true) or left (false)
 }
@@ -41,6 +46,7 @@ export type Spot = {
 }
 
 local DANCES = { 507771019, 507776043, 507777268 } -- /e dance, /e dance2, /e dance3 (R15)
+local IDLE = 507766388 -- Roblox's own R15 idle (the Animate script's)
 local DEFAULT_MAX_HEIGHT = 6.0
 local LOAD_TRIES = 3
 
@@ -120,7 +126,7 @@ local STAGING = CFrame.new(0, 2500, 0)
 function ChampionStatue.spot(parent: Instance, name: string, feet: CFrame, options: Options?): Spot
 	local opts: Options = options or {}
 	local maxHeight = opts.maxHeight or DEFAULT_MAX_HEIGHT
-	local danceId = DANCES[((opts.dance or 1) - 1) % #DANCES + 1]
+	local danceId = if opts.still then IDLE else DANCES[((opts.dance or 1) - 1) % #DANCES + 1]
 	local current: number? = nil
 	local figure: Model? = nil
 	local token = 0

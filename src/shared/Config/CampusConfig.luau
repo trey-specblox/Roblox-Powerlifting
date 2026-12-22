@@ -236,8 +236,25 @@ CampusConfig.ChampionsWalk = {
 	-- dancer reaches 1.7 sideways below 2 studs up and 3.3 above: measured, ChampionStatue).
 	sideTrophy = { fit = 1.9, out = 0.5 },
 	championHeight = 6.0, -- a taller avatar is scaled down to this
-	-- What the boards say until the saved-leaderboards job (the class's label is their header).
-	comingSoon = { "Top lifters in this class:", "coming soon" },
+	-- The 2nd and 3rd lifters' own characters (user 2026-12-22, "Top 3 characters"): standing, `out` studs toward the
+	-- outer end of their steps (the step is 3 wide: feet stay on it) and at most `height` tall, clear of the dancer.
+	-- `back`: that far back on the step (toward the board), and the dancing 1st `championForward` toward the walk: side
+	-- by side the dancer's hands went through the 2nd's arm in 75% of the frames (Studio 2026-12-22, points on every
+	-- part tested); 1.5 apart dances 1 and 2 never touched, dance 3 still grazed the 3rd (18 of 601 frames); 1.9 apart
+	-- none of the three touch. Feet stay on the 3-deep steps.
+	runnerUp = { out = 0.9, height = 5.4, back = 1.0 },
+	championForward = 0.9,
+	-- THE SAVED CLASS LEADERBOARDS (ChampionsWalkBoards, user 2026-12-22: each player's BEST MEET TOTAL in the class,
+	-- top 10; the same number as the Ranks page): one OrderedDataStore per class, `storePrefix` .. "59kg", key = the
+	-- UserId, value = the total in tenths of a kg, written only when it beats the stored one. The players' own saves
+	-- are only read: every `checkSeconds` the online players' best totals are compared with what was last sent.
+	-- `refreshSeconds` re-reads each class's top 10 (8 stores: about 1.6 reads a minute, beside the treadmill and
+	-- Hercules boards' own).
+	leaderboard = { storePrefix = "ChampionsWalkTotal_", studioPrefix = "Studio_", topCount = 10, refreshSeconds = 300,
+		checkSeconds = 20, maxKg = 2000, saveRetries = 3 },
+	-- What the boards say: the class's label is their header, then the first line (until 2026-12-22 the second said
+	-- "coming soon"; now it is the boards' footer: ChampionsWalkBoards)
+	comingSoon = { "Best meet total in this class:", "updates every few minutes" },
 	-- The loaded barbell floating over every board (user 2026-12-03: "Make the barbell float, and give it vfx"): its
 	-- bottom `lift` studs over the board's foot (the board is 14.0 tall since the user's "Make the leaderboard
 	-- longer"), turning `turn` radians a second and bobbing

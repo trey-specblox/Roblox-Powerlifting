@@ -17,8 +17,9 @@
 	    PodiumFloat tag), with gold sparkles along the bar, rising embers and a warm glow (user 2026-12-03: "Make the
 	    barbell float, and give it vfx"); over the MOST ROBUX SPENT board it is a big golden Robux symbol that
 	    shoots little Robux instead (user 2026-12-08; floatRobux, RobuxSymbolEffect)
-	  - on each podium's three tops a champion's trophy (gold, silver, bronze) until the saved-leaderboards job puts
-	    the class's top lifters' characters there
+	  - on each podium's three tops a champion's trophy (gold, silver, bronze) while nobody holds the place; the saved
+	    class leaderboards (ChampionsWalkBoards, 2026-12-22) fill the boards (setBoard) and put the class's top 3
+	    there as their own characters (setPodium: the 1st dancing, the 2nd and 3rd standing)
 	  - hidden collision for all of it.
 	Visual only: no game state. Returns a summary for the Output.
 
@@ -51,6 +52,11 @@ local EMBERS = "rbxasset://textures/particles/fire_sparks_main.dds"
 local blocks = 0
 -- Each board's number 1 spot, by the board's header ("MOST ROBUX SPENT", "59 KG", ...): setChampion().
 local champions: { [string]: ChampionStatue.Spot } = {}
+-- Each class board's 2nd and 3rd spots (setPodium), its drawn screen (setBoard), and the last of both asked for, so
+-- the saved leaderboards (ChampionsWalkBoards) may send them before or after the walk is built.
+local runnersUp: { [string]: { ChampionStatue.Spot } } = {}
+local boardViews: { [string]: LeaderboardScreen.Handle } = {}
+local wanted: { [string]: { rows: { LeaderboardScreen.Row }?, footer: string?, warn: boolean?, podium: { number }? } } = {}
 
 local function block(parent: Instance, name: string, cf: CFrame, size: Vector3, round: boolean?)
 	local part = Instance.new("Part")
@@ -246,7 +252,7 @@ end
 ]]
 local function boardScreen(screen: BasePart, face: Enum.NormalId, header: string, lines: { string })
 	local what = string.gsub(lines[1] or "", ":%s*$", "")
-	LeaderboardScreen.build(screen, face, {
+	boardViews[header] = LeaderboardScreen.build(screen, face, {
 		title = header,
 		subtitle = string.upper(what),
 		footer = string.upper(lines[2] or ""),
@@ -322,13 +328,33 @@ function ChampionsWalk.build(): string
 			if place == 1 then
 				local topCf = pcf * CFrame.new(local_ + Vector3.new(0, top.h, 0))
 				local trophy = trophyOn(folder, place, topCf.Position, toWalk, cfg.trophyFit)
-				championSpot(folder, string.upper(class.label), topCf, index % 3 + 1, trophy)
+				-- (a little toward the walk: clear of the 2nd and 3rd, set back on their steps: CampusConfig runnerUp)
+				championSpot(folder, string.upper(class.label), topCf * CFrame.new(0, 0, -cfg.championForward),
+					index % 3 + 1, trophy)
 			else
 				-- (ROOM FOR THE DANCER, user 2026-12-08: "they might need space in between the podium": the 2nd and 3rd
 				-- trophies are smaller and stand at the outer end of their steps, so the dancing number 1's arms, which
 				-- reach 3.3 studs sideways from hip height up, pass over them with room to spare: ChampionStatue)
 				local out = -math.sign(top.x) * cfg.sideTrophy.out
-				trophyOn(folder, place, (pcf * CFrame.new(local_ + Vector3.new(out, top.h, 0))).Position, toWalk, cfg.sideTrophy.fit)
+				local trophy = trophyOn(folder, place, (pcf * CFrame.new(local_ + Vector3.new(out, top.h, 0))).Position,
+					toWalk, cfg.sideTrophy.fit)
+				-- The 2nd and 3rd lifters' own characters, standing (user 2026-12-22: "Top 3 characters"), at the outer
+				-- end of their steps and a little smaller, clear of the dancing number 1's arms; the trophy while nobody
+				-- holds the place.
+				local key = string.upper(class.label)
+				local list = runnersUp[key] or {}
+				runnersUp[key] = list
+				local standOut = -math.sign(top.x) * cfg.runnerUp.out
+				list[place - 1] = ChampionStatue.spot(folder, if place == 2 then "Second" else "Third",
+					pcf * CFrame.new(local_ + Vector3.new(standOut, top.h, cfg.runnerUp.back)), {
+						still = true,
+						maxHeight = cfg.runnerUp.height,
+						onShown = function(shown: boolean)
+							if trophy then
+								trophy.Parent = if shown then nil else folder
+							end
+						end,
+					})
 			end
 		end
 		local board, bcf = placeItem(folder, "ClassBoard", Vector3.new(side * cfg.boardX, cfg.ground, z), toWalk)
@@ -348,6 +374,20 @@ function ChampionsWalk.build(): string
 	end
 
 	folder.Parent = Workspace
+
+	-- What the saved leaderboards already sent (ChampionsWalkBoards may be first).
+	for header, want in pairs(wanted) do
+		local view = boardViews[header]
+		if view and want.rows then
+			view.setRows(want.rows)
+		end
+		if view and want.footer then
+			view.setFooter(want.footer, want.warn)
+		end
+		if want.podium then
+			ChampionsWalk.setPodium(header, want.podium)
+		end
+	end
 
 	-- STUDIO TEST SWITCH (never in the live game): Workspace attribute ChampionPreviewUserId = a player's id puts that
 	-- player on every podium, so the walk can be looked at before the class rankings are saved; 0 takes them off.
@@ -377,6 +417,41 @@ function ChampionsWalk.setChampion(board: string, userId: number?): boolean
 	end
 	spot.set(userId)
 	return true
+end
+
+--[[
+	THE SAVED CLASS LEADERBOARDS (ChampionsWalkBoards, user 2026-12-22): the board whose header is `board` ("59 KG", ...)
+	lists `rows` (top 10, best first), with `footer` under it (`warn`: in red, Studio's test note). Kept and applied
+	again whenever the walk is (re)built.
+]]
+function ChampionsWalk.setBoard(board: string, rows: { LeaderboardScreen.Row }, footer: string?, warn: boolean?)
+	local want = wanted[board] or {}
+	wanted[board] = want
+	want.rows = rows
+	want.footer = footer or want.footer
+	want.warn = if footer then warn else want.warn
+	local view = boardViews[board]
+	if view then
+		view.setRows(rows)
+		if footer then
+			view.setFooter(footer, warn)
+		end
+	end
+end
+
+-- Puts the class's top three (`userIds`, best first; fewer when fewer have lifted) on its podium: the 1st dancing, the
+-- 2nd and 3rd standing. A place nobody holds shows its trophy.
+function ChampionsWalk.setPodium(board: string, userIds: { number })
+	local want = wanted[board] or {}
+	wanted[board] = want
+	want.podium = userIds
+	local first = champions[board]
+	if first then
+		first.set(userIds[1])
+	end
+	for index, spot in ipairs(runnersUp[board] or {}) do
+		spot.set(userIds[index + 1])
+	end
 end
 
 return ChampionsWalk
