@@ -26,5 +26,7 @@ GymRecordsConfig.SaveRetries = 3
 
 -- The chalk wall's GYM RECORDS table (RoomProps FRONT.RecordsWall) carries this tag; GymRecordsWall fills it in.
 GymRecordsConfig.WallTag = "GymRecordsTable"
+-- The same wall's THE BIG THREE panel: the heaviest of each lift over every weight class.
+GymRecordsConfig.HeaviestTag = "GymRecordsHeaviest"
 
 return GymRecordsConfig

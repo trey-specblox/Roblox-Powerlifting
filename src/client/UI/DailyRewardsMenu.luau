@@ -14,6 +14,7 @@
 		MONTH      a strip of all the calendar's days (30), so the whole month reads at a glance
 		CLAIM      a big yellow CLAIM DAY n button, or COME BACK TOMORROW with the countdown to the new UTC day
 		PLAYTIME   six tiles (5 min ... 2 hours of play today), each CLAIM, the time left, or CLAIMED
+		PHONE      (UIPhone, user 2026-12-23) the calendar and the playtime tiles on two pages, half as big again
 
 	Pictures: the game's own renders (coins and the gear crate from the battle pass, the rare strongman's booster
 	flasks). The luck spin and the button's gift are drawn in code for now (no render yet).
@@ -40,6 +41,7 @@ local DailyRewardRemotes = require(Shared:WaitForChild("Progression"):WaitForChi
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local C = UIStyle.Colours
@@ -47,9 +49,12 @@ local make = UIFancy.make
 
 local DailyRewardsMenu = {}
 
-local PANEL_W, PANEL_H = 1060, 690
-local TILE_W, TILE_H, TILE_GAP = 136, 214, 10
-local PLAY_W, PLAY_H, PLAY_GAP = 160, 172, 10
+local PHONE = UIStyle.isTouchOnly()
+local PANEL_W = if PHONE then UIPhone.PANEL.X else 1060
+local PANEL_H = if PHONE then UIPhone.PANEL.Y else 690
+local TILE_W, TILE_H, TILE_GAP = 136, if PHONE then 226 else 214, 10
+local PLAY_W, PLAY_H, PLAY_GAP = 160, if PHONE then 218 else 172, 10
+local PHONE_SCALE = 1.45 -- the phone's tiles
 local PIP_W, PIP_H, PIP_GAP = 26, 12, 4
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromRGB(70, 214, 120), Color3.fromRGB(22, 128, 64)
@@ -68,6 +73,9 @@ local started = false
 -- Small words grow on short screens (phones: the whole panel is scaled to about 0.44 there, and 12-16 px captions became
 -- unreadable, iPhone 17 Pro check 2026-12-20). Read when a tile is drawn.
 local function small(size: number): number
+	if PHONE then
+		return math.floor(size * 1.25 + 0.5) -- (its tiles are drawn bigger already)
+	end
 	local camera = workspace.CurrentCamera
 	local short = camera ~= nil and camera.ViewportSize.Y < 520
 	return if short then math.floor(size * 1.4 + 0.5) else size
@@ -401,6 +409,10 @@ function DailyRewardsMenu.start()
 		holder.Visible = false
 	end)
 
+	if PHONE then
+		UIPhone.sides(gui, holder)
+	end
+
 	local view: DailyRewardRemotes.DailyRewardView? = nil
 	local viewAt = os.clock()
 	local asking = false
@@ -587,7 +599,7 @@ function DailyRewardsMenu.start()
 		head.ZIndex = 4
 		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 92), Parent = tile })
 		grantRow(area, spec.grants, 84, 60, 3)
-		local caption = words(tile, "Caption", UDim2.fromOffset(4, 130), UDim2.new(1, -8, 0, 44), small(14), 1.5)
+		local caption = words(tile, "Caption", UDim2.fromOffset(4, 130), UDim2.new(1, -8, 0, TILE_H - 170), small(14), 1.5)
 		caption.Text = captionOf(spec.grants)
 		caption.ZIndex = 4
 		local foot = make("Frame", {
@@ -639,15 +651,15 @@ function DailyRewardsMenu.start()
 		head.ZIndex = 4
 		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 66), Parent = tile })
 		grantRow(area, tier.grants, 62, 56, 3)
-		local caption = words(tile, "Caption", UDim2.fromOffset(4, 95), UDim2.new(1, -8, 0, 36), small(12), 1.5)
+		local caption = words(tile, "Caption", UDim2.fromOffset(4, 95), UDim2.new(1, -8, 0, PLAY_H - 136 - (if PHONE then 12 else 0)), small(if PHONE then 13 else 12), 1.5)
 		caption.Text = captionOf(tier.grants)
 		caption.ZIndex = 4
 		if claimed then
 			tickBadge(tile, UDim2.fromScale(0.5, 0.44), 42, 8)
 		end
 		if ready then
-			UIFancy.button(tile, "Claim", "CLAIM", UDim2.new(0, 10, 1, -40), UDim2.new(1, -20, 0, 32), C.yellow,
-				Color3.fromRGB(230, 140, 20), 18, function()
+			UIFancy.button(tile, "Claim", "CLAIM", UDim2.new(0, 10, 1, if PHONE then -54 else -40),
+				UDim2.new(1, -20, 0, if PHONE then 46 else 32), C.yellow, Color3.fromRGB(230, 140, 20), if PHONE then 24 else 18, function()
 					task.spawn(claimTier, tier)
 				end)
 		else
@@ -669,6 +681,85 @@ function DailyRewardsMenu.start()
 		table.insert(popList, tile)
 	end
 
+	--[[
+		THE PHONE: one page at a time, its tiles PHONE_SCALE times as big. Along the bottom: the two pages' tabs, the last
+		message, and the claim button.
+	]]
+	local phonePage = "Daily"
+	local function drawPhone(current: DailyRewardRemotes.DailyRewardView)
+		local days = DailyRewardConfig.Days
+		local onDaily = phonePage == "Daily"
+		local grey = Color3.fromRGB(200, 206, 230)
+		local head = words(daily, "Head", UDim2.fromOffset(30, 16), UDim2.fromOffset(800, 46), 40, 3, nil, Enum.TextXAlignment.Left)
+		head.Text = if onDaily then "DAILY LOGIN REWARDS" else "PLAYTIME REWARDS"
+		local clock = words(daily, "Clock", UDim2.new(1, -530, 0, 18), UDim2.fromOffset(500, 42), 34, 2.5, nil, Enum.TextXAlignment.Right)
+		local note = words(daily, "Note", UDim2.fromOffset(30, 62), UDim2.fromOffset(1500, 34), 26, 1.5, grey, Enum.TextXAlignment.Left)
+		local function row(name: string, width: number, height: number, y: number): Frame
+			return (UIPhone.box(daily, name, (PANEL_W - width * PHONE_SCALE) // 2, y, Vector2.new(width, height), PHONE_SCALE))
+		end
+		if onDaily then
+			resetLabel, playedLabel = clock, nil
+			clock.Text = "NEW DAY IN " .. clockText(resetInNow())
+			note.Text = string.format("DAY %d OF %d  ·  MISS A DAY AND YOU START AGAIN AT DAY 1", current.day, days)
+			local first = math.clamp((current.day - 1) // 7 * 7 + 1, 1, math.max(1, days - 6))
+			local count = math.min(7, days)
+			local week = row("Week", count * TILE_W + (count - 1) * TILE_GAP, TILE_H, 106)
+			for i = 0, count - 1 do
+				local day = first + i
+				dayTile(week, day, i * (TILE_W + TILE_GAP), if day < current.day then "claimed" elseif day == current.day then
+					(if current.claimable then "today" else "claimed") else "locked")
+			end
+			if current.claimable then
+				local _, _, label = UIFancy.button(daily, "ClaimDay", "CLAIM DAY " .. current.day, UDim2.fromOffset(1010, 462),
+					UDim2.fromOffset(520, 82), C.yellow, Color3.fromRGB(230, 140, 20), 40, function()
+						task.spawn(claimDaily)
+					end)
+				claimText = label
+			else
+				local tomorrow = words(daily, "Tomorrow", UDim2.fromOffset(1010, 462), UDim2.fromOffset(520, 82), 32, 2.5, grey)
+				tomorrow.Text = "COME BACK TOMORROW"
+				claimText = nil
+			end
+		else
+			resetLabel, playedLabel = nil, clock
+			clock.Text = "PLAYED TODAY: " .. clockText(playedNow())
+			local boosts = boostText(current, "COIN BOOSTS WAITING: ")
+			note.Text = if boosts ~= "" then boosts else "YOUR TIME IN THE GAME TODAY OPENS THESE"
+			note.TextColor3 = if boosts ~= "" then C.yellow else grey
+			local tiers = DailyRewardConfig.Playtime
+			local play = row("Playtime", #tiers * PLAY_W + (#tiers - 1) * PLAY_GAP, PLAY_H, 124)
+			for index, tier in ipairs(tiers) do
+				playTile(play, tier, (index - 1) * (PLAY_W + PLAY_GAP))
+			end
+		end
+		local buttons, mark = UIPhone.tabs(daily, 30, 468, Vector2.new(210, 70), { { id = "Daily", text = "DAILY" },
+			{ id = "Playtime", text = "PLAYTIME" } }, function(id: string)
+				if id ~= phonePage then
+					phonePage = id
+					redraw()
+					UIMotion.stagger(popList, 0.03)
+				end
+			end)
+		mark(phonePage)
+		-- (a red dot on the page not shown, when something waits there)
+		local waits = if onDaily then false else current.claimable
+		if onDaily then
+			for _, tier in ipairs(DailyRewardConfig.Playtime) do
+				waits = waits or tierReady(tier)
+			end
+		end
+		if waits then
+			local badge = make("Frame", { Name = "Dot", BackgroundColor3 = DOT_RED, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(26, 26), ZIndex = 5,
+				Parent = buttons[if onDaily then "Playtime" else "Daily"] })
+			UIFancy.corner(badge, UDim.new(0.5, 0))
+			UIFancy.outline(badge, 2)
+		end
+		local said = words(daily, "Status", UDim2.fromOffset(480, 462), UDim2.fromOffset(if onDaily then 510 else 1050, 82), 26, 2)
+		said.Text, said.TextColor3 = sayText, sayColour
+		status = said
+	end
+
 	redraw = function()
 		for _, child in ipairs(daily:GetChildren()) do
 			child:Destroy()
@@ -679,6 +770,10 @@ function DailyRewardsMenu.start()
 		if current == nil then
 			local wait = words(daily, "Loading", UDim2.fromScale(0, 0.4), UDim2.new(1, 0, 0, 40), 28, 2.5)
 			wait.Text = "LOADING..."
+			return
+		end
+		if PHONE then
+			drawPhone(current)
 			return
 		end
 		local days = DailyRewardConfig.Days

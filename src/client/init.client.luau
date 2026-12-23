@@ -126,6 +126,8 @@ task.spawn(require(WorldFolder:WaitForChild("HerculesHoldController")).start)
 task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
 -- Decor drawn only near it (the strongman beach's filler; performance pass 2026-12-20).
 task.spawn(require(WorldFolder:WaitForChild("NearOnlyDecor")).start)
+-- What the coaches are doing in their upstairs rooms (user 2026-12-23).
+task.spawn(require(WorldFolder:WaitForChild("CoachActivities")).start)
 
 -- While the game holds you in place (meets, Mock Meets, practice), you stand instead of hanging in a fall. Visual only.
 require(WorldFolder:WaitForChild("LockedStance")).start()

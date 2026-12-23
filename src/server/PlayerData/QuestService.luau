@@ -5,8 +5,9 @@
 
 	The coaches' daily quests (GAME_DESIGN §40.6, user 2026-11-19):
 
-		- puts the three coaches (and the gym owner, by his desk, no quest) in the upstairs Coach room, at the points RoomProps tags QuestConfig.CoachSpotTag (each
-		  with a "Lift" attribute): a MeetFigures coach in that lift's colours, with a "Talk" prompt the client's
+		- puts the three coaches in random upstairs rooms and the gym owner (no quest) by his desk in the COACHES room, at
+		  the points UpstairsRooms and RoomProps tag QuestConfig.CoachSpotTag (each with a "Room" attribute, see
+		  CoachRoomsConfig): a MeetFigures coach in that lift's colours, with a "Talk" prompt the client's
 		  CoachDialogue answers
 		- QuestRemotes.GET: today's quests, for the dialogue and the quest tracker (reads only)
 		- QuestRemotes.TAKE: asking a coach for their quest puts it on the player's tracker (the one write here)
@@ -27,6 +28,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
+local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
+local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 
 local ServerFolder = script.Parent.Parent
@@ -40,6 +43,8 @@ local QuestService = {}
 QuestService.PromptTag = "QuestCoachPrompt"
 
 local MIN_SECONDS_BETWEEN_ASKS = 0.5
+local SPOTS_SETTLE_SECONDS = 1.5 -- no new coach spot for this long: the upstairs rooms stand
+local OFFICE = "Coach" -- the COACHES room, the gym owner's
 
 local started = false
 local remotes: QuestRemotes.RemoteSet? = nil
@@ -47,50 +52,49 @@ local lastAsked: { [Player]: number } = {}
 local placed: { [Instance]: boolean } = {}
 local folder: Folder? = nil
 
--- One coach at a tagged spot: the figure, facing the way the spot says, and its prompt.
-local function placeCoach(spot: Instance)
-	if placed[spot] or not spot:IsA("BasePart") then
-		return
-	end
-	local lift = spot:GetAttribute("Lift")
-	local facing = spot:GetAttribute("Facing")
-	local forward = if typeof(facing) == "Vector3" and facing.Magnitude > 0 then facing.Unit else spot.CFrame.LookVector
-	local at = Vector3.new(spot.Position.X, spot.Position.Y - spot.Size.Y / 2, spot.Position.Z)
-	if lift == CoachingConfig.OwnerId then
-		-- The gym owner by his desk (user 2026-12-02): his own figure and tag, no quest, so no prompt.
-		placed[spot] = true
-		local _, owner = MeetFigures.build(folder :: Folder, "Coach", at, at + forward * 10, nil,
-			{ tag = CoachingConfig.Owner.title, build = CoachingConfig.Owner.body })
-		if owner then
-			owner.Name = "GymOwner"
-			local tag = owner:FindFirstChild("CoachTag")
-			if tag and tag:IsA("BillboardGui") then
-				tag.MaxDistance = 40
-			end
-		end
-		return
-	end
-	local coach = if typeof(lift) == "string" then QuestConfig.Coaches[lift] else nil
-	if coach == nil then
+-- One coach at a tagged spot: the figure, facing the way the spot says, what he does there, and his prompt.
+local function placeCoach(spot: BasePart, who: string)
+	if placed[spot] then
 		return
 	end
 	placed[spot] = true
-	local _, figure = MeetFigures.build(folder :: Folder, "Coach", at, at + forward * 10, nil,
-		{ top = coach.shirt, trousers = coach.trousers, tag = coach.title, build = coach.body })
+	local room = CoachRoomsConfig.Rooms[spot:GetAttribute("Room") :: any]
+	local facing = spot:GetAttribute("Facing")
+	local forward = if typeof(facing) == "Vector3" and facing.Magnitude > 0 then facing.Unit else spot.CFrame.LookVector
+	local at = Vector3.new(spot.Position.X, spot.Position.Y - spot.Size.Y / 2, spot.Position.Z)
+	local seat = spot:GetAttribute("SeatTop")
+	local seatTop = if typeof(seat) == "number" then at.Y - 0.06 + seat else nil
+	local coach = QuestConfig.Coaches[who]
+	local look: any = if coach
+		then { top = coach.shirt, trousers = coach.trousers, tag = coach.title, build = coach.body }
+		else { tag = CoachingConfig.Owner.title, build = CoachingConfig.Owner.body }
+	look.handsOnThighs = seatTop ~= nil
+	local _, figure = MeetFigures.build(folder :: Folder, "Coach", at, at + forward * 10, seatTop, look)
 	if figure == nil then
 		return
 	end
-	figure.Name = "QuestCoach_" .. lift
-	figure:SetAttribute("Lift", lift)
-	-- (MeetFigures.build seats the name tag just above the cartoon head, at every distance.)
+	figure.Name = if coach then "QuestCoach_" .. who else "GymOwner"
+	-- (MeetFigures.build seats the name tag just above the head, at every distance.)
 	local tag = figure:FindFirstChild("CoachTag")
 	if tag and tag:IsA("BillboardGui") then
 		tag.MaxDistance = 40
 	end
-	local root = figure:FindFirstChild("HumanoidRootPart")
-	if root == nil then
-		return
+	if room then
+		if not room.clipboard then
+			MeetFigures.showClipboard(figure, false)
+		end
+		if room.fists then
+			figure:SetAttribute(HandShapeConfig.HeldAttributes.Left, "Fist")
+			figure:SetAttribute(HandShapeConfig.HeldAttributes.Right, "Fist")
+		end
+		figure:SetAttribute(CoachRoomsConfig.ActivityAttribute, room.activity)
+		figure:AddTag(CoachRoomsConfig.ActivityTag)
 	end
+	local root = figure:FindFirstChild("HumanoidRootPart")
+	if coach == nil or root == nil then
+		return -- (the gym owner gives no quest, so no prompt)
+	end
+	figure:SetAttribute("Lift", who)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "TalkPrompt"
 	prompt.ActionText = "Talk"
@@ -99,9 +103,73 @@ local function placeCoach(spot: Instance)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 9
 	prompt.RequiresLineOfSight = false
-	prompt:SetAttribute("Lift", lift)
+	prompt:SetAttribute("Lift", who)
 	prompt:AddTag(QuestService.PromptTag)
 	prompt.Parent = root
+end
+
+-- The board outside the COACHES room: who is where on this server.
+local function writeBoard(where: { [string]: string })
+	local lines = {}
+	for _, lift in ipairs({ "Squat", "Bench", "Deadlift" }) do
+		table.insert(lines, string.format("%s   ·   %s", QuestConfig.Coaches[lift].name, where[lift] or "day off"))
+	end
+	table.insert(lines, "The Gym Owner   ·   in here")
+	for _, board in ipairs(CollectionService:GetTagged(CoachRoomsConfig.BoardTag)) do
+		local index = 0
+		for _, label in ipairs(board:GetDescendants()) do
+			if label:IsA("TextLabel") then
+				if index > 0 and lines[index] then -- (the first label is the title)
+					label.Text = lines[index]
+				end
+				index += 1
+			end
+		end
+	end
+end
+
+--[[
+	Every server its own arrangement (user 2026-12-23: "they are going to be like in a random room doing something"): the
+	three lift coaches go to three different rooms picked at random, the gym owner to his office. Called once the rooms
+	stand. For tests, the workspace attribute "CoachRooms" ("Squat=Lounge,Bench=WarmUp") fixes who goes where.
+]]
+local function placeCoaches()
+	local free: { BasePart } = {}
+	local byRoom: { [string]: BasePart } = {}
+	for _, spot in ipairs(CollectionService:GetTagged(QuestConfig.CoachSpotTag)) do
+		local room = spot:GetAttribute("Room")
+		if spot:IsA("BasePart") and typeof(room) == "string" then
+			byRoom[room] = spot
+			if room == OFFICE then
+				task.spawn(placeCoach, spot, CoachingConfig.OwnerId)
+			else
+				table.insert(free, spot)
+			end
+		end
+	end
+	Random.new():Shuffle(free)
+	local where: { [string]: string } = {}
+	local fixed = Workspace:GetAttribute("CoachRooms")
+	for lift, room in string.gmatch(if typeof(fixed) == "string" then fixed else "", "(%w+)=(%w+)") do
+		local spot = byRoom[room]
+		local index = spot and table.find(free, spot)
+		if QuestConfig.Coaches[lift] and index then
+			table.remove(free, index)
+			where[lift] = room
+			task.spawn(placeCoach, spot, lift)
+		end
+	end
+	for _, lift in ipairs({ "Squat", "Bench", "Deadlift" }) do
+		local spot = if where[lift] == nil then table.remove(free) else nil
+		if spot then
+			where[lift] = spot:GetAttribute("Room") :: string
+			task.spawn(placeCoach, spot, lift)
+		end
+	end
+	for lift, room in pairs(where) do
+		where[lift] = CoachRoomsConfig.Rooms[room].label
+	end
+	writeBoard(where)
 end
 
 --[[
@@ -185,12 +253,22 @@ function QuestService.start()
 	made.Name = "QuestCoaches"
 	made.Parent = Workspace
 	folder = made
-	for _, spot in ipairs(CollectionService:GetTagged(QuestConfig.CoachSpotTag)) do
-		task.spawn(placeCoach, spot)
+	-- The rooms appear one after another while the gym is built: once no new spot has come for a moment, everyone goes in.
+	local serial, done = 0, false
+	local function spotAdded()
+		serial += 1
+		local mine = serial
+		task.delay(SPOTS_SETTLE_SECONDS, function()
+			if mine == serial and not done then
+				done = true
+				placeCoaches()
+			end
+		end)
 	end
-	CollectionService:GetInstanceAddedSignal(QuestConfig.CoachSpotTag):Connect(function(spot)
-		task.spawn(placeCoach, spot)
-	end)
+	CollectionService:GetInstanceAddedSignal(QuestConfig.CoachSpotTag):Connect(spotAdded)
+	if #CollectionService:GetTagged(QuestConfig.CoachSpotTag) > 0 then
+		spotAdded()
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil

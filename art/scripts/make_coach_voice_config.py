@@ -18,6 +18,12 @@ def lua(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def audio_id(entry):
+    """The line's uploaded sound; until a new take is uploaded, the take it replaces keeps playing."""
+    old = [r["ids"]["audio"] for r in entry.get("replaced", []) if r.get("ids", {}).get("audio")]
+    return entry["ids"].get("audio") or (old[-1] if old else "")
+
+
 def main():
     sounds = json.loads(MANIFEST.read_text(encoding="utf-8"))["sounds"]
     by = {}
@@ -30,7 +36,7 @@ def main():
            '\tSumo, Owner = the Gym Owner. Keys: R ready, G good lift, M missed lift, S send-off slap, A attempt advice, E end',
            '\tof meet, T gear trial, C Mock Meet trial, D gym talk screen (said by key: CoachDialogue); round 3: W big',
            '\twalk-out (an attempt that decides places), H big yell after a big made lift, P end-of-meet scene, U coach',
-           '\tunlock (lift coaches only). Played by CoachVoice.',
+           '\tunlock (lift coaches only); X the rare-suit cutscene (SuitCutscene). Played by CoachVoice.',
            ']]', '', 'export type Line = { id: string, text: string, seconds: number }', '',
            'local CoachVoiceConfig = {}', '',
            '-- Loudness of a coach line (the takes are all made one loudness; meets are loud).',
@@ -39,7 +45,7 @@ def main():
     for lift in ORDER:
         out.append(f'\t{lift} = {{')
         for e in by.get(lift, []):
-            out.append(f'\t\t{e["key"]} = {{ id = {lua(e["ids"].get("audio", ""))}, text = {lua(e["text"])}, seconds = {e["seconds"]} }},')
+            out.append(f'\t\t{e["key"]} = {{ id = {lua(audio_id(e))}, text = {lua(e["text"])}, seconds = {e["seconds"]} }},')
         out.append('\t},')
     out += ['} :: { [string]: { [string]: Line } }', '',
             '-- Each coach\'s meet-line words -> key (the talk-screen D lines are left out: said by key).',

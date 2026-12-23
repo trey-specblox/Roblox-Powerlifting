@@ -91,10 +91,33 @@ local function drawClass(classKey: string)
 	end
 end
 
+-- THE BIG THREE panel: the heaviest squat, bench and deadlift over every class, with who lifted it (user 2026-12-23:
+-- "the wall should have the gym records and stuff").
+local function drawHeaviest()
+	for _, gui in ipairs(CollectionService:GetTagged(GymRecordsConfig.HeaviestTag)) do
+		for _, column in ipairs({ "SQUAT", "BENCH", "DEADLIFT" }) do
+			local best: GymRecords.Holder? = nil
+			for _, class in ipairs(WeightClassConfig.Classes) do
+				local classRecords = GymRecords.get(class.label)
+				local holder = classRecords and classRecords[RECORD_FOR_COLUMN[column]]
+				if holder and (best == nil or holder.kg > best.kg) then
+					best = holder
+				end
+			end
+			local kgLabel, holderLabel = gui:FindFirstChild("Kg_" .. column), gui:FindFirstChild("Holder_" .. column)
+			if kgLabel and kgLabel:IsA("TextLabel") and holderLabel and holderLabel:IsA("TextLabel") then
+				kgLabel.Text = if best then kgText(best.kg) else "— KG"
+				holderLabel.Text = if best then GymRecords.nameOf(best.userId) else "nobody yet"
+			end
+		end
+	end
+end
+
 local function drawAll()
 	for _, class in ipairs(WeightClassConfig.Classes) do
 		drawClass(class.label)
 	end
+	drawHeaviest()
 end
 
 local function attach(instance: Instance)
@@ -125,6 +148,10 @@ function GymRecordsWall.start()
 	end
 	started = true
 	GymRecords.onChanged(drawClass)
+	GymRecords.onChanged(function()
+		drawHeaviest()
+	end)
+	CollectionService:GetInstanceAddedSignal(GymRecordsConfig.HeaviestTag):Connect(drawHeaviest)
 	for _, gui in ipairs(CollectionService:GetTagged(GymRecordsConfig.WallTag)) do
 		attach(gui)
 	end

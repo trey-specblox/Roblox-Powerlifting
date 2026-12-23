@@ -9,7 +9,7 @@
 	Sumo, Owner = the Gym Owner. Keys: R ready, G good lift, M missed lift, S send-off slap, A attempt advice, E end
 	of meet, T gear trial, C Mock Meet trial, D gym talk screen (said by key: CoachDialogue); round 3: W big
 	walk-out (an attempt that decides places), H big yell after a big made lift, P end-of-meet scene, U coach
-	unlock (lift coaches only). Played by CoachVoice.
+	unlock (lift coaches only); X the rare-suit cutscene (SuitCutscene). Played by CoachVoice.
 ]]
 
 export type Line = { id: string, text: string, seconds: number }
@@ -21,12 +21,12 @@ CoachVoiceConfig.Volume = 1.6
 
 CoachVoiceConfig.Lines = {
 	Squat = {
-		R1 = { id = "rbxassetid://116062825961113", text = "You got this.", seconds = 1.78 },
+		R1 = { id = "rbxassetid://138059260584952", text = "You got this.", seconds = 1.8 },
 		M1 = { id = "rbxassetid://125278537031257", text = "Shake it off.", seconds = 1.22 },
 		S1 = { id = "rbxassetid://127036968528966", text = "LET'S GO!", seconds = 2.02 },
-		R2 = { id = "rbxassetid://99501503836995", text = "Breathe. Brace. Go.", seconds = 3.2 },
-		R3 = { id = "rbxassetid://89457964739822", text = "Same as training.", seconds = 1.82 },
-		R4 = { id = "rbxassetid://135800440107968", text = "Big lift. Let's go.", seconds = 2.28 },
+		R2 = { id = "rbxassetid://82803195861024", text = "Breathe. Brace. Go.", seconds = 2.9 },
+		R3 = { id = "rbxassetid://82880753162635", text = "Same as training.", seconds = 2.08 },
+		R4 = { id = "rbxassetid://73129006978759", text = "Big lift. Let's go.", seconds = 2.28 },
 		G1 = { id = "rbxassetid://127061130078615", text = "Smoked it!", seconds = 1.42 },
 		G2 = { id = "rbxassetid://101517611393149", text = "That's the one!", seconds = 1.33 },
 		G3 = { id = "rbxassetid://92508201270648", text = "Easy work!", seconds = 1.22 },
@@ -81,14 +81,16 @@ CoachVoiceConfig.Lines = {
 		N2 = { id = "rbxassetid://131047236452730", text = "Alright, there is your competition.", seconds = 2.46 },
 		N3 = { id = "rbxassetid://70811997278752", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.57 },
 		N4 = { id = "rbxassetid://138012573300858", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.73 },
+		X1 = { id = "rbxassetid://80207138810702", text = "You should use this...", seconds = 1.49 },
+		X2 = { id = "rbxassetid://119733706586006", text = "Let me see you try it on. I have to know if you can handle it.", seconds = 3.77 },
 	},
 	Bench = {
-		R1 = { id = "rbxassetid://140248243640805", text = "You got this.", seconds = 1.48 },
+		R1 = { id = "rbxassetid://93771842727238", text = "You got this.", seconds = 1.24 },
 		M1 = { id = "rbxassetid://81145039499646", text = "Shake it off.", seconds = 1.06 },
 		S1 = { id = "rbxassetid://100459396593869", text = "LET'S GO!", seconds = 1.76 },
-		R2 = { id = "rbxassetid://93403506530339", text = "Breathe. Brace. Go.", seconds = 3.01 },
-		R3 = { id = "rbxassetid://85299710373495", text = "Same as training.", seconds = 2.1 },
-		R4 = { id = "rbxassetid://139684503631759", text = "Big lift. Let's go.", seconds = 1.97 },
+		R2 = { id = "rbxassetid://123210273033050", text = "Breathe. Brace. Go.", seconds = 2.57 },
+		R3 = { id = "rbxassetid://82262462718888", text = "Same as training.", seconds = 1.42 },
+		R4 = { id = "rbxassetid://129052256036505", text = "Big lift. Let's go.", seconds = 2.11 },
 		G1 = { id = "rbxassetid://74254770441438", text = "Smoked it!", seconds = 1.24 },
 		G2 = { id = "rbxassetid://96411191621624", text = "That's the one!", seconds = 1.39 },
 		G3 = { id = "rbxassetid://107013399388642", text = "Easy work!", seconds = 1.25 },
@@ -143,14 +145,16 @@ CoachVoiceConfig.Lines = {
 		N2 = { id = "rbxassetid://125262692563777", text = "Alright, there is your competition.", seconds = 2.4 },
 		N3 = { id = "rbxassetid://71479215823748", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.28 },
 		N4 = { id = "rbxassetid://100912272333353", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.2 },
+		X1 = { id = "rbxassetid://91877944766288", text = "You should use this...", seconds = 1.05 },
+		X2 = { id = "rbxassetid://107008239997527", text = "Let me see you try it on. I have to know if you can handle it.", seconds = 3.43 },
 	},
 	Deadlift = {
-		R1 = { id = "rbxassetid://71171833236532", text = "You got this.", seconds = 1.59 },
+		R1 = { id = "rbxassetid://139467459325633", text = "You got this.", seconds = 1.51 },
 		M1 = { id = "rbxassetid://123093171368520", text = "Shake it off.", seconds = 1.08 },
 		S1 = { id = "rbxassetid://91592271610447", text = "LET'S GO!", seconds = 2.01 },
-		R2 = { id = "rbxassetid://109775327598151", text = "Breathe. Brace. Go.", seconds = 2.95 },
-		R3 = { id = "rbxassetid://115331051682894", text = "Same as training.", seconds = 2.41 },
-		R4 = { id = "rbxassetid://92891218909259", text = "Big lift. Let's go.", seconds = 1.99 },
+		R2 = { id = "rbxassetid://130332134833391", text = "Breathe. Brace. Go.", seconds = 2.5 },
+		R3 = { id = "rbxassetid://124951746786307", text = "Same as training.", seconds = 2.07 },
+		R4 = { id = "rbxassetid://109948720422753", text = "Big lift. Let's go.", seconds = 2.1 },
 		G1 = { id = "rbxassetid://100639614346250", text = "Smoked it!", seconds = 1.25 },
 		G2 = { id = "rbxassetid://134679648700324", text = "That's the one!", seconds = 1.2 },
 		G3 = { id = "rbxassetid://106568082152497", text = "Easy work!", seconds = 1.27 },
@@ -205,14 +209,16 @@ CoachVoiceConfig.Lines = {
 		N2 = { id = "rbxassetid://72814425646268", text = "Alright, there is your competition.", seconds = 2.16 },
 		N3 = { id = "rbxassetid://139113178205765", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.14 },
 		N4 = { id = "rbxassetid://91892103932549", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.3 },
+		X1 = { id = "rbxassetid://112579788970653", text = "You should use this...", seconds = 1.18 },
+		X2 = { id = "rbxassetid://93049394958204", text = "Let me see you try it on. I have to know if you can handle it.", seconds = 3.53 },
 	},
 	Owner = {
-		R1 = { id = "rbxassetid://85623624176357", text = "You got this.", seconds = 1.44 },
+		R1 = { id = "rbxassetid://117912684017260", text = "You got this.", seconds = 1.63 },
 		M1 = { id = "rbxassetid://118617224984671", text = "Shake it off.", seconds = 1.2 },
 		S1 = { id = "rbxassetid://73316315837932", text = "LET'S GO!", seconds = 1.99 },
-		R2 = { id = "rbxassetid://110609860357151", text = "Breathe. Brace. Go.", seconds = 3.1 },
-		R3 = { id = "rbxassetid://103469718880959", text = "Same as training.", seconds = 1.68 },
-		R4 = { id = "rbxassetid://95696306843188", text = "Big lift. Let's go.", seconds = 2.23 },
+		R2 = { id = "rbxassetid://108530227837628", text = "Breathe. Brace. Go.", seconds = 3.07 },
+		R3 = { id = "rbxassetid://76079283022782", text = "Same as training.", seconds = 1.27 },
+		R4 = { id = "rbxassetid://131168562771901", text = "Big lift. Let's go.", seconds = 2.11 },
 		G1 = { id = "rbxassetid://91581730423745", text = "Smoked it!", seconds = 1.24 },
 		G2 = { id = "rbxassetid://104216705543973", text = "That's the one!", seconds = 1.26 },
 		G3 = { id = "rbxassetid://96104058722898", text = "Easy work!", seconds = 1.24 },
@@ -252,6 +258,8 @@ CoachVoiceConfig.Lines = {
 		N2 = { id = "rbxassetid://97953362108248", text = "Alright, there is your competition.", seconds = 2.4 },
 		N3 = { id = "rbxassetid://106557065568514", text = "We are going to play it smart, win this meet and get you your invitation.", seconds = 4.43 },
 		N4 = { id = "rbxassetid://76457739538406", text = "Alright, some classes are short today, so everyone here is judged on points. There is your competition.", seconds = 6.6 },
+		X1 = { id = "rbxassetid://80334046490485", text = "You should use this...", seconds = 1.3 },
+		X2 = { id = "rbxassetid://74668546593367", text = "Let me see you try it on. I have to know if you can handle it.", seconds = 3.6 },
 	},
 } :: { [string]: { [string]: Line } }
 

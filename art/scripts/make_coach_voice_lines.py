@@ -23,6 +23,8 @@ PLURAL = {"Squat": "squats", "Bench": "bench presses", "Deadlift": "deadlifts"}
 WORD = {"Squat": "squat", "Bench": "bench", "Deadlift": "deadlift"}
 TARGET_RMS = 0.10  # loudness of the speech itself (frames above the silence gate)
 PEAK = 0.95
+QUIET_RMS = 0.08  # round 5: the least a quiet line is played at
+LOUD_RMS = 0.13  # round 6: the least a hyped line is played at
 
 
 def trim(data, sr):
@@ -96,6 +98,34 @@ def main():
                 rate[(lift, key)] = sr
                 generations.setdefault(lift, {})[key] = gen
                 texts[key] = lines["keys_v4"][key]
+    # Round 5 (2026-12-23: X the rare-suit cutscene, "like a scout ... waiting for the user to get strong enough and now is
+    # the time"), the same way, but a line said quietly is lifted to QUIET_RMS so it is heard over the scene.
+    lift_by = {}
+    if lines.get("generations_v5"):
+        generations = {lift: dict(gens) for lift, gens in generations.items()}
+        for lift, gens in lines["generations_v5"].items():
+            for key, gen in gens.items():
+                data, sr = sf.read(TAKES / "lines_v5" / f"{lift}_{key}.mp3", dtype="float32")
+                if data.ndim > 1:
+                    data = data.mean(axis=1)
+                takes[(lift, key)] = trim(data, sr)
+                rate[(lift, key)] = sr
+                generations.setdefault(lift, {})[key] = gen
+                texts[key] = lines["keys_v5"][key]
+                lift_by[(lift, key)] = max(1.0, QUIET_RMS / (takes[(lift, key)][1] * gains[lift]))
+    # Round 6 (2026-12-23: the get-ready lines R1-R4 again, "Loud and hyped"; round 2's low growl sounded like whispering to the
+    # user): these take the place of round 2's, still at each coach's round 2 gain, so no other line's loudness changes.
+    if lines.get("generations_v6"):
+        generations = {lift: dict(gens) for lift, gens in generations.items()}
+        for lift, gens in lines["generations_v6"].items():
+            for key, gen in gens.items():
+                data, sr = sf.read(TAKES / "lines_v6" / f"{lift}_{key}.mp3", dtype="float32")
+                if data.ndim > 1:
+                    data = data.mean(axis=1)
+                takes[(lift, key)] = trim(data, sr)
+                rate[(lift, key)] = sr
+                generations[lift][key] = gen
+                lift_by[(lift, key)] = max(1.0, LOUD_RMS / (takes[(lift, key)][1] * gains[lift]))
     for lift, gens in generations.items():
         for key in gens:
             text = texts[key]
@@ -104,7 +134,7 @@ def main():
             sr = rate[(lift, key)]
             name = f"Coach{lift}_{key}"
             path = OUT / f"{name}.wav"
-            gain = min(gains[lift], PEAK / float(np.max(np.abs(data))))
+            gain = min(gains[lift] * lift_by.get((lift, key), 1.0), PEAK / float(np.max(np.abs(data))))
             clean_data = (data * gain).astype("float32")
             sf.write(path, clean_data, sr, subtype="PCM_16")
             entry = sounds.setdefault(name, {})

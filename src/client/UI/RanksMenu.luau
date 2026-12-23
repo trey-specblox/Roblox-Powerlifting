@@ -16,6 +16,8 @@
 		        rarity colour with EQUIP (or EQUIPPED), locked ones greyed with how to earn them and, where it counts up,
 		        a progress bar; NEW on titles not seen yet (Sol's RNG, Destiny, Overwatch)
 
+		PHONE   (UIPhone, user 2026-12-23) the lifter's rank down the left, the road or the titles big beside it
+
 	Display only: the server decides everything (RankService).
 ]]
 
@@ -35,6 +37,7 @@ local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local ShopMenu = require(script.Parent:WaitForChild("ShopMenu"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -46,8 +49,9 @@ local PANEL_WIDTH, PANEL_HEIGHT = 980, 600
 -- Under the EMOTES tab (EmoteWheel sits 216 px under STATS).
 local TAB_OFFSET_Y = 288
 local OPEN_KEY = Enum.KeyCode.R
-local CARD_WIDTH, CARD_GAP = 196, 12
-local TITLE_W, TITLE_H = 290, 92
+local PHONE = UIStyle.isTouchOnly()
+local CARD_WIDTH, CARD_GAP = if PHONE then 222 else 196, 12
+local TITLE_W, TITLE_H = 290, if PHONE then 116 else 92
 
 local started = false
 
@@ -60,6 +64,7 @@ function RanksMenu.start()
 		return
 	end
 	started = true
+	local phone = PHONE
 	local player = Players.LocalPlayer
 	local remotes = RankRemotes.waitForClient(ReplicatedStorage)
 
@@ -86,7 +91,8 @@ function RanksMenu.start()
 	keyHint.Visible = not UIStyle.isTouchOnly()
 
 	-- The panel.
-	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
+	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5),
+		if phone then UDim2.fromOffset(UIPhone.PANEL.X, UIPhone.PANEL.Y) else UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
 	UIStyle.titleTag(holder, "Tag", "RANKS", UDim2.fromOffset(-18, -30), UDim2.fromOffset(220, 52), nil, "star")
@@ -100,6 +106,16 @@ function RanksMenu.start()
 	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 30), Size = UDim2.new(1, -40, 0, 150), Parent = body })
 	local pages = make("Frame", { Name = "Pages", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 236), Size = UDim2.new(1, -40, 1, -250), Parent = body })
 	local status = UIStyle.text(body, "Status", UDim2.new(0, 20, 1, -30), UDim2.new(1, -220, 0, 24), SIZES.small, C.muted)
+
+	local pagesScale: UIScale? = nil
+	if phone then
+		header.Position, header.Size = UDim2.fromOffset(26, 34), UDim2.fromOffset(440, 540)
+		local box, scale = UIPhone.box(body, "PagesBox", 490, 104, Vector2.new(1046, 446), 1)
+		pages.Position, pages.Size, pages.Parent = UDim2.new(), UDim2.fromScale(1, 1), box
+		pagesScale = scale
+		UIPhone.sides(gui, holder)
+		status.Position, status.Size, status.TextSize = UDim2.fromOffset(490, 550), UDim2.fromOffset(1046, 30), UIPhone.TEXT
+	end
 
 	local view: RankRemotes.RankView? = nil
 	local page = "Road"
@@ -151,7 +167,11 @@ function RanksMenu.start()
 		if current == nil then
 			return
 		end
-		RankLook.emblem(header, "Emblem", UDim2.fromOffset(70, 70), 140, current.rank)
+		-- (the phone's column: with nothing to claim it stands lower with a bigger picture, so its foot isn't empty)
+		local quiet = current.rank <= current.claimed and current.freeCrates <= 0 and current.luckBoostLeft <= 0
+		local low = if quiet then 96 else 0
+		RankLook.emblem(header, "Emblem", if phone then UDim2.fromOffset(220, 60 + low * 0.45) else UDim2.fromOffset(70, 70),
+			if not phone then 140 elseif quiet then 190 else 116, current.rank)
 		local entry = RankConfig.Ranks[current.rank]
 		local nameLabel = UIFancy.words(header, "Rank", UDim2.fromOffset(150, 0), UDim2.fromOffset(470, 46), 40, 3)
 		nameLabel.Text = string.upper(RankLook.rankText(current.rank))
@@ -193,8 +213,24 @@ function RanksMenu.start()
 		else
 			line.Text = string.format("Your first meet total gives %s.", RankConfig.Ranks[1].label)
 		end
+		if phone then
+			-- (one column: the rank's picture, its name, the best total, the way to the next, the buttons)
+			nameLabel.Position, nameLabel.Size, nameLabel.TextSize = UDim2.fromOffset(0, 118 + low), UDim2.fromOffset(440, 44), 36
+			nameLabel.TextXAlignment = Enum.TextXAlignment.Center
+			best.Position, best.Size, best.TextSize = UDim2.fromOffset(0, 162 + low), UDim2.fromOffset(440, 58), UIPhone.TEXT
+			best.TextXAlignment = Enum.TextXAlignment.Center
+			track.Position, track.Size = UDim2.fromOffset(16, 228 + low), UDim2.fromOffset(408, 22)
+			line.Position, line.Size, line.TextSize = UDim2.fromOffset(0, 254 + low), UDim2.fromOffset(440, 84), UIPhone.TEXT
+			line.TextXAlignment = Enum.TextXAlignment.Center
+			line:SetAttribute("KeepSmall", true) -- (its size is set here)
+			best:SetAttribute("KeepSmall", true)
+		end
 		-- The buttons on the right.
 		local right = make("Frame", { Name = "Right", BackgroundTransparency = 1, Position = UDim2.new(1, -300, 0, 0), Size = UDim2.fromOffset(300, 150), Parent = header })
+		if phone then
+			right.Position = UDim2.fromOffset(10, 344)
+			make("UIScale", { Scale = 1.38, Parent = right })
+		end
 		local waiting = current.rank - current.claimed
 		if waiting > 0 then
 			UIFancy.button(right, "Claim", string.format("CLAIM %d RANK%s", waiting, if waiting == 1 then "" else "S"),
@@ -221,7 +257,7 @@ function RanksMenu.start()
 		end
 		if current.luckBoostLeft > 0 then
 			local chip = UIStyle.text(right, "Luck", UDim2.fromOffset(10, 118), UDim2.fromOffset(280, 26), SIZES.small, Color3.fromRGB(120, 255, 140), UIStyle.heading())
-			chip.Text = string.format("RANK LUCK x2  ·  %dh %dm left", current.luckBoostLeft // 3600, (current.luckBoostLeft % 3600) // 60)
+			chip.Text = string.format(if phone then "RANK LUCK x2  ·  %dh %dm" else "RANK LUCK x2  ·  %dh %dm left", current.luckBoostLeft // 3600, (current.luckBoostLeft % 3600) // 60)
 			chip.TextXAlignment = Enum.TextXAlignment.Center
 		end
 	end
@@ -235,6 +271,10 @@ function RanksMenu.start()
 			TextSize = SIZES.body, TextColor3 = C.white, Text = if name == "Road" then "RANK ROAD" else "TITLES", Parent = body,
 		})
 		UIStyle.stroke(button, C.yellow, 2)
+		if phone then
+			button.Position, button.Size = UDim2.fromOffset(490 + (i - 1) * 342, 34), UDim2.fromOffset(330, 62)
+			button.TextSize = 28
+		end
 		pageButtons[name] = button
 	end
 
@@ -279,7 +319,12 @@ function RanksMenu.start()
 				local entry = RankConfig.Ranks[first.index + level - 1]
 				local row = UIStyle.text(card, "Level" .. level, UDim2.fromOffset(10, 168 + (level - 1) * 22), UDim2.new(1, -20, 0, 20),
 					SIZES.small, if entry.index == rank then C.yellow elseif entry.index < rank then C.white else C.muted)
-				row.Text = string.format("%s  %s GL  ·  1 crate + %d", RankConfig.Roman[level],
+				if phone then
+					row.Position, row.Size, row.TextSize = UDim2.fromOffset(8, 168 + (level - 1) * 24), UDim2.new(1, -12, 0, 22), 17
+					row.TextWrapped = false
+					row:SetAttribute("KeepSmall", true)
+				end
+				row.Text = string.format("%s  %s GL · 1 crate + %d", RankConfig.Roman[level],
 					if entry.points <= 0 then "any" else kgText(entry.points), entry.coins)
 				if entry.index == rank then
 					row.FontFace = UIStyle.heading()
@@ -297,7 +342,10 @@ function RanksMenu.start()
 		-- Scroll so the lifter's name is in view.
 		local here = RankConfig.Ranks[rank]
 		if here then
-			road.CanvasPosition = Vector2.new(math.max(0, (here.tier - 2) * (CARD_WIDTH + CARD_GAP)), 0)
+			-- (a CanvasPosition counts screen pixels, so the shrunk menu's scale goes in: a phone opened two names too far)
+			local fit = holder:FindFirstChild("FitToScreen")
+			local scale = (if fit and fit:IsA("UIScale") then fit.Scale else 1) * (if pagesScale then pagesScale.Scale else 1)
+			road.CanvasPosition = Vector2.new(math.max(0, (here.tier - 2) * (CARD_WIDTH + CARD_GAP)) * scale, 0)
 		end
 	end
 
@@ -342,7 +390,7 @@ function RanksMenu.start()
 			titleText.TextColor3 = Color3.fromRGB(190, 192, 200)
 		end
 		local y = 80
-		local columns = 3
+		local columns = if phone then 2 else 3
 		for _, group in ipairs({ "Feats", "Clubs", "Meets", "Coaches" }) do
 			UIStyle.sectionHead(list, group, string.upper(group), UDim2.fromOffset(0, y), 120)
 			y += 34
@@ -376,14 +424,22 @@ function RanksMenu.start()
 					local how = UIStyle.text(card, "How", UDim2.fromOffset(10, 52), UDim2.new(1, -20, 0, 18), SIZES.small, C.muted)
 					how.Text = entry.how
 					how.TextTruncate = Enum.TextTruncate.AtEnd
+					if phone then
+						-- (the whole line, on two)
+						tier.Size = UDim2.new(1, -20, 0, 20)
+						how.Position, how.Size, how.TextSize = UDim2.fromOffset(10, 54), UDim2.new(1, -20, 0, 36), 15
+						how:SetAttribute("KeepSmall", true)
+					end
 					if not have then
 						local fraction, words = progressFor(entry.id, current)
 						if fraction and words then
-							local track = make("Frame", { Name = "Track", BackgroundColor3 = Color3.fromRGB(30, 34, 60), BorderSizePixel = 0, Position = UDim2.fromOffset(10, 74), Size = UDim2.new(0.55, 0, 0, 10), Parent = card })
+							local share = if phone then 0.4 else 0.55 -- of the card for the bar, the words beside it
+							local track = make("Frame", { Name = "Track", BackgroundColor3 = Color3.fromRGB(30, 34, 60), BorderSizePixel = 0, Position = UDim2.fromOffset(10, TITLE_H - 18), Size = UDim2.new(share, 0, 0, 10), Parent = card })
 							UIFancy.corner(track, UDim.new(0.5, 0))
 							local fill = make("Frame", { Name = "Fill", BackgroundColor3 = C.yellow, BorderSizePixel = 0, Size = UDim2.fromScale(math.max(fraction, 0.02), 1), Parent = track })
 							UIFancy.corner(fill, UDim.new(0.5, 0))
-							local count = UIStyle.text(card, "Count", UDim2.new(0.55, 16, 0, 68), UDim2.new(0.45, -26, 0, 20), SIZES.small, C.muted)
+							local count = UIStyle.text(card, "Count", UDim2.new(share, 16, 0, TITLE_H - 24), UDim2.new(1 - share, -26, 0, 20), if phone then 14 else SIZES.small, C.muted)
+							count:SetAttribute("KeepSmall", phone)
 							count.Text = words
 						end
 					end
@@ -420,6 +476,12 @@ function RanksMenu.start()
 		for name, button in pairs(pageButtons) do
 			button.BackgroundColor3 = if name == page then C.yellow else C.ink
 			button.TextColor3 = if name == page then C.ink else C.white
+		end
+		if pagesScale then
+			-- (the cards 1.42 times as big, the titles in two columns 1.7 times)
+			local scale = if page == "Road" then 1.42 else 1.7
+			pagesScale.Scale = scale
+			;(pagesScale.Parent :: Frame).Size = UDim2.fromOffset(1046 / scale, 446 / scale)
 		end
 		if page == "Road" then
 			drawRoad()

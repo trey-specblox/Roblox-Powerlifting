@@ -31,6 +31,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Players = game:GetService("Players")
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachBodyConfig"))
 
@@ -611,7 +612,19 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 		else MuscleBody.templatesFor(levels.X, levels.Y, levels.Z, classKg)
 	local folder: Folder?, legs: Color3?, arms: Color3? = nil, nil, nil
 	if t then
-		folder, legs, arms = make(character, t, coach, classKg, want, alive)
+		-- (a player's own clothes before the coaches' and computer lifters': MuscleBody.rush)
+		if Players:GetPlayerFromCharacter(character) then
+			MuscleBody.rush()
+			local ok, a, b, c = pcall(make, character, t, coach, classKg, want, alive)
+			MuscleBody.rushDone()
+			if not ok then
+				error(a, 0)
+			end
+			folder, legs, arms = a, b, c
+		else
+			MuscleBody.letPlayersFirst()
+			folder, legs, arms = make(character, t, coach, classKg, want, alive)
+		end
 	end
 	if folder == nil then
 		-- (not dressed: the body shows as it is, unless a later request has taken over)

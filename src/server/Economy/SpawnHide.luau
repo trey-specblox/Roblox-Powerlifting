@@ -11,7 +11,14 @@
 	Started first thing in the server's start-up (init.server.luau), so even the first character of the first player is
 	caught. Every piece and decal is made see-through and remembered, pieces added meanwhile too (the new body, the
 	clothes). GearService calls SpawnHide.show(character) when it has finished; showing puts back what each one had,
-	unless something else has changed it since. Never longer than LIMIT seconds, whatever happens.
+	unless something else has changed it since. Never longer than LIMIT seconds, whatever happens. (LIMIT was 25 s until
+	2026-12-23: on a slow new server it ran out before the body was ready, and the plain avatar showed for 2 s.
+	GearService always calls show() itself, at the latest after its own 60 s wait for the save; LIMIT is only for a
+	server whose GearService never started.)
+
+	SHOWN ONCE, NEVER HIDDEN AGAIN (2026-12-23): on a respawn the body and clothes are already made, so GearService can
+	dress and show the character before this file's own CharacterAdded handler has even run; that handler then hid the
+	finished lifter until LIMIT ran out. A character show() was called for is left alone from then on.
 
 	PERFORMANCE: one connection per character while it is hidden; nothing after.
 ]]
@@ -20,10 +27,11 @@ local Players = game:GetService("Players")
 
 local SpawnHide = {}
 
-local LIMIT = 25
+local LIMIT = 90
 
 type Hidden = { saved: { [Instance]: number }, connection: RBXScriptConnection }
 local hidden: { [Model]: Hidden } = setmetatable({}, { __mode = "k" }) :: any
+local shown: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 
 local function hidePiece(entry: Hidden, d: Instance)
@@ -37,7 +45,7 @@ end
 
 -- Hides `character` (once) until show() or LIMIT seconds.
 function SpawnHide.hide(character: Model)
-	if hidden[character] then
+	if hidden[character] or shown[character] then
 		return
 	end
 	local entry: Hidden = { saved = {}, connection = nil :: any }
@@ -53,6 +61,7 @@ end
 
 -- Shows `character` again (safe to call more than once, or for a character that was never hidden).
 function SpawnHide.show(character: Model)
+	shown[character] = true
 	local entry = hidden[character]
 	if entry == nil then
 		return

@@ -62,15 +62,25 @@ local make = UIFancy.make
 local BattlePassMenu = {}
 
 -- Layout (design pixels; the whole screen is scaled to fit).
-local DESIGN_W, DESIGN_H = 1500, 860
-local PER_PAGE = 7
+-- THE PHONE (user 2026-12-23) draws it lower, so bigger: five levels a page with the level row on top, and the picked
+-- reward with the season and the offer in a column on the right.
+local PHONE = UIStyle.isTouchOnly()
+local DESIGN_W, DESIGN_H = 1500, if PHONE then 640 else 860
+local PER_PAGE = if PHONE then 5 else 7
 local TILE_W, TILE_H, TILE_GAP = 172, 176, 12
 local LABEL_W = 150
 local ROW_X = LABEL_W + 16
-local LEFT = (DESIGN_W - (ROW_X + PER_PAGE * TILE_W + (PER_PAGE - 1) * TILE_GAP)) // 2
+local LEFT = if PHONE then 10 else (DESIGN_W - (ROW_X + PER_PAGE * TILE_W + (PER_PAGE - 1) * TILE_GAP)) // 2
 local PREVIEW_Y, LEVEL_Y, FREE_Y, PREMIUM_Y, NUMBERS_Y, BUNDLE_Y = 0, 262, 394, 588, 782, 872
+if PHONE then
+	LEVEL_Y, FREE_Y, PREMIUM_Y, NUMBERS_Y, BUNDLE_Y = 0, 118, 308, 490, 660
+end
+local SIDE_W = 376 -- the phone's right column
+local PREVIEW_X = if PHONE then DESIGN_W - 2 * LEFT - SIDE_W else 0
 local CANVAS_H = BUNDLE_Y + 300
 local TRACK_W = PER_PAGE * TILE_W + (PER_PAGE - 1) * TILE_GAP
+local BUNDLES_W = if PHONE then DESIGN_W - 2 * LEFT else ROW_X + TRACK_W
+local XP_W = if PHONE then TRACK_W - 236 else 700
 
 local TAB_OFFSET_Y = -120
 local OPEN_KEY = Enum.KeyCode.P
@@ -278,7 +288,7 @@ function BattlePassMenu.start()
 	end
 
 	-- ---------------------------------------------------------------- PREVIEW (the picked reward, big)
-	local preview = make("Frame", { Name = "Preview", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, PREVIEW_Y),
+	local preview = make("Frame", { Name = "Preview", BackgroundTransparency = 1, Position = UDim2.fromOffset(PREVIEW_X, PREVIEW_Y),
 		Size = UDim2.fromOffset(820, 250), Parent = page })
 	local previewArt = make("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromOffset(250, 250), Parent = preview })
 	local previewArtScale = make("UIScale", { Parent = previewArt })
@@ -292,10 +302,22 @@ function BattlePassMenu.start()
 	local previewBlurb = label(preview, "Blurb", UDim2.fromOffset(272, 160), UDim2.fromOffset(540, 30), 22, Color3.fromRGB(200, 204, 220), MEDIUM)
 	previewBlurb.TextXAlignment = Enum.TextXAlignment.Left
 
-	-- The season and the premium offer, top right.
-	local trackRight = ROW_X + TRACK_W
+	if PHONE then
+		previewArt.Position, previewArt.Size = UDim2.fromOffset((SIDE_W - 200) // 2, 0), UDim2.fromOffset(200, 200)
+		for index, text in ipairs({ previewName, previewRow, previewBlurb }) do
+			text.Position = UDim2.fromOffset(0, ({ 204, 254, 286 })[index])
+			text.Size = UDim2.fromOffset(SIDE_W, ({ 48, 30, 62 })[index])
+			text.TextXAlignment = Enum.TextXAlignment.Center
+		end
+		previewBlurb.TextYAlignment = Enum.TextYAlignment.Top
+	end
+
+	-- The season and the premium offer, top right (the phone: under the picked reward).
+	local trackRight = if PHONE then PREVIEW_X + SIDE_W else ROW_X + TRACK_W
+	local seasonY = if PHONE then 366 else PREVIEW_Y + 6
+	local offerRoom = if PHONE then 0 else -224
 	local season = make("Frame", { Name = "Season", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromOffset(trackRight, PREVIEW_Y + 6), Size = UDim2.fromOffset(500, 240), Parent = page })
+		Position = UDim2.fromOffset(trackRight, seasonY), Size = UDim2.fromOffset(if PHONE then SIDE_W else 500, 240), Parent = page })
 	local seasonTag = make("Frame", { Name = "Tag", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0),
 		Size = UDim2.fromOffset(130, 34), BackgroundColor3 = YELLOW, BorderSizePixel = 0, Rotation = -3, Parent = season })
 	local seasonTagText = label(seasonTag, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 22, INK, HEADING)
@@ -310,7 +332,18 @@ function BattlePassMenu.start()
 	offerTitle.TextXAlignment = Enum.TextXAlignment.Right
 	local offerNote = label(season, "OfferNote", UDim2.fromOffset(0, 184), UDim2.new(1, -224, 0, 26), 20, Color3.fromRGB(200, 204, 220), BOLD)
 	offerNote.TextXAlignment = Enum.TextXAlignment.Right
-	local status = label(page, "Status", UDim2.fromOffset(ROW_X, NUMBERS_Y + 62), UDim2.fromOffset(TRACK_W, 24), 18,
+	if PHONE then
+		seasonTag.Visible = false
+		seasonName.Position, seasonName.Size = UDim2.new(), UDim2.new(1, 0, 0, 44)
+		fit(seasonName, 40)
+		seasonEnds.Position = UDim2.fromOffset(0, 46)
+		seasonEnds.Text = string.format("SEASON %d  ·  ENDS IN %d DAYS", BattlePassConfig.Season.number, BattlePassConfig.Season.days)
+		offerTitle.Position, offerNote.Position = UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 124)
+		for _, text in ipairs({ seasonName, seasonEnds, offerTitle, offerNote }) do
+			text.TextXAlignment = Enum.TextXAlignment.Center
+		end
+	end
+	local status = label(page, "Status", UDim2.fromOffset(ROW_X, NUMBERS_Y + 62), UDim2.fromOffset(TRACK_W, 28), if PHONE then 22 else 18,
 		Color3.fromRGB(170, 176, 200), MEDIUM)
 	status.Text = "PREVIEW: the season, its rewards and how you earn pass XP aren't set yet."
 
@@ -341,7 +374,8 @@ function BattlePassMenu.start()
 		play(clankSound)
 		status.Text = "Premium isn't on sale yet: the pass is still being made."
 	end
-	local offerButton = priceButton(season, "Buy", UDim2.new(1, -206, 0, 150), Vector2.new(206, 62), GREEN,
+	local offerButton = priceButton(season, "Buy", if PHONE then UDim2.new(0.5, -120, 0, 160) else UDim2.new(1, -206, 0, 150),
+		if PHONE then Vector2.new(240, 72) else Vector2.new(206, 62), GREEN,
 		Color3.fromRGB(30, 150, 60), "SOON", notOnSale)
 
 	-- ---------------------------------------------------------------- LEVEL ROW
@@ -353,7 +387,7 @@ function BattlePassMenu.start()
 	local levelNumber = label(levelBox, "Number", UDim2.fromOffset(0, 4), UDim2.new(1, 0, 0, 70), 68, WHITE, HEAVY)
 	local levelWord = label(levelBox, "Word", UDim2.fromOffset(0, 74), UDim2.new(1, 0, 0, 30), 26, WHITE, BOLD)
 	levelWord.Text = "Level"
-	local bubble = make("Frame", { Name = "Bubble", Position = UDim2.fromOffset(ROW_X, 0), Size = UDim2.fromOffset(700, 46),
+	local bubble = make("Frame", { Name = "Bubble", Position = UDim2.fromOffset(ROW_X, 0), Size = UDim2.fromOffset(XP_W, 46),
 		BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = levelRow })
 	corner(bubble, 10)
 	make("Frame", { Name = "Point", BackgroundColor3 = WHITE, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
@@ -362,7 +396,7 @@ function BattlePassMenu.start()
 	bubbleText.TextXAlignment = Enum.TextXAlignment.Left
 	bubbleText.Text = "Lift at meets and train at the gym to earn pass XP"
 	fit(bubbleText, 22)
-	local bar = make("Frame", { Name = "XpBar", Position = UDim2.fromOffset(ROW_X + 4, 66), Size = UDim2.fromOffset(700, 38),
+	local bar = make("Frame", { Name = "XpBar", Position = UDim2.fromOffset(ROW_X + 4, 66), Size = UDim2.fromOffset(XP_W, 38),
 		BackgroundColor3 = Color3.fromRGB(46, 48, 62), BorderSizePixel = 0, Parent = levelRow })
 	UIFancy.corner(bar, UDim.new(0.5, 0))
 	UIFancy.outline(bar, 3, INK)
@@ -624,7 +658,7 @@ function BattlePassMenu.start()
 	local function bundle(name: string, x: number, top: Color3, bottom: Color3, image: string, title: string,
 		lines: string): Frame
 		local card = make("Frame", { Name = name, Position = UDim2.fromOffset(x, BUNDLE_Y), Size = UDim2.fromOffset(
-			(ROW_X + TRACK_W - 20) // 2, 280), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = page })
+			(BUNDLES_W - 20) // 2, 280), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Parent = page })
 		corner(card, 14)
 		make("UIGradient", { Rotation = 35, Color = ColorSequence.new(top, bottom), Parent = card })
 		make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = image,
@@ -643,7 +677,7 @@ function BattlePassMenu.start()
 	end
 	local premiumCard = bundle("PremiumPass", 0, PREMIUM_DARK, Color3.fromRGB(138, 88, 8), BattlePassConfig.Icons.PremiumBadge,
 		"PREMIUM PASS", "Every premium reward,\nfrom level 1 to 30.")
-	local deluxeCard = bundle("PremiumPlus", (ROW_X + TRACK_W + 20) // 2, Color3.fromRGB(176, 28, 36), Color3.fromRGB(84, 8, 14),
+	local deluxeCard = bundle("PremiumPlus", (BUNDLES_W + 20) // 2, Color3.fromRGB(176, 28, 36), Color3.fromRGB(84, 8, 14),
 		BattlePassConfig.Icons.PremiumPlusBadge, "PREMIUM + 10 LEVELS", "The premium pass, and jump\n10 levels straight away.")
 	local function isOpen(): boolean
 		return screen.Visible
@@ -703,7 +737,7 @@ function BattlePassMenu.start()
 		offerButton.Visible = not premiumOwned
 		lockedTag.Visible = not premiumOwned
 		-- (with no button the words take the whole width: "...is yours" was cut off, Studio 2026-11-28)
-		local room = if premiumOwned then 0 else -224
+		local room = if premiumOwned then 0 else offerRoom
 		offerTitle.Size = UDim2.new(1, room, 0, 36)
 		offerNote.Size = UDim2.new(1, room, 0, 26)
 	end
@@ -730,10 +764,10 @@ function BattlePassMenu.start()
 		end
 		tween(blur :: BlurEffect, 0.3, { Size = 20 })
 		-- the preview slides in from the left, the season from the right
-		preview.Position = UDim2.fromOffset(-60, PREVIEW_Y)
-		tween(preview, 0.35, { Position = UDim2.fromOffset(0, PREVIEW_Y) })
-		season.Position = UDim2.fromOffset(trackRight + 60, PREVIEW_Y + 6)
-		tween(season, 0.35, { Position = UDim2.fromOffset(trackRight, PREVIEW_Y + 6) })
+		preview.Position = UDim2.fromOffset(PREVIEW_X + (if PHONE then 60 else -60), PREVIEW_Y)
+		tween(preview, 0.35, { Position = UDim2.fromOffset(PREVIEW_X, PREVIEW_Y) })
+		season.Position = UDim2.fromOffset(trackRight + 60, seasonY)
+		tween(season, 0.35, { Position = UDim2.fromOffset(trackRight, seasonY) })
 		drawTop(true)
 		drawPage(true)
 		local start = math.clamp(level + 1, 1, BattlePassConfig.Tiers)

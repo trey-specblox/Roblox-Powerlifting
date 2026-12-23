@@ -1159,6 +1159,12 @@ Comp max testing
 >       deadlift, total) and the meet ladder, as display boards first; their
 >       names and numbers come from player data in a later gameplay step
 >       (it needs its own design decision on what counts as a record).
+>       - **The wall is the records and nothing else** (user 2026-12-23: "you
+>         can remove the leafs, and the wall should have the gym records and
+>         stuff"): no plants in front of it, no leaves through it. Left, THE
+>         BIG THREE with the heaviest squat, bench and deadlift and who holds
+>         each (Claude's detail); the records table bigger in the middle; the
+>         meet ladder right.
 >       - **A chalk records wall** (user, 2026-10-26, with photos of real
 >         gym record boards: "make it look more like a drawn-on chalk wall, to
 >         give the game a more homely feeling"): the back wall is one black
@@ -5920,6 +5926,10 @@ trading system exists).
 others' reach; and the coins against crate prices. Each piece needs no new model unless it has a new look; the three
 suits each need a worn model made in Blender.
 
+**The coach says his two lines out loud (user 2026-12-23):** "like someone who sees potential like a scout ... like someone
+waiting for the user to get strong enough and now is the time." Each of the four coaches in his own voice; the answers
+show when he has finished speaking.
+
 ## 36. The State Championship: its own venue (user, 2026-11-01)
 
 **[CHANGED BY THE USER, 2026-11-01]:** State is no longer a random upgrade of
@@ -7592,6 +7602,11 @@ in a setting."
   and shoes followed 2026-12-22 (next point).
 - **On a phone the clothes colours are wide chips in two rows** (Claude's detail, 2026-12-23, the user can change it): the
   round dots came out 11 pixels wide there. A computer keeps the dots.
+- **The neck shows above a shirt** (user 2026-12-23: "can you reveal more neck, the shirt is very upright on the
+  head"): T-shirts and long sleeves have a round neckline as wide as the head, with a strip of skin between chin and
+  collar on every build and coach, never the chest ("front shows too much", 2026-12-23). Under a singlet a smaller scoop stays inside the singlet's neckline.
+  The trap beside the head is lower on every player body, so a collar goes round the neck and never up the head ("it
+  should be around the neck not around the head", 2026-12-23); the coaches keep their approved shapes.
 - **Shirts, joggers and sneakers on the muscle body (user, 2026-12-22):** the CLOTHES page's T-shirt, long sleeve,
   tank top, joggers and sneakers are fitted per body in the player's colours. **The default shirt stays the grey
   T-shirt** ("keep grey tee"); going without one is the choice NO SHIRT. **Sleeves look the same length on every
@@ -8194,7 +8209,7 @@ doesn't cover it. To settle while designing:
       voice for all his lines (art/sounds/coach_voices.json): Squatavious high, raspy and hyper; Benchamin very deep and
       Southern; Sumo a calm UK mentor; the Gym Owner a grumbling old guy. Uploaded 2026-11-24 ("Upload them all").
       **Delivery remade 2026-11-25** (user: the first set was "in the most calmest voice. It has to be motivating it
-      has to hype the player up"; answers per kind of line): before the lift an intense low growl; the back slap a full
+      has to hype the player up"; answers per kind of line): before the lift an intense low growl (**changed 2026-12-23 to loud and hyped**: "like hes whispering, and not talking i dont like lines like that"; no line whispers or growls any more); the back slap a full
       scream; a good lift excited and proud; a missed lift fired up for the next one; attempt advice a calm strategist;
       end of meet proud / fired up; gym talk big personality; trials challenging / hyped / firm. Within a coach a
       scream stays louder than a growl (one loudness per coach, not per line). Re-uploaded on the user's "Yes" the same
@@ -8320,6 +8335,15 @@ lift's colour: squat yellow, bench red, deadlift blue) on tagged spots in the up
 the client `CoachDialogue` uses the rare-suit dialogue's look: "Can you coach me?" (says coaching isn't open yet),
 "I need a stronger squat" (today's quest and progress) and "Bye." Progress lines appear at the top of the screen after
 a meet; a finished quest's strength pops on the gain display. The bench and deadlift coaches' names are placeholders.
+
+**The coaches are spread over the upstairs rooms (user 2026-12-23):** "our coaches, are going to actually be split in
+those rooms, all coaches shoudnt be just standing in one room, they are going to be like in a random room doing something
+some type of animation, and when we add more npcs they will be in more rooms." Each server puts the three lift coaches in
+random rooms out of Classroom, Media Room, Lounge, Trophy Room and Warm-up, each doing what that room is for: teaching,
+posing for the camera, on the sofa, showing the trophies, squatting. Claude's details, the user can change them: the Gym
+Owner stays in the coaches' office, and a TODAY'S COACHES board outside it says who is where. **LATER:** more characters
+in more rooms; **the emote guy** is one of them, dancing or similar, and gets a new character design first ("when its
+time").
 
 **Quest tracker and phone dialogue (user 2026-11-19: "whenever we have a quest, Lets have the quest thing ui like
 this, on the right side", from their reference picture; and "make the mobile ui smaller, so the whole coach character
@@ -8906,6 +8930,9 @@ Decisions (picked from Claude's options, same day):
 
 Also the same day: **every screen must fit a phone** ("make sure screens don't do this, scale it accordingly with
 mobile"): UIStyle.fitToScreen now shrinks a panel to the screen's height and width, and the admin panel's pages scroll.
+
+**Stats, Ranks, Daily Rewards and the Pass have their own phone layout** (user 2026-12-23: "yea if its hard to read then
+yea"): fewer things at once behind big tabs, bigger words and buttons. A computer keeps the layouts it had.
 
 **Built (2026-11-24):** stages 1-2 (collect from the chef, the INVENTORY with the slots on the body; commit 15b5326)
 and stages 3-4 (uncommitted at the time of writing):

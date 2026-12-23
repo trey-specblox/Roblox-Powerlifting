@@ -7,17 +7,23 @@
    "key": "R1",
    "text": "You got this.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_R1.wav",
-   "seconds": 1.78,
-   "generation": "YGC6nUshQiOxv6eBmGZx",
+   "seconds": 1.8,
+   "generation": "oZFfQQDUnLKg5aS0wPkB",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://116062825961113"
+    "audio": "rbxassetid://138059260584952"
    },
    "replaced": [
     {
      "generation": "lyxuO9TNWoGYCcIdPJ6W",
      "ids": {
       "audio": "rbxassetid://96491943357419"
+     }
+    },
+    {
+     "generation": "YGC6nUshQiOxv6eBmGZx",
+     "ids": {
+      "audio": "rbxassetid://116062825961113"
      }
     }
    ]
@@ -70,17 +76,23 @@
    "key": "R2",
    "text": "Breathe. Brace. Go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_R2.wav",
-   "seconds": 3.2,
-   "generation": "bj3WjapC8xpbrV5bqAlU",
+   "seconds": 2.9,
+   "generation": "Zv9xAfxgNrf22XFdmFSE",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://99501503836995"
+    "audio": "rbxassetid://82803195861024"
    },
    "replaced": [
     {
      "generation": "qFdxavh9ieC6xRfie0VV",
      "ids": {
       "audio": "rbxassetid://83282134452542"
+     }
+    },
+    {
+     "generation": "bj3WjapC8xpbrV5bqAlU",
+     "ids": {
+      "audio": "rbxassetid://99501503836995"
      }
     }
    ]
@@ -91,17 +103,23 @@
    "key": "R3",
    "text": "Same as training.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_R3.wav",
-   "seconds": 1.82,
-   "generation": "KTZdmM76mJp7qifpgylL",
+   "seconds": 2.08,
+   "generation": "q5fPIaujsUV3ZyEKq0Ao",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://89457964739822"
+    "audio": "rbxassetid://82880753162635"
    },
    "replaced": [
     {
      "generation": "ndxw0ORTHE1bo7ZD1B7k",
      "ids": {
       "audio": "rbxassetid://136788343542562"
+     }
+    },
+    {
+     "generation": "KTZdmM76mJp7qifpgylL",
+     "ids": {
+      "audio": "rbxassetid://89457964739822"
      }
     }
    ]
@@ -113,16 +131,22 @@
    "text": "Big lift. Let's go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_R4.wav",
    "seconds": 2.28,
-   "generation": "Y4cGbDypanCw4rDViYos",
+   "generation": "nwQ0AHyRNLFgEdnyGLjO",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://135800440107968"
+    "audio": "rbxassetid://73129006978759"
    },
    "replaced": [
     {
      "generation": "nBP2hBfP9coQ0z6M9xoj",
      "ids": {
       "audio": "rbxassetid://120758111577561"
+     }
+    },
+    {
+     "generation": "Y4cGbDypanCw4rDViYos",
+     "ids": {
+      "audio": "rbxassetid://135800440107968"
      }
     }
    ]
@@ -805,17 +829,23 @@
    "key": "R1",
    "text": "You got this.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_R1.wav",
-   "seconds": 1.48,
-   "generation": "o9qpxWvl1NVX3VeJLIv3",
+   "seconds": 1.24,
+   "generation": "JWItvFOcgovk34B6L3AY",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://140248243640805"
+    "audio": "rbxassetid://93771842727238"
    },
    "replaced": [
     {
      "generation": "FYRwqAjK7vS7h4LNJW3i",
      "ids": {
       "audio": "rbxassetid://106284814667183"
+     }
+    },
+    {
+     "generation": "o9qpxWvl1NVX3VeJLIv3",
+     "ids": {
+      "audio": "rbxassetid://140248243640805"
      }
     }
    ]
@@ -868,17 +898,23 @@
    "key": "R2",
    "text": "Breathe. Brace. Go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_R2.wav",
-   "seconds": 3.01,
-   "generation": "YBHKtZfrZwnfOpe8qZN0",
+   "seconds": 2.57,
+   "generation": "CHcB4Wvg6dOlVpv1Orgy",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://93403506530339"
+    "audio": "rbxassetid://123210273033050"
    },
    "replaced": [
     {
      "generation": "n8Y6SmtR8RHTTszymdcz",
      "ids": {
       "audio": "rbxassetid://96548301251204"
+     }
+    },
+    {
+     "generation": "YBHKtZfrZwnfOpe8qZN0",
+     "ids": {
+      "audio": "rbxassetid://93403506530339"
      }
     }
    ]
@@ -889,17 +925,23 @@
    "key": "R3",
    "text": "Same as training.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_R3.wav",
-   "seconds": 2.1,
-   "generation": "uCqq7kPXnSFx6q7s1pe7",
+   "seconds": 1.42,
+   "generation": "A1DNyesX1bT75ks94wEp",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://85299710373495"
+    "audio": "rbxassetid://82262462718888"
    },
    "replaced": [
     {
      "generation": "2vZANAu5jXrjDCVGoeCW",
      "ids": {
       "audio": "rbxassetid://107235208962549"
+     }
+    },
+    {
+     "generation": "uCqq7kPXnSFx6q7s1pe7",
+     "ids": {
+      "audio": "rbxassetid://85299710373495"
      }
     }
    ]
@@ -910,17 +952,23 @@
    "key": "R4",
    "text": "Big lift. Let's go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_R4.wav",
-   "seconds": 1.97,
-   "generation": "Zxt4ra4cL3Mmn2rVFvAf",
+   "seconds": 2.11,
+   "generation": "aTuXUDmj1VezmGzYUgER",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://139684503631759"
+    "audio": "rbxassetid://129052256036505"
    },
    "replaced": [
     {
      "generation": "blUo2PwH3zEGIRKRGbsp",
      "ids": {
       "audio": "rbxassetid://79667978607411"
+     }
+    },
+    {
+     "generation": "Zxt4ra4cL3Mmn2rVFvAf",
+     "ids": {
+      "audio": "rbxassetid://139684503631759"
      }
     }
    ]
@@ -1603,17 +1651,23 @@
    "key": "R1",
    "text": "You got this.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_R1.wav",
-   "seconds": 1.59,
-   "generation": "THojIUnH4PE90AEGmnQn",
+   "seconds": 1.51,
+   "generation": "k8Igq6pqFeD8Qig5Y0L1",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://71171833236532"
+    "audio": "rbxassetid://139467459325633"
    },
    "replaced": [
     {
      "generation": "FZVE8e0Huqk7jTQeCEw2",
      "ids": {
       "audio": "rbxassetid://118583456357307"
+     }
+    },
+    {
+     "generation": "THojIUnH4PE90AEGmnQn",
+     "ids": {
+      "audio": "rbxassetid://71171833236532"
      }
     }
    ]
@@ -1666,17 +1720,23 @@
    "key": "R2",
    "text": "Breathe. Brace. Go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_R2.wav",
-   "seconds": 2.95,
-   "generation": "yzD6v0K0n58u4sizhC6G",
+   "seconds": 2.5,
+   "generation": "jpdQmNZ08fEHV8yLACoK",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://109775327598151"
+    "audio": "rbxassetid://130332134833391"
    },
    "replaced": [
     {
      "generation": "2n55zPac0ij5W4rAaKgg",
      "ids": {
       "audio": "rbxassetid://132852703304561"
+     }
+    },
+    {
+     "generation": "yzD6v0K0n58u4sizhC6G",
+     "ids": {
+      "audio": "rbxassetid://109775327598151"
      }
     }
    ]
@@ -1687,17 +1747,23 @@
    "key": "R3",
    "text": "Same as training.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_R3.wav",
-   "seconds": 2.41,
-   "generation": "kxm8HRt4USR9P35QepiY",
+   "seconds": 2.07,
+   "generation": "NmBTjULdwmXtvN04ru5Q",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://115331051682894"
+    "audio": "rbxassetid://124951746786307"
    },
    "replaced": [
     {
      "generation": "D9l15Bn2Sq3b8NBCKAWm",
      "ids": {
       "audio": "rbxassetid://129750197656201"
+     }
+    },
+    {
+     "generation": "kxm8HRt4USR9P35QepiY",
+     "ids": {
+      "audio": "rbxassetid://115331051682894"
      }
     }
    ]
@@ -1708,17 +1774,23 @@
    "key": "R4",
    "text": "Big lift. Let's go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_R4.wav",
-   "seconds": 1.99,
-   "generation": "4CiN1REHvD0ROChkdjHN",
+   "seconds": 2.1,
+   "generation": "vnejuUk7YgjQG776LUDJ",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://92891218909259"
+    "audio": "rbxassetid://109948720422753"
    },
    "replaced": [
     {
      "generation": "b8NYVJvrVzkz1tgDlQvn",
      "ids": {
       "audio": "rbxassetid://96069331041810"
+     }
+    },
+    {
+     "generation": "4CiN1REHvD0ROChkdjHN",
+     "ids": {
+      "audio": "rbxassetid://92891218909259"
      }
     }
    ]
@@ -2401,17 +2473,23 @@
    "key": "R1",
    "text": "You got this.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_R1.wav",
-   "seconds": 1.44,
-   "generation": "WxIBZZ1yezjEGh1N9g01",
+   "seconds": 1.63,
+   "generation": "qdgRVrHmJKBRF7VC7f70",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://85623624176357"
+    "audio": "rbxassetid://117912684017260"
    },
    "replaced": [
     {
      "generation": "XJab6kgKHLjsd4ciY8kT",
      "ids": {
       "audio": "rbxassetid://98617172247654"
+     }
+    },
+    {
+     "generation": "WxIBZZ1yezjEGh1N9g01",
+     "ids": {
+      "audio": "rbxassetid://85623624176357"
      }
     }
    ]
@@ -2464,17 +2542,23 @@
    "key": "R2",
    "text": "Breathe. Brace. Go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_R2.wav",
-   "seconds": 3.1,
-   "generation": "5tPYH1aW5PNNJc4keOT6",
+   "seconds": 3.07,
+   "generation": "MnSy22a68rIHmp0K2Yff",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://110609860357151"
+    "audio": "rbxassetid://108530227837628"
    },
    "replaced": [
     {
      "generation": "NLI8RTxLqEjen8hW0DmU",
      "ids": {
       "audio": "rbxassetid://119577140653047"
+     }
+    },
+    {
+     "generation": "5tPYH1aW5PNNJc4keOT6",
+     "ids": {
+      "audio": "rbxassetid://110609860357151"
      }
     }
    ]
@@ -2485,17 +2569,23 @@
    "key": "R3",
    "text": "Same as training.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_R3.wav",
-   "seconds": 1.68,
-   "generation": "swev4cNSb6QnB6o8hnlh",
+   "seconds": 1.27,
+   "generation": "nB2kSiw69hkQKqPsfqBq",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://103469718880959"
+    "audio": "rbxassetid://76079283022782"
    },
    "replaced": [
     {
      "generation": "g7oIHsuvlxAg5Nel29Hj",
      "ids": {
       "audio": "rbxassetid://132826134918368"
+     }
+    },
+    {
+     "generation": "swev4cNSb6QnB6o8hnlh",
+     "ids": {
+      "audio": "rbxassetid://103469718880959"
      }
     }
    ]
@@ -2506,17 +2596,23 @@
    "key": "R4",
    "text": "Big lift. Let's go.",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_R4.wav",
-   "seconds": 2.23,
-   "generation": "ADkLvSkw8psH9984zkSB",
+   "seconds": 2.11,
+   "generation": "YivOAoXh2Ex6oZXW2wT5",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://95696306843188"
+    "audio": "rbxassetid://131168562771901"
    },
    "replaced": [
     {
      "generation": "KTwfggSrTcKNKQuSvkKb",
      "ids": {
       "audio": "rbxassetid://79710395523700"
+     }
+    },
+    {
+     "generation": "ADkLvSkw8psH9984zkSB",
+     "ids": {
+      "audio": "rbxassetid://95696306843188"
      }
     }
    ]
@@ -4028,6 +4124,134 @@
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
     "audio": "rbxassetid://76457739538406"
+   }
+  },
+  "CoachSquat_X1": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "X1",
+   "text": "You should use this...",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_X1.wav",
+   "seconds": 1.49,
+   "generation": "whrH4DHH2c8vzpnu2zcQ",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://80207138810702"
+   },
+   "replaced": [
+    {
+     "generation": "Fq6aTCcFhebPubsg7ODm",
+     "ids": {}
+    }
+   ]
+  },
+  "CoachSquat_X2": {
+   "coach": "Coach Squatavious",
+   "lift": "Squat",
+   "key": "X2",
+   "text": "Let me see you try it on. I have to know if you can handle it.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachSquat_X2.wav",
+   "seconds": 3.77,
+   "generation": "vYnJ5HGX1dAUCDkfH1pL",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://119733706586006"
+   }
+  },
+  "CoachBench_X1": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "X1",
+   "text": "You should use this...",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_X1.wav",
+   "seconds": 1.05,
+   "generation": "IkJ38YMJTOnYmTXzSCpA",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://91877944766288"
+   },
+   "replaced": [
+    {
+     "generation": "VOimS3VKxVfqSvmVOeYh",
+     "ids": {}
+    }
+   ]
+  },
+  "CoachBench_X2": {
+   "coach": "Coach Benchamin",
+   "lift": "Bench",
+   "key": "X2",
+   "text": "Let me see you try it on. I have to know if you can handle it.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachBench_X2.wav",
+   "seconds": 3.43,
+   "generation": "aYoEDSHNSTnwGPmtlr2V",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://107008239997527"
+   }
+  },
+  "CoachDeadlift_X1": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "X1",
+   "text": "You should use this...",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_X1.wav",
+   "seconds": 1.18,
+   "generation": "JiaIIJf6K4FsulXkeVHN",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://112579788970653"
+   },
+   "replaced": [
+    {
+     "generation": "C27RKNXdrGJlViQynZ1b",
+     "ids": {}
+    }
+   ]
+  },
+  "CoachDeadlift_X2": {
+   "coach": "Coach Sumo",
+   "lift": "Deadlift",
+   "key": "X2",
+   "text": "Let me see you try it on. I have to know if you can handle it.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachDeadlift_X2.wav",
+   "seconds": 3.53,
+   "generation": "fiEURcULQqkrzjWzSblv",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://93049394958204"
+   }
+  },
+  "CoachOwner_X1": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "X1",
+   "text": "You should use this...",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_X1.wav",
+   "seconds": 1.3,
+   "generation": "2XmoaR3nyun5QiQeqYs7",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://80334046490485"
+   },
+   "replaced": [
+    {
+     "generation": "SWKwOj6G530PZBXZhImh",
+     "ids": {}
+    }
+   ]
+  },
+  "CoachOwner_X2": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "X2",
+   "text": "Let me see you try it on. I have to know if you can handle it.",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_X2.wav",
+   "seconds": 3.6,
+   "generation": "K5NOYjp5YC7HILGR6crK",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://74668546593367"
    }
   }
  }

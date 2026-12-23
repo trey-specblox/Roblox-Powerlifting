@@ -48,12 +48,14 @@ local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
+local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local QuestConfig = require(ConfigFolder:WaitForChild("QuestConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
+local CoachVoice = require(script.Parent:WaitForChild("CoachVoice"))
 local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
 local MenuKeys = require(UIFolder:WaitForChild("MenuKeys"))
 
@@ -62,7 +64,14 @@ local SuitCutscene = {}
 local CAMERA_NAME = "SuitCutsceneCamera"
 local LINE_ONE = "You should use this..."
 local LINE_TWO = "Let me see you try it on. I have to know if you can handle it."
+-- The coach says both out loud (user 2026-12-23: "like a scout ... waiting for the user to get strong enough and now is the
+-- time"): their keys in CoachVoiceConfig. A coach without the takes just types them.
+local KEY_ONE, KEY_TWO = "X1", "X2"
 local PAUSE_AFTER_LINE = 1.1
+-- How long the player's own coach is waited for while his clothes are being made, and any coach at all.
+local COACH_WAIT_SECONDS, COACH_WAIT_MAX = 12, 30
+-- After the last word is spoken, before the answers show.
+local PAUSE_BEFORE_ANSWERS = 0.25
 -- How far off the coach starts and how far from the player they stop, in studs, and their walking speed. They stop close enough
 -- for both pairs of hands to reach the suit (further for two big bellies: COACH_ROOM between the bodies).
 local COACH_ROOM = 1.7
@@ -179,11 +188,49 @@ local function activeCoach(): string
 	return if ok and typeof(view) == "table" and typeof(view.active) == "string" then view.active else CoachingConfig.OwnerId
 end
 
--- A copy of the player's own coach in his own body and clothes, and his name; the plain meet coach when his figure isn't
--- there. No name tag and nothing in his hands. His hands are closed: he is carrying something.
-local function coachCopy(id: string): (Model, string)
-	local figures = ReplicatedStorage:FindFirstChild(CoachingConfig.FiguresFolder)
-	local template = figures and (figures:FindFirstChild(id) or figures:FindFirstChild(CoachingConfig.OwnerId))
+-- Whether a coach has his clothes on and is on show: in a server's first half minute they are still being made, and his body is
+-- kept out of sight until then (MuscleWearGate). A copy made that early stayed so: only his hands came in (Studio 2026-12-23).
+local function isDressed(figure: Instance): boolean
+	if figure:GetAttribute(ClothesConfig.BareAttribute) == true then
+		return false
+	end
+	local old = figure:FindFirstChild(ClothesConfig.OldFolderName)
+	for _, piece in ipairs(figure:GetDescendants()) do
+		if piece:GetAttribute(ClothesConfig.HiddenWasAttribute) ~= nil and not (old and piece:IsDescendantOf(old)) then
+			return false
+		end
+	end
+	return true
+end
+
+-- The coach to copy, and whose he is: the player's own, waited for while he is being made and dressed (the game looks
+-- normal meanwhile); after COACH_WAIT_SECONDS the Gym Owner if he is ready. Nil when neither figure ever came.
+local function dressedCoach(id: string): (Instance?, string)
+	local began = os.clock()
+	while true do
+		local waited = os.clock() - began
+		local figures = ReplicatedStorage:FindFirstChild(CoachingConfig.FiguresFolder)
+		local own = figures and figures:FindFirstChild(id)
+		local owner = figures and figures:FindFirstChild(CoachingConfig.OwnerId)
+		if own and isDressed(own) then
+			return own, id
+		elseif waited > COACH_WAIT_SECONDS then
+			if owner and isDressed(owner) then
+				return owner, CoachingConfig.OwnerId
+			elseif own == nil and owner == nil then
+				return nil, CoachingConfig.OwnerId
+			elseif waited > COACH_WAIT_MAX then
+				error("no coach is dressed yet") -- (no scene is better than half a coach; the suit is saved, MY GEAR has its test)
+			end
+		end
+		task.wait(0.1)
+	end
+end
+
+-- A copy of the player's own coach in his own body and clothes, his name and his id (whose voice speaks); the plain meet
+-- coach when his figure isn't there. No name tag and nothing in his hands. His hands are closed: he is carrying something.
+local function coachCopy(wanted: string): (Model, string, string)
+	local template, id = dressedCoach(wanted)
 	if template == nil then
 		local folder = ReplicatedStorage:WaitForChild(GearRemotes.COACH_FIGURE, 10)
 		template = folder and folder:FindFirstChild("Coach")
@@ -207,7 +254,7 @@ local function coachCopy(id: string): (Model, string)
 		root.Anchored = true
 	end
 	local lift = (QuestConfig.Coaches :: any)[id]
-	return copy, if lift and lift.name then lift.name else CoachingConfig.Owner.title
+	return copy, if lift and lift.name then lift.name else CoachingConfig.Owner.title, id
 end
 
 -- A muscle body's own hand piece is a fist; its open hand is a shape of its own. Shows one or the other.
@@ -319,7 +366,13 @@ function SuitCutscene.start()
 		local camera = workspace.CurrentCamera
 		-- Made first, while the game still looks normal: it can take a moment to load.
 		local suit = suitCopy(look)
-		local coach, coachName = coachCopy(activeCoach())
+		local coach, coachName, coachId = coachCopy(activeCoach())
+		-- (and the player's own body, for the same reason: just spawned or just grown, it is out of sight for a moment)
+		local dressedBy = os.clock() + COACH_WAIT_SECONDS
+		while not isDressed(character) and character.Parent and os.clock() < dressedBy do
+			task.wait(0.1)
+		end
+		CoachVoice.preload(coachId)
 
 		-- Everything off the screen, all at once.
 		for _, other in ipairs(playerGui:GetChildren()) do
@@ -509,9 +562,22 @@ function SuitCutscene.start()
 			return
 		end
 		converse(coach, coachName, function(say, ask)
-			say(LINE_ONE)
+			-- A line in his voice while its words type out; returns when both are done, so no line is ever cut off.
+			local function speak(key: string, text: string)
+				local seconds = CoachVoice.seconds(coachId, key)
+				local began = os.clock()
+				if seconds then
+					CoachVoice.say(coachId, key)
+				end
+				say(text, seconds ~= nil)
+				if seconds then
+					task.wait(math.max(0, seconds - (os.clock() - began)))
+				end
+			end
+			speak(KEY_ONE, LINE_ONE)
 			task.wait(PAUSE_AFTER_LINE)
-			say(LINE_TWO)
+			speak(KEY_TWO, LINE_TWO)
+			task.wait(PAUSE_BEFORE_ANSWERS)
 			-- Until they answer. A test the server refuses leaves the answers up, with its reason.
 			while ask({ { text = "Let's do it.", value = "Test" }, { text = "Not yet.", value = "Later" } }) == "Test" do
 				local ok, done, message = pcall(function()

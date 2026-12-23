@@ -169,6 +169,8 @@ CampusConfig.Trees = {
 		RoundTree = { dx = -0.24, dz = -0.5, radius = 1.1 },
 		PineTree = { dx = -0.06, dz = -0.39, radius = 0.88 },
 	},
+	-- How far each kind's crown reaches from its middle at scale 1 (measured in Studio, 2026-12-23): kept out of buildings.
+	crowns = { ShadeTree = 22.5, RoundTree = 13.6, PineTree = 15 } :: { [string]: number },
 	trunkColliderHeight = 9,
 }
 

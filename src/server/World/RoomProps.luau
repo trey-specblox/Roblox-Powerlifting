@@ -792,6 +792,9 @@ end
 	InsertService: one template per item ("Locker", "SBarWhey", ..., or the
 	asset's `whole` name). An asset that fails to load is left out with a
 	warning; rooms ask for the items they need with propsFor.
+	DOWNLOADED SIDE BY SIDE (2026-12-23): one after another they took 24 s on a new server, and everything started
+	after the gym (player data, and with it the players' own bodies) waited for it. LOAD_AT_ONCE at a time now, then
+	made into templates in the list's own order, as before (a later asset's item replaces an earlier one's).
 ]]
 local propTemplates: { [string]: Model }? = nil
 local function loadPropTemplates(): { [string]: Model }
@@ -800,13 +803,43 @@ local function loadPropTemplates(): { [string]: Model }
 	end
 	local InsertService = game:GetService("InsertService")
 	local templates: { [string]: Model } = {}
-	for _, asset in ipairs(StarterGymConfig.PropAssets) do
+	local LOAD_AT_ONCE = 12
+	local began = os.clock()
+	local assets = StarterGymConfig.PropAssets
+	local arrived: { [number]: { ok: boolean, result: any } } = {}
+	local nextUp, waiting = 1, coroutine.running()
+	local running = math.min(LOAD_AT_ONCE, #assets)
+	for _ = 1, running do
+		-- (deferred: the last one to finish must find this thread already waiting)
+		task.defer(function()
+			while nextUp <= #assets do
+				local index = nextUp
+				nextUp += 1
+				local ok, result = pcall(InsertService.LoadAsset, InsertService, assets[index].id)
+				arrived[index] = { ok = ok, result = result }
+			end
+			running -= 1
+			if running == 0 then
+				task.spawn(waiting)
+			end
+		end)
+	end
+	if running > 0 then
+		coroutine.yield()
+	end
+	print(string.format("[RoomProps] %d prop models downloaded in %.1f s", #assets, os.clock() - began))
+	for index, asset in ipairs(assets) do
 		local ok, problem = pcall(function()
-			local loaded = InsertService:LoadAsset(asset.id)
+			local got = arrived[index]
+			if not got.ok then
+				error(got.result, 0)
+			end
+			local loaded = got.result :: Instance
 			local groups: { [string]: { BasePart } } = {}
 			for _, d in ipairs(loaded:GetDescendants()) do
 				local item = if d:IsA("BasePart") then asset.whole or string.match(d.Name, "^(%a+)_") else nil
 				if item then
+					item = asset.rename and asset.rename[item] or item
 					groups[item] = groups[item] or {}
 					table.insert(groups[item], d :: BasePart)
 				end
@@ -2715,18 +2748,7 @@ FURNISH.Coach = function(kit)
 	chair(kit, "DeskChair", hw - 5, 13, "+a")
 	plant(kit, "Plant_1", -hw + 1.5, D - 1.5)
 	plant(kit, "Plant_2", -hw + 1.5, 1.5)
-	-- Where the daily-quest coaches stand (QuestService, GAME_DESIGN §40.6): the squat coach in front of the whiteboard,
-	-- bench and deadlift either side, all facing the chairs and the door.
-	for _, spot in ipairs({ { lift = "Bench", a = -12 }, { lift = "Squat", a = 0 }, { lift = "Deadlift", a = 12 } }) do
-		local point = kit.item("CoachSpot_" .. spot.lift, spot.a - 1, spot.a + 1, D - 5, D - 3, 0.06, 0.16, looks.Glass)
-		point.Transparency = 1
-		point.CanCollide = false
-		point.CanQuery = false
-		point.CanTouch = false
-		point:SetAttribute("Lift", spot.lift)
-		point:SetAttribute("Facing", kit.toward("-d"))
-		point:AddTag(QuestConfig.CoachSpotTag)
-	end
+	-- (The three lift coaches are in the other upstairs rooms since 2026-12-23: UpstairsRooms, CoachRoomsConfig.)
 	-- The gym owner beside his desk (user 2026-12-02: give him a spot in the gym), facing the door like the coaches.
 	-- Measured 2026-12-02: the desk spans a 27.2-30.2, d 10-16 and the desk chair d 12-14; at a = 24, d = 18.5 the
 	-- Owner's widest body (4.31 studs across, about 2.4 deep) clears the desk by 1.1 sideways and 1.3 in depth, and
@@ -2736,7 +2758,7 @@ FURNISH.Coach = function(kit)
 	owner.CanCollide = false
 	owner.CanQuery = false
 	owner.CanTouch = false
-	owner:SetAttribute("Lift", "Owner")
+	owner:SetAttribute("Room", "Coach")
 	owner:SetAttribute("Facing", kit.toward("-d"))
 	owner:AddTag(QuestConfig.CoachSpotTag)
 end
@@ -3050,6 +3072,12 @@ end
 	plan does not fit is left empty with a warning.
 ]]
 function RoomProps.build(model: Model): number
+	if FURNISH.Classroom == nil then
+		-- (its own file: this one is close to Luau's 200-locals limit)
+		require(script.Parent:WaitForChild("UpstairsRooms")).add(FURNISH :: any, { propsFor = propsFor, propItem = propItem,
+			clad = clad, hidden = hidden, writing = writing, plant = plant, neonSign = neonSign, shelving = shelving, books = books,
+			paintLooks = paintLooks })
+	end
 	local rooms = model:FindFirstChild("Rooms")
 	if rooms == nil then
 		return 0
@@ -3289,12 +3317,12 @@ end
 ]]
 FRONT.SpaReception = function(front)
 	portal(front, looks.LockersSlats, 1.25, 0.3, 1)
-	local props = propsFor({ "Planter", "WallUplight", "SBarPlant" })
+	local props = propsFor({ "WallPlanter", "WallUplight", "SBarPlant" })
 	local function planter(name: string, centre: number, colourway: number)
 		if props == nil then
 			return
 		end
-		frontProp(front, props, name, "Planter", colourway, centre, 0.72, 0, "+d")
+		frontProp(front, props, name, "WallPlanter", colourway, centre, 0.72, 0, "+d")
 		hidden(front.block(name .. "_Solid", centre - 2.06, centre + 2.06, 0.06, 1.38, 0, 1.3, looks.Glass))
 		for index, offset in ipairs({ -0.9, 0.9 }) do
 			frontProp(front, props, string.format("%s_Plant_%d", name, index), "SBarPlant", 1, centre + offset, 1.0, 0.25, "+d")
@@ -3566,7 +3594,7 @@ FRONT.Office = function(front)
 	-- The Office took over the Index room's "learn the game" job (user, 2026-10-26).
 	writing(sign, front.toward("+d"), "HELP POINT & GUIDE", { "NEW HERE? QUESTIONS?", "LEARN THE GAME INSIDE",
 		"ASK THE GYM MANAGER" }, Color3.fromRGB(236, 224, 196), Color3.fromRGB(40, 28, 18))
-	local props = propsFor({ "WallSconce", "Planter", "SBarPlant" })
+	local props = propsFor({ "WallSconce", "WallPlanter", "SBarPlant" })
 	if props == nil then
 		return
 	end
@@ -3575,7 +3603,7 @@ FRONT.Office = function(front)
 		propGlow(frontProp(front, props, "Sconce_" .. index, "WallSconce", 1, side * 4.4, 0.6, 7.6, "+d"), "WallSconce_Light", 12,
 			0.8)
 	end
-	frontProp(front, props, "Planter", "Planter", 1, -10.2, 0.72, 0, "+d")
+	frontProp(front, props, "Planter", "WallPlanter", 1, -10.2, 0.72, 0, "+d")
 	hidden(front.block("Planter_Solid", -12.26, -8.14, 0.06, 1.38, 0, 1.3, looks.Glass))
 	for index, offset in ipairs({ -0.9, 0.9 }) do
 		frontProp(front, props, "Planter_Plant_" .. index, "SBarPlant", 1, -10.2 + offset, 1.0, 0.25, "+d")
@@ -3657,7 +3685,7 @@ end
 local function frontPlanter(front: FrontKit, props: { [string]: Model }, name: string, centre: number, colourway: number,
 	out: number?)
 	local back = out or 0.06
-	frontProp(front, props, name, "Planter", colourway, centre, back + 0.66, 0, "+d")
+	frontProp(front, props, name, "WallPlanter", colourway, centre, back + 0.66, 0, "+d")
 	hidden(front.block(name .. "_Solid", centre - 2.06, centre + 2.06, back, back + 1.32, 0, 1.3, looks.Glass))
 	for index, offset in ipairs({ -0.9, 0.9 }) do
 		frontProp(front, props, string.format("%s_Plant_%d", name, index), "SBarPlant", 1, centre + offset, back + 0.94, 0.25,
@@ -3780,7 +3808,7 @@ FRONT.WarmUp = function(front)
 	end
 	-- Big bands (1.3 x) on hooks along a rail.
 	front.item("BandRail", -26.4, -6.4, 0.14, 0.3, 8.0, 8.25, looks.SteelBeam)
-	local props = propsFor({ "ResistanceBand", "MobilityRoller", "RollerRack", "Planter", "SBarPlant" })
+	local props = propsFor({ "ResistanceBand", "MobilityRoller", "RollerRack", "WallPlanter", "SBarPlant" })
 	if props then
 		for k = 1, 7 do
 			frontProp(front, props, "Band_" .. k, "ResistanceBand", k, -24 + (k - 1) * 2.6, 0.32, 8.125 - 2.45 * 1.3, "+d", 1.3)
@@ -3830,12 +3858,9 @@ FRONT.Coach = function(front)
 		front.item("Whiteboard_Frame", w0 - 0.2, w1 + 0.2, 0.06, 0.18, y0 - 0.2, y1 + 0.2, looks.Stainless)
 	end
 	local board = front.item("Whiteboard", w0, w1, 0.18, 0.22, y0, y1, looks.Whiteboard)
-	writing(board, front.toward("+d"), "THIS WEEK'S PROGRAMME", {
-		"MON   SQUAT 5 x 5   ·   BENCH 4 x 6",
-		"WED   DEADLIFT 3 x 3   ·   ROWS 4 x 10",
-		"FRI   BENCH 5 x 3   ·   SQUAT 3 x 8",
-		"SAT   TECHNIQUE + MOBILITY",
-	}, Color3.fromRGB(250, 250, 250), Color3.fromRGB(30, 48, 98))
+	-- Where every coach is on this server (QuestService writes the lines once it has placed them, user 2026-12-23).
+	board:AddTag("CoachWhereabouts") -- CoachRoomsConfig.BoardTag
+	writing(board, front.toward("+d"), "TODAY'S COACHES", { "SQUAT", "BENCH", "DEADLIFT", "GYM OWNER" }, Color3.fromRGB(250, 250, 250), Color3.fromRGB(30, 48, 98))
 	if not frameProps then
 		front.item("Whiteboard_Tray", w0, w1, 0.06, 0.5, y0 - 0.45, y0 - 0.25, looks.Stainless)
 	end
@@ -3845,7 +3870,7 @@ FRONT.Coach = function(front)
 	end
 	wallClock(front, "Clock", 15, 11.4, 0.8)
 	front.item("ClipRail", 7.0, 25.0, 0.06, 0.2, 6.95, 7.1, looks.Stainless)
-	local props = propsFor({ "Clipboard", "Planter", "SBarPlant" })
+	local props = propsFor({ "Clipboard", "WallPlanter", "SBarPlant" })
 	if props == nil then
 		return
 	end
@@ -3935,7 +3960,7 @@ end
 	middle the GYM RECORDS table drawn in chalk: one row per weight class
 	(WeightClassConfig, smallest at the top), a column each for the squat,
 	bench, deadlift and total. On the right the meet ladder drawn in chalk, on
-	the left a chalk barbell, planters at both ends.
+	the left a chalk barbell.
 	Every record cell is a Frame "Record_<class>_<LIFT>" (attributes
 	WeightClass and Lift) in the SurfaceGui "RecordsTable", with an "Avatar"
 	ImageLabel (the holder's Roblox headshot), a "Holder" label (their
@@ -3963,8 +3988,8 @@ FRONT.RecordsWall = function(front)
 	local lifts = { "SQUAT", "BENCH", "DEADLIFT", "TOTAL" }
 	local records = chalkPanel(front, "RecordsTable", -58, 58, b0 + 0.4, b1 - 0.3, 0.12)
 	records:AddTag(GymRecordsConfig.WallTag)
-	chalkText(records, "Title", "GYM RECORDS", 0.2, 0.0, 0.6, 0.1, CHALK.white, CHALK_BOLD)
-	local top, rows = 0.12, #classes + 1
+	chalkText(records, "Title", "GYM RECORDS", 0.1, 0.0, 0.8, 0.15, CHALK.white, CHALK_BOLD)
+	local top, rows = 0.17, #classes + 1
 	local rowH = (1 - top - 0.01) / rows
 	local classW = 0.13
 	local liftW = (1 - classW) / #lifts
@@ -4014,39 +4039,41 @@ FRONT.RecordsWall = function(front)
 	end
 
 	-- The meet ladder in chalk: four rising steps, each with its name above it.
-	local ladder = chalkPanel(front, "MeetLadder", 62, 84, b0 + 2, b1 - 1.5, 0.12)
+	-- (60.5 to 80.5: the balconies pass in front of the board from 82 outward.)
+	local ladder = chalkPanel(front, "MeetLadder", 60.5, 80.5, b0 + 2, b1 - 1.5, 0.12)
 	chalkText(ladder, "Title", "THE MEET LADDER", 0.02, 0.0, 0.96, 0.14, CHALK.white, CHALK_BOLD)
-	for k, step in ipairs({ { name = "LOCAL", colour = CHALK.green }, { name = "NATIONALS", colour = CHALK.blue },
+	for k, step in ipairs({ { name = "LOCAL", colour = CHALK.green }, { name = "REGIONAL", colour = CHALK.white },
+		{ name = "STATE", colour = CHALK.pink }, { name = "NATIONALS", colour = CHALK.blue },
 		{ name = "WORLDS", colour = CHALK.white }, { name = "SHEFFIELD", colour = CHALK.yellow } }) do
-		local height = 0.14 + k * 0.14
+		local height = 0.08 + k * 0.105
 		local box = Instance.new("Frame")
 		box.Name = "Step_" .. k
 		box.BackgroundTransparency = 1
-		box.Position = UDim2.fromScale(0.04 + (k - 1) * 0.235, 0.98 - height)
-		box.Size = UDim2.fromScale(0.2, height)
+		box.Position = UDim2.fromScale(0.02 + (k - 1) * 0.164, 0.98 - height)
+		box.Size = UDim2.fromScale(0.14, height)
 		box.Parent = ladder
 		chalkOutline(box, step.colour, false)
-		chalkText(ladder, "Label_" .. k, step.name, 0.02 + (k - 1) * 0.235, 0.98 - height - 0.09, 0.24, 0.07, step.colour,
+		chalkText(ladder, "Label_" .. k, step.name, 0.01 + (k - 1) * 0.164, 0.98 - height - 0.075, 0.16, 0.06, step.colour,
 			CHALK_BOLD)
 	end
 
-	-- A chalk barbell on the left, the big three under it.
-	local big = chalkPanel(front, "BigThree", -84, -62, b0 + 2, b1 - 1.5, 0.12)
+	-- A chalk barbell on the left, the gym's heaviest squat, bench and deadlift under it.
+	local big = chalkPanel(front, "BigThree", -80.5, -60.5, b0 + 2, b1 - 1.5, 0.12)
+	big:AddTag(GymRecordsConfig.HeaviestTag)
 	chalkText(big, "Title", "THE BIG THREE", 0.02, 0.0, 0.96, 0.14, CHALK.white, CHALK_BOLD)
-	chalkLine(big, "Bar", 0.06, 0.34, 0.88, 0, 6)
+	chalkLine(big, "Bar", 0.06, 0.27, 0.88, 0, 6)
 	for index, plate in ipairs({ { x = 0.1, h = 0.3, colour = CHALK.blue }, { x = 0.16, h = 0.22, colour = CHALK.yellow },
 		{ x = 0.82, h = 0.22, colour = CHALK.yellow }, { x = 0.88, h = 0.3, colour = CHALK.blue } }) do
-		chalkLine(big, "Plate_" .. index, plate.x, 0.34 - plate.h / 2, 0, plate.h, 14, plate.colour)
+		chalkLine(big, "Plate_" .. index, plate.x, 0.27 - plate.h * 0.36, 0, plate.h * 0.72, 14, plate.colour)
 	end
 	for index, lift in ipairs({ "SQUAT", "BENCH", "DEADLIFT" }) do
-		chalkText(big, "Lift_" .. index, lift, 0.1, 0.52 + (index - 1) * 0.15, 0.8, 0.12, CHALK.white, CHALK_HAND)
+		-- The gym's heaviest of each lift, any weight class (GymRecordsWall fills in the kg and the name).
+		local y = 0.42 + (index - 1) * 0.195
+		chalkText(big, "Lift_" .. index, lift, 0.03, y, 0.46, 0.105, CHALK.yellow, CHALK_BOLD, Enum.TextXAlignment.Left)
+		chalkText(big, "Kg_" .. lift, "— KG", 0.5, y, 0.47, 0.105, CHALK.white, CHALK_BOLD, Enum.TextXAlignment.Right)
+		chalkText(big, "Holder_" .. lift, "nobody yet", 0.03, y + 0.1, 0.94, 0.07, CHALK.blue, CHALK_HAND, Enum.TextXAlignment.Right)
 	end
-
-	local props = propsFor({ "Planter", "SBarPlant" })
-	if props then
-		frontPlanter(front, props, "Planter_1", front.aMin + 4, 2, 0.24)
-		frontPlanter(front, props, "Planter_2", front.aMax - 4, 4, 0.24)
-	end
+	-- (No plants on this wall: user 2026-12-23, "you can remove the leafs, and the wall should have the gym records".)
 end
 
 --[[

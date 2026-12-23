@@ -24,6 +24,7 @@
 		        (effective values, the outer edge = 100) with each stat's name
 		        and value at its corner; under it the STATE LADDER and the
 		        NATIONALS placings (GAME_DESIGN §36.4) of the current class
+		PHONE   (UIPhone, user 2026-12-23) the left column, and the rest behind two big tabs: NUMBERS and TECHNIQUE
 ]]
 
 local Players = game:GetService("Players")
@@ -44,6 +45,7 @@ local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -91,6 +93,7 @@ function StatsScreen.start()
 	end
 	started = true
 
+	local phone = UIStyle.isTouchOnly()
 	local player = Players.LocalPlayer
 	local remotes = StatsRemotes.waitForClient(ReplicatedStorage)
 
@@ -123,7 +126,8 @@ function StatsScreen.start()
 	keyHint.Visible = not UIStyle.isTouchOnly()
 
 	-- The panel.
-	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
+	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5),
+		if phone then UDim2.fromOffset(UIPhone.PANEL.X, UIPhone.PANEL.Y) else UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
 	UIStyle.titleTag(holder, "Tag", "PLAYER STATS", UDim2.fromOffset(-18, -30), UDim2.fromOffset(300, 52), nil, "star")
@@ -263,6 +267,23 @@ function StatsScreen.start()
 		end
 	end
 
+	if phone then
+		-- (a smaller headshot, and a goal button a thumb can hit)
+		avatar.Position, avatar.Size = UDim2.fromOffset(74, 44), UDim2.fromOffset(140, 140)
+		nameSlab.Position, classText.Position = UDim2.fromOffset(24, 196), UDim2.fromOffset(24, 248)
+		weightText.Position = UDim2.fromOffset(24, 280)
+		goalButton.Position, goalButton.Size = UDim2.fromOffset(24, 312), UDim2.fromOffset(230, 54)
+		coinsText.Position, titlesText.Position = UDim2.fromOffset(24, 372), UDim2.fromOffset(24, 402)
+		titlesText.Size, titlesText.TextSize = UDim2.fromOffset(230, 56), 14
+		titlesText:SetAttribute("KeepSmall", true)
+		medalButton.Position, medalCount.Position = UDim2.fromOffset(196, 84), UDim2.fromOffset(234, 134)
+		badgeList.Visible, badgeList.Parent = false, nil
+		UIPhone.take(body, "Me", Vector2.new(20, 30), Vector2.new(270, 460), 30, 34, 1.22)
+		badgeList.Parent = UIPhone.box(body, "BadgeListBox", 0, 0, Vector2.new(274, 420), 1.3)
+		badgeList.Position, badgeList.Size = UDim2.fromOffset(22, 26), UDim2.fromOffset(250, 390)
+		badgeList.Parent.ZIndex = 10
+	end
+
 	-- The goal list (GAME_DESIGN §38.3), over the avatar like the badge list: MAINTAIN, then every class. The server
 	-- decides; a goal that leaves a class holding a Nationals/Worlds spot comes back asking to confirm.
 	local refreshStats: () -> () = function() end
@@ -331,6 +352,14 @@ function StatsScreen.start()
 	for _, label in ipairs(BodyweightConfig.classLabels()) do
 		table.insert(choices, label)
 	end
+	if phone then
+		-- (three columns of tall buttons over the whole card)
+		goalList.Position, goalList.Size = UDim2.fromOffset(16, 12), UDim2.fromOffset(1528, 561)
+		goalClose.Position, goalClose.Size = UDim2.new(1, -74, 0, 6), UDim2.fromOffset(64, 56)
+		goalHead.TextSize = 32
+		goalNote.Position, goalNote.TextSize = UDim2.fromOffset(16, 450), UIPhone.TEXT
+		confirmButton.Position, confirmButton.Size = UDim2.fromOffset(12, 500), UDim2.new(1, -24, 0, 52)
+	end
 	for index, goal in ipairs(choices) do
 		local text = if goal == BodyweightConfig.Maintain then "MAINTAIN" else string.upper(goal) .. " CLASS"
 		local row = UIStyle.button(goalList, "Goal_" .. goal, text, UDim2.fromOffset(12, 44 + (index - 1) * 35),
@@ -340,6 +369,11 @@ function StatsScreen.start()
 				sendGoal(goal, false)
 			end)
 		row.ZIndex = 22
+		if phone then
+			row.Position = UDim2.fromOffset(16 + (index - 1) % 3 * 502, 78 + (index - 1) // 3 * 122)
+			row.Size = UDim2.fromOffset(490, 108)
+			row.TextSize = 32
+		end
 		goalRows[goal] = row
 	end
 	-- Which row is the goal now: MAINTAIN when the target is the weight they have, else the class of the target.
@@ -463,6 +497,33 @@ function StatsScreen.start()
 	local nationalsHint = UIStyle.text(body, "NationalsHint", UDim2.fromOffset(640, nationalsY + 40), UDim2.fromOffset(270, 18),
 		SIZES.small, C.muted)
 
+	if phone then
+		loading.Position, loading.Size, loading.TextSize = UDim2.fromOffset(370, 540), UDim2.fromOffset(1150, 34), 28
+		hint.Position, hint.Size, hint.TextSize = UDim2.fromOffset(0, 420), UDim2.fromOffset(1150, 36), UIPhone.TEXT
+		hint.Parent = nil
+		-- (the two pages join the panel last: `take` would pick them up too)
+		local numbers = UIPhone.box(nil, "Numbers", 370, 116, Vector2.new(1160, 456), 1)
+		local technique = UIPhone.box(nil, "TechniquePage", 370, 104, Vector2.new(1160, 470), 1)
+		hint.Parent = numbers
+		UIPhone.take(body, "CompetitionNumber", Vector2.new(280, 30), Vector2.new(600, 255), 0, 0, 1.75).Parent = numbers
+		UIPhone.take(body, "Proven", Vector2.new(280, 255), Vector2.new(600, 460), 590, 0, 1.75).Parent = numbers
+		-- (the tab already says TECHNIQUE)
+		UIPhone.take(body, "TechHeadBox", Vector2.new(620, 30), Vector2.new(940, 66), 0, 0, 1).Visible = false
+		UIPhone.take(body, "RadarBox", Vector2.new(610, 66), Vector2.new(940, 375), 70, 0, 1.5).Parent = technique
+		UIPhone.take(body, "Ladders", Vector2.new(610, 375), Vector2.new(940, 520), 600, 90, 1.7).Parent = technique
+		numbers.Parent, technique.Parent = body, body
+		UIPhone.sides(gui, holder)
+		local mark: (string) -> ()
+		local function pick(id: string)
+			numbers.Visible, technique.Visible = id == "Numbers", id == "Technique"
+			mark(id)
+		end
+		local _, marked = UIPhone.tabs(body, 370, 34, Vector2.new(330, 62), { { id = "Numbers", text = "NUMBERS" },
+			{ id = "Technique", text = "TECHNIQUE" } }, pick)
+		mark = marked
+		pick("Numbers")
+	end
+
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 		badgeList.Visible = false
@@ -503,7 +564,7 @@ function StatsScreen.start()
 		end
 		coinsText.Text = string.format("%s %s", CoinConfig.format(snapshot.coins or 0), CoinConfig.Name)
 		local titles = snapshot.titles or {}
-		titlesText.Text = if #titles > 0 then string.upper(table.concat(titles, "  ·  ")) else ""
+		titlesText.Text = if #titles > 0 then string.upper(table.concat(titles, if phone then "\n" else "  ·  ")) else ""
 		drawBadges(snapshot.championBadges or {})
 		local ladder = snapshot.ladder
 		if ladder then
@@ -577,15 +638,17 @@ function StatsScreen.start()
 			local view = stats[index]
 			dot(radarValues, "Dot", point, 10, UIStyle.LiftColours[view.lift] or C.yellow)
 			-- The stat's name and value just outside its corner.
-			local labelAt = corner(centre, RADAR_RADIUS + 38, index, count)
-			local label = UIStyle.text(radar, "Label", UDim2.fromOffset(labelAt.X, labelAt.Y), UDim2.fromOffset(150, 60),
+			-- (the phone's bigger words: the two at the sides on two lines, a little further out)
+			local side = phone and math.abs(corner(centre, RADAR_RADIUS, index, count).X - centre.X) > RADAR_RADIUS * 0.8
+			local labelAt = corner(centre, RADAR_RADIUS + (if side then 58 else 38), index, count)
+			local label = UIStyle.text(radar, "Label", UDim2.fromOffset(labelAt.X, labelAt.Y), UDim2.fromOffset(if side then 104 else 150, 60),
 				SIZES.small, C.white, UIStyle.heading(), Enum.TextXAlignment.Center)
 			label.TextYAlignment = Enum.TextYAlignment.Center
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label:SetAttribute("KeepSmall", true)
 			-- (a label that would run past the card's right edge is set right-aligned against that edge instead: DEPTH
 			-- AWARENESS stuck out of the card, the UI overhaul 2026-11-29), and raised, where the radar is narrower
-			local rightLimit = PANEL_WIDTH - 16 - radar.Position.X.Offset
+			local rightLimit = if phone then 1000 else PANEL_WIDTH - 16 - radar.Position.X.Offset
 			if labelAt.X + 75 > rightLimit then
 				label.AnchorPoint = Vector2.new(1, 0.5)
 				label.Position = UDim2.fromOffset(rightLimit, labelAt.Y - 20)

@@ -11,7 +11,7 @@
 		  so it shrinks near the world-record level like everything else)
 		- each day is fresh (DayKey, the same UTC day as the training cap): unfinished quests disappear at the reset
 
-	The coaches stand in the upstairs Coach room at points RoomProps tags with CoachSpotTag (attribute "Lift").
+	The coaches are in random upstairs rooms (CoachRoomsConfig), at points tagged with CoachSpotTag (attribute "Room").
 	Shared so the coach dialogue on the client says the same numbers the server uses.
 ]]
 
@@ -26,7 +26,7 @@ QuestConfig.RewardTrainingDays = 1
 -- One paid reset a day (user 2026-11-19); not sold yet, the price is still being decided.
 QuestConfig.PaidResetsPerDay = 1
 
--- RoomProps tags a point in the Coach room for each coach; its "Lift" attribute says whose.
+-- The tag of the points a coach can be placed at; the "Room" attribute says which room it is.
 QuestConfig.CoachSpotTag = "QuestCoachSpot"
 
 export type Coach = {

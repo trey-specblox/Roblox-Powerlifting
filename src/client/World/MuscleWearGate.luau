@@ -28,13 +28,14 @@
 
 local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 
 local SHOWN = "MuscleWearShown" -- (on an outfit this screen has shown: a copy of it is shown at once)
-local WAS = "MuscleWearWas" -- (on a piece kept out of sight: its own Transparency)
+local WAS = ClothesConfig.HiddenWasAttribute -- (on a piece kept out of sight: its own Transparency)
 local READY_MAX = 1.5 -- seconds an outfit is waited for before it is shown anyway
 local READY_MARGIN = 0.08 -- ...and this long after its last piece could be read
 local FALLBACK_WAIT = 0.6 -- the fixed wait, where reading a mesh never works
@@ -63,7 +64,10 @@ local function show(d: Instance)
 	local was = d:GetAttribute(WAS)
 	if typeof(was) == "number" then
 		d:SetAttribute(WAS, nil)
-		;(d :: any).Transparency = was
+		-- (written by the server since it was hidden here: that newer value stands)
+		if (d :: any).Transparency >= 1 then
+			(d :: any).Transparency = was
+		end
 	end
 end
 
@@ -250,11 +254,13 @@ local function onOutfit(folder: Instance)
 			reveal(o)
 			return
 		end
+		-- (out of sight from the start, so its pieces do not turn up one by one over the clothes still on; also while they
+		--  are looked at the first time: that takes a frame, and a respawned lifter's clothes stood there with nobody in
+		--  them, the body itself being kept out of sight until its clothes are ready. 2026-12-23)
+		keepOut()
 		local from = os.clock()
 		local good, some = allReadable(folder)
 		if not good then
-			-- (not there yet: out of sight, so its pieces do not turn up one by one over the clothes still on)
-			keepOut()
 			while not good and folder.Parent ~= nil and os.clock() - from < READY_MAX do
 				task.wait()
 				local now, any = allReadable(folder)
@@ -329,7 +335,20 @@ function MuscleWearGate.start()
 	-- THE LAST LOOK BEFORE EACH FRAME IS DRAWN: news from the server (clothes gone, a new body part) reaches the code above
 	-- a moment after it is in the world, and a body growing in place stood bare for one frame in between (Studio
 	-- 2026-12-23, 2 frames in 7 changes). Cheap: one attribute per body, and more only for a body between clothes.
+	-- THIS PLAYER'S OWN NEW LIFTER too (2026-12-23), looked at before the signals above have told of it: a first body's
+	-- head stood alone for a frame on joining.
+	local localPlayer = Players.LocalPlayer
+	local function ownLifter()
+		local own = localPlayer.Character
+		if own == nil then
+			return
+		end
+		if watched[own] == nil and own:GetAttribute(ClothesConfig.BareAttribute) == true and own:HasTag(ClothesConfig.FigureTag) then
+			onFigure(own)
+		end
+	end
 	RunService:BindToRenderStep("MuscleWearGate", Enum.RenderPriority.Last.Value - 1, function()
+		ownLifter()
 		for figure in pairs(watched) do
 			if figure:GetAttribute(ClothesConfig.BareAttribute) == true then
 				if bodies[figure] == nil then

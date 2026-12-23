@@ -9,6 +9,8 @@
 
 -- (first of all: a new character stays hidden until its lifter body and clothes are on, Economy/SpawnHide)
 require(script:WaitForChild("Economy"):WaitForChild("SpawnHide")).start()
+-- (the bodies' shapes are read in the background while the world is built, so the first player's body needn't wait)
+require(script:WaitForChild("Economy"):WaitForChild("MuscleBody")).readAhead()
 
 local PlayerDataFolder = script:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))

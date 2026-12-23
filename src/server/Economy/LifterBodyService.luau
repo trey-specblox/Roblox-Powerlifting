@@ -524,7 +524,15 @@ function LifterBodyService.prepare(player: Player, character: Model): boolean
 		--  old cartoon body is used as the very last resort)
 		local sq, dl, bn = LifterBodyService.muscleLevels(player)
 		for try = 1, 3 do
-			local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
+			-- (ahead of every other body being built: MuscleBody.rush)
+			MuscleBody.rush()
+			local made, muscle = pcall(MuscleBody.templatesFor, sq, dl, bn, LifterBodyService.muscleClass(player), nil, nil,
+				nil, true)
+			MuscleBody.rushDone()
+			if not made then
+				warn("[LifterBody] " .. tostring(muscle))
+				muscle = nil
+			end
 			if muscle and swapBody(character, build, player.Name, muscle) then
 				return true
 			end

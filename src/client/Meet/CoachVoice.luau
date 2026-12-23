@@ -152,6 +152,11 @@ function CoachVoice.say(voice: string, keys: { string } | string)
 	playIds(ids)
 end
 
+-- How long `voice`'s take for `key` lasts, in seconds; nil when the line has no take (text only).
+function CoachVoice.seconds(voice: string, key: string): number?
+	return if idFor(voice, key) then CoachVoiceConfig.Lines[voice][key].seconds else nil
+end
+
 -- Says `text` in `voice` if that line has a take (and it wasn't just said). Returns whether it is said.
 function CoachVoice.sayText(voice: string, text: string?): boolean
 	if text == nil or text == "" then

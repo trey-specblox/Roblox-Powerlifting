@@ -159,6 +159,31 @@ local function dataFolder(slot: Slot): Instance?
 	return script.Parent:FindFirstChild(slot.folderName)
 end
 
+--[[
+	A PLAYER'S OWN BODY FIRST (2026-12-23): on a new server the coaches' and computer lifters' bodies are built at the
+	same moment as the first player's, and sharing the server's time made the player's take three times as long
+	(13 s instead of 4). While a player waits (rush .. rushDone, called in pairs) every other build stands still
+	between two pieces, except a body a player is waiting for (`wanted`). Never longer than RUSH_MAX seconds a build.
+]]
+MuscleBody.RUSH_MAX = 20
+MuscleBody._rushing = 0
+MuscleBody._wanted = {} :: { [string]: boolean }
+function MuscleBody.rush()
+	MuscleBody._rushing += 1
+end
+function MuscleBody.rushDone()
+	MuscleBody._rushing = math.max(0, MuscleBody._rushing - 1)
+end
+-- Waits while a player's body or clothes are being made (not for the body `key`, if a player wants that one). `spent`:
+-- seconds this build has waited already; returns the new total.
+function MuscleBody.letPlayersFirst(key: string?, spent: number?): number
+	local total = spent or 0
+	while MuscleBody._rushing > 0 and total < MuscleBody.RUSH_MAX and not (key and MuscleBody._wanted[key]) do
+		total += task.wait()
+	end
+	return total
+end
+
 -- Whether the key shapes are in the game at all.
 function MuscleBody.available(): boolean
 	return dataFolder(MAIN) ~= nil and not MAIN.failed
@@ -938,7 +963,7 @@ end
 -- `fatOverride` (0..1): this much fat whatever the levels say (a coach's own build: CoachBodyConfig fat).
 -- `ownWaist`: keep the class's own waist (a coach's base body: the coaches keep the shapes approved for them).
 function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number, classKg: number?, light: boolean?,
-	fatOverride: number?, ownWaist: boolean?): Templates?
+	fatOverride: number?, ownWaist: boolean?, forPlayer: boolean?): Templates?
 	local sq, dl, bn = round(squat), round(deadlift), round(bench)
 	local kg = math.clamp(math.floor((classKg or 59) + 0.5), 53, 120)
 	local size = MuscleBody.classSize(kg)
@@ -948,7 +973,12 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local waist = if ownWaist then 0 else MuscleBody.waistShare(kg)
 	local key = string.format("%.2f_%.2f_%.2f_%d%s%s%s%s", sq, dl, bn, kg, if light then "_light" else "",
 		if fatOverride then string.format("_fat%.2f", fatOverride) else "", if waist > 0 then string.format("_w%.2f", waist) else "",
-		if ownWaist or not MuscleBody.RuntimeChest then "" else string.format("_c%.2f_d%.2f_u%.1f_f%.2f_l%.2f_n%.2f_b%.3f_h%.2f_g%.3f_p3r_t%.3f_%.2f_%.2f_%.2f_%.2f_pec16_back9_seat1_n2_v41_uf%.2f_%.2f_pm%.2f_ss%.2f_tw_bf%.2f%s", MuscleBody.ChestArc, MuscleBody.ChestCurve, MuscleBody.ChestUnder, MuscleBody.ChestFill, MuscleBody.ChestLow, MuscleBody.ChestNarrow, MuscleBody.ChestBulge, MuscleBody.ChestHigh, MuscleBody.ChestGroove, MuscleBody.ChestTuckGap, MuscleBody.ChestTuckBelow, MuscleBody.ChestTuckOut, MuscleBody.ChestTuckShare, MuscleBody.ChestTuckPec, MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2], MuscleBody.Pec.minDefinition, if MuscleBody.ShoulderSlope.enabled then MuscleBody.ShoulderSlope.slope + MuscleBody.ShoulderSlope.soft * 10 + MuscleBody.ShoulderSlope.smooth else 0, if MuscleBody.BellyFill.enabled then MuscleBody.BellyFill.share * 100 + MuscleBody.BellyFill.smooth else 0, if MuscleBody.EvenLegs then "_legm" else ""))
+		if ownWaist or not MuscleBody.RuntimeChest then "" else string.format("_c%.2f_d%.2f_u%.1f_f%.2f_l%.2f_n%.2f_b%.3f_h%.2f_g%.3f_p3r_t%.3f_%.2f_%.2f_%.2f_%.2f_pec16_back9_seat1_n2_v41_uf%.2f_%.2f_pm%.2f_ss%.2f_tw_bf%.2f%s", MuscleBody.ChestArc, MuscleBody.ChestCurve, MuscleBody.ChestUnder, MuscleBody.ChestFill, MuscleBody.ChestLow, MuscleBody.ChestNarrow, MuscleBody.ChestBulge, MuscleBody.ChestHigh, MuscleBody.ChestGroove, MuscleBody.ChestTuckGap, MuscleBody.ChestTuckBelow, MuscleBody.ChestTuckOut, MuscleBody.ChestTuckShare, MuscleBody.ChestTuckPec, MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2], MuscleBody.Pec.minDefinition, if MuscleBody.ShoulderSlope.enabled then MuscleBody.ShoulderSlope.slope + MuscleBody.ShoulderSlope.soft * 10 + MuscleBody.ShoulderSlope.smooth else 0, if MuscleBody.BellyFill.enabled then MuscleBody.BellyFill.share * 100 + MuscleBody.BellyFill.smooth else 0, if MuscleBody.EvenLegs then "_legm" else "")
+			.. (if MuscleBody.TrapLow.enabled then string.format("_tl4_%.2f_%.2f_%.2f_%.2f", MuscleBody.TrapLow.low, MuscleBody.TrapLow.soft, MuscleBody.TrapLow.neckUp, MuscleBody.TrapLow.armIn) else ""))
+	-- (`forPlayer`: a player is waiting for this one, see MuscleBody.rush)
+	if forPlayer and cache[key] == nil then
+		MuscleBody._wanted[key] = true
+	end
 	while building[key] do
 		task.wait(0.1)
 	end
@@ -980,11 +1010,13 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	local rest: { [string]: CFrame } = {}
 	local soles = math.huge
 	local failed = false
+	local held = 0
 	local shapes: { [string]: Shape } = {}
 	local shapesFolder = Instance.new("Folder")
 	shapesFolder.Name = "HandShapes"
 	shapesFolder.Parent = body
 	for _, part in ipairs(d.parts) do
+		held = MuscleBody.letPlayersFirst(key, held)
 		-- (EVEN LEGS: the right leg's three pieces are the left's, mirrored; see buildPiece)
 		local mirrorOf = if MuscleBody.EvenLegs then MIRROR_LEG[part.name] else nil
 		local source = if mirrorOf then d.byName[mirrorOf] else nil
@@ -1037,6 +1069,7 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 	if failed then
 		body:Destroy()
 		building[key] = nil
+		MuscleBody._wanted[key] = nil
 		return nil
 	end
 	if waist > 0 then
@@ -1053,6 +1086,9 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 			local lo, hi = MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2]
 			local t = math.clamp((definition - lo) / (hi - lo), 0, 1)
 			workspace:SetAttribute("MB_SHOULDER", MuscleBody.blendShoulders(body, rest, size.Y, t * t * (3 - 2 * t)))
+		end
+		if d.joints.Neck then
+			workspace:SetAttribute("MB_TRAP", MuscleBody.lowerTraps(body, rest, d.joints.Neck * size, size.X))
 		end
 		local thighMsg = {}
 		for _, side in ipairs({ "Left", "Right" }) do
@@ -1110,9 +1146,21 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 		end
 	end
 	building[key] = nil
-	print(string.format("[MuscleBody] body %s (fat %.2f) built in %.0f ms", key, if fat then fatAmt else 0,
-		(os.clock() - t0) * 1000))
+	MuscleBody._wanted[key] = nil
+	print(string.format("[MuscleBody] body %s (fat %.2f) built in %.0f ms%s", key, if fat then fatAmt else 0,
+		(os.clock() - t0 - held) * 1000, if held > 0.05 then string.format(" (and %.1f s letting a player's go first)", held) else ""))
 	return t
+end
+
+-- Reads the bodies' key shapes in the background, so the first body needn't wait for them (init.server, first thing).
+function MuscleBody.readAhead()
+	for _, read in ipairs({ function()
+		getData(MAIN)
+	end, function()
+		getData(LEAN)
+	end, getFat :: any }) do
+		task.spawn(read)
+	end
 end
 
 --[[
@@ -4332,6 +4380,73 @@ MuscleBody.blendShoulders = function(body: Model, rest: { [string]: CFrame }, he
 			end
 		else
 			pc.em:Destroy()
+		end
+	end
+	return table.concat(report, " | ")
+end
+
+-- THE TRAP STOPS AT THE NECK (user 2026-12-23, the shirt's collar circled where it climbed the side of the head:
+-- "lessen that area of the trap as well, it should be around the neck not around the head"). The trap stood 0.2-0.3
+-- studs over the neck joint right beside the jaw. Everything of the UpperTorso above the neck joint is pressed softly
+-- down under a line from `low` over the joint at the neck's edge (`neckOut`) straight to the delt's crown over the arm's
+-- middle, so the trap runs into the shoulder on every build (a level line left the untrained square):
+-- heights only, a smooth curve that keeps their order (nothing folds), the same on both sides. The line rises toward
+-- the neck's middle (`neckUp`, x the class's width, hidden in the head): the neck stays tall enough for a turned head
+-- and for a shirt's collar to be made on (at 0.20 and 0.35 the collar tore on the trained builds). A step instead of a
+-- slope there left the two sides up to 0.14 uneven: the faces are long.
+-- The delt's inner edge beside the collar goes down by the same curve (so it stays under the trap: on the big trained
+-- body it came up through the collar), fading to nothing over the arm's middle: the round of the shoulder, the chest
+-- and the back keep their shape. Not on the coaches' bodies (they keep the shapes approved for them).
+MuscleBody.TrapLow = { enabled = true, low = 0.05, soft = 0.12, neckUp = 0.55, neckOut = 0.46, armIn = 0.62 }
+MuscleBody.lowerTraps = function(body: Model, rest: { [string]: CFrame }, neck: Vector3, width: number): string
+	local K = MuscleBody.TrapLow
+	local arm = body:FindFirstChild("LeftUpperArm")
+	if not K.enabled or arm == nil or not arm:IsA("BasePart") then
+		return "off"
+	end
+	local crown = rest.LeftUpperArm.Position.Y + arm.Size.Y / 2 - neck.Y
+	local middle = math.abs(rest.LeftUpperArm.Position.X - neck.X)
+	local low, soft, inner, armIn = K.low * width, K.soft * width, K.neckOut * width, K.armIn * width
+	local report = {}
+	for _, name in ipairs({ "UpperTorso", "LeftUpperArm", "RightUpperArm" }) do
+		local part = body:FindFirstChild(name)
+		if part == nil or not part:IsA("MeshPart") or rest[name] == nil then
+			continue
+		end
+		local ok, em = pcall(function()
+			return AssetService:CreateEditableMeshAsync((part :: MeshPart).MeshContent)
+		end)
+		if not ok or not em then
+			table.insert(report, name .. " no mesh")
+			continue
+		end
+		local grow, cf = part.Size / part.MeshSize, rest[name]
+		local boxLo, boxHi = Vector3.one * math.huge, -Vector3.one * math.huge
+		local changed: { [number]: boolean } = {}
+		local most = 0
+		for _, id in ipairs(em:GetVertices()) do
+			local q = em:GetPosition(id)
+			boxLo, boxHi = boxLo:Min(q), boxHi:Max(q)
+			local at = cf * (q * grow) - neck
+			local out = math.abs(at.X)
+			local from = low + (crown - low) * math.clamp((out - inner) / (middle - inner), 0, 1) - soft
+				+ K.neckUp * width * math.max(1 - math.sqrt(at.X * at.X + at.Z * at.Z) / inner, 0)
+			if at.Y > from then
+				-- (the arm: only its inner edge, fading out to nothing over its middle)
+				local t = if name == "UpperTorso" then 1 else math.clamp((middle - out) / (middle - armIn), 0, 1)
+				local down = (at.Y - (from + soft * (1 - math.exp((from - at.Y) / soft)))) * t * t * (3 - 2 * t)
+				if down > 1e-5 then
+					em:SetPosition(id, cf:PointToObjectSpace(neck + at - Vector3.new(0, down, 0)) / grow)
+					changed[id] = true
+					most = math.max(most, down)
+				end
+			end
+		end
+		if next(changed) == nil then
+			em:Destroy()
+		else
+			local made = replacePiece(body, part, em, changed, boxLo, boxHi, grow)
+			table.insert(report, if typeof(made) == "string" then name .. " " .. made else string.format("%s down %.3f", name, most))
 		end
 	end
 	return table.concat(report, " | ")

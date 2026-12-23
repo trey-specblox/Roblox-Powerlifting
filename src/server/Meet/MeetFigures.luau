@@ -42,6 +42,7 @@ local LifterBodyService = require(ServerFolder:WaitForChild("Economy"):WaitForCh
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
+local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 
 local MeetFigures = {}
@@ -282,6 +283,11 @@ sitFigure = function(figure: Model, at: Vector3, seatTop: number)
 			end
 		end
 	end
+	for _, joint in ipairs(joints) do
+		if joint.attachment then
+			joint.attachment:SetAttribute(CoachRoomsConfig.StandingAttribute, joint.attachmentBase)
+		end
+	end
 	local standY = pivot.Position.Y
 	-- Seated, the hip joints are half a thigh's thickness above the seat: the thighs rest on it.
 	local seatY = if hipDrop then seatTop + thickness + hipDrop else standY - thigh
@@ -357,6 +363,8 @@ function MeetFigures.giveClipboard(figure: Model)
 	if figure:FindFirstChild("Clipboard") then
 		return
 	end
+	-- (the hand stays closed round it: HandShapeAnimator opens a hand that holds nothing)
+	figure:SetAttribute(HandShapeConfig.HeldAttributes.Left, HandShapeConfig.Grip)
 	local hand = figure:FindFirstChild("LeftHand")
 	if hand == nil or not hand:IsA("BasePart") then
 		return
@@ -464,7 +472,9 @@ end
 ]]
 -- build: the body (ClothesConfig.Bodies; the coaches' own, QuestConfig.Coaches[lift].body); nil = the staff build.
 -- person: which of the three REFEREES (nil = the next one round).
-export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: string?, person: number? }
+-- handsOnThighs: seated, the hands rest on the thighs.
+export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: string?, person: number?,
+	handsOnThighs: boolean? }
 --[[
 	Seats a figure's name tag just above the top of the figure (its head, hair or hat), with the tag's BOTTOM edge there
 	at every distance (user 2026-11-21: "fix the ui sinking inside the chef, and not staying on top of the character ...
@@ -699,6 +709,9 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 			Bottom = { item = "Joggers", colour = outfit.trousers },
 			Shoes = { item = "Sneakers", colour = Color3.fromRGB(34, 34, 38) },
 		})
+		if look and look.handsOnThighs then
+			figure:SetAttribute(ARMS_ON_THIGHS, true) -- (a coach on the lounge's sofa)
+		end
 	end
 	if person then
 		local head = figure:FindFirstChild("Head")
@@ -1063,6 +1076,7 @@ function MeetFigures.showClipboard(figure: Model?, show: boolean)
 	if figure == nil then
 		return
 	end
+	figure:SetAttribute(HandShapeConfig.HeldAttributes.Left, if show then HandShapeConfig.Grip else nil)
 	-- The Blender clipboard is a model of parts; without it, two plain blocks stand in (build).
 	for _, child in ipairs(figure:GetChildren()) do
 		if string.sub(child.Name, 1, 9) == "Clipboard" then

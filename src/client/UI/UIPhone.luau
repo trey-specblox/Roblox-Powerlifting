@@ -1,0 +1,116 @@
+--!strict
+--[[
+	UIPhone
+	Client / UI
+
+	Helpers for the big menus' PHONE LAYOUTS (user 2026-12-23: "yea if its hard to read then yea"; Stats, Ranks, Daily
+	Rewards and the Pass had words about 7 points high on a phone). A phone shrinks every screen to a little under half
+	(UIStyle.fitToScreen), so a phone layout is WIDER and LOWER than the desktop one, shows less at once behind big tabs,
+	and draws its pieces bigger. The desktop layouts are not touched.
+
+		PANEL    the size a full menu's panel gets on a phone (it then fills the screen between the top bar and BACK)
+		take     moves the pieces standing in a rectangle of the desktop layout into a box of their own, `scale` times as big
+		sides    hides the coin chip and the REWARDS button while the menu is open (half of them stuck out behind it)
+		tabs     a row of big tabs; returns the buttons and a function that marks one as picked
+]]
+
+local Players = game:GetService("Players")
+
+local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local C = UIStyle.Colours
+
+local UIPhone = {}
+
+UIPhone.PANEL = Vector2.new(1560, 585)
+UIPhone.TEXT = 24 -- small words in a phone layout that are not in a scaled box
+
+-- A clear box at (x, y), its contents drawn `scale` times as big; `size` is counted before the scaling.
+function UIPhone.box(parent: Instance?, name: string, x: number, y: number, size: Vector2, scale: number): (Frame, UIScale)
+	local box = Instance.new("Frame")
+	box.Name = name
+	box.BackgroundTransparency = 1
+	box.Position = UDim2.fromOffset(x, y)
+	box.Size = UDim2.fromOffset(size.X, size.Y)
+	local made = Instance.new("UIScale")
+	made.Scale = scale
+	made.Parent = box
+	box.Parent = parent
+	return box, made
+end
+
+function UIPhone.take(body: Instance, name: string, from: Vector2, to: Vector2, x: number, y: number, scale: number): Frame
+	local pieces: { GuiObject } = {}
+	for _, child in ipairs(body:GetChildren()) do
+		if child:IsA("GuiObject") then
+			local at = child.Position
+			if at.X.Offset >= from.X and at.X.Offset < to.X and at.Y.Offset >= from.Y and at.Y.Offset < to.Y then
+				table.insert(pieces, child)
+			end
+		end
+	end
+	local box = UIPhone.box(body, name, x, y, to - from, scale)
+	for _, piece in ipairs(pieces) do
+		piece.Position -= UDim2.fromOffset(from.X, from.Y)
+		piece.Parent = box
+	end
+	return box
+end
+
+function UIPhone.sides(gui: ScreenGui, holder: GuiObject)
+	local hidden: { [Instance]: string } = {}
+	local function sync()
+		if holder.Visible and gui.Enabled then
+			local screens = Players.LocalPlayer:WaitForChild("PlayerGui")
+			local coins, rewards = screens:FindFirstChild("Coins"), screens:FindFirstChild("DailyRewards")
+			if coins and coins:IsA("ScreenGui") and coins.Enabled then
+				coins.Enabled = false
+				hidden[coins] = "Enabled"
+			end
+			for _, name in ipairs({ "Tab", "BoostNote" }) do
+				local piece = rewards and rewards:FindFirstChild(name)
+				if piece and piece:IsA("GuiObject") and piece.Visible then
+					piece.Visible = false
+					hidden[piece] = "Visible"
+				end
+			end
+		else
+			for piece, property in pairs(hidden) do
+				(piece :: any)[property] = true
+			end
+			table.clear(hidden)
+		end
+	end
+	holder:GetPropertyChangedSignal("Visible"):Connect(sync)
+	gui:GetPropertyChangedSignal("Enabled"):Connect(sync)
+end
+
+function UIPhone.tabs(parent: Instance, x: number, y: number, tabSize: Vector2, names: { { id: string, text: string } },
+	onPick: (id: string) -> ()): ({ [string]: TextButton }, (id: string) -> ())
+	local buttons: { [string]: TextButton } = {}
+	for index, tab in ipairs(names) do
+		local button = Instance.new("TextButton")
+		button.Name = "Tab_" .. tab.id
+		button.Position = UDim2.fromOffset(x + (index - 1) * (tabSize.X + 12), y)
+		button.Size = UDim2.fromOffset(tabSize.X, tabSize.Y)
+		button.BorderSizePixel = 0
+		button.AutoButtonColor = true
+		button.FontFace = UIStyle.heading()
+		button.TextSize = 28
+		button.Text = tab.text
+		button.Parent = parent
+		UIStyle.stroke(button, C.yellow, 2)
+		button.Activated:Connect(function()
+			onPick(tab.id)
+		end)
+		buttons[tab.id] = button
+	end
+	local function mark(id: string)
+		for name, button in pairs(buttons) do
+			button.BackgroundColor3 = if name == id then C.yellow else C.ink
+			button.TextColor3 = if name == id then C.ink else C.white
+		end
+	end
+	return buttons, mark
+end
+
+return UIPhone

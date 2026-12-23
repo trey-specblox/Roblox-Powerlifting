@@ -24,9 +24,12 @@ local Workspace = game:GetService("Workspace")
 
 local HandShapeConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 
+local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
+
 local HandShapeAnimator = {}
 
-type Watch = { character: Model, folder: Instance, shown: { [string]: string? }, tracks: { [AnimationTrack]: { HandShapeConfig.Span } } }
+type Watch = { character: Model, folder: Instance, shown: { [string]: string? }, tracks: { [AnimationTrack]: { HandShapeConfig.Span } },
+	played: RBXScriptConnection? }
 
 local watched: { [Model]: Watch } = {}
 -- Characters whose hands grip something right now (the bar in a lift: StationPoseAnimator): when it was last said
@@ -42,35 +45,64 @@ local POSE_ATTRIBUTE = "StationPose"
 local MEET_LIFT_ATTRIBUTE = "MeetLift"
 local MUSCLE_ATTRIBUTE = "LifterMuscleBody"       -- (ClothesConfig.MuscleBodyAttribute)
 local OPEN = "Open"
+local ARRIVAL_SECONDS = 20
 local ALL_SHAPES = table.clone(HandShapeConfig.Shapes)
 table.insert(ALL_SHAPES, OPEN)
 
+-- A hand piece on or off. A body kept out of sight until its clothes can be drawn (MuscleWearGate) stays so: the piece
+-- only learns how it will look when it is shown. (Until 2026-12-23 both scripts wrote Transparency: hands floated without
+-- a body for a moment, and the body then came back with its fists.)
+local function setSeen(part: BasePart, seen: boolean)
+	local value = if seen then 0 else 1
+	if part:GetAttribute(ClothesConfig.HiddenWasAttribute) ~= nil then
+		part:SetAttribute(ClothesConfig.HiddenWasAttribute, value)
+	else
+		part.Transparency = value
+	end
+end
+
 -- Shows `shape` (nil = the open hand) on `side`.
 local function show(watch: Watch, side: string, shape: string?)
+	if shape and watch.folder:FindFirstChild(shape .. "_" .. side) == nil then
+		shape = nil -- (that piece has not reached this player yet, or this body has none: the body's own hand meanwhile)
+	end
 	if watch.shown[side] == shape then
 		return
 	end
 	watch.shown[side] = shape
 	local hand = watch.character:FindFirstChild(side .. "Hand")
 	if hand and hand:IsA("BasePart") then
-		hand.Transparency = if shape then 1 else 0
+		setSeen(hand, shape == nil)
 	end
 	for _, name in ipairs(ALL_SHAPES) do
 		local part = watch.folder:FindFirstChild(name .. "_" .. side)
 		if part and part:IsA("BasePart") then
-			part.Transparency = if name == shape then 0 else 1
+			setSeen(part, name == shape)
 		end
 	end
 end
 
 local function watch(character: Model, folder: Instance)
-	if watched[character] then
+	local before = watched[character]
+	if before and before.folder == folder then
 		return
 	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
-	if animator == nil then
+	-- (a figure's Humanoid and Animator can reach this player after its hands do: until 2026-12-23 such a figure kept
+	-- its fists for good, the coaches in the gym among them)
+	local humanoid = character:WaitForChild("Humanoid", ARRIVAL_SECONDS)
+	local animator = humanoid and humanoid:WaitForChild("Animator", ARRIVAL_SECONDS)
+	if animator == nil or not animator:IsA("Animator") or folder.Parent ~= character then
 		return
+	end
+	-- (a rebuilt body brings new hand pieces: they take over from the old ones)
+	before = watched[character]
+	if before then
+		if before.folder == folder then
+			return
+		end
+		if before.played then
+			before.played:Disconnect()
+		end
 	end
 	local w: Watch = { character = character, folder = folder, shown = {}, tracks = {} }
 	watched[character] = w
@@ -81,7 +113,7 @@ local function watch(character: Model, folder: Instance)
 			w.tracks[track] = spans
 		end
 	end
-	animator.AnimationPlayed:Connect(function(track: AnimationTrack)
+	w.played = animator.AnimationPlayed:Connect(function(track: AnimationTrack)
 		local spans = track.Animation and HandShapeConfig.timelineFor(track.Animation.AnimationId)
 		if spans then
 			w.tracks[track] = spans

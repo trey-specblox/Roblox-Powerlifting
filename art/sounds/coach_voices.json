@@ -36,7 +36,7 @@
  },
  "delivery_rules": {
   "about": "THE USER'S ANSWERS, 2026-11-24 (after the first 138 takes came out too calm: \"It has to be motivating it has to hype the player up\"). Ask the user again before a new category (memory voice-context-questions).",
-  "before_lift_R": "intense, low growl (pushing hard up close, not yelling)",
+  "before_lift_R": "loud and hyped, shouting (user 2026-12-23; the low growl of round 2 sounded like whispering: never whisper or growl)",
   "sendoff_slap_S": "full scream, raw and all-out",
   "good_lift_G": "excited and proud (loud, not screaming)",
   "missed_lift_M": "fired up, 'forget it, we're getting the next one' (not sad)",
@@ -47,7 +47,7 @@
   "walkout_W": "screaming all out (user 2026-11-25: 'Screaming hype')",
   "big_yell_H": "screaming, ecstatic; only on big lifts (user 2026-11-25)",
   "end_scene_P": "loud and proud after a good day; 4th or lower warm and encouraging; no total determined",
-  "unlock_U": "proud, warm"
+  "unlock_U": "proud, warm", "suit_cutscene_X": "a scout who sees your potential: has been waiting for you to get strong enough, and now is the time (user 2026-12-23)"
  },
  "tags_round1_too_calm": {
   "ready": "[confident, focused]",

@@ -682,14 +682,17 @@ StarterGymConfig.SpaWing = {
 	Haven model with its own part names). Sources: art/scripts/
 	build_sbar_props_01.py, prep_sbar_plant.py, build_room_props_02.py, build_room_props_03.py.
 ]]
-export type PropAsset = { id: number, whole: string? }
+-- `rename` gives one of an asset's items another name, where a later asset has a different model under the same name.
+export type PropAsset = { id: number, whole: string?, rename: { [string]: string }? }
 StarterGymConfig.PropAssets = {
 	{ id = 132125943556268 }, -- SBarProps_02: supplement bar products, shaker, bar stool (SBarProps_01 82461187336012 with
 	-- the pieces the game always paints the same joined, performance pass 2026-12-20, user "Yes, upload all")
 	{ id = 72818612497691, whole = "SBarPlant" }, -- SBarPlant_01: the leafy potted plant
 	{ id = 95409978233696 }, -- RoomProps_02: Lockers, Cafe and Staff Room
 	{ id = 95190345614206 }, -- RoomProps_03: Showers, Recovery and Massage
-	{ id = 103672329284661 }, -- RoomProps_04: themed room fronts, batch 1
+	-- RoomProps_04: themed room fronts, batch 1. Its slim planter is "WallPlanter" here: Campus_02 has a 6 x 6 street
+	-- "Planter", which took its place from 2026-12-03 to 12-23 and left five fronts and the records wall unbuilt.
+	{ id = 103672329284661, rename = { Planter = "WallPlanter" } },
 	{ id = 125479986784261 }, -- RoomProps_05: Strongman Yard (tyre, sandbag, yoke, farmer's handle)
 	{ id = 71767379502226 }, -- RoomProps_06: themed room fronts, batch 2a (weight stack, sconce, crate, pallet, bumper plate, medal)
 	{ id = 122130943505239 }, -- RoomProps_07: themed room fronts, batch 2b (mic, ON AIR lamp, headphones, band, roller, rack, clipboard)
@@ -1753,7 +1756,7 @@ StarterGymConfig.PropColourways = {
 		{ Disc = "Green", Hub = "Silver", Text = "White" },
 		{ Disc = "White", Hub = "Silver", Text = "Black" },
 	},
-	Planter = { { Body = "Oak", Soil = "Chocolate" }, { Body = "Charcoal", Soil = "Chocolate" },
+	WallPlanter = { { Body = "Oak", Soil = "Chocolate" }, { Body = "Charcoal", Soil = "Chocolate" },
 		{ Body = "Terracotta", Soil = "Chocolate" }, { Body = "Cream", Soil = "Chocolate" } },
 	WallUplight = { { Body = "Brass", Light = "WarmGlow" }, { Body = "Black", Light = "WarmGlow" },
 		{ Body = "White", Light = "WarmGlow" } },

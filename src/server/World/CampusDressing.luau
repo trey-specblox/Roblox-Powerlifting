@@ -422,31 +422,55 @@ local function treeFree(x: number, z: number, clear: number): boolean
 	return not onGround(x, z, clear) and not inBuilding(x, z, 6) and radiusOf(x, z) < R.promenadeInner - 6
 end
 
+-- How far a tree of this kind may shift from its planned spot to keep its crown out of a building.
+local CROWN_SHIFTS = { 0, 4, 8, 12, 16, 20 }
+
+--[[
+	The planned spot `p`, or the nearest one straight out from the middle where the tree's whole CROWN stays outside
+	every building (user 2026-12-23: leaves came through the gym's back wall: the trunks were checked, 6 studs clear,
+	but a shade tree's crown reaches 23). Nil when none is free: that tree is left out.
+]]
+local function crownSpot(p: Vector3, kind: string, scale: number, clear: number): Vector3?
+	local crown = CampusConfig.Trees.crowns[kind] * scale
+	local out = Vector3.new(p.X - C.X, 0, p.Z - C.Z).Unit
+	for _, shift in ipairs(CROWN_SHIFTS) do
+		local q = p + out * shift
+		if not inBuilding(q.X, q.Z, crown) and treeFree(q.X, q.Z, clear) then
+			return q
+		end
+	end
+	return nil
+end
+
 local function plantTrees(parent: Instance): number
 	local cfg = CampusConfig.Trees
 	local planted = 0
 	for k = 0, 359, cfg.ringSpacingDeg do
 		local p = at(k + cfg.ringSpacingDeg / 2, cfg.ringRadius)
-		if treeFree(p.X, p.Z, cfg.clearOfPaths) and tree(parent, "RoundTree", p.X, 0, p.Z, k * 7 % 360, 1, k % 20 == 0) then
+		local q = crownSpot(p, "RoundTree", 1, cfg.clearOfPaths)
+		if q and tree(parent, "RoundTree", q.X, 0, q.Z, k * 7 % 360, 1, k % 20 == 0) then
 			planted += 1
 		end
 	end
 	for k = 0, 359, cfg.parkSpacingDeg do
 		local p = at(k + cfg.parkSpacingDeg / 2, cfg.parkRadius)
-		if treeFree(p.X, p.Z, 2) and tree(parent, "RoundTree", p.X, 0, p.Z, k * 11 % 360, 0.75, false) then
+		local q = crownSpot(p, "RoundTree", 0.75, 2)
+		if q and tree(parent, "RoundTree", q.X, 0, q.Z, k * 11 % 360, 0.75, false) then
 			planted += 1
 		end
 	end
 	for k = 0, 359, cfg.coastSpacingDeg do
 		local p = at(k, cfg.coastRadius)
 		local kind = if k % 3 == 0 then "PineTree" else "ShadeTree"
-		if treeFree(p.X, p.Z, cfg.clearOfPaths + 2) and tree(parent, kind, p.X, 0, p.Z, k * 13 % 360, 1.05, k % 2 == 0) then
+		local q = crownSpot(p, kind, 1.05, cfg.clearOfPaths + 2)
+		if q and tree(parent, kind, q.X, 0, q.Z, k * 13 % 360, 1.05, k % 2 == 0) then
 			planted += 1
 		end
 	end
 	for i, g in ipairs(cfg.gardens) do
 		local x, z, kind, scale = g[1] :: number, g[2] :: number, g[3] :: string, g[4] :: number
-		if treeFree(x, z, cfg.clearOfPaths) and tree(parent, kind, x, 0, z, i * 53 % 360, scale, i % 2 == 0) then
+		local q = crownSpot(Vector3.new(x, 0, z), kind, scale, cfg.clearOfPaths)
+		if q and tree(parent, kind, q.X, 0, q.Z, i * 53 % 360, scale, i % 2 == 0) then
 			planted += 1
 		end
 	end

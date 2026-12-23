@@ -179,6 +179,9 @@ ClothesConfig.OldFolderName = "OutfitOld"
 ClothesConfig.OutfitTag = "MuscleWearOutfit"
 ClothesConfig.FigureTag = "MuscleWearFigure"
 ClothesConfig.BareAttribute = "MuscleWearBare"
+-- On a piece MuscleWearGate keeps out of sight on this screen: the Transparency it goes back to. Whoever changes such a
+-- piece meanwhile (HandShapeAnimator) changes this instead.
+ClothesConfig.HiddenWasAttribute = "MuscleWearWas"
 -- Marks a character that has the lifter body.
 ClothesConfig.BodyAttribute = "LifterBody"
 

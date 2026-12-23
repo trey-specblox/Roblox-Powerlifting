@@ -29,6 +29,7 @@ local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Gear
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
+local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -41,11 +42,12 @@ local C = UIStyle.Colours
 local CoachDialogue = {}
 
 -- Set by start: open a dialogue on any NPC (see converse below), and close it.
-CoachDialogue.converse = nil :: ((Model, string, (say: (string) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()) -> boolean)?
+CoachDialogue.converse = nil :: ((Model, string, (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()) -> boolean)?
 CoachDialogue.close = nil :: (() -> ())?
 
 -- QuestService.PromptTag (server-side constant, repeated here).
 local PROMPT_TAG = "QuestCoachPrompt"
+local PORTRAIT_WATCH_SECONDS = 20
 local LETTER_SECONDS = 0.03
 local STAND_ANIMATION = "rbxassetid://507766388"
 -- Farther than this from the coach (studs) closes the dialogue.
@@ -434,6 +436,14 @@ function CoachDialogue.start()
 		for _, child in ipairs(copy:GetDescendants()) do
 			if child:IsA("BillboardGui") or child:IsA("ProximityPrompt") or string.sub(child.Name, 1, 9) == "Clipboard" then
 				child:Destroy()
+			elseif child:IsA("Motor6D") or child:IsA("AnimationConstraint") then
+				-- (the copy stands: the coach may be sitting or squatting in its room, CoachActivities)
+				child.Transform = CFrame.identity
+			elseif child:IsA("Attachment") then
+				local standing = child:GetAttribute(CoachRoomsConfig.StandingAttribute)
+				if typeof(standing) == "CFrame" then
+					child.CFrame = standing
+				end
 			end
 		end
 		copy:PivotTo(CFrame.Angles(0, math.rad(24), 0))
@@ -463,14 +473,25 @@ function CoachDialogue.start()
 		return copy
 	end
 
+	-- How many of a figure's pieces are showing (a body that is still arriving, or still being dressed, shows few or none).
+	local function piecesShowing(figure: Model): number
+		local count = 0
+		for _, child in ipairs(figure:GetDescendants()) do
+			if child:IsA("BasePart") and child.Transparency < 0.5 and string.sub(child.Name, 1, 9) ~= "Clipboard" then
+				count += 1
+			end
+		end
+		return count
+	end
+
 	--[[
 		Opens the dialogue on `figure` (its portrait), titled `title`, and runs `conversation(say, ask)` in it: say(text)
-		types a line, ask(choices) shows the answer bubbles and returns the picked value (nil once the dialogue closed).
+		types a line (say(text, true): without the typing ticks, for a line that is spoken), ask(choices) shows the answer bubbles and returns the picked value (nil once the dialogue closed).
 		Closes when the conversation returns, when the player walks away, or after IDLE_SECONDS with no answer. Returns
 		false when a dialogue is already open. The coaches use it, and the Kitchen's chef (KitchenMenu).
 	]]
 	local function converse(figure: Model, title: string,
-		conversation: (say: (string) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()): boolean
+		conversation: (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()): boolean
 		if open then
 			return false
 		end
@@ -478,6 +499,7 @@ function CoachDialogue.start()
 		session += 1
 		local mine = session
 		portraitWorld:ClearAllChildren()
+		local showing = piecesShowing(figure)
 		local copy = portraitOf(figure)
 		who.Text = string.upper(title)
 		words.Text = ""
@@ -491,6 +513,29 @@ function CoachDialogue.start()
 			if session == mine then
 				fillNotch()
 				frameCoach(copy)
+			end
+		end)
+		-- A coach talked to before his body had arrived left the portrait empty for the whole talk (Studio 2026-12-23): copied
+		-- again as more of him shows, for the first PORTRAIT_WATCH_SECONDS.
+		task.spawn(function()
+			local stopAt = os.clock() + PORTRAIT_WATCH_SECONDS
+			while os.clock() < stopAt do
+				task.wait(0.25)
+				if session ~= mine or not gui.Enabled then
+					return
+				end
+				local now = piecesShowing(figure)
+				if now > showing then
+					showing = now
+					local old = framed
+					local fresh = portraitOf(figure)
+					if fresh then
+						frameCoach(fresh)
+						if old then
+							old:Destroy()
+						end
+					end
+				end
 			end
 		end)
 		PromptController.hide("Dialogue", true) -- (no "E Talk" tiles over the conversation)
@@ -512,8 +557,10 @@ function CoachDialogue.start()
 		end)
 
 		task.wait(0.25)
-		conversation(function(text: string)
+		conversation(function(text: string, spoken: boolean?)
+			quietTicks = spoken == true
 			say(text, mine)
+			quietTicks = false
 		end, function(choices)
 			return ask(choices, mine)
 		end)
