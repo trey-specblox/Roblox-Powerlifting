@@ -7588,8 +7588,34 @@ in a setting."
   the Blender tools `muscle_singlet_fit_01.py` and `muscle_belt_fit_01.py`) and builds as one bendable piece
   (`MuscleGear.luau`). The shorts are the singlet's own lower half, so a singlet replaces the shorts rather than
   going over them. Wired to muscle bodies 2026-12-09 (user: "Yes, wire them"; `MuscleWear.luau`): shorts in the
-  outfit's bottom colour, a worn singlet or suit in its shop colours instead, a worn belt over either. Shirts,
-  shoes, sleeves and wraps are not built yet; see DEVELOPMENT_STATUS.md.
+  outfit's bottom colour, a worn singlet or suit in its shop colours instead, a worn belt over either. Shirts
+  and shoes followed 2026-12-22 (next point).
+- **Shirts, joggers and sneakers on the muscle body (user, 2026-12-22):** the CLOTHES page's T-shirt, long sleeve,
+  tank top, joggers and sneakers are fitted per body in the player's colours. **The default shirt stays the grey
+  T-shirt** ("keep grey tee"); going without one is the choice NO SHIRT. **Sleeves look the same length on every
+  build and on both sides** ("make sure sleeves are all even"): a short sleeve ends at the same share of the
+  torso's height on every body. **Shirts stay fitted** over the shoulders and arms ("It should stay fitted,
+  because arms are already big for max builds", 2026-12-22), with no hard ridges, flaps or wavy edges where the
+  shirt meets its sleeves or the neck. **On the big builds whose shoulders slope down to low arms, the top of the
+  shirt blends into the top of the shoulders** ("the top of torso should blend into the top of the shoulders like
+  how the body traps would be", 2026-12-22): the cloth runs straight from the collar onto the sleeve, not as a tall
+  box with the sleeves hung on lower. **Singlet straps lie on top**, never broken up and never under the shoulder
+  muscle ("Make sure the singlet straps are ontop and not getting phased through or not being hidden by skin",
+  2026-12-22); the tank top's straps follow the same rule. **Straps lie smooth and flat along the body** ("the
+  straps look flared, rough and rigid, instead of smooth and flat along the body", 2026-12-22, on the big trained
+  builds in a tank): a strap never stands off the shoulder as a flap, and its edge runs just inside the shoulder
+  muscle, clear of it, with the neck opening a little narrower on those builds so the strap keeps its width
+  (the result approved by the user 2026-12-22: "Looks good"). **Tops are worn to fit, never boxy** ("The coach
+  cloths look extremely boxy, and not worn to fit", 2026-12-22): below the chest and the back a top comes in to the
+  waist with the body, on coaches and players alike, and hangs straight only over the waistband; and a top **shows
+  a little of the chest and back under it** instead of lying across them as a flat panel (asked 2026-12-22 whether
+  shirts should show some of the chest's muscle shape, to soften the fold across the short coach's chest: "Yes,
+  try it"; the result approved by the user the same day: "Looks good"). **A body is never
+  seen half dressed** ("make sure that does NOT ever happen", 2026-12-22, on a bare body with scraps of colour at
+  the hips): when clothes change the old outfit stays on until the new one is fully drawn on that player's screen,
+  and a body with no clothes yet (just spawned, just grown) stays out of sight until its clothes are on. At a meet the picked shirt is worn under the singlet (a tank top is not drawn
+  under it); a bench shirt replaces the shirt; joggers replace the shorts and hide knee sleeves and wraps.
+  Built and Studio-tested, not committed yet; see DEVELOPMENT_STATUS.md.
 - **Knee gear, wrist wraps and the bench shirt on the muscle body (approved by the user 2026-12-12):** knee sleeves,
   knee wraps and wrist wraps are fitted per body like the singlet (`MuscleGearLimbs.luau`). The **knee wraps** follow
   the user's photos: a strap wound up the knee in leaning turns, each turn's edge standing out, lines along the strap,

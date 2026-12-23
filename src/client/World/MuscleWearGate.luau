@@ -1,0 +1,348 @@
+--!strict
+--[[
+	MuscleWearGate: a muscle body is never seen half dressed (user 2026-12-22, on a test picture of a bare body with red
+	scraps at the hips: "make sure that does NOT ever happen").
+
+	WHY: the server swaps a whole outfit in one step (MuscleWear), but its pieces are meshes made while the game runs,
+	and a player's game can only draw one a moment after it arrives: 0.1 to 0.55 s in Studio the first time a garment
+	is made, longer on a slow connection. In that moment the old clothes were already gone: a bare body, its hips in
+	the cloth's colour, a sleeve or a shoe drawn here and there.
+
+	WHAT IT DOES, on this player's screen only, for every body it can see:
+	  * a new outfit (a folder with ClothesConfig.OutfitTag) is kept out of sight until every piece of it can be drawn,
+	    then shown in one frame, and the outfit it replaces (kept on the body by the server for a few seconds, under
+	    ClothesConfig.OldFolderName) is taken out of sight in that same frame;
+	  * a body with no outfit on show (ClothesConfig.BareAttribute = true while its first clothes are being made, or
+	    its clothes have arrived but cannot be drawn yet) is kept out of sight until they are.
+	Nothing waits for ever: an outfit that still cannot be read after READY_MAX seconds is shown anyway, and a bare
+	body after BARE_MAX.
+
+	HOW IT TELLS: a piece can be drawn once its mesh can be read back here (AssetService:CreateEditableMeshAsync fails
+	until then; measured in a Studio play test, 2026-12-22). Should that reading never work on some device, it gives up
+	after a few outfits and waits a fixed FALLBACK_WAIT instead.
+
+	"Out of sight" is the piece's own Transparency, changed only here on this screen (its real value kept on it in
+	the WAS attribute, so a copy of the body made meanwhile, a mirror or a menu's preview, still knows it). Looks
+	only: nothing is sent to the server.
+]]
+
+local AssetService = game:GetService("AssetService")
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
+
+local SHOWN = "MuscleWearShown" -- (on an outfit this screen has shown: a copy of it is shown at once)
+local WAS = "MuscleWearWas" -- (on a piece kept out of sight: its own Transparency)
+local READY_MAX = 1.5 -- seconds an outfit is waited for before it is shown anyway
+local READY_MARGIN = 0.08 -- ...and this long after its last piece could be read
+local FALLBACK_WAIT = 0.6 -- the fixed wait, where reading a mesh never works
+local BARE_MAX = 20 -- seconds a body with no clothes is kept out of sight at most
+
+local MuscleWearGate = {}
+
+type Outfit = { folder: Instance, figure: Instance?, shown: boolean, added: RBXScriptConnection? }
+type Body = { since: number, added: RBXScriptConnection }
+local outfits: { [Instance]: Outfit } = {}
+local bodies: { [Instance]: Body } = {} -- the figures kept out of sight
+local gaveUp: { [Instance]: boolean } = {} -- (a bare body shown after BARE_MAX: not hidden again until it is dressed)
+local watched: { [Instance]: RBXScriptConnection } = {}
+local started = false
+local everRead, neverRead = false, 0
+
+local function hide(d: Instance)
+	if (d:IsA("BasePart") or d:IsA("Decal")) and d:GetAttribute(WAS) == nil then
+		d:SetAttribute(WAS, (d :: any).Transparency)
+		;(d :: any).Transparency = 1
+	end
+end
+
+local function show(d: Instance)
+	local was = d:GetAttribute(WAS)
+	if typeof(was) == "number" then
+		d:SetAttribute(WAS, nil)
+		;(d :: any).Transparency = was
+	end
+end
+
+local function inOutfit(d: Instance, figure: Instance): boolean
+	local p = d.Parent
+	while p and p ~= figure do
+		if outfits[p] then
+			return true
+		end
+		p = p.Parent
+	end
+	return false
+end
+
+-- (whether `figure` has an outfit on show, and whether one is still on its way)
+local function wearing(figure: Instance): (boolean, boolean)
+	local shown, coming = false, false
+	for folder, o in pairs(outfits) do
+		if folder.Parent == figure then
+			if o.shown then
+				shown = true
+			elseif folder.Name == ClothesConfig.FolderName then
+				coming = true
+			end
+		end
+	end
+	return shown, coming
+end
+
+local function showBody(figure: Instance)
+	local body = bodies[figure]
+	if body == nil then
+		return
+	end
+	bodies[figure] = nil
+	body.added:Disconnect()
+	for _, d in ipairs(figure:GetDescendants()) do
+		if not inOutfit(d, figure) then
+			show(d)
+		end
+	end
+end
+
+local function hideBody(figure: Instance)
+	if bodies[figure] then
+		return
+	end
+	local function one(d: Instance)
+		if not inOutfit(d, figure) then
+			hide(d)
+		end
+	end
+	bodies[figure] = { since = os.clock(), added = figure.DescendantAdded:Connect(one) }
+	for _, d in ipairs(figure:GetDescendants()) do
+		one(d)
+	end
+end
+
+-- The body shows whenever an outfit is on show, or none is being made for it.
+local function refresh(figure: Instance)
+	local shown, coming = wearing(figure)
+	if shown then
+		gaveUp[figure] = nil
+	end
+	if not shown and not gaveUp[figure] and (coming or figure:GetAttribute(ClothesConfig.BareAttribute) == true) then
+		hideBody(figure)
+	else
+		showBody(figure)
+	end
+end
+
+local function readable(part: MeshPart): boolean
+	local content = part.MeshContent
+	-- (a mesh made by the server while the game runs reads as "Opaque" here, Studio 2026-12-22; an uploaded mesh has
+	--  an address and is the engine's own loading, not this gate's business)
+	if content.SourceType == Enum.ContentSourceType.Uri then
+		return true
+	end
+	local ok, mesh = pcall(function()
+		return AssetService:CreateEditableMeshAsync(content)
+	end)
+	if ok and mesh then
+		mesh:Destroy()
+		return true
+	end
+	return false
+end
+
+-- One try at every piece, all at once: whether they can all be drawn, and whether any could be read.
+local function allReadable(folder: Instance): (boolean, boolean)
+	local left, good, some = 0, true, false
+	for _, p in ipairs(folder:GetChildren()) do
+		if p:IsA("MeshPart") then
+			left += 1
+			task.spawn(function()
+				if readable(p) then
+					some = true
+				else
+					good = false
+				end
+				left -= 1
+			end)
+		end
+	end
+	if left == 0 and good and not some then
+		return false, false -- (its pieces have not come yet)
+	end
+	while left > 0 do
+		task.wait()
+	end
+	return good, some
+end
+
+local function reveal(o: Outfit)
+	local folder = o.folder
+	if outfits[folder] ~= o or folder.Parent == nil then
+		return
+	end
+	local figure = folder.Parent :: Instance
+	if folder.Name ~= ClothesConfig.FolderName then
+		-- (overtaken by a newer outfit before it was ever shown: it stays out of sight until the server removes it)
+		for _, d in ipairs(folder:GetDescendants()) do
+			hide(d)
+		end
+		return
+	end
+	if o.added then
+		o.added:Disconnect()
+		o.added = nil
+	end
+	for _, d in ipairs(folder:GetDescendants()) do
+		show(d)
+	end
+	o.shown = true
+	folder:SetAttribute(SHOWN, true)
+	for other, was in pairs(outfits) do
+		if was ~= o and other.Parent == figure then
+			was.shown = false
+			other:SetAttribute(SHOWN, nil)
+			other.Archivable = false -- (never copied into a mirror or a menu's preview)
+			for _, d in ipairs(other:GetDescendants()) do
+				hide(d)
+			end
+		end
+	end
+	refresh(figure)
+end
+
+local function onOutfit(folder: Instance)
+	if outfits[folder] then
+		return
+	end
+	local o: Outfit = { folder = folder, figure = folder.Parent, shown = false }
+	outfits[folder] = o
+	local figure = folder.Parent
+	if folder:GetAttribute(SHOWN) == true then
+		-- (a copy of clothes already on show here: a mirror, a menu's preview, a cutscene's stand-in)
+		o.shown = true
+		for _, d in ipairs(folder:GetDescendants()) do
+			show(d)
+		end
+		if figure then
+			refresh(figure)
+		end
+		return
+	end
+	if figure then
+		refresh(figure)
+	end
+	task.spawn(function()
+		local hidden = false
+		local function keepOut()
+			if not hidden then
+				hidden = true
+				for _, d in ipairs(folder:GetDescendants()) do
+					hide(d)
+				end
+				o.added = folder.DescendantAdded:Connect(hide)
+			end
+		end
+		if everRead == false and neverRead >= 3 then
+			keepOut()
+			task.wait(FALLBACK_WAIT)
+			reveal(o)
+			return
+		end
+		local from = os.clock()
+		local good, some = allReadable(folder)
+		if not good then
+			-- (not there yet: out of sight, so its pieces do not turn up one by one over the clothes still on)
+			keepOut()
+			while not good and folder.Parent ~= nil and os.clock() - from < READY_MAX do
+				task.wait()
+				local now, any = allReadable(folder)
+				good, some = now, some or any
+			end
+			if some then
+				everRead = true
+				task.wait(READY_MARGIN)
+			else
+				neverRead += 1
+			end
+		elseif some then
+			everRead = true
+		end
+		reveal(o)
+	end)
+end
+
+local function onOutfitGone(folder: Instance)
+	local o = outfits[folder]
+	if o == nil then
+		return
+	end
+	outfits[folder] = nil
+	if o.added then
+		o.added:Disconnect()
+	end
+	local figure = o.figure
+	if figure and figure.Parent ~= nil then
+		refresh(figure)
+	end
+end
+
+local function onFigure(figure: Instance)
+	if watched[figure] == nil then
+		watched[figure] = figure:GetAttributeChangedSignal(ClothesConfig.BareAttribute):Connect(function()
+			refresh(figure)
+		end)
+	end
+	refresh(figure)
+end
+
+local function onFigureGone(figure: Instance)
+	local connection = watched[figure]
+	if connection then
+		connection:Disconnect()
+		watched[figure] = nil
+	end
+	gaveUp[figure] = nil
+	local body = bodies[figure]
+	if body then
+		body.added:Disconnect()
+		bodies[figure] = nil
+	end
+end
+
+function MuscleWearGate.start()
+	if started then
+		return
+	end
+	started = true
+	CollectionService:GetInstanceAddedSignal(ClothesConfig.OutfitTag):Connect(onOutfit)
+	CollectionService:GetInstanceRemovedSignal(ClothesConfig.OutfitTag):Connect(onOutfitGone)
+	CollectionService:GetInstanceAddedSignal(ClothesConfig.FigureTag):Connect(onFigure)
+	CollectionService:GetInstanceRemovedSignal(ClothesConfig.FigureTag):Connect(onFigureGone)
+	for _, figure in ipairs(CollectionService:GetTagged(ClothesConfig.FigureTag)) do
+		onFigure(figure)
+	end
+	for _, folder in ipairs(CollectionService:GetTagged(ClothesConfig.OutfitTag)) do
+		onOutfit(folder)
+	end
+	-- (nothing is kept out of sight for ever)
+	local last = 0
+	RunService.Heartbeat:Connect(function()
+		local now = os.clock()
+		if now - last < 0.5 then
+			return
+		end
+		last = now
+		for figure, body in pairs(bodies) do
+			if figure.Parent == nil then
+				body.added:Disconnect()
+				bodies[figure] = nil
+			elseif now - body.since > BARE_MAX then
+				gaveUp[figure] = true
+				showBody(figure)
+			end
+		end
+	end)
+end
+
+return MuscleWearGate

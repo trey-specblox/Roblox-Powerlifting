@@ -28,6 +28,8 @@
 
 local AssetService = game:GetService("AssetService")
 
+local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
+
 local MuscleGearLimbs = {}
 
 local TAU = 2 * math.pi
@@ -42,6 +44,8 @@ export type Cloth = {
 	helpers: { [string]: { ["in"]: string, half_of: string, at: { number }, push: { number }?, pushFrom: number?,
 		pushTo: number?, share: number? } },
 	triangles: number,
+	-- (a jogger leg only: its top ring's points, 0-based, in order round the leg: MuscleWear sews the seat's hem to it)
+	rim: { number }?,
 }
 
 type Joints = { [string]: { inChild: Vector3 } }
@@ -57,9 +61,23 @@ local function piecePoints(part: Instance?, rest: CFrame?): { Vector3 }
 	local grow = if part.MeshSize.Magnitude > 0 then part.Size / part.MeshSize else Vector3.one
 	local at: { [number]: Vector3 } = {}
 	for _, id in ipairs(em:GetVertices()) do
-		local p = rest:PointToWorldSpace(em:GetPosition(id) * grow)
-		at[id] = p
-		table.insert(out, p)
+		at[id] = rest:PointToWorldSpace(em:GetPosition(id) * grow)
+	end
+	-- (only points of real surfaces, as MuscleGearFit.piecePoints: an upper arm's piece carries two invisible specks at
+	--  opposite corners of its box, which hold its size. Counted as skin, the one above and behind the right shoulder
+	--  pulled a sleeve out into a long thorn there: the bench shirt's right sleeve too, Studio 2026-12-22)
+	local real: { [number]: boolean } = {}
+	for _, face in ipairs(em:GetFaces()) do
+		local ids = em:GetFaceVertices(face)
+		local pa, pb, pc = at[ids[1]], at[ids[2]], at[ids[3]]
+		if math.max((pb - pa).Magnitude, (pc - pb).Magnitude, (pa - pc).Magnitude) > 1e-3 then
+			real[ids[1]], real[ids[2]], real[ids[3]] = true, true, true
+		end
+	end
+	for _, id in ipairs(em:GetVertices()) do
+		if real[id] then
+			table.insert(out, at[id])
+		end
 	end
 	for _, face in ipairs(em:GetFaces()) do
 		local ids = em:GetFaceVertices(face)
@@ -76,6 +94,17 @@ local function piecePoints(part: Instance?, rest: CFrame?): { Vector3 }
 		end
 	end
 	em:Destroy()
+	return out
+end
+
+-- A piece's points with the OTHER side's same piece mirrored onto it (left and right of the body are mirror images
+-- across x = 0 at rest): what a garment that must be the same on both sides is drawn round.
+local function bothSides(body: Instance, rest: { [string]: CFrame }, name: string): { Vector3 }
+	local out = piecePoints(body:FindFirstChild(name), rest[name])
+	local other = if string.sub(name, 1, 4) == "Left" then "Right" .. string.sub(name, 5) else "Left" .. string.sub(name, 6)
+	for _, p in ipairs(piecePoints(body:FindFirstChild(other), rest[other])) do
+		table.insert(out, Vector3.new(-p.X, p.Y, p.Z))
+	end
 	return out
 end
 
@@ -345,8 +374,9 @@ end
 	(their s and how far each stands off the outline). `marks` = { { name, field(angle, s) } }: a face where a field is
 	positive takes that colour (first match wins), else "Body". `follow(s)` = the joint weights of a point at s.
 ]]
-type Ring = { s: number, off: number, fixed: number?, scale: number? } -- fixed: a radius of its own (the lip's turn-in to
--- the skin); scale: the outline's radius times this (a rounded end closing in)
+type Ring = { s: number, off: number, fixed: number?, scale: number?, drop: number? } -- fixed: a radius of its own (the
+-- lip's turn-in to the skin); scale: the outline's radius times this (a rounded end closing in); drop: the ring is
+-- this much further along the limb on the `side` side, half of it at the front and back, nothing opposite (a slanted hem)
 type Mark = { name: string, field: (number, number) -> number }
 
 local function tube(o: LimbOutline, origin: Vector3, down: Vector3, front: Vector3, side: Vector3, K: number, rings: { Ring },
@@ -360,7 +390,8 @@ local function tube(o: LimbOutline, origin: Vector3, down: Vector3, front: Vecto
 		local j0 = math.clamp(math.floor(v), 0, nr - 2)
 		local t = v - j0
 		local ra, rb = rings[j0 + 1], rings[j0 + 2]
-		local s = ra.s * (1 - t) + rb.s * t
+		local lean = 0.5 + 0.5 * math.sin(a)
+		local s = (ra.s + (ra.drop or 0) * lean) * (1 - t) + (rb.s + (rb.drop or 0) * lean) * t
 		local r, cx, cy = sample(o, a, s, reach)
 		local function radiusOf(ring: Ring): number
 			if ring.fixed then
@@ -854,6 +885,29 @@ MuscleGearLimbs.SleeveCapMax = 0.6 -- (studs: the most the kneecap may push, wha
 --  folded face, seen from behind, showed the skin through jagged holes; its back face now shows the cloth)
 MuscleGearLimbs.SleeveBackReach = 1.6 -- (x the band, round the knee)
 
+-- JOGGER LEGS (2026-12-22, kind "pant"): the knee sleeve's own tube and knee, made long and loose: from just under the
+-- hem of the joggers' seat (MuscleGearFit.singlet, cut "joggers") down to a gathered cuff above the ankle.
+local PANT_EASE = 0.035 -- loose (the seat's legs stand as far off the thigh: MuscleGearFit JOG_EASE)
+local PANT_SEAM = 0.05 -- the leg's top ring sits this far under the seat's hem; a sewn band joins the two
+local PANT_BOTTOM = 0.88 -- of the shin below the knee: the cuff ends just above the shoe
+local PANT_CUFF = 0.12 -- the cuff's height (x leg size)
+local PANT_CUFF_EASE = 0.014 -- the cuff gathers the cloth in to the ankle
+local PANT_K = 20 -- points round the leg (about 1,300 triangles a leg; 24 and closer rings were 2,000 to 2,600)
+-- A LONG SLEEVE'S LOWER HALF (2026-12-22, kind "arm"): the jogger leg's tube on the ARM, from the middle of the upper
+-- arm over the elbow to a cuff at the wrist. An elbow is a knee turned round: the forearm folds FORWARD and the
+-- joint's point sticks out BEHIND, so the arm's frame calls the arm's back its "front" and everything the knee does
+-- for a kneecap (the band, the push, the two-sided cloth) serves the elbow's point.
+local ARM_EASE = 0.020 -- slim (under a wrist wrap's 0.030)
+local ARM_BOTTOM = 0.98 -- of the forearm below the elbow: the cuff reaches the hand (0.93 left a band of wrist skin)
+-- (THE CROOK OF THE ELBOW: bent, the cloth above the joint on the arm's front turned with the forearm INTO the upper
+--  arm, and a crescent of skin came through it on the heavy bodies, Studio 2026-12-22. On the crook's side the cloth
+--  above the joint now starts turning only this share of the way up the band: it rides the upper arm almost to the
+--  fold. And the whole band stands a share of the arm's own thickness further off: a sleeve bunches at the elbow.)
+local ARM_CROOK_BAND = 0.2
+local ARM_ELBOW_ROOM = 0.07
+local ARM_CUFF = 0.08 -- the cuff's height (x arm size)
+local ARM_K = 20 -- points round the arm (the upper half's too: MuscleGearLimbs.sleeve)
+
 local function legFrame(rest: { [string]: CFrame }, joints: Joints, side: string)
 	local hip = jointPlace(rest, joints, side .. "Hip", side .. "UpperLeg")
 	local knee = jointPlace(rest, joints, side .. "Knee", side .. "LowerLeg")
@@ -869,6 +923,22 @@ local function legFrame(rest: { [string]: CFrame }, joints: Joints, side: string
 		thigh = (knee - hip).Magnitude, shin = (ankle - knee).Magnitude }
 end
 
+-- The arm as a leg frame (see ARM_EASE above): shoulder / elbow / wrist for hip / knee / ankle, `front` = the arm's BACK.
+local function armFrame(rest: { [string]: CFrame }, joints: Joints, side: string)
+	local shoulder = jointPlace(rest, joints, side .. "Shoulder", side .. "UpperArm")
+	local elbow = jointPlace(rest, joints, side .. "Elbow", side .. "LowerArm")
+	local wrist = jointPlace(rest, joints, side .. "Wrist", side .. "Hand")
+	if not (shoulder and elbow and wrist) then
+		return nil
+	end
+	local down = (wrist - shoulder).Unit
+	local back = (Vector3.new(0, 0, 1) - down * down:Dot(Vector3.new(0, 0, 1))).Unit
+	local out = if elbow.X >= 0 then 1 else -1
+	local lateral = (Vector3.new(out, 0, 0) - down * down:Dot(Vector3.new(out, 0, 0)) - back * back:Dot(Vector3.new(out, 0, 0))).Unit
+	return { hip = shoulder, knee = elbow, ankle = wrist, down = down, front = back, side = lateral,
+		thigh = (elbow - shoulder).Magnitude, shin = (wrist - elbow).Magnitude }
+end
+
 -- The angle (0 front, TAU / 4 outer side, TAU / 2 back) wrapped to -pi .. pi.
 local function wrapAngle(a: number): number
 	return (a + math.pi) % TAU - math.pi
@@ -878,20 +948,37 @@ end
 	A knee sleeve (kind "sleeve") or knee wrap (kind "wrap") for `side` ("Left" / "Right") of the body. Colours:
 	sleeve Body, Stripes; wrap Body, Stripes, Accent (the shop's names).
 ]]
-function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints: Joints, side: string, kind: string): Cloth?
-	local f = legFrame(rest, joints, side)
+function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints: Joints, side: string, kind: string,
+	hem: { Vector3 }?): Cloth?
+	local arm = kind == "arm" -- (a long sleeve's lower half: the jogger leg's tube on the arm, see ARM_EASE)
+	local f = if arm then armFrame(rest, joints, side) else legFrame(rest, joints, side)
 	if f == nil then
 		return nil
 	end
-	local upperName, lowerName = side .. "UpperLeg", side .. "LowerLeg"
-	local pts = piecePoints(body:FindFirstChild(upperName), rest[upperName])
+	local upperName, lowerName = side .. (if arm then "UpperArm" else "UpperLeg"), side .. (if arm then "LowerArm" else "LowerLeg")
+	-- (a jogger leg is drawn round both legs, the other one mirrored onto this: left and right exactly even)
+	local even = kind == "pant" or arm
+	local pts = if even then bothSides(body, rest, upperName) else piecePoints(body:FindFirstChild(upperName), rest[upperName])
 	local thighCount = #pts -- (the thigh's points come first, then the shin's)
-	for _, p in ipairs(piecePoints(body:FindFirstChild(lowerName), rest[lowerName])) do
+	for _, p in ipairs(if even then bothSides(body, rest, lowerName) else piecePoints(body:FindFirstChild(lowerName), rest[lowerName])) do
 		table.insert(pts, p)
 	end
 	local wrap = kind == "wrap"
+	local pant = kind == "pant" or arm
 	local sTop = -(if wrap then WRAP_ABOVE else SLEEVE_TOP) * f.thigh
 	local sBottom = (if wrap then WRAP_SPAN else SLEEVE_BOTTOM) * f.shin
+	if pant then
+		-- (a jogger leg: from just under the seat's hem, hem = that ring's points, to the ankle)
+		local low = -math.huge
+		for _, p in ipairs(hem or {}) do
+			low = math.max(low, (p - f.knee):Dot(f.down))
+		end
+		if low == -math.huge then
+			return nil
+		end
+		sTop = low + PANT_SEAM
+		sBottom = (if arm then ARM_BOTTOM else PANT_BOTTOM) * f.shin
+	end
 	-- (the bend spread evenly over the whole tube: the half-turn helper at the knee, going over to the thigh at the
 	--  top and to the shin at the bottom. The old narrow blend, 0.05 to 0.22 studs, squeezed the back of the knee so
 	--  hard that its faces folded inside out: 167 of them at a 32 degree bend, against 9 now)
@@ -923,9 +1010,17 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 		end
 		return backBottom + (bendBottom - backBottom) * math.clamp(0.5 + math.cos(a), 0, 1)
 	end
+	-- (how far above the joint the band reaches at angle a: all the way, but on an arm only ARM_CROOK_BAND of it on the
+	--  crook's side, see there)
+	local function topAt(a: number?): number
+		if not arm or a == nil then
+			return bendTop
+		end
+		return bendTop * math.clamp(0.5 + math.cos(a), ARM_CROOK_BAND, 1)
+	end
 	local function turnAt(s: number, a: number?): number -- (how far, 0 .. 1 of the knee's bend, the cloth at s has turned)
 		s = shifted(s, a)
-		return if s < 0 then 0.5 * (1 - math.clamp(s / bendTop, 0, 1)) else 0.5 + 0.5 * math.clamp(s / bottomAt(a), 0, 1)
+		return if s < 0 then 0.5 * (1 - math.clamp(s / topAt(a), 0, 1)) else 0.5 + 0.5 * math.clamp(s / bottomAt(a), 0, 1)
 	end
 	local function angleOf(p: Vector3): number
 		local d = p - f.knee
@@ -979,6 +1074,7 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	--  calf turned about the knee, then everything turned back by as far as the cloth over it turns)
 	local bentPts: { Vector3 } = {}
 	local hinge = Vector3.xAxis -- (both knees: the lower leg turns about +X by minus the bend, as the game's idle does)
+	local turnSign = if arm then 1 else -1 -- (an elbow folds the other way: the forearm turns about +X by plus the bend)
 	local reachTop, reachBottom = sTop * MuscleGearLimbs.BentReach.top, sBottom * MuscleGearLimbs.BentReach.bottom
 	if not wrap then
 		reachTop, reachBottom = bendTop, bendBottom -- (a sleeve: only the knee band shares the bend)
@@ -987,11 +1083,11 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	-- (where the skin at a bend sits under the cloth at rest: the calf turned about the knee, then everything turned
 	--  back by as far as the cloth over it turns)
 	local function underCloth(p: Vector3, i: number, bend: number): Vector3
-		local q = if i > thighCount then f.knee + CFrame.fromAxisAngle(hinge, -bend):VectorToWorldSpace(p - f.knee) else p
+		local q = if i > thighCount then f.knee + CFrame.fromAxisAngle(hinge, turnSign * bend):VectorToWorldSpace(p - f.knee) else p
 		local back = q
 		for _ = 1, 3 do
 			local s = (back - f.knee):Dot(f.down)
-			back = f.knee + CFrame.fromAxisAngle(hinge, bend * turnAt(s, angleOf(back))):VectorToWorldSpace(q - f.knee)
+			back = f.knee + CFrame.fromAxisAngle(hinge, -turnSign * bend * turnAt(s, angleOf(back))):VectorToWorldSpace(q - f.knee)
 		end
 		return back
 	end
@@ -1013,10 +1109,12 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	if o == nil then
 		return nil
 	end
-	local helper = side .. "KneeHalf"
+	-- (a jogger leg has helpers of its own: its kneecap's push is its own, and a knee sleeve may be on the same leg)
+	local tag = if arm then "SleeveElbow" elseif pant then "PantKnee" else "Knee"
+	local helper = side .. tag .. "Half"
 	local jointNames = { upperName, lowerName, helper }
-	local capHelper = side .. "KneeCap"
-	local quarter, threeQuarter = side .. "KneeQuarter", side .. "KneeThreeQuarter"
+	local capHelper = side .. tag .. "Cap"
+	local quarter, threeQuarter = side .. tag .. "Quarter", side .. tag .. "ThreeQuarter"
 	local capPush = 0
 	if not wrap then
 		straighten(o)
@@ -1050,6 +1148,7 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	local bump: ((number, number) -> number)? = nil
 	local rings: { Ring }
 	local K: number
+	local stripColours: { string }? = nil
 	if wrap then
 		local built = wrapStrap(o, f, sTop, sBottom, follow)
 		return {
@@ -1078,7 +1177,62 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 		K = 36
 		rings = ringsFor(sTop, sBottom, 0.045, SLEEVE_EASE, SLEEVE_LIP)
 	end
-	local points, faces, colours, followOf = tube(o, f.knee, f.down, f.front, f.side, K, rings, marks, follow, bump)
+	if pant then
+		-- (no markings; rings close together round the knee, wide apart elsewhere; the cloth gathered into a cuff)
+		marks = {}
+		K = if arm then ARM_K else PANT_K
+		local size = (f.thigh + f.shin) / (if arm then 1.74 else 2.05) -- (1 on the 59 kg body's legs / arms)
+		local cuffTop = sBottom - (if arm then ARM_CUFF else PANT_CUFF) * size
+		local gatherTop = cuffTop - 0.06 * size
+		local loose = if arm then ARM_EASE else PANT_EASE
+		local main, band = if arm then "Body" else "Main", if arm then "Trim" else "Piping"
+		rings = { { s = sTop, off = loose } }
+		local strips: { string } = {}
+		local s = sTop
+		while s < gatherTop - 1e-4 do
+			local fine = s > bendTop * 1.6 - 0.05 and s < bendBottom * 1.6 + 0.05
+			s = math.min(s + (if fine then (if arm then 0.07 else 0.055) else 0.14), gatherTop)
+			table.insert(rings, { s = s, off = loose })
+			table.insert(strips, main)
+		end
+		for _, ring in ipairs({
+			{ s = cuffTop, off = PANT_CUFF_EASE + 0.004, colour = main }, -- (the gather)
+			{ s = cuffTop + 0.010, off = PANT_CUFF_EASE + 0.012, colour = band }, -- (the cuff: a ribbed band, a little proud)
+			{ s = sBottom - 0.010, off = PANT_CUFF_EASE + 0.012, colour = band },
+			{ s = sBottom + 0.003, off = PANT_CUFF_EASE + 0.007, colour = band },
+			{ s = sBottom - 0.012, off = 0, fixed = 0.004, colour = band }, -- (turned in to the skin)
+		}) do
+			table.insert(rings, { s = ring.s, off = ring.off, fixed = ring.fixed })
+			table.insert(strips, ring.colour)
+		end
+		stripColours = strips
+		if arm then
+			-- (room round the elbow: a share of the arm's own thickness there, fading out over twice the band)
+			bump = function(a: number, sAt: number): number
+				local w = 1 - math.clamp(sAt / ((if sAt < 0 then bendTop else bendBottom) * 2), 0, 1)
+				return ARM_ELBOW_ROOM * sample(o, a, sAt, 0) * w * w * (3 - 2 * w)
+			end
+		end
+	end
+	local points, faces, colours, followOf = tube(o, f.knee, f.down, f.front, f.side, K, rings, marks, follow, bump, stripColours)
+	-- (a jogger leg's top ring, in order round the leg: the seat's hem is sewn to it)
+	local rim: { number }? = nil
+	if pant then
+		local found: { { number } } = {}
+		for id = 0, #points // 3 - 1 do
+			local d = Vector3.new(points[id * 3 + 1], points[id * 3 + 2], points[id * 3 + 3]) - f.knee
+			if math.abs(d:Dot(f.down) - sTop) < 1e-4 then
+				table.insert(found, { id, math.atan2(d:Dot(f.side), d:Dot(f.front)) })
+			end
+		end
+		table.sort(found, function(a, b)
+			return a[2] < b[2]
+		end)
+		rim = table.create(#found, 0)
+		for i, entry in ipairs(found) do
+			(rim :: { number })[i] = entry[1]
+		end
+	end
 	-- (back faces on the knee band: own copies of its points, so each side is lit as it faces)
 	local copies: { [number]: number } = {}
 	local reachUp, reachDown = bendTop * MuscleGearLimbs.SleeveBackReach, bendBottom * MuscleGearLimbs.SleeveBackReach
@@ -1123,6 +1277,7 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 			[threeQuarter] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z }, share = 0.75 },
 		},
 		triangles = #faces // 4,
+		rim = rim,
 	}
 end
 
@@ -1167,11 +1322,12 @@ function MuscleGearLimbs.shirtSleeve(body: Instance, rest: { [string]: CFrame },
 	local e = SHIRT_SLEEVE_EASE
 	local cuff = SHIRT_CUFF * armLength / 1.3
 	local rings: { Ring } = {
+		{ s = sApex - 0.016, off = 0, scale = 0 }, -- (closed at the top: see MuscleGearLimbs.sleeve)
 		{ s = sApex - 0.012, off = 0, scale = 0.25 }, -- (the top, closing over the shoulder cap)
 		{ s = sApex + 0.006, off = e * 0.6, scale = 0.8 },
 		{ s = sApex + 0.03, off = e },
 	}
-	local colours: { string } = { "Shoulder", "Shoulder" }
+	local colours: { string } = { "Shoulder", "Shoulder", "Shoulder" }
 	local from, to = sApex + 0.03, sEnd - cuff
 	local n = math.max(2, math.ceil((to - from) / 0.045))
 	for i = 1, n do
@@ -1199,6 +1355,442 @@ function MuscleGearLimbs.shirtSleeve(body: Instance, rest: { [string]: CFrame },
 		helpers = {},
 		triangles = #faces // 4,
 	}
+end
+
+-- ---------------------------------------------------------------- plain sleeves (T-shirt, long sleeve)
+
+-- (2026-12-22, the CLOTHES page's shirts on the muscle body; their body is MuscleGearFit.top)
+local SLEEVE_TOP_EASE = 0.014 -- over the shoulder cap: close, so it lies under a singlet's strap as the bench shirt's does
+local SLEEVE_LOOSE = 0.026 -- further down the cloth stands off the arm (a real sleeve, not a skin copy)
+-- HOW FAR THE SLEEVE HANGS STRAIGHT below the shoulder muscle instead of following the arm in (0 = the arm's own
+-- outline, 1 = straight down from the shoulder's widest ring). It was 1; on the trained bodies that changes little
+-- (their arm under the shoulder is nearly as wide as the hull), so this is only a little slack.
+local SLEEVE_HANG = 0.50
+-- THE HEM IS LOWER ON THE OUTSIDE OF THE ARM than at the armpit, as a real T-shirt's sleeve is cut (long over the
+-- shoulder, short under the arm): by this share of the torso's height on the outside, half of it in front and
+-- behind, nothing at the armpit. The hem was square to the arm: the arms hang turned out, so it sat HIGHER on the
+-- outside, right under the shoulder muscle, and the sleeve was a round cap on a ball with the arm coming out under
+-- it (user 2026-12-22, looking at the game: "shoulder look a little too round like its armor"). The same share on
+-- every build and both sides, so sleeves stay even.
+local SLEEVE_DROP = 0.08
+-- A T-SHIRT'S SLEEVE IS AS LONG AS THE SHIRT IS BIG (user 2026-12-22, looking at the coach bodies: "make sure sleeves
+-- are all even, cs the skinny build sleeves cover more than the other people sleev"): its length is a share of the
+-- TORSO's height (waist joint to shoulder joint), as a real shirt's sleeve goes with its size, not a share of the arm.
+-- It was 0.52 of the upper arm: on every player build and three coaches that is 23 to 26% of the torso, but on the
+-- lanky coach (long arms, short torso) 39%, a sleeve reaching far down his arm. Kept between two shares of the upper
+-- arm so no arm is left bare to the shoulder or covered to the elbow.
+local SLEEVE_SHORT_TORSO = 0.287 -- (0.45 studs on the 59 kg body, where it was approved by eye: 0.52 of its upper arm)
+local SLEEVE_SHORT_MIN, SLEEVE_SHORT_MAX = 0.30, 0.62 -- (of the upper arm, from the shoulder joint)
+local SLEEVE_HEM = 0.0255 -- the hem band's height (x the torso's height)
+local SLEEVE_LONG_EASE = 0.020 -- a long sleeve below the shoulder: slim, and under a wrist wrap's 0.030 (ARM_EASE is its lower half's)
+
+--[[
+	A plain shirt's sleeve for `side`: closed over the shoulder cap like the bench shirt's sleeve, then a tube that
+	hangs a little off the arm (SLEEVE_HANG), ending in a hem band turned in to the skin; a T-shirt's hem is lower on
+	the outside of the arm than at the armpit (SLEEVE_DROP). "Tee": to mid upper arm, riding the upper arm exactly as its skin does. "LongSleeve":
+	the same down to the middle of the upper arm, then a lower half sewn on that crosses the elbow like a knee
+	sleeve's knee (MuscleGearLimbs.knee, kind "arm") down to a cuff at the wrist. Colours: Body, Trim.
+]]
+function MuscleGearLimbs.sleeve(body: Instance, rest: { [string]: CFrame }, joints: Joints, side: string, style: string): Cloth?
+	local armName, foreName = side .. "UpperArm", side .. "LowerArm"
+	local shoulder = jointPlace(rest, joints, side .. "Shoulder", armName)
+	local elbow = jointPlace(rest, joints, side .. "Elbow", foreName)
+	local wrist = jointPlace(rest, joints, side .. "Wrist", side .. "Hand")
+	if not (shoulder and elbow and wrist) then
+		return nil
+	end
+	local long = style == "LongSleeve"
+	local down = (elbow - shoulder).Unit
+	local front = (Vector3.new(0, 0, -1) - down * down:Dot(Vector3.new(0, 0, -1))).Unit
+	local out = if shoulder.X >= 0 then 1 else -1
+	local lateral = (Vector3.new(out, 0, 0) - down * down:Dot(Vector3.new(out, 0, 0)) - front * front:Dot(Vector3.new(out, 0, 0))).Unit
+	-- (LEFT AND RIGHT EXACTLY EVEN: the sleeve is drawn round this arm AND the other arm mirrored onto it, so both
+	--  sleeves are one shape, mirrored, and each covers its own arm; the stored arms differ by a few hundredths)
+	local pts = bothSides(body, rest, armName)
+	if #pts == 0 then
+		return nil
+	end
+	local sApex = math.huge
+	for _, p in ipairs(pts) do
+		sApex = math.min(sApex, (p - shoulder):Dot(down))
+	end
+	local armLength = (elbow - shoulder).Magnitude
+	local waistAt = jointPlace(rest, joints, "Waist", "UpperTorso")
+	local torso = if waistAt then math.max(shoulder.Y - waistAt.Y, 0.5) else armLength * 1.8
+	local shortEnd = math.clamp(SLEEVE_SHORT_TORSO * torso, SLEEVE_SHORT_MIN * armLength, SLEEVE_SHORT_MAX * armLength)
+	-- (a long sleeve's upper half stops at the middle of the upper arm, where its lower half is sewn on)
+	local sEnd = if long then 0.5 * armLength else shortEnd
+	-- (the hem's slant, SLEEVE_DROP: never nearer the elbow than a fifth of the upper arm; a long sleeve has none)
+	local drop = if long then 0 else math.clamp(SLEEVE_DROP * torso, 0, math.max(0.80 * armLength - sEnd, 0))
+	local o = limbOutline(pts, shoulder, down, front, lateral, sApex - 0.05, sEnd + drop + 0.1)
+	if o == nil then
+		return nil
+	end
+	-- (straightened only SLEEVE_HANG of the way: the rest of the way the cloth follows the arm in under the shoulder)
+	do
+		local own: { { number } } = table.create(o.n)
+		for i = 1, o.n do
+			own[i] = table.clone(o.rows[i])
+		end
+		straighten(o)
+		for i = 1, o.n do
+			local row, was = o.rows[i], own[i]
+			for k = 1, KF do
+				row[k] = was[k] + (row[k] - was[k]) * SLEEVE_HANG
+			end
+		end
+	end
+	local hem = if long then 0 else SLEEVE_HEM * torso
+	local rings: { Ring } = {
+		-- (CLOSED AT THE TOP: a ring drawn in to one point. Without it the cap ended in a small open ring, and the
+		--  shoulder showed through it as a round dot whenever the top of the arm faced the camera, Studio 2026-12-22)
+		{ s = sApex - 0.016, off = 0, scale = 0 },
+		{ s = sApex - 0.012, off = 0, scale = 0.25 }, -- (the top, closing over the shoulder cap)
+		{ s = sApex + 0.006, off = SLEEVE_TOP_EASE * 0.6, scale = 0.8 },
+		{ s = sApex + 0.03, off = SLEEVE_TOP_EASE },
+	}
+	local colours: { string } = { "Body", "Body", "Body" }
+	local from, to = sApex + 0.03, sEnd - hem
+	-- (a short sleeve loosens toward its hem; a long one stays as slim as its lower half)
+	local looseTo = if long then SLEEVE_LONG_EASE else SLEEVE_LOOSE
+	local function easeAt(s: number): number
+		return SLEEVE_TOP_EASE + (looseTo - SLEEVE_TOP_EASE) * math.clamp((s - from) / math.max(shortEnd - from, 0.05), 0, 1)
+	end
+	do
+		-- (the slant grows from the shoulder joint's height to the hem, so the rings fan out evenly down the outside)
+		local slantFrom = math.max(from, 0)
+		local n = math.max(2, math.ceil((to - from + drop) / 0.07))
+		for i = 1, n do
+			local s = from + (to - from) * i / n
+			table.insert(rings, { s = s, off = easeAt(s), drop = drop * math.clamp((s - slantFrom) / math.max(to - slantFrom, 0.05), 0, 1) })
+			table.insert(colours, "Body")
+		end
+	end
+	if not long then
+		local e = easeAt(sEnd)
+		for _, ring in ipairs({
+			{ s = sEnd - hem + 0.004, off = e + 0.005, drop = drop }, -- (the hem band: a little proud of the sleeve)
+			{ s = sEnd - 0.004, off = e + 0.005, drop = drop },
+			{ s = sEnd + 0.002, off = e + 0.002, drop = drop },
+			{ s = sEnd - 0.012, off = 0, fixed = 0.004, drop = drop }, -- (turned in to the skin)
+		}) do
+			table.insert(rings, ring :: Ring)
+			table.insert(colours, "Trim")
+		end
+	end
+	local K = if long then ARM_K else 24
+	local points, faces, colourNames, followOf = tube(o, shoulder, down, front, lateral, K, rings, {}, function(_s: number): { number }
+		return { 0, 1 }
+	end, nil, colours)
+	if not long then
+		return {
+			piece = { points = points, faces = faces, colours = colourNames, follow = followOf },
+			joints = { armName },
+			helpers = {},
+			triangles = #faces // 4,
+		}
+	end
+	-- A LONG SLEEVE'S LOWER HALF: the jogger leg's own tube on the arm (MuscleGearLimbs.knee, kind "arm": the elbow
+	-- crossed like a knee, with the elbow's point for a kneecap), from the upper half's bottom ring to a cuff at the
+	-- wrist; the two halves sewn into one piece. (The first long sleeve was one plain tube sharing the bend round the
+	-- elbow: bent, the upper arm's end and the forearm came through it, Studio 2026-12-22.)
+	local ring: { { number } } = {}
+	for id = 0, #points // 3 - 1 do
+		local d = Vector3.new(points[id * 3 + 1], points[id * 3 + 2], points[id * 3 + 3]) - shoulder
+		if math.abs(d:Dot(down) - sEnd) < 1e-4 then
+			table.insert(ring, { id, math.atan2(d:Dot(lateral), d:Dot(front)) })
+		end
+	end
+	table.sort(ring, function(a, b)
+		return a[2] < b[2]
+	end)
+	local hemIds: { number } = table.create(#ring, 0)
+	local hemPoints: { Vector3 } = table.create(#ring)
+	for i, entry in ipairs(ring) do
+		hemIds[i] = entry[1]
+		hemPoints[i] = Vector3.new(points[entry[1] * 3 + 1], points[entry[1] * 3 + 2], points[entry[1] * 3 + 3])
+	end
+	local lower = MuscleGearLimbs.knee(body, rest, joints, side, "arm", hemPoints)
+	if lower == nil or lower.rim == nil then
+		return nil
+	end
+	-- (the lower half's joints start with the upper arm, as this half's only joint does: one list serves both)
+	local whole: Built = { points = points, faces = faces, colours = colourNames, follow = followOf }
+	local base = #points // 3
+	merge(whole, lower.piece.points, lower.piece.faces, lower.piece.colours, lower.piece.follow)
+	local rim = table.create(#lower.rim, 0)
+	for i, id in ipairs(lower.rim) do
+		rim[i] = id + base
+	end
+	MuscleGear.sew(whole :: any, hemIds, rim, "Body")
+	return {
+		piece = whole,
+		joints = lower.joints,
+		helpers = lower.helpers,
+		triangles = #whole.faces // 4,
+	}
+end
+
+-- ---------------------------------------------------------------- sneakers
+
+-- (2026-12-22, the CLOTHES page's shoes on the muscle body)
+local SHOE_EASE = 0.028 -- the upper off the foot
+local SHOE_SOLE = 0.085 -- the sole's height (x foot size: 1 on the 59 kg foot)
+local SHOE_SOLE_OUT = 0.018 -- the sole stands out past the upper all round (a small welt: 0.03 past a narrower upper read as a flipper)
+local SHOE_COLLAR = 0.07 -- the collar's top, above the ankle joint (x foot size)
+local SHOE_STEP = 0.035 -- the upper's rings, this far apart up the shoe (x foot size)
+local SHOE_K = 28 -- points round the shoe
+-- (THE SHIN STANDS IN THE SHOE: the lower leg's piece reaches down to the floor as the heel, and turns about the ankle
+--  joint while the shoe rides the foot. The shoe is fitted round the shin's bottom as it stands AND turned these many
+--  degrees either way, so a walking or squatting ankle stays inside the heel and the collar. Read at fit time.)
+MuscleGearLimbs.ShoeBends = { -25, -12, 12, 25 }
+
+-- (on: the body piece the shoe is welded to; joints: what its points follow, the foot and, for the heel cup, the shin)
+export type Stiff = { piece: { points: { number }, faces: { number }, colours: { string }, follow: { { number } } }, on: string,
+	joints: { string }, triangles: number }
+
+--[[
+	A sneaker for `side`: one piece riding the foot. Built in level rings round the foot from the floor up: a
+	sole standing out past the upper, the upper narrowing over the toes and the instep to a padded collar round the
+	ankle that turns in to the skin. Each ring is the convex outline of everything at and above its height, so the shoe
+	never overhangs. Colours: Sole; Upper; Trim (the toe cap, the heel tab and the collar); Lace (the strip up the
+	instep).
+	THE HEEL CUP: the body's heel is the bottom of the SHIN's piece, and turns about the ankle while the shoe rides the
+	foot: lifting the heel in a stride swung it out through the sole (a spot of skin under the shoe, Studio 2026-12-22).
+	So inside the shoe a close cup in the shoe's own colours wraps the shin's bottom and rides the SHIN: whatever the
+	ankle does, what comes through the shoe there is more shoe, never skin.
+]]
+function MuscleGearLimbs.shoe(body: Instance, rest: { [string]: CFrame }, joints: Joints, side: string): Stiff?
+	local footName, legName = side .. "Foot", side .. "LowerLeg"
+	local ankle = jointPlace(rest, joints, side .. "Ankle", footName)
+	-- (drawn round both feet and shins, the other side mirrored onto this: left and right shoes exactly even)
+	local footPts = bothSides(body, rest, footName)
+	if ankle == nil or #footPts == 0 then
+		return nil
+	end
+	local y0, zToe, zHeel, x0, x1 = math.huge, math.huge, -math.huge, math.huge, -math.huge
+	for _, p in ipairs(footPts) do
+		y0 = math.min(y0, p.Y)
+		zToe, zHeel = math.min(zToe, p.Z), math.max(zHeel, p.Z)
+		x0, x1 = math.min(x0, p.X), math.max(x1, p.X)
+	end
+	local size = (zHeel - zToe) / 0.837
+	local yCollar = ankle.Y + SHOE_COLLAR * size
+	local pts: { Vector3 } = table.clone(footPts)
+	local bends = { 0 }
+	for _, degrees in ipairs(MuscleGearLimbs.ShoeBends) do
+		table.insert(bends, degrees)
+	end
+	local shin: { Vector3 } = {} -- (the shin's bottom as it stands: the heel cup is drawn round it)
+	for _, p in ipairs(bothSides(body, rest, legName)) do
+		if p.Y < yCollar + 0.2 * size then
+			table.insert(shin, p)
+			for _, degrees in ipairs(bends) do
+				local q = ankle + CFrame.fromAxisAngle(Vector3.xAxis, math.rad(degrees)):VectorToWorldSpace(p - ankle)
+				-- (not what the turn swings under the floor: a planted heel cannot go there, and counted, it stretched
+				--  the sole out behind the shoe like a flipper)
+				if q.Y < yCollar + 0.03 and q.Y > y0 - 0.01 then
+					table.insert(pts, q)
+					zHeel = math.max(zHeel, q.Z)
+					x0, x1 = math.min(x0, q.X), math.max(x1, q.X)
+				end
+			end
+		end
+	end
+	local cx, cz = (x0 + x1) / 2, ankle.Z
+	local sx, sFront, sBack = (x1 - x0) / 2, cz - zToe, zHeel - cz
+	-- (the directions the rings' points lie in: close together toward the toe and the heel, where the outline is far)
+	local dirs: { Vector2 } = table.create(SHOE_K)
+	for k = 0, SHOE_K - 1 do
+		local phi = TAU * k / SHOE_K
+		dirs[k + 1] = Vector2.new(math.sin(phi) * sx, -math.cos(phi) * (if math.cos(phi) > 0 then sFront else sBack)).Unit
+	end
+	-- how far the convex outline of the points at or above `yFrom` reaches from the middle, in each direction
+	-- (rom and yTo: of other points, and only up to a height: the heel cup's rings)
+	local function reach(yFrom: number, from: { Vector3 }?, yTo: number?): { number }
+		local flat: { { number } } = {}
+		for _, p in ipairs(from or pts) do
+			if p.Y >= yFrom and (yTo == nil or p.Y <= yTo) then
+				table.insert(flat, { p.X - cx, p.Z - cz })
+			end
+		end
+		local out = table.create(SHOE_K, 0)
+		if #flat < 3 then
+			return out
+		end
+		local poly = hull(flat)
+		local n = #poly
+		for k, d in ipairs(dirs) do
+			local best = 0
+			for i = 1, n do
+				local a, b = poly[i], poly[i % n + 1]
+				local ex, ey = b[1] - a[1], b[2] - a[2]
+				local den = d.X * ey - d.Y * ex
+				if math.abs(den) >= 1e-9 then
+					local t = (a[1] * ey - a[2] * ex) / den
+					local u = (a[1] * d.Y - a[2] * d.X) / den
+					if t > 0 and u >= -1e-6 and u <= 1 + 1e-6 then
+						best = math.max(best, t)
+					end
+				end
+			end
+			out[k] = best
+		end
+		return out
+	end
+	-- the rings, from the sole's underside up over the collar: { height, each point's distance out, colour of the strip
+	-- from this ring to the next }
+	type ShoeRing = { y: number, r: { number }, strip: string, upper: number? }
+	local rings: { ShoeRing } = {}
+	local function ring(y: number, base: { number }, add: number, strip: string, upper: number?)
+		local r = table.create(SHOE_K, 0)
+		for k = 1, SHOE_K do
+			r[k] = math.max(base[k] + add, 0.01)
+		end
+		table.insert(rings, { y = y, r = r, strip = strip, upper = upper })
+	end
+	local all = reach(-math.huge)
+	local soleTop = y0 + SHOE_SOLE * size
+	local soleOut = SHOE_EASE + SHOE_SOLE_OUT * size
+	ring(y0 - 0.004, all, soleOut - 0.014, "Sole")
+	ring(y0 + 0.014, all, soleOut, "Sole")
+	ring(soleTop, all, soleOut, "Sole")
+	local step = SHOE_STEP * size
+	local count = math.max(2, math.ceil((yCollar - soleTop) / step))
+	for i = 0, count do
+		local y = soleTop + (yCollar - soleTop) * i / count
+		-- (the outline of everything from half a step under this ring up: its flat faces stay outside the foot)
+		-- (the upper leaves the sole straight up, as wide as the foot's whole print, and narrows from the next ring)
+		-- (a whole step under the ring, not half: a point of the foot between two rings is then inside both rings' outlines,
+		--  so inside the flat faces between them; with half a step a speck of the foot's side came through, Studio 2026-12-22)
+		ring(y, if i == 0 then all else reach(y - step), SHOE_EASE + (if i == count then 0.008 else 0),
+			if i >= count - 1 then "Trim" else "Upper", i)
+	end
+	do
+		-- (the collar turns in and down to the skin)
+		local top = rings[#rings]
+		local r = table.create(SHOE_K, 0)
+		for k = 1, SHOE_K do
+			r[k] = math.max((top.r[k] - SHOE_EASE - 0.008) * 0.72, 0.01)
+		end
+		table.insert(rings, { y = yCollar - 0.02 * size, r = r, strip = "Trim" })
+	end
+	local points: { number } = {}
+	local faces: { number } = {}
+	local colours: { string } = {}
+	local function colourOf(name: string): number
+		local at = table.find(colours, name)
+		if at == nil then
+			table.insert(colours, name)
+			at = #colours
+		end
+		return (at :: number) - 1
+	end
+	for _, rg in ipairs(rings) do
+		for k = 1, SHOE_K do
+			table.insert(points, cx + dirs[k].X * rg.r[k])
+			table.insert(points, rg.y)
+			table.insert(points, cz + dirs[k].Y * rg.r[k])
+		end
+	end
+	local function at(id: number): Vector3
+		return Vector3.new(points[id * 3 + 1], points[id * 3 + 2], points[id * 3 + 3])
+	end
+	-- (which way round the faces go: from the sole's wall, against the shoe's middle line)
+	local flip
+	do
+		local a, b, c = at(SHOE_K), at(SHOE_K + 1), at(2 * SHOE_K + 1)
+		flip = (b - a):Cross(c - a):Dot((a + b + c) / 3 - Vector3.new(cx, a.Y, cz)) < 0
+	end
+	local function triangle(a: number, b: number, c: number, colour: number)
+		table.insert(faces, a)
+		table.insert(faces, if flip then c else b)
+		table.insert(faces, if flip then b else c)
+		table.insert(faces, colour)
+	end
+	for j = 1, #rings - 1 do
+		local rg = rings[j]
+		for k = 0, SHOE_K - 1 do
+			local k1 = (k + 1) % SHOE_K
+			local a, b = (j - 1) * SHOE_K + k, (j - 1) * SHOE_K + k1
+			local c, d = j * SHOE_K + k1, j * SHOE_K + k
+			local name = rg.strip
+			if name == "Upper" and rg.upper then
+				-- (the strip's middle direction: the toe is phi 0, the heel phi pi)
+				local phi = TAU * (k + 0.5) / SHOE_K
+				local fromToe = math.min(phi, TAU - phi)
+				if fromToe < math.rad(52) and rg.upper < 2 then
+					name = "Trim" -- (the toe cap)
+				elseif fromToe < TAU / SHOE_K * 1.01 and rg.upper >= 2 then
+					name = "Lace" -- (the strip up the instep)
+				elseif math.pi - fromToe < math.rad(27) then
+					name = "Trim" -- (the heel tab)
+				end
+			end
+			local colour = colourOf(name)
+			triangle(a, b, c, colour)
+			triangle(a, c, d, colour)
+		end
+	end
+	-- (the sole's underside: a fan from its middle; seen when the foot lifts)
+	table.insert(points, cx)
+	table.insert(points, y0 - 0.004)
+	table.insert(points, cz)
+	local middle = #points // 3 - 1
+	local sole = colourOf("Sole")
+	for k = 0, SHOE_K - 1 do
+		triangle(middle, (k + 1) % SHOE_K, k, sole)
+	end
+	-- everything so far rides the foot
+	local follow: { { number } } = table.create(#points // 3)
+	for i = 1, #points // 3 do
+		follow[i] = { 0, 1 }
+	end
+	-- THE HEEL CUP (see above): rings round the shin's bottom from the floor to just under the collar, close on the
+	-- skin, each the outline of the shin within a step of its height; a floor under it. It rides the shin.
+	if #shin >= 6 then
+		local base = #points // 3
+		local cupTop = yCollar - 0.02 * size
+		local heights = { y0 - 0.002, y0 + SHOE_SOLE * size * 0.5, soleTop }
+		local cupCount = 2 -- (hidden inside the shoe: a few rings are enough)
+		for i = 1, cupCount do
+			table.insert(heights, soleTop + (cupTop - soleTop) * i / cupCount)
+		end
+		for _, y in ipairs(heights) do
+			local r = reach(y - step, shin, y + step)
+			for k = 1, SHOE_K do
+				local out = math.max(r[k] + 0.012, 0.01)
+				table.insert(points, cx + dirs[k].X * out)
+				table.insert(points, y)
+				table.insert(points, cz + dirs[k].Y * out)
+				table.insert(follow, { 1, 1 })
+			end
+		end
+		for j = 1, #heights - 1 do
+			for k = 0, SHOE_K - 1 do
+				local k1 = (k + 1) % SHOE_K
+				local a, b = base + (j - 1) * SHOE_K + k, base + (j - 1) * SHOE_K + k1
+				local c, d = base + j * SHOE_K + k1, base + j * SHOE_K + k
+				local phi = TAU * (k + 0.5) / SHOE_K
+				local name = if heights[j] < soleTop - 1e-4 then "Sole"
+					elseif math.pi - math.min(phi, TAU - phi) < math.rad(27) then "Trim"
+					else "Upper"
+				local colour = colourOf(name)
+				triangle(a, b, c, colour)
+				triangle(a, c, d, colour)
+			end
+		end
+		table.insert(points, cx)
+		table.insert(points, y0 - 0.002)
+		table.insert(points, cz)
+		table.insert(follow, { 1, 1 })
+		local under = #points // 3 - 1
+		for k = 0, SHOE_K - 1 do
+			triangle(under, base + (k + 1) % SHOE_K, base + k, sole)
+		end
+	end
+	return { piece = { points = points, faces = faces, colours = colours, follow = follow }, on = footName,
+		joints = { footName, legName }, triangles = #faces // 4 }
 end
 
 -- ---------------------------------------------------------------- wrist wraps

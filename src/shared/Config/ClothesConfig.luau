@@ -153,9 +153,8 @@ ClothesConfig.HeadScale = 1.0
 -- Still to do before it can go live: the lift animations re-made on its skeleton for every class (in progress), clothes
 -- and gear fitted to it (none are put on it yet), the equipment sizes.
 -- ON FOR EVERYONE since 2026-12-11 (user: "publish the new bodies ... I want to test sumo on the new bodies. You can
--- publish without fully refitting everything"). Fitted so far: shorts, singlet, squat/deadlift suits, lever belt; the
--- bench shirt, wrist wraps, knee sleeves/wraps, shirts, joggers and shoes are not drawn on it yet, and the computer
--- lifters and staff are still cartoon bodies (DEVELOPMENT_STATUS).
+-- publish without fully refitting everything"). All gear is fitted to it (MuscleWear); since 2026-12-22 so are the plain
+-- clothes below: T-shirt, long sleeve, tank top, joggers and sneakers (built in code per body, no uploads).
 ClothesConfig.MuscleLiveEnabled = true
 -- (2026-12-08, user: "The new bar and plates replace the old bar and plates entirely") Barbell_02's shaft is 0.10 in
 -- radius, Barbell_01's was 0.07. The cartoon bodies' bar spots below (squatBarRest, benchBarClear) were measured for
@@ -168,6 +167,18 @@ ClothesConfig.MuscleFullAtPP = 1.0
 
 -- Folder in the character holding the clothes (rebuilt whenever the outfit or the gear toggle changes).
 ClothesConfig.FolderName = "Outfit"
+-- A MUSCLE BODY IS NEVER SEEN HALF DRESSED (user 2026-12-22, on a test picture of a bare body with red scraps at the
+-- hips: "make sure that does NOT ever happen"). A new outfit's pieces reach a player's screen a moment before they
+-- can be drawn (0.1 to 0.55 s in Studio, the first time a garment is made), so:
+--   * the clothes being replaced stay on the body under OldFolderName for a few seconds (server: MuscleWear);
+--   * each player's own game shows the new outfit, and takes the old one out of sight, in the same frame, once the new
+--     one can be drawn (client: World/MuscleWearGate, which finds the outfits by OutfitTag);
+--   * a body with no clothes on yet (just spawned, just grown) carries BareAttribute = true and FigureTag, and is
+--     kept out of sight until its first outfit is drawn.
+ClothesConfig.OldFolderName = "OutfitOld"
+ClothesConfig.OutfitTag = "MuscleWearOutfit"
+ClothesConfig.FigureTag = "MuscleWearFigure"
+ClothesConfig.BareAttribute = "MuscleWearBare"
 -- Marks a character that has the lifter body.
 ClothesConfig.BodyAttribute = "LifterBody"
 
@@ -181,6 +192,8 @@ export type Item = {
 	free: boolean,
 	-- Pieces of the item that keep their own colour (a sneaker's sole), by piece prefix.
 	fixed: { [string]: Color3 }?,
+	-- "Nothing worn" as a choice of its kind (the shirt: GAME_DESIGN §38.8, a player may go without one).
+	none: boolean?,
 }
 
 local WHITE = Color3.fromRGB(238, 238, 234)
@@ -190,6 +203,8 @@ ClothesConfig.Items = {
 	{ id = "Tee", kind = "Shirt", label = "T-SHIRT", free = true, fixed = { TeeWhite = WHITE } },
 	{ id = "LongSleeve", kind = "Shirt", label = "LONG SLEEVE", free = true, fixed = { LongSleeveWhite = WHITE } },
 	{ id = "Tank", kind = "Shirt", label = "TANK TOP", free = true },
+	-- (2026-12-22: the plain shirts are drawn on the muscle body now, so going without one has to be a choice)
+	{ id = "NoShirt", kind = "Shirt", label = "NO SHIRT", free = true, none = true },
 	{ id = "Shorts", kind = "Bottom", label = "SHORTS", free = true, fixed = { ShortsWhite = WHITE } },
 	{ id = "Joggers", kind = "Bottom", label = "JOGGERS", free = true, fixed = { JoggersWhite = WHITE } },
 	{ id = "Sneakers", kind = "Shoes", label = "SNEAKERS", free = true,

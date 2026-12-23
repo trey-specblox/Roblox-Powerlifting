@@ -380,6 +380,143 @@ function MuscleGear.bindPlaces(joints: { string }, rest: { [string]: CFrame }, h
 	return out
 end
 
+--[[
+	Several fitted pieces as ONE piece (joggers, 2026-12-22: the seat and the two long legs are fitted apart and worn as
+	one MeshPart, one thing to draw). Points, triangles and colours are put together; each piece's joints are renumbered
+	into one list, its helpers gathered. Returns the piece, the joints, the helpers and where each part's points start
+	(add it to a part's own 0-based point number).
+]]
+export type Fit = { piece: Piece, joints: { string }, helpers: { [string]: Helper }? }
+function MuscleGear.join(parts: { Fit }): (Piece, { string }, { [string]: Helper }, { number })
+	local points: { number }, faces: { number }, colours: { string }, follow: { { number } } = {}, {}, {}, {}
+	local joints: { string } = {}
+	local helpers: { [string]: Helper } = {}
+	local starts: { number } = {}
+	local jointAt: { [string]: number } = {}
+	for _, part in ipairs(parts) do
+		local base = #points // 3
+		table.insert(starts, base)
+		local jointMap: { [number]: number } = {}
+		for j, name in ipairs(part.joints) do
+			if jointAt[name] == nil then
+				table.insert(joints, name)
+				jointAt[name] = #joints - 1
+			end
+			jointMap[j - 1] = jointAt[name]
+		end
+		for name, helper in pairs(part.helpers or {}) do
+			helpers[name] = helper
+		end
+		table.move(part.piece.points, 1, #part.piece.points, #points + 1, points)
+		for _, row in ipairs(part.piece.follow or {}) do
+			local out = table.create(#row, 0)
+			for k = 1, #row, 2 do
+				out[k], out[k + 1] = jointMap[row[k]], row[k + 1]
+			end
+			table.insert(follow, out)
+		end
+		local colourMap: { [number]: number } = {}
+		for c, name in ipairs(part.piece.colours) do
+			local at = table.find(colours, name)
+			if at == nil then
+				table.insert(colours, name)
+				at = #colours
+			end
+			colourMap[c - 1] = (at :: number) - 1
+		end
+		local from = part.piece.faces
+		for f = 1, #from, 4 do
+			table.insert(faces, from[f] + base)
+			table.insert(faces, from[f + 1] + base)
+			table.insert(faces, from[f + 2] + base)
+			table.insert(faces, colourMap[from[f + 3]])
+		end
+	end
+	return { points = points, faces = faces, colours = colours, follow = follow }, joints, helpers, starts
+end
+
+--[[
+	Sews two rings of one piece's points together with a band of triangles in `colour`: `rimA` and `rimB` are 0-based
+	point numbers, each in order round its ring (either way round; the rings need not have the same number of points).
+	The band's triangles face away from the line through the two rings' middles. Both rings must ride the same joint,
+	so the band between them never stretches.
+]]
+function MuscleGear.sew(piece: Piece, rimA: { number }, rimB: { number }, colour: string)
+	local nA, nB = #rimA, #rimB
+	if nA < 3 or nB < 3 then
+		return
+	end
+	local function at(id: number): Vector3
+		return Vector3.new(piece.points[id * 3 + 1], piece.points[id * 3 + 2], piece.points[id * 3 + 3])
+	end
+	local function middle(rim: { number }): Vector3
+		local sum = Vector3.zero
+		for _, id in ipairs(rim) do
+			sum += at(id)
+		end
+		return sum / #rim
+	end
+	local cA, cB = middle(rimA), middle(rimB)
+	local axis = cB - cA
+	axis = if axis.Magnitude > 1e-6 then axis.Unit else Vector3.yAxis
+	-- (which way round each ring runs, seen along the line from A to B)
+	local function turning(rim: { number }, c: Vector3): number
+		local sum = 0
+		for i = 1, #rim do
+			sum += (at(rim[i]) - c):Cross(at(rim[i % #rim + 1]) - c):Dot(axis)
+		end
+		return sum
+	end
+	local b = rimB
+	if (turning(rimA, cA) > 0) ~= (turning(rimB, cB) > 0) then
+		b = table.create(nB, 0)
+		for i = 1, nB do
+			b[i] = rimB[nB + 1 - i]
+		end
+	end
+	-- (start B at its point nearest A's first)
+	local first, best = 1, math.huge
+	for j = 1, nB do
+		local d = (at(b[j]) - at(rimA[1])).Magnitude
+		if d < best then
+			first, best = j, d
+		end
+	end
+	local colourAt = table.find(piece.colours, colour)
+	if colourAt == nil then
+		table.insert(piece.colours, colour)
+		colourAt = #piece.colours
+	end
+	local inside = (cA + cB) / 2
+	local function triangle(p: number, q: number, r: number)
+		local pp, pq, pr = at(p), at(q), at(r)
+		local outward = (pq - pp):Cross(pr - pp):Dot((pp + pq + pr) / 3 - inside) >= 0
+		table.insert(piece.faces, p)
+		table.insert(piece.faces, if outward then q else r)
+		table.insert(piece.faces, if outward then r else q)
+		table.insert(piece.faces, (colourAt :: number) - 1)
+	end
+	local function A(i: number): number
+		return rimA[i % nA + 1]
+	end
+	local function B(j: number): number
+		return b[(first - 1 + j) % nB + 1]
+	end
+	-- (a zip: step along whichever ring makes the shorter new edge, until both are once round)
+	local i, j = 0, 0
+	while i < nA or j < nB do
+		local stepA = (at(A(i + 1)) - at(B(j))).Magnitude
+		local stepB = (at(A(i)) - at(B(j + 1))).Magnitude
+		if j >= nB or (i < nA and stepA <= stepB) then
+			triangle(A(i), A(i + 1), B(j))
+			i += 1
+		else
+			triangle(A(i), B(j + 1), B(j))
+			j += 1
+		end
+	end
+end
+
 MuscleGear.HelperTag = HELPER_TAG
 MuscleGear.HelperOf = HELPER_OF
 

@@ -238,6 +238,10 @@ task.spawn(AdminPanel.start)
 -- such gear (src/server/Economy/MuscleGear.luau).
 task.spawn(require(script:WaitForChild("World"):WaitForChild("MuscleGearJoints")).start)
 
+-- A muscle body is never seen half dressed: a new outfit shows only once all of it can be drawn, the one it replaces
+-- stays on until then, and a body with no clothes yet stays out of sight (src/server/Economy/MuscleWear.luau).
+task.spawn(require(script:WaitForChild("World"):WaitForChild("MuscleWearGate")).start)
+
 --[[
 	TEMPORARY. There is no rack, barbell or attempt-selection UI yet, so a complete
 	lift is started from the keyboard. Deleting the Dev folder and these two lines

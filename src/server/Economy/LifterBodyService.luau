@@ -556,8 +556,17 @@ function LifterBodyService.regrow(player: Player): boolean
 		return false -- (a different build: that still needs the full remake)
 	end
 	local sq, dl, bn = LifterBodyService.muscleLevels(player)
-	local muscle = MuscleBody.templatesFor(sq, dl, bn, LifterBodyService.muscleClass(player))
+	local classKg = LifterBodyService.muscleClass(player)
+	local muscle = MuscleBody.templatesFor(sq, dl, bn, classKg)
 	if muscle == nil or player.Character ~= character or character.Parent == nil then
+		return false
+	end
+	-- (THE NEW BODY'S CLOTHES ARE MADE FIRST, while the lifter still stands in the old body and the old clothes: a first
+	--  fit takes seconds, and between the swap and its clothes the body is kept out of sight on every screen
+	--  (MuscleWear, user 2026-12-22: never seen half dressed). Made ahead, that is only the moment the new pieces take
+	--  to draw.)
+	MuscleWear.warm(character, muscle, classKg)
+	if player.Character ~= character or character.Parent == nil then
 		return false
 	end
 	-- (the old clothes off and any dressing under way cancelled first: they belong to the old pieces; redress below)
@@ -587,7 +596,8 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 		local own = MuscleBody.coachTemplates(build)
 		if own and swapBody(figure, build, figure.Name, own) then
 			local wear = coachSpec.wear
-			local want = { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping, belt = wear.belt }
+			local want = { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping, belt = wear.belt,
+				top = wear.top, shoes = wear.shoes, knees = wear.knees, wrists = wear.wrists }
 			-- (tried again until they are on: as a server starts, with everything being built at once, a garment now and then
 			-- isn't made, and the gym owner stood without his shorts all server long, Studio 2026-12-20)
 			task.spawn(function()
@@ -832,8 +842,9 @@ end
 	The live muscle body's clothes (GAME_DESIGN §38.8): SHORTS ARE ALWAYS ON, in the outfit's bottom colour; a worn
 	singlet or suit (gear toggle on) replaces them, in its shop colours; a worn belt goes over either. The garments are
 	fitted to the body by the game (MuscleWear), and so are worn knee sleeves / knee wraps and wrist wraps
-	(MuscleGearLimbs, 2026-12-12), and the bench shirt (MuscleGearFit.benchShirt + MuscleGearLimbs.shirtSleeve). No
-	plain shirt or shoes for this body yet.
+	(MuscleGearLimbs, 2026-12-12), and the bench shirt (MuscleGearFit.benchShirt + MuscleGearLimbs.shirtSleeve). Since
+	2026-12-22 the CLOTHES page's plain clothes too: the outfit's shirt (T-shirt, long sleeve, tank top or none), joggers
+	in place of the shorts, and sneakers (MuscleGearFit.top, MuscleGearLimbs.sleeve / knee "pant" / shoe).
 
 	AT A MEET A SINGLET IS REQUIRED (§38.8), whatever the gear toggle says: while the lifter is in a running meet
 	(the meets' own player attributes below) the saved singlet or suit goes on even with gear off, and a lifter with
@@ -880,21 +891,43 @@ local function dressMuscle(player: Player, character: Model, worn: { [string]: s
 	local saved = if meet then PlayerDataService.getWorn(player) else nil
 	local singletId = if gearOn then worn.Singlet elseif saved then saved.Singlet else nil
 	local singlet = if singletId then ShopConfig.find(singletId) else nil
+	local outfit = PlayerDataService.getOutfit(player)
+	-- (a trim a shade off the cloth, lighter on dark cloth and darker on light: waistbands, hems, collars, cuffs)
+	local function shade(main: Color3): Color3
+		local grey = main.R * 0.3 + main.G * 0.59 + main.B * 0.11
+		return if grey < 0.25 then main:Lerp(Color3.new(1, 1, 1), 0.16) else main:Lerp(Color3.new(0, 0, 0), 0.28)
+	end
+	-- (one piece of the saved outfit: its item and its colour, or nil)
+	local function picked(kind: string): (ClothesConfig.Item?, Color3?)
+		local choice = if outfit then outfit[kind] else nil
+		local colour = if choice then ClothesConfig.colour(choice.colour) else nil
+		return if choice then ClothesConfig.item(choice.item) else nil, if colour then colour.colour else nil
+	end
 	local want: MuscleWear.Want
 	if singlet then
 		want = singletWant(singlet)
 	else
-		local outfit = PlayerDataService.getOutfit(player)
-		local choice = if outfit then outfit.Bottom else nil
-		local colour = if choice then ClothesConfig.colour(choice.colour) else nil
-		local main = if colour then colour.colour else MUSCLE_SHORTS_COLOUR
-		-- (the waistband and hems a shade off the cloth, lighter on dark shorts and darker on light ones)
-		local grey = main.R * 0.3 + main.G * 0.59 + main.B * 0.11
-		local band = if grey < 0.25 then main:Lerp(Color3.new(1, 1, 1), 0.16) else main:Lerp(Color3.new(0, 0, 0), 0.28)
-		want = { cut = if meet then "singlet" else "shorts", main = main, panel = main, piping = band }
+		local bottom, colour = picked("Bottom")
+		local main = colour or MUSCLE_SHORTS_COLOUR
+		-- (joggers in place of the shorts, the player's pick; at a meet the plain singlet stands in for either)
+		local cut = if meet then "singlet" elseif bottom and bottom.id == "Joggers" then "joggers" else "shorts"
+		want = { cut = cut, main = main, panel = main, piping = shade(main) }
 	end
 	-- (the belt and limb gear only with the gear toggle on)
 	addMuscleGear(want, if gearOn then worn else {})
+	-- THE PLAIN SHIRT AND THE SHOES (2026-12-22, GAME_DESIGN §38.8: the shirt is the player's choice, also under the
+	-- meet's singlet): the outfit's shirt unless it is "no shirt" or a bench shirt is worn (the bench shirt replaces
+	-- it, user 2026-11-29); the outfit's shoes always.
+	local shirt, shirtColour = picked("Shirt")
+	if shirt and not shirt.none and want.benchShirt == nil then
+		local main = shirtColour or Color3.fromRGB(128, 131, 138)
+		want.top = { style = shirt.id, main = main, trim = shade(main) }
+	end
+	local shoes, shoeColour = picked("Shoes")
+	if shoes then
+		local upper = shoeColour or Color3.fromRGB(232, 232, 228)
+		want.shoes = { Upper = upper, Trim = shade(upper), Sole = if shoes.fixed then shoes.fixed.SneakersSole else nil }
+	end
 	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
 	task.spawn(MuscleWear.dress, character, want)
 end
