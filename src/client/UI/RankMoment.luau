@@ -109,6 +109,19 @@ local function clear(): boolean
 	return true
 end
 
+-- True once the moment has stopped being a quiet one (a meet, a turn or a scene has begun) for about half a second.
+local function interrupted(): () -> boolean
+	local since: number? = nil
+	return function()
+		if clear() then
+			since = nil
+		elseif since == nil then
+			since = os.clock()
+		end
+		return since ~= nil and os.clock() - since > 0.5
+	end
+end
+
 local function claim(upTo: number): RankRemotes.RankRewards?
 	if remotes == nil then
 		return nil
@@ -190,8 +203,10 @@ local function toast(rank: number, heading: string, line: string, progress: numb
 	gui:Destroy()
 end
 
--- The full-screen ceremony for a new name. Returns once the player has claimed or chosen LATER.
-local function ceremony(rankBefore: number, rankAfter: number, ranksGained: number)
+-- The full-screen ceremony for a new name. Returns once the player has claimed or chosen LATER; false when a meet or a
+-- scene began while it waited for an answer (Studio 2026-12-23: left unclaimed, it lay over the whole next meet and its
+-- awards). The rewards keep waiting, and it is shown again at the next quiet moment.
+local function ceremony(rankBefore: number, rankAfter: number, ranksGained: number): boolean
 	local entry = RankConfig.Ranks[rankAfter]
 	local tierLook = RankConfig.TierLooks[entry.tier]
 	local gui = screen("RankCeremony", 40)
@@ -337,7 +352,14 @@ local function ceremony(rankBefore: number, rankAfter: number, ranksGained: numb
 			finished = true
 		end
 	end)
+	local begun = interrupted()
+	local putAside = false
 	while not finished and gui.Parent do
+		if answer == nil and begun() then
+			answer = "aside"
+			putAside = true
+			break
+		end
 		task.wait(0.1)
 	end
 	spinTween:Cancel()
@@ -345,6 +367,39 @@ local function ceremony(rankBefore: number, rankAfter: number, ranksGained: numb
 	stage.Visible = false
 	task.wait(0.3)
 	gui:Destroy()
+	return not putAside
+end
+
+-- Where a card `width` wide (at scale `base`, screen pixels) goes across, and its scale, to stay clear of the hall's panels
+-- (the MEETS list on the left, the standings on the right): in the middle of what they leave free, a little smaller when
+-- that is narrow. The card lay over the list's edge at the end of a Nationals on a small screen (Studio 2026-12-23).
+local PANEL_GAP = 10
+local function clearOfPanels(gui: ScreenGui, width: number, base: number): (number, number)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local lobby = playerGui and playerGui:FindFirstChild("LocalMeetVenue")
+	local across = gui.AbsoluteSize.X
+	local left, right = 0, across
+	if lobby and lobby:IsA("ScreenGui") and lobby.Enabled then
+		for _, panel in ipairs(lobby:GetChildren()) do
+			if panel:IsA("GuiObject") and panel.Visible and panel.AbsoluteSize.X > 60 and panel.AbsoluteSize.X < across * 0.6 then
+				local from, to = panel.AbsolutePosition.X, panel.AbsolutePosition.X + panel.AbsoluteSize.X
+				if (from + to) / 2 < across / 2 then
+					left = math.max(left, to + PANEL_GAP)
+				else
+					right = math.min(right, from - PANEL_GAP)
+				end
+			end
+		end
+	end
+	local free = right - left
+	local middle = across / 2
+	local half = width * base / 2
+	if free < 200 or (middle - half >= left and middle + half <= right) then
+		return middle, base
+	end
+	local fitted = math.min(base, math.max(0.6 * base, free / width))
+	half = width * fitted / 2
+	return if half * 2 > free then (left + right) / 2 else math.clamp(middle, left + half, right - half), fitted
 end
 
 -- One title card: the title in its colour, its tier, EQUIP or LATER (or "and N more").
@@ -363,7 +418,8 @@ local function titleCard(id: string, more: number)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.navy, C.navyDeep), Parent = card })
 	local colour = RankConfig.TitleColours[entry.tier]
 	UIFancy.glow(card, colour, 40, if entry.tier >= 3 then 0.3 else 0.6)
-	local base = UIStyle.screenScale()
+	local middle, base = clearOfPanels(gui, 600, UIStyle.screenScale())
+	card.Position = UDim2.new(0, middle, 0.42, 0)
 	local scale = make("UIScale", { Scale = 0.6 * base, Parent = card })
 	local tagLine = UIFancy.words(card, "Tag", UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 30), 26, 3, C.yellow)
 	tagLine.Text = "TITLE UNLOCKED!"
@@ -398,7 +454,8 @@ local function titleCard(id: string, more: number)
 	play(if entry.tier >= 3 then GearStatsConfig.Sounds.Big else GearStatsConfig.Sounds.Open, 0.7)
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = base }):Play()
 	local started_ = os.clock()
-	while not finished and os.clock() - started_ < 20 do
+	local begun = interrupted()
+	while not finished and os.clock() - started_ < 20 and not begun() do
 		task.wait(0.1)
 	end
 	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.6 * base }):Play()
@@ -406,14 +463,17 @@ local function titleCard(id: string, more: number)
 	gui:Destroy()
 end
 
-local function show(news: RankRemotes.RankNews)
+-- (false: put aside by a meet or a scene, to be shown again)
+local function show(news: RankRemotes.RankNews): boolean
 	tell(news.view)
 	local before, after = news.rankBefore, news.rankAfter
 	local beforeTier = if RankConfig.Ranks[before] then RankConfig.Ranks[before].tier else 0
 	local afterEntry = RankConfig.Ranks[after]
 	if afterEntry and after > before then
 		if afterEntry.tier > beforeTier and beforeTier > 0 or (beforeTier == 0 and afterEntry.tier > 1) then
-			ceremony(before, after, after - before)
+			if not ceremony(before, after, after - before) then
+				return false
+			end
 		else
 			-- A new level (or the very first rank): collect at once and say so in a toast.
 			local paid = claim(after)
@@ -434,6 +494,7 @@ local function show(news: RankRemotes.RankNews)
 	for i = 1, math.min(count, MAX_TITLE_CARDS) do
 		titleCard(news.newFeats[i], if i == MAX_TITLE_CARDS then count - MAX_TITLE_CARDS else 0)
 	end
+	return true
 end
 
 local function pump()
@@ -450,9 +511,11 @@ local function pump()
 			task.wait(1)
 			if clear() then
 				local news = table.remove(queue, 1)
-				local ok, err = pcall(show, news)
+				local ok, shown = pcall(show, news)
 				if not ok then
-					warn("[RankMoment] " .. tostring(err))
+					warn("[RankMoment] " .. tostring(shown))
+				elseif shown == false then
+					table.insert(queue, 1, news)
 				end
 			end
 		end

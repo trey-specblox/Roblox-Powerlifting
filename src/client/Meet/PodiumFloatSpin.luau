@@ -30,6 +30,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local MeetBottomPanel = require(script.Parent:WaitForChild("MeetBottomPanel"))
+
 local PodiumFloatSpin = {}
 
 local TAG = "PodiumFloat" -- PodiumFloat.Tag on the server
@@ -155,6 +157,9 @@ local function flyToInventory(trophy: Model)
 		ghost = copy
 		target = copy
 	end
+	-- (the copied button stands where the meet's bottom panel is: the panel, MEET OVER and the total, waits until the trophy
+	--  is in and the copy has gone, Studio 2026-12-23)
+	local putPanelBack = if ghost then MeetBottomPanel.clear() else nil
 	-- The trophy on screen: a copy of it in a ViewportFrame.
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Trophy"
@@ -231,6 +236,9 @@ local function flyToInventory(trophy: Model)
 					task.wait(0.45)
 				end
 				screen:Destroy()
+				if putPanelBack then
+					putPanelBack()
+				end
 			end)
 		end
 	end)

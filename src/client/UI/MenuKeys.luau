@@ -75,6 +75,8 @@ local inMeet: { [string]: boolean } = {}
 -- Whether a lift attempt was running at the last check (and a conversation is open, a bottom panel is up).
 local lifting = false
 local talking = false
+-- The scenes on now (setScene): name -> the one screen it keeps (its own), or "".
+local scenes: { [string]: string } = {}
 local barBlocked = false
 -- The meet's weight chooser is up (MockMeetUI).
 local choosing = false
@@ -130,6 +132,11 @@ local function apply()
 	if onTurn or lifting or talking or film then
 		for _, name in ipairs(HIDDEN_ON_TURN) do
 			off[name] = true
+		end
+		if not (onTurn or lifting) then
+			for _, own in pairs(scenes) do
+				off[own] = nil
+			end
 		end
 	end
 	if barBlocked then
@@ -234,7 +241,11 @@ end
 -- aside, so nothing pokes out past the dialogue's panel (user 2026-11-24, a phone), and so do the news lines at the top
 -- (RecordNews: meet calls, records), which sat over the panel; they come back as they were.
 local newsWasOn: boolean? = nil
-function MenuKeys.setTalking(on: boolean)
+-- What has the screen: a dialogue or an opening (setTalking), and any scene by its name (setScene). One ending while
+-- another is still on doesn't bring the menus back.
+local dialogue = false
+local function talkingChanged()
+	local on = dialogue or next(scenes) ~= nil
 	if on == talking then
 		return
 	end
@@ -251,6 +262,19 @@ function MenuKeys.setTalking(on: boolean)
 			newsWasOn = nil
 		end
 	end
+end
+
+function MenuKeys.setTalking(on: boolean)
+	dialogue = on
+	talkingChanged()
+end
+
+-- A scene with its own camera: the menus and chips are away and none opens by itself (the kitchen's cook and the luck
+-- wheel kept the coins and Daily Rewards over them, Studio 2026-12-23). `ownScreen`: a listed screen the scene shows its
+-- own words on (the wheel's result).
+function MenuKeys.setScene(name: string, on: boolean, ownScreen: string?)
+	scenes[name] = if on then ownScreen or "" else nil
+	talkingChanged()
 end
 
 -- Every lift attempt hides them too, and every bottom panel the bar (checked ten times a second: a few lookups).

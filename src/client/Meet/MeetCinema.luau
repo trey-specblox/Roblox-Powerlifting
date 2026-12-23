@@ -165,6 +165,11 @@ local function slideBars(current: Screen, shown: boolean)
 	TweenService:Create(current.bottom, info, { AnchorPoint = Vector2.new(0, if shown then 1 else 0) }):Play()
 end
 
+-- The lens the camera had before the film look, and gets back when it closes (nil: not open).
+function MeetCinema.homeLens(): number?
+	return if held then held.fieldOfView else nil
+end
+
 -- Whether a ritual is on screen.
 function MeetCinema.isOpen(): boolean
 	return held ~= nil

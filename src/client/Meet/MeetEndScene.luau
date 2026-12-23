@@ -28,16 +28,25 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local AwardsWall = require(Shared:WaitForChild("Meet"):WaitForChild("AwardsWall"))
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
+local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
+local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
+local SoftFollow = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SoftFollow"))
 
 local SETTINGS = LocalMeetConfig.MeetEnd
 local RENDER_NAME = "MeetEndSceneCamera"
 local FREEZE_ACTION = "MeetEndSceneFreeze"
 local WALL_MARGIN = 0.6 -- studs kept in front of a wall between the camera and the pair
 
-type Walk = { coach: Model, eye: Vector3?, started: number, seconds: number }
-type Ceremony = { gold: CFrame, line: CFrame?, lifter: Model?, referee: Model?, eye: Vector3? }
+-- (the cameras follow softly, never a jerk: user 2026-12-20, "no sharp camera turns or changes")
+local CEREMONY_FOLLOW, WALK_FOLLOW = 2.8, 4 -- how closely those cameras follow
+-- The walk's camera goes round them no faster than this as they turn (it whipped at 130 degrees a second, 2026-12-23).
+local WALK_TURN_MOST, WALK_TURN_RATE = math.rad(70), 5
+
+type Walk = { coach: Model, eye: Vector3?, started: number, seconds: number, aim: SoftFollow.SoftFollow?, off: SoftFollow.SoftFollow?,
+	way: Vector3?, wayAt: number? }
+type Ceremony = { gold: CFrame, line: CFrame?, lifter: Model?, referee: Model?, focus: SoftFollow.SoftFollow? }
 type Scene = { started: number, eye0: Vector3, eye1: Vector3, look: Vector3, seconds: number, token: number, walk: Walk?,
-	ceremony: Ceremony?, skip: (() -> ())?, line: string? }
+	ceremony: Ceremony?, skip: (() -> ())?, line: string?, coachAt: Vector3?, aim: SoftFollow.SoftFollow? }
 local PIN_NAME = "MeetEndScenePin"
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local CoachVoice = require(script.Parent:WaitForChild("CoachVoice"))
@@ -80,6 +89,7 @@ local function stop(skipped: boolean)
 	RunService:UnbindFromRenderStep(PIN_NAME)
 	ContextActionService:UnbindAction(FREEZE_ACTION)
 	setControls(true)
+	MenuKeys.setOnTurn(false)
 	MeetCinema.subtitle(nil)
 	MeetCinema.skipButton(nil)
 	MeetCinema.close()
@@ -93,6 +103,13 @@ local function stop(skipped: boolean)
 	if skipped and remotes then
 		remotes.scene:FireServer("MeetEndSkip")
 	end
+end
+
+-- A scene takes the camera over from the last lift's (MeetLiftMoment), which ran on underneath until the awards and kept
+-- the cutscenes' smoothing off through the whole end of the meet (2026-12-23). The side menus stay away as in a turn.
+local function takeCamera()
+	MeetLiftMoment.stop(false)
+	MenuKeys.setOnTurn(true)
 end
 
 -- The first solid thing (not a body: people never block the shot, they ARE the shot) from `from` along `along`.
@@ -151,10 +168,49 @@ end
 local COVER_GAP = 1.4
 local COACH_COVERS, LIFTER_COVERS = 30, 12
 
+-- (Studio 2026-12-23, a bomb-out at a Local meet: the camera stood 4 studs from the coach, his head cut off, a referee's
+-- back in front of the lot) nearer than HEAD_FITS to either of them the film's lens cuts the head off, and nobody else may
+-- stand by the camera (STRANGER_ROOM) or in front of the pair (STRANGER_GAP).
+local HEAD_FITS, TOO_NEAR = 9, 8
+local STRANGER_ROOM, STRANGER_GAP, STRANGER_COVERS = 3.5, 2, 40
+
+-- Everybody standing about near `look` but the pair at `heads`.
+local function strangersNear(look: Vector3, heads: { Vector3 }): { Vector3 }
+	local found: { Vector3 } = {}
+	local seen: { [Instance]: boolean } = {}
+	local character = Players.LocalPlayer.Character
+	if character then
+		seen[character] = true
+	end
+	for _, part in ipairs(Workspace:GetPartBoundsInRadius(look, SETTINGS.CameraDistance + 4)) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		while model and not model:FindFirstChildOfClass("Humanoid") do
+			model = model:FindFirstAncestorOfClass("Model")
+		end
+		if model and not seen[model] then
+			seen[model] = true
+			local root = model:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				local ofThePair = false
+				for _, head in ipairs(heads) do
+					if Vector3.new(root.Position.X - head.X, 0, root.Position.Z - head.Z).Magnitude < 1.5 then
+						ofThePair = true
+					end
+				end
+				if not ofThePair then
+					table.insert(found, root.Position)
+				end
+			end
+		end
+	end
+	return found
+end
+
 -- `heads`: the lifter's head, then the coach's.
 local function chooseEye(look: Vector3, forward: Vector3, heads: { Vector3 }): Vector3
 	local best: Vector3? = nil
 	local bestScore = -math.huge
+	local strangers = strangersNear(look, heads)
 	for index, degrees in ipairs(ANGLES) do
 		local turn = CFrame.Angles(0, -math.rad(degrees), 0) -- (+ turns toward the lifter's right: the coach's side)
 		local dir = (turn:VectorToWorldSpace(forward) + Vector3.new(0, 0.12, 0)).Unit
@@ -181,6 +237,24 @@ local function chooseEye(look: Vector3, forward: Vector3, heads: { Vector3 }): V
 		if room < MIN_CLEAR then
 			score -= 50
 		end
+		local flatEye = Vector3.new(eye.X, 0, eye.Z)
+		for _, head in ipairs(heads) do
+			score -= math.max(0, HEAD_FITS - (head - eye).Magnitude) * TOO_NEAR
+		end
+		for _, person in ipairs(strangers) do
+			local at = Vector3.new(person.X, 0, person.Z)
+			local blocks = (at - flatEye).Magnitude < STRANGER_ROOM
+			for _, head in ipairs(heads) do
+				local flatHead = Vector3.new(head.X, 0, head.Z)
+				-- (only someone between the camera and them: behind them they are the background)
+				if (at - flatEye).Magnitude < (flatHead - flatEye).Magnitude and gapFromLine(flatEye, flatHead, at) < STRANGER_GAP then
+					blocks = true
+				end
+			end
+			if blocks then
+				score -= STRANGER_COVERS
+			end
+		end
 		if score > bestScore then
 			bestScore, best = score, eye
 		end
@@ -193,6 +267,7 @@ local function begin(data: any)
 		return
 	end
 	stop(false)
+	takeCamera()
 	tokens += 1
 	local lifterAt: CFrame, coachAt: CFrame = data.lifterAt, data.coachAt
 	local look = (lifterAt.Position + coachAt.Position) / 2 + Vector3.new(0, SETTINGS.CameraHeight, 0)
@@ -201,7 +276,7 @@ local function begin(data: any)
 	local eye0 = chooseEye(look, forward, { lifterAt.Position + up, coachAt.Position + up })
 	local eye1 = look + (eye0 - look) * math.max(0.5, 1 - SETTINGS.CameraGlide / math.max(1, (eye0 - look).Magnitude))
 	local current: Scene = { started = os.clock(), eye0 = eye0, eye1 = eye1, look = look,
-		seconds = tonumber(data.seconds) or SETTINGS.MaxSeconds, token = tokens }
+		seconds = tonumber(data.seconds) or SETTINGS.MaxSeconds, token = tokens, coachAt = coachAt.Position }
 	current.skip = function()
 		stop(true)
 	end
@@ -220,6 +295,14 @@ local function begin(data: any)
 	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, function()
 		MeetEndScene.render(camera)
 	end)
+end
+
+-- The top of `figure`'s head (its height in the world), or nothing to speak of.
+local COACH_TOP = 7.8
+local BAND_SHARE = 0.8 -- how much of the picture the film's black bars leave
+local function headTop(figure: Model?): number
+	local head = figure and figure:FindFirstChild("Head")
+	return if head and head:IsA("BasePart") then head.Position.Y + head.Size.Y / 2 else -math.huge
 end
 
 -- One frame of whichever scene is on: the coach's two-shot, the walk to the podium or the ceremony.
@@ -263,9 +346,11 @@ function MeetEndScene.render(camera: Camera)
 				focus = if b and b:IsA("BasePart") then (a.Position + b.Position) / 2 else a.Position
 				focus += Vector3.new(0, 1.2, 0)
 			end
-			local want = focus + crowd * 12 + side * 3.5 + Vector3.new(0, 2.2, 0)
-			ceremony.eye = if ceremony.eye then ceremony.eye:Lerp(want, 0.08) else want
-			local eye = ceremony.eye :: Vector3
+			-- (the aim and the camera move together, softly: the aim used to jump to the next lifter, 15 degrees in a frame)
+			local aim = ceremony.focus or SoftFollow.new(focus)
+			ceremony.focus = aim
+			focus = aim:step(focus, CEREMONY_FOLLOW)
+			local eye = focus + crowd * 12 + side * 3.5 + Vector3.new(0, 2.2, 0)
 			camera.CFrame = CFrame.lookAt(eye, focus) * MeetCinema.handheld(t)
 			MeetCinema.focus((eye - focus).Magnitude)
 			return
@@ -298,10 +383,27 @@ function MeetEndScene.render(camera: Camera)
 				local dir = (ahead * 0.78 - right * 0.62 + Vector3.new(0, 0.16, 0)).Unit
 				local reach = SETTINGS.CameraDistance * 1.1
 				local hitAt = blockedAt(mid, dir * (reach + WALL_MARGIN))
-				local want = mid + dir * (if hitAt then math.max(4, hitAt - WALL_MARGIN) else reach)
-				local jump = walk.eye and (walk.eye - want).Magnitude > 20
-				walk.eye = if walk.eye and not jump then walk.eye:Lerp(want, 0.2) else want
-				local eye = walk.eye :: Vector3
+				local out = dir * (if hitAt then math.max(4, hitAt - WALL_MARGIN) else reach)
+				-- Both follow softly RELATIVE to the lifter, so the shot keeps up with the walk and never crops them, and a
+				-- turn of theirs swings it round gently. (The first frame starts from the shot before it.)
+				local aim = walk.aim or SoftFollow.new(if walk.eye then now.look - root.Position else mid - root.Position)
+				local off = walk.off or SoftFollow.new(if walk.eye then walk.eye - now.look else out)
+				walk.aim, walk.off = aim, off
+				mid = root.Position + aim:step(mid - root.Position, WALK_FOLLOW)
+				local wanted = off:step(out, WALK_FOLLOW)
+				local before, now_ = walk.way, os.clock()
+				if before and wanted.Magnitude > 0.1 then
+					local dt = math.clamp(now_ - (walk.wayAt or now_), 0, 0.1)
+					local left = math.acos(math.clamp(before.Unit:Dot(wanted.Unit), -1, 1))
+					local axis = before:Cross(wanted)
+					if left > 1e-3 then
+						local turn = math.min(left * (1 - math.exp(-WALK_TURN_RATE * dt)), WALK_TURN_MOST * dt)
+						wanted = CFrame.fromAxisAngle(if axis.Magnitude > 1e-4 then axis.Unit else Vector3.yAxis, turn)
+							:VectorToWorldSpace(before.Unit) * wanted.Magnitude
+					end
+				end
+				walk.way, walk.wayAt = wanted, now_
+				local eye = mid + wanted
 				camera.CFrame = CFrame.lookAt(eye, mid) * MeetCinema.handheld(t)
 				MeetCinema.focus((eye - mid).Magnitude)
 			end
@@ -314,8 +416,23 @@ function MeetEndScene.render(camera: Camera)
 		local u = math.clamp(t / now.seconds, 0, 1)
 		u = u * u * (3 - 2 * u)
 		local eye = now.eye0:Lerp(now.eye1, u)
-		camera.CFrame = CFrame.lookAt(eye, now.look) * MeetCinema.handheld(t)
-		MeetCinema.focus((eye - now.look).Magnitude)
+		-- BOTH HEADS IN THE PICTURE, whatever size they are (the muscle bodies stand up to two studs taller than the height
+		-- this shot was made for: the coach talked with his head cut off, Studio 2026-12-23).
+		local top = headTop(Players.LocalPlayer.Character)
+		if now.coachAt then
+			-- (till he is there, and as he goes: about as tall as he will be, so the shot doesn't rise after him)
+			local coach = MeetCoachLook.shownNear(now.coachAt, 4)
+			top = math.max(top, if coach then headTop(coach) else now.coachAt.Y + COACH_TOP)
+		end
+		local flat = Vector3.new(now.look.X - eye.X, 0, now.look.Z - eye.Z).Magnitude
+		local half = math.tan(math.rad(camera.FieldOfView / 2)) * BAND_SHARE
+		local up = math.clamp(top + 0.3 - half * flat - now.look.Y, 0, 4)
+		local aim = now.aim or SoftFollow.new(now.look + Vector3.new(0, up, 0))
+		now.aim = aim
+		local look = aim:step(now.look + Vector3.new(0, up, 0), CEREMONY_FOLLOW)
+		eye += Vector3.new(0, math.min(up, look.Y - now.look.Y), 0) -- (level with them, not looking up at them)
+		camera.CFrame = CFrame.lookAt(eye, look) * MeetCinema.handheld(t)
+		MeetCinema.focus((eye - look).Magnitude)
 end
 
 --[[
@@ -360,11 +477,12 @@ local function beginCeremony(data: any)
 		return
 	end
 	stop(false)
+	takeCamera()
 	tokens += 1
 	local current: Scene = { started = os.clock(), eye0 = Vector3.zero, eye1 = Vector3.zero, look = Vector3.zero,
 		seconds = tonumber(data.seconds) or 40, token = tokens, walk = nil,
 		ceremony = { gold = data.gold, line = if typeof(data.line) == "CFrame" then data.line else nil, lifter = nil,
-			referee = nil, eye = nil } }
+			referee = nil, focus = nil } }
 	current.skip = function()
 		stop(false)
 	end
@@ -417,7 +535,7 @@ function MeetEndScene.start()
 		elseif data.kind == "MeetEndCut" and scene and scene.walk then
 			-- A cut to the floor in front of the platforms: the camera jumps with them, the coach is already beside you.
 			local walk = (scene :: Scene).walk :: Walk
-			walk.eye = nil
+			walk.eye, walk.off, walk.aim = nil, nil, nil
 			pinFrom = CFrame.new()
 			pinStarted = -math.huge
 		elseif data.kind == "MeetEndCoachEnd" then

@@ -60,7 +60,12 @@ local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsL
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIFancy"))
 local PromptController = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PromptController"))
+local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
 local KitchenBackDoor = require(script.Parent:WaitForChild("KitchenBackDoor"))
+local SoftFollow = require(script.Parent:WaitForChild("SoftFollow"))
+
+-- How closely the camera follows its shots (SoftFollow: it eases in and out, never a jerk).
+local CAMERA_FOLLOW = 3.4
 
 local KitchenScene = {}
 
@@ -744,6 +749,7 @@ function KitchenScene.play(steaks: number, canSkip: boolean?, kind: string?): bo
 		return false
 	end
 	playing = true
+	MenuKeys.setScene("Kitchen", true)
 	skipping = false
 	controls(false)
 	PromptController.hide("KitchenScene", true)
@@ -754,6 +760,7 @@ function KitchenScene.play(steaks: number, canSkip: boolean?, kind: string?): bo
 	-- him to the other side, it flew through his body).
 	local wantFrom, wantAt = Vector3.zero, Vector3.zero
 	local camFrom, camAt = Vector3.zero, Vector3.zero
+	local softFrom, softAt = SoftFollow.new(camFrom), SoftFollow.new(camAt)
 	-- A short shake (the press's slam): `shakeSize` studs, dying away until `shakeUntil`.
 	local shakeUntil, shakeFor, shakeSize = 0, 1, 0
 	local function shakeCamera(size: number, seconds: number)
@@ -788,14 +795,14 @@ function KitchenScene.play(steaks: number, canSkip: boolean?, kind: string?): bo
 		wantFrom, wantAt = from, at
 		if cut or blocked(camFrom, from) then
 			camFrom, camAt = from, at
+			softFrom:jump(from)
+			softAt:jump(at)
 		end
 		hideCharacter(not withPlayer and inTheWay(from, at))
 	end
 	local usualFieldOfView = camera.FieldOfView
-	RunService:BindToRenderStep("KitchenSceneCamera", Enum.RenderPriority.Camera.Value + 2, function(dt)
-		local follow = 1 - math.exp(-dt / (0.45 * slow()))
-		camFrom = camFrom:Lerp(wantFrom, follow)
-		camAt = camAt:Lerp(wantAt, follow)
+	RunService:BindToRenderStep("KitchenSceneCamera", Enum.RenderPriority.Camera.Value + 2, function()
+		camFrom, camAt = softFrom:step(wantFrom, CAMERA_FOLLOW / slow()), softAt:step(wantAt, CAMERA_FOLLOW / slow())
 		local jolt = Vector3.zero
 		local left = shakeUntil - os.clock()
 		if left > 0 then
@@ -931,7 +938,9 @@ function KitchenScene.play(steaks: number, canSkip: boolean?, kind: string?): bo
 		-- move can fade it, and the camera stays on the two of them until he has said it.
 		local listener = if body then body.Position else chefRoot.Position + home.LookVector * 10
 		local toListener = Vector3.new(listener.X - chefRoot.Position.X, 0, listener.Z - chefRoot.Position.Z)
-		if body and toListener.Magnitude > 2 then
+		-- (a player who has walked off is too far to share a picture with him: the point between them is a bare wall, Studio
+		--  2026-12-23)
+		if body and toListener.Magnitude > 2 and toListener.Magnitude < 40 then
 			local toward = toListener.Unit
 			local side = toward:Cross(up)
 			local between = chefRoot.Position:Lerp(listener, 0.5)
@@ -1441,6 +1450,7 @@ function KitchenScene.play(steaks: number, canSkip: boolean?, kind: string?): bo
 		pcall(back)
 	end
 	table.clear(undo)
+	MenuKeys.setScene("Kitchen", false)
 	hideChef(chef :: Model, false)
 	hideCharacter(false)
 	hideSteak(zone :: Model?, false, servedName)

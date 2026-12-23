@@ -129,6 +129,7 @@ end
 
 -- A MUSCLE BODY'S OWN LIFTS (2026-12-09), then its own celebrations, emotes and walk-outs (2026-12-10): only the set this
 -- player's body uses (about 40 and 70), never all sixteen bodies'.
+local lastLifts: any, lastMoves: any = nil, nil
 local function loadOwnLifts(character: Model)
 	local deadline = os.clock() + 30
 	while character.Parent and os.clock() < deadline and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true do
@@ -143,24 +144,39 @@ local function loadOwnLifts(character: Model)
 		end
 	end
 	local lifts = MuscleLiftAnimations.forCharacter(character)
-	if lifts then
+	if lifts and lifts ~= lastLifts then
+		lastLifts = lifts
 		add(lifts.reps)
 		add(lifts.setups)
 		add(lifts.reracks)
 		add(lifts.fails or {})
 	end
 	local moves = MuscleMoveAnimations.forCharacter(character)
-	if moves then
+	if moves and moves ~= lastMoves then
+		lastMoves = moves
 		add(moves.moves)
 	end
-	load(ids)
+	if #ids > 0 then
+		load(ids)
+	end
 end
 
 function MeetAnimationPreload.start()
-	task.spawn(function()
-		local player = Players.LocalPlayer
-		loadOwnLifts(player.Character or player.CharacterAdded:Wait())
-	end)
+	-- Again whenever the body moves on to another set (weight class, training). Only the set at joining was loaded, so the
+	-- first lift after moving up showed gaps (Studio 2026-12-23).
+	local player = Players.LocalPlayer
+	local function watch(character: Model)
+		task.spawn(loadOwnLifts, character)
+		for _, name in ipairs({ ClothesConfig.MuscleClassAttribute, ClothesConfig.MuscleStatsAttribute }) do
+			character:GetAttributeChangedSignal(name):Connect(function()
+				task.spawn(loadOwnLifts, character)
+			end)
+		end
+	end
+	player.CharacterAdded:Connect(watch)
+	if player.Character then
+		watch(player.Character)
+	end
 	task.spawn(function()
 		load(allIds())
 	end)

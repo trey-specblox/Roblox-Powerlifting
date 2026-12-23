@@ -177,6 +177,7 @@ wallParams.FilterType = Enum.RaycastFilterType.Exclude
 wallParams.RespectCanCollide = true
 -- The camera attribute that turns off the cutscenes' smoothing (World/CinemaSmoother): this shot is smooth by itself.
 local NO_SMOOTH = "CinemaSmoothOff"
+local SHOT_MOVED = 2.5 -- studs: a shot worked out anew this far from the last one gets its own glide
 -- The held shot is worked out again only when the lifter's root moves this far (studs).
 local HOLD_MOVE = 0.75
 -- How far round toward the lifter's front the camera turns from the open side (1 = 45 degrees).
@@ -408,7 +409,12 @@ local function step(dt: number)
 	-- to them past a wall. (Straight there, it met the wall between the platforms and the chalk stands as a new round
 	-- opened, and snapped the rest of the way, 10 studs and 44 degrees in a frame, Studio 2026-12-20.) Then dead still.
 	local chestAt = rootAt + Vector3.new(0, 1.5, 0)
-	if current.glide == nil or (current.glide.to ~= still and current.glide.done) then
+	-- (The shot worked out anew somewhere else with the glide well on its way: a new glide from here. Drifting its end over,
+	-- the camera raced 12 studs in a quarter of a second after a missed squat, Studio 2026-12-23.)
+	local under = current.glide
+	local moved = under ~= nil and under.to ~= still and (under.done or ((under.eye - still.eye).Magnitude > SHOT_MOVED
+		and os.clock() - under.at > under.seconds * 0.35))
+	if under == nil or moved then
 		local cf = camera.CFrame
 		current.glide = { to = still, at = os.clock(), from = cf.Position - chestAt, share = 1, done = false,
 			eye = still.eye, look = still.look,
@@ -434,7 +440,7 @@ local function step(dt: number)
 			end
 		end
 		current.glide.turn = turn
-		current.glide.seconds = math.max(GLIDE_SECONDS, math.abs(math.deg(turn)) / 90)
+		current.glide.seconds = math.max(GLIDE_SECONDS, math.abs(math.deg(turn)) / 62)
 	end
 	local glide = current.glide :: Glide
 	-- (the shot worked out again on the way there, as they walk up: the same glide carries on, its end drifting over)

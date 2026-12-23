@@ -139,6 +139,11 @@ end
 -- UIScale, e.g. UIFancy.button) and hidden helper buttons (full-screen backdrops) are left alone.
 function UIMotion.hoverAll(root: Instance)
 	local function consider(d: Instance)
+		-- (A button standing straight on the screen is shrunk to fit it by UIStyle.fitToScreen: a second scale here won over
+		-- that one, and a meet's LEAVE button came out full size and cut off at a phone's edge, Studio 2026-12-23)
+		if d.Parent and d.Parent:IsA("LayerCollector") then
+			return
+		end
 		if d:IsA("GuiButton") and d:FindFirstChildOfClass("UIScale") == nil and d.BackgroundTransparency < 1 then
 			UIMotion.hover(d)
 		end

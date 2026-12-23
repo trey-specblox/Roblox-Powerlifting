@@ -35,7 +35,10 @@ local TROPHY_HEIGHT = 2.6 -- studs: big, about two heads tall
 -- Studs of air between the top of the lifter (hair, hats) and what floats. (Studio 2026-11-27: 1.6 put the #1 over the
 -- backdrop's title, LOCAL CENTRAL MEET, from the crowd's side; UIs never overlap.)
 local GAP_OVER_HEAD = 0.8
-local NUMBER_WIDTH, NUMBER_HEIGHT = 2.6, 1.8 -- studs
+-- (2.6 x 1.8 and as high as the trophy at first: from the ceremony's camera "#1" stood right on the sign's writing
+-- behind it, Studio 2026-12-23)
+local NUMBER_WIDTH, NUMBER_HEIGHT = 2.0, 1.35 -- studs
+local NUMBER_GAP = 0.3
 local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 
 local function quiet(part: BasePart)
@@ -134,7 +137,7 @@ local function numberOver(lifter: Model, place: number, folder: Instance): BaseP
 	holder.Transparency = 1
 	quiet(holder)
 	local root = lifter:GetPivot().Position
-	holder.CFrame = CFrame.new(root.X, topOf(lifter) + GAP_OVER_HEAD + NUMBER_HEIGHT / 2, root.Z)
+	holder.CFrame = CFrame.new(root.X, topOf(lifter) + NUMBER_GAP + NUMBER_HEIGHT / 2, root.Z)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "Place"
 	billboard.Size = UDim2.fromScale(NUMBER_WIDTH, NUMBER_HEIGHT)

@@ -618,6 +618,23 @@ function MeetRitualShot.onState(state: MockMeetRemotes.MeetState)
 		MeetCinema.subtitle(nil)
 		return
 	end
+	if state.phase == "Waiting" and (state :: any).curtain and run then
+		-- Nationals: on to the curtain. Its scene (NationalsCurtainScene, told by the same message, before or after this)
+		-- carries the film look on, so it is not closed here (it was: the bars and the caption went and the meet's
+		-- panels lay over the lifter, Studio 2026-12-23). If that scene couldn't start, it closes after all.
+		stopShots()
+		MeetCinema.walkShots = false
+		MeetCinema.skipButton(nil)
+		if not MeetCinema.curtainShot then
+			MeetCinema.subtitle(nil)
+		end
+		task.defer(function()
+			if run == nil and not MeetCinema.curtainShot then
+				MeetCinema.close()
+			end
+		end)
+		return
+	end
 	if run then
 		-- Anything else (they withdrew, the meet ended): all back to normal.
 		stopShots()

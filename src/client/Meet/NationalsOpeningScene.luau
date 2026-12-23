@@ -15,13 +15,13 @@
 		           far platforms have their lights when the picture comes up), fading into
 		Tour       one flying move: from high over the far end of the main stand, down across the crowd and along the lit
 		           platforms, settling on the spectators' floor in front of the announcer as the spotlight finds them
-		Announce1  the announcer from the front, the lit platform behind: who is speaking
-		Announce2  from behind them, over the shoulder: the packed stands they are speaking to
-		Announce3  close, from the front and to one side: the last line
-		Back       wide from the stage: the announcer walks back to the chair and sits
-		Coach1     over the seated lifter's shoulder onto their coach, standing in front of them
+		Announce   the same camera, settled in front of the announcer and drifting slowly closer while they speak, then turning
+		           with them as they walk back to the chair and sit
 		Rivals     the lifters they are placed against, highlighted ("there is your competition")
 		Coach2     past the coach's shoulder onto the lifter's own face, for the plan
+	(FEWER VIEWS, 2026-12-23, after the user's "there is ALOT of camera angles switches. DO NOT HAVE SO MANY that looks so
+	weird. Just have smooth camera movement": it was eight, one of them 1.6 s long: the announcer from three sides, a wide
+	one of the walk back, and the coach on his own first.)
 	Each lifter sees their platform's coach standing in front of THEIR seat: the coach is one figure shared by a
 	platform's lifters, so this screen stands them there for these few seconds and puts them back after (drawing only).
 
@@ -58,6 +58,8 @@ local FREEZE_ACTION = "NationalsOpeningFreeze"
 local SHOT_ATTRIBUTE = "NationalsSceneShot"
 -- A standing figure's head above the floor, when the figure itself can't be read.
 local HEAD_UP = 4.9
+-- How much of the way to the announcer the camera drifts while they speak.
+local ANNOUNCE_PUSH_IN = 0.26
 -- The coach stands this far in front of the seated lifter (at least: a big coach stands further off, clear of their
 -- knees, which reach 2.01 in front of the seat's middle, measured in Studio 2026-11-18).
 local COACH_AHEAD = 3.6
@@ -101,7 +103,6 @@ type Scene = {
 	announceAt: Vector3,
 	toStands: Vector3,
 	side: Vector3,
-	cuts: { number },
 	voiceLines: { Line },
 	coach: Model?,
 	coachHome: CFrame?,
@@ -438,7 +439,7 @@ end
 
 -- (eye, look, field of view, how far the sharp subject is) for `shot` at `u` (0..1 through it).
 local function frameOf(current: Scene, shot: string, u: number): (Vector3, Vector3, number, number)
-	local n, c, up = current.toStands, current.side, Vector3.yAxis
+	local up = Vector3.yAxis
 	local at = current.announceAt
 	local announcerHead = headOf(current.announcer) or (at + up * HEAD_UP)
 	local last = current.tour[#current.tour]
@@ -454,26 +455,10 @@ local function frameOf(current: Scene, shot: string, u: number): (Vector3, Vecto
 		-- (the last stretch looks at the announcer themself, wherever they stand)
 		local look = along(looks, eased):Lerp(announcerHead - up * 0.3, smooth((eased - 0.8) / 0.2))
 		return eye, look, 62 + (SETTINGS.FieldOfView - 62) * eased, (eye - look).Magnitude
-	elseif shot == "Announce1" then
-		-- Where the tour ended, on the spectators' floor, easing in.
-		local eye = last.eye:Lerp(announcerHead, 0.16 * smooth(u))
+	elseif shot == "Announce" then
+		-- Where the tour ended, on the spectators' floor, drifting in; then it stays, turning with them to the chair.
+		local eye = last.eye:Lerp(at + up * HEAD_UP, ANNOUNCE_PUSH_IN * smooth(u))
 		local look = announcerHead - up * 0.3
-		return eye, look, SETTINGS.FieldOfView, (eye - look).Magnitude
-	elseif shot == "Announce2" then
-		-- Behind them, just above their shoulder: their back to one side of the frame, the stands they are talking to
-		-- beyond. (First test: from higher up, looking up into the stands, only the top of their head was in it.)
-		local eye = at - n * 5.2 + c * (2.6 - 0.6 * u) + up * 5.9
-		local look = at + n * 30 + up * 7.5
-		-- (the crowd is the news here: sharp, the announcer's back soft in front of it)
-		return eye, look, SETTINGS.FieldOfView + 6, 34
-	elseif shot == "Announce3" then
-		local eye = at + n * (5.2 - 0.5 * u) - c * 3.2 + up * 4.5
-		local look = announcerHead - up * 0.2
-		return eye, look, SETTINGS.FieldOfView - 6, (eye - look).Magnitude
-	elseif shot == "Back" then
-		-- From up on the stage: the announcer walks back toward the chair and sits.
-		local eye = at - n * 14 - c * 7.5 + up * 6
-		local look = announcerHead - up * 0.8
 		return eye, look, SETTINGS.FieldOfView, (eye - look).Magnitude
 	end
 	-- The lifter and their coach.
@@ -483,8 +468,8 @@ local function frameOf(current: Scene, shot: string, u: number): (Vector3, Vecto
 	head = head or at
 	rootAt = rootAt or at
 	local coachHead = headOf(MeetCoachLook.shownAs(current.coach)) or (rootAt :: Vector3 + f * COACH_AHEAD + up * 1.4)
-	if shot == "Coach1" or shot == "Coach2" or (shot == "Rivals" and #rivalBodies(current) == 0) then
-		local name = if shot == "Coach1" then "Coach1" else "Coach2"
+	if shot == "Coach2" or (shot == "Rivals" and #rivalBodies(current) == 0) then
+		local name = "Coach2"
 		-- Worked out as the shot starts, and once more a moment later (the coach's copy can be a frame behind).
 		local worked = current.coachShot
 		local clock = os.clock()
@@ -498,17 +483,11 @@ local function frameOf(current: Scene, shot: string, u: number): (Vector3, Vecto
 		end
 		if worked and worked.name == name then
 			local distance = worked.distance * (1 - COACH_PUSH_IN * u)
-			local fieldOfView = if name == "Coach1" then SETTINGS.FieldOfView else SETTINGS.FieldOfView - 4
+			local fieldOfView = SETTINGS.FieldOfView - 4
 			return worked.look + worked.way * distance, worked.look, fieldOfView, distance
 		end
 	end
-	if shot == "Coach1" then
-		-- Behind the seated lifter, out to one side and well above their head, looking down onto the coach. (First tests:
-		-- close behind, the lifter's head filled half the frame and hid the coach; now it sits low in the frame's corner.)
-		local eye = head :: Vector3 - f * (4.3 - 0.3 * u) + side * 3.6 + up * 3.1
-		local look = coachHead - up * 1.0 + side * 0.5
-		return eye, look, SETTINGS.FieldOfView, (eye - look).Magnitude
-	elseif shot == "Rivals" then
+	if shot == "Rivals" then
 		local bodies = rivalBodies(current)
 		local centre, count = Vector3.zero, 0
 		for _, body in ipairs(bodies) do
@@ -572,31 +551,15 @@ local function shotAt(current: Scene, now: number): (string, number)
 	end
 	if now < current.tSpeak then
 		return "Tour", through(current.t0, current.tSpeak)
-	elseif now < current.cuts[1] then
-		return "Announce1", through(current.tSpeak, current.cuts[1])
-	elseif now < current.cuts[2] then
-		return "Announce2", through(current.cuts[1], current.cuts[2])
-	elseif now < current.tBack then
-		return "Announce3", through(current.cuts[2], current.tBack)
 	elseif now < current.tCoach then
-		return "Back", through(current.tBack, current.tCoach)
+		return "Announce", through(current.tSpeak, current.tBack)
 	end
-	local first, second = current.coachLines[1], current.coachLines[2]
-	if first and second and #current.rivals > 0 then
-		-- "There is your competition": a beat on the coach, then them; back to the lifter for the plan.
-		local rivalsFrom = first.at + 1.1
-		if now < rivalsFrom then
-			return "Coach1", through(current.tCoach, rivalsFrom)
-		elseif now < second.at - 0.1 then
-			return "Rivals", through(rivalsFrom, second.at - 0.1)
-		end
-		return "Coach2", through(second.at - 0.1, current.tEnd)
+	-- "There is your competition": them; then the lifter for the plan.
+	local second = current.coachLines[2]
+	if second and #current.rivals > 0 and now < second.at - 0.1 then
+		return "Rivals", through(current.tCoach, second.at - 0.1)
 	end
-	local half = (current.tCoach + current.tEnd) / 2
-	if now < half then
-		return "Coach1", through(current.tCoach, half)
-	end
-	return "Coach2", through(half, current.tEnd)
+	return "Coach2", through(if second and #current.rivals > 0 then second.at - 0.1 else current.tCoach, current.tEnd)
 end
 
 local function step(dt: number)
@@ -671,9 +634,9 @@ local function step(dt: number)
 	camera.FieldOfView = fieldOfView
 	MeetCinema.focus(sharp)
 	local target = CFrame.lookAt(eye, look) * MeetCinema.handheld(os.clock())
-	-- Hard cuts between shots (the tour runs straight into the first shot of the announcer); within one, it rides smoothly.
+	-- (the tour runs straight into the announcer; between the others World/CinemaSmoother glides)
 	if shot ~= current.shot then
-		local cut = not (current.shot == "Tour" and shot == "Announce1")
+		local cut = not (current.shot == "Tour" and shot == "Announce")
 		current.shot = shot
 		Players.LocalPlayer:SetAttribute(SHOT_ATTRIBUTE, shot)
 		if cut then
@@ -720,17 +683,6 @@ local function begin(data: any)
 	end
 	if #tour < 2 then
 		return
-	end
-	local cuts: { number } = {}
-	if typeof(data.announceCuts) == "table" then
-		for _, cut in ipairs(data.announceCuts) do
-			if typeof(cut) == "number" then
-				table.insert(cuts, cut)
-			end
-		end
-	end
-	if #cuts < 2 then
-		cuts = { data.tSpeak + (data.tBack - data.tSpeak) / 3, data.tSpeak + (data.tBack - data.tSpeak) * 2 / 3 }
 	end
 	local rivals: { number } = {}
 	if typeof(data.rivals) == "table" then
@@ -807,6 +759,7 @@ local function begin(data: any)
 	black.BorderSizePixel = 0
 	black.Size = UDim2.fromScale(1, 1)
 	black.Parent = card
+	UIStyle.toTheGlass(black) -- (a phone's notch left bright strips beside it)
 	local small = UIStyle.text(card, "Small", UDim2.new(0.1, 0, 0.5, -64), UDim2.new(0.8, 0, 0, 28), 22, UIStyle.Colours.white,
 		UIStyle.font(Enum.FontWeight.Bold), Enum.TextXAlignment.Center)
 	small.Text = string.upper(NationalsConfig.EventSub)
@@ -829,7 +782,7 @@ local function begin(data: any)
 
 	scene = { t0 = data.t0, tSpeak = data.tSpeak, tBack = data.tBack, tCoach = data.tCoach, tEnd = data.tEnd, tour = tour,
 		announcer = if typeof(data.announcer) == "Instance" and data.announcer:IsA("Model") then data.announcer else nil,
-		announceAt = announceAt, toStands = n, side = n:Cross(up), cuts = cuts, voiceLines = linesOf(data.voiceLines),
+		announceAt = announceAt, toStands = n, side = n:Cross(up), voiceLines = linesOf(data.voiceLines),
 		coach = if typeof(data.coach) == "Instance" and data.coach:IsA("Model") then data.coach else nil,
 		coachHome = nil, coachPlaced = false, coachLines = linesOf(data.coachLines), coachShot = nil, hiddenStaff = {}, rivals = rivals,
 		benchFacing = f,

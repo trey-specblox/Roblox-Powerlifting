@@ -6,24 +6,29 @@
 	The coach's cutscene when a player wins a rare suit at a meet (GAME_DESIGN §35.12, user 2026-11-06), played out as a scene:
 
 		the win comes, and all the screen's UI disappears at once
-		one fixed shot from then to the end: the coach walks in carrying the suit in both hands
-		the coach hands it over: the player's hands come up and take hold of it, the coach's let go, the big sound
-		nothing moves on: the two stay as they are, the coach looking at the player, and the dialogue pops up over the shot
-		with a big portrait of the coach, their name and their words:
+		YOUR coach (the one you chose, his own body and clothes) walks in carrying the suit in both hands
+		he hands it over: the player's hands come up and take hold of it, the coach's let go, the big sound
+		the two stay as they are, the coach looking at the player, and the coach's talk screen opens over the shot
+		(CoachDialogue, the same one as in the gym):
 			"You should use this..."
 			"Let me see you try it on. I have to know if you can handle it."
 		then the answers: "Let's do it." (GearRemotes.START_TEST: the server checks it and moves the player to the test) or
 		"Not yet." (MY GEAR has the same button). The suit stays locked until the test is passed.
 
+	REDONE 2026-12-23 (user, on the live game: the scene still had the old COACH screen and a plain stand-in body; and
+	"smooth camera movement, no sharp camera turns or changes. Smooth camera movement for all cinematics"; "The user is
+	never the center"). One camera move from start to end: it holds the player in the middle while the coach walks in,
+	drifts a little closer for the handover, then eases across to leave the left of the screen to the talk screen.
+
 	Hands really hold the suit: each hand is pulled by an IKControl onto a grip point on it (attachments on the suit), so the arms
 	follow it whatever size the player's body is.
 
-	Everything in the scene is a copy only this player sees: the coach, the portrait, the suit, and the player held still. Display
+	Everything in the scene is a copy only this player sees: the coach, the suit, and the player held still. Display
 	only: the suit is already saved when this starts. Whatever goes wrong, the player gets their screen and camera back.
 
 	Also plays the big sound when a test is passed.
 
-	PERFORMANCE: two figures of about 16 parts (one drawn in the portrait) and one suit (about 20 pieces, up to 10,000 triangles),
+	PERFORMANCE: one coach figure (a second in the talk screen's portrait) and one suit (about 20 pieces, up to 10,000 triangles),
 	four IK arms, for about 15 seconds, on the winner's screen only. All destroyed after.
 ]]
 
@@ -43,19 +48,24 @@ local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
+local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
+local QuestConfig = require(ConfigFolder:WaitForChild("QuestConfig"))
+local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
-local C = UIStyle.Colours
+local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
+local MenuKeys = require(UIFolder:WaitForChild("MenuKeys"))
 
 local SuitCutscene = {}
 
+local CAMERA_NAME = "SuitCutsceneCamera"
 local LINE_ONE = "You should use this..."
 local LINE_TWO = "Let me see you try it on. I have to know if you can handle it."
-local LETTER_SECONDS = 0.035
 local PAUSE_AFTER_LINE = 1.1
 -- How far off the coach starts and how far from the player they stop, in studs, and their walking speed. They stop close enough
--- for both pairs of hands to reach the suit.
+-- for both pairs of hands to reach the suit (further for two big bellies: COACH_ROOM between the bodies).
+local COACH_ROOM = 1.7
 local COACH_START = 16
 local COACH_MIN_START = 7
 local COACH_STOP = 4
@@ -74,9 +84,11 @@ local GRIP_DEPTH = 0.25
 local REACH_SECONDS = 0.45
 local LET_GO_SECONDS = 0.35
 local HANDOVER_SECONDS = 0.5
--- The one shot: from how far (it stops short of anything in the way), how far round from side-on toward the coach's back, its
--- lens and how low it looks. The player's back falls just past the answers' right edge and the width of the two figures (the
--- first in the dialogue's sizes, the second in screen heights), or as far right as this, leaving the left for the dialogue.
+-- The camera: from how far (it stops short of anything in the way), how far round from side-on toward the coach's back, its
+-- lens and how low it looks. At the talk the player's back falls just past the answers' right edge and the width of the two
+-- figures (the first in the dialogue's sizes, the second in screen heights), or as far right as this, leaving the left for
+-- the talk screen. Before that the player is AIM_PLAYER of the way from the middle of the two to themself: in the middle of
+-- the screen, with the coach coming in beside them.
 local CAMERA_BACK = 13
 local CAMERA_MIN_BACK = 5
 local CAMERA_TURN = math.rad(15)
@@ -85,8 +97,9 @@ local CAMERA_DROP = 0.1
 local ANSWERS_RIGHT_EDGE = 995
 local FIGURES_WIDTH = 0.55
 local PLAYER_MOST_ACROSS = 0.92
--- How long the answers wait before it counts as "Not yet".
-local ANSWER_SECONDS = 40
+local AIM_PLAYER = 0.6
+local DRIFT_CLOSER = 1.4 -- studs nearer by the handover
+local TALK_MOVE_SECONDS = 1.6 -- the ease across to the talk's framing
 -- Roblox's own R15 walk and stand. The arms forward are the bench shirt's, for a body with no hands to grip with.
 local WALK_ANIMATION = "rbxassetid://507777826"
 local STAND_ANIMATION = "rbxassetid://507766388"
@@ -158,25 +171,68 @@ local function suitCopy(look: ShopConfig.Item): Model?
 	return copy
 end
 
--- A copy of the coach, with no name tag and nothing in their hands.
-local function coachCopy(): Model
-	local folder = ReplicatedStorage:WaitForChild(GearRemotes.COACH_FIGURE, 10)
-	local template = folder and folder:FindFirstChild("Coach")
+-- Who coaches this player ("Owner" or a lift), asked of the server.
+local function activeCoach(): string
+	local ok, view = pcall(function()
+		return CoachingRemotes.waitForClient(ReplicatedStorage).get:InvokeServer()
+	end)
+	return if ok and typeof(view) == "table" and typeof(view.active) == "string" then view.active else CoachingConfig.OwnerId
+end
+
+-- A copy of the player's own coach in his own body and clothes, and his name; the plain meet coach when his figure isn't
+-- there. No name tag and nothing in his hands. His hands are closed: he is carrying something.
+local function coachCopy(id: string): (Model, string)
+	local figures = ReplicatedStorage:FindFirstChild(CoachingConfig.FiguresFolder)
+	local template = figures and (figures:FindFirstChild(id) or figures:FindFirstChild(CoachingConfig.OwnerId))
+	if template == nil then
+		local folder = ReplicatedStorage:WaitForChild(GearRemotes.COACH_FIGURE, 10)
+		template = folder and folder:FindFirstChild("Coach")
+	end
 	if template == nil or not template:IsA("Model") then
 		error("no coach figure")
 	end
 	local copy = template:Clone()
-	for _, child in ipairs(copy:GetChildren()) do
-		if string.sub(child.Name, 1, 9) == "Clipboard" then
-			child:Destroy()
-		end
-	end
 	for _, part in ipairs(copy:GetDescendants()) do
-		if part:IsA("BillboardGui") then
+		if part:IsA("BillboardGui") or part:IsA("ProximityPrompt") or part:IsA("BaseScript")
+			or string.sub(part.Name, 1, 9) == "Clipboard" then
 			part:Destroy()
+		elseif part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
 		end
 	end
-	return copy
+	local root = copy:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = true
+	end
+	local lift = (QuestConfig.Coaches :: any)[id]
+	return copy, if lift and lift.name then lift.name else CoachingConfig.Owner.title
+end
+
+-- A muscle body's own hand piece is a fist; its open hand is a shape of its own. Shows one or the other.
+local function openHands(body: Model, open: boolean)
+	local shapes = body:FindFirstChild("HandShapes") -- (HandShapeConfig.FolderName)
+	for _, side in ipairs({ "Left", "Right" }) do
+		local shape = shapes and shapes:FindFirstChild("Open_" .. side)
+		local hand = body:FindFirstChild(side .. "Hand")
+		if shape and shape:IsA("BasePart") and hand and hand:IsA("BasePart") then
+			hand.Transparency = if open then 1 else 0
+			shape.Transparency = if open then 0 else 1
+		end
+	end
+end
+
+-- Half a body's depth, front to back, at its chest and belly.
+local function halfDepth(body: Model): number
+	local deepest = 0
+	for _, name in ipairs({ "UpperTorso", "LowerTorso" }) do
+		local part = body:FindFirstChild(name)
+		if part and part:IsA("BasePart") then
+			deepest = math.max(deepest, part.Size.Z)
+		end
+	end
+	return deepest / 2
 end
 
 -- An arm that reaches for `target`, not at all until its Weight goes up. Nil on a body without hands.
@@ -227,120 +283,10 @@ function SuitCutscene.start()
 	bigSound.SoundId = GearStatsConfig.Sounds.Big
 	bigSound.Volume = 0.8
 	bigSound.Parent = playerGui
-	local tickSound = Instance.new("Sound")
-	tickSound.SoundId = GearStatsConfig.Sounds.Tick
-	tickSound.Volume = 0.25
-	tickSound.Parent = playerGui
 
 	remotes.suitTestPassed.OnClientEvent:Connect(function()
 		bigSound:Play()
 	end)
-
-	-- ------------------------------------------------------------ the dialogue
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "SuitCutscene"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 31
-	gui.Enabled = false
-	UIStyle.fitToScreen(gui)
-
-	-- Who is talking: the panel and, on it, a portrait, in the lower left corner. The real coach stays in the scene behind.
-	local SPEAKER_SIZE = 980
-	local speakerAt = UDim2.new(0, SPEAKER_SIZE / 2, 1, -SPEAKER_SIZE / 2)
-	local speaker = Instance.new("Frame")
-	speaker.Name = "Speaker"
-	speaker.AnchorPoint = Vector2.new(0.5, 0.5)
-	speaker.Position = speakerAt
-	speaker.Size = UDim2.fromOffset(SPEAKER_SIZE, SPEAKER_SIZE)
-	speaker.BackgroundTransparency = 1
-	speaker.ZIndex = 1
-	speaker.Parent = gui
-	local panel = Instance.new("ImageLabel")
-	panel.Name = "Panel"
-	panel.Size = UDim2.fromScale(1, 1)
-	panel.BackgroundTransparency = 1
-	panel.Image = GearStatsConfig.CutsceneArt.Panel
-	panel.ZIndex = 1
-	panel.Parent = speaker
-	local portrait = Instance.new("ViewportFrame")
-	portrait.Name = "Portrait"
-	portrait.Size = UDim2.fromScale(1, 1)
-	portrait.BackgroundTransparency = 1
-	portrait.Ambient = Color3.fromRGB(170, 170, 170)
-	portrait.LightColor = Color3.fromRGB(255, 250, 240)
-	portrait.LightDirection = Vector3.new(-0.6, -1, 0.5)
-	portrait.ZIndex = 2
-	portrait.Parent = speaker
-	local portraitWorld = Instance.new("WorldModel")
-	portraitWorld.Parent = portrait
-	local portraitCamera = Instance.new("Camera")
-	portraitCamera.FieldOfView = 30
-	-- Looks toward +Z at the coach (who faces -Z, turned to the screen's right), who stands left of the middle.
-	portraitCamera.CFrame = CFrame.lookAt(Vector3.new(-0.95, 0.9, -11.5), Vector3.new(-0.95, 0.5, 0))
-	portraitCamera.Parent = portrait
-	portrait.CurrentCamera = portraitCamera
-
-	-- The name on a black bar, and the words under it.
-	local nameBar = UIStyle.frame(gui, "NameBar", UDim2.new(0, 0, 1, -172), UDim2.fromOffset(560, 52), C.ink)
-	nameBar.BackgroundTransparency = 0.1
-	nameBar.ZIndex = 2
-	UIStyle.frame(nameBar, "Mark", UDim2.fromOffset(26, 8), UDim2.fromOffset(12, 36), C.yellow, 12)
-	local who = UIStyle.text(nameBar, "Who", UDim2.fromOffset(60, 0), UDim2.new(1, -70, 1, 0), 34, C.white, UIStyle.heading())
-	who.Text = "COACH"
-	who.TextYAlignment = Enum.TextYAlignment.Center
-	local words = UIStyle.text(gui, "Words", UDim2.new(0, 60, 1, -112), UDim2.fromOffset(1180, 100), 42, C.white, UIStyle.heading())
-	words.TextStrokeColor3 = Color3.new(0, 0, 0)
-	words.TextStrokeTransparency = 0
-	words.TextYAlignment = Enum.TextYAlignment.Top
-	words.TextWrapped = true
-	words.ZIndex = 3
-
-	-- An answer: a speech tab beside the portrait, its tail toward it.
-	local answer: string? = nil
-	local function bubble(name: string, text: string, y: number, turn: number, value: string): ImageButton
-		local tab = Instance.new("ImageButton")
-		tab.Name = name
-		tab.AnchorPoint = Vector2.new(0.5, 0.5)
-		tab.Position = UDim2.new(0, 760, 0.5, y)
-		tab.Size = UDim2.fromOffset(470, 184)
-		tab.Rotation = turn
-		tab.BackgroundTransparency = 1
-		tab.Image = GearStatsConfig.CutsceneArt.Bubble
-		tab.Visible = false
-		tab.ZIndex = 4
-		tab.Parent = gui
-		local label = UIStyle.text(tab, "Text", UDim2.new(0.2, 0, 0.14, 0), UDim2.new(0.68, 0, 0.58, 0), 38, C.white, UIStyle.heading())
-		label.Text = text
-		label.TextXAlignment = Enum.TextXAlignment.Center
-		label.TextYAlignment = Enum.TextYAlignment.Center
-		tab.Activated:Connect(function()
-			answer = value
-		end)
-		return tab
-	end
-	local yes = bubble("TakeTest", "Let's do it.", -170, -3, "Test")
-	local no = bubble("Later", "Not yet.", 10, 2, "Later")
-	gui.Parent = playerGui
-
-	local function popIn(tab: ImageButton)
-		local size = tab.Size
-		tab.Size = UDim2.fromOffset(0, 0)
-		tab.Visible = true
-		TweenService:Create(tab, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = size }):Play()
-	end
-
-	local function say(text: string)
-		words.Text = text
-		words.MaxVisibleGraphemes = 0
-		for shown = 1, #text do
-			words.MaxVisibleGraphemes = shown
-			if shown % 3 == 0 then
-				tickSound:Play()
-			end
-			task.wait(LETTER_SECONDS)
-		end
-	end
 
 	-- How far it is clear from a point along a flat direction, at head height, up to `reach`.
 	local function roomFrom(from: Vector3, direction: Vector3, reach: number, character: Model): number
@@ -373,10 +319,11 @@ function SuitCutscene.start()
 		local camera = workspace.CurrentCamera
 		-- Made first, while the game still looks normal: it can take a moment to load.
 		local suit = suitCopy(look)
+		local coach, coachName = coachCopy(activeCoach())
 
 		-- Everything off the screen, all at once.
 		for _, other in ipairs(playerGui:GetChildren()) do
-			if other:IsA("ScreenGui") and other.Enabled and other ~= gui then
+			if other:IsA("ScreenGui") and other.Enabled and string.sub(other.Name, 1, 13) ~= "CoachDialogue" then
 				other.Enabled = false
 				table.insert(hidden, other)
 			end
@@ -393,9 +340,9 @@ function SuitCutscene.start()
 		local way, startDistance = clearWay(root, character)
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + way)
 		local playerAt = root.CFrame
+		local stopAt = math.max(COACH_STOP, halfDepth(character) + halfDepth(coach) + COACH_ROOM)
 
 		-- The coach, a long way off, on the player's floor whatever size the player is.
-		local coach = coachCopy()
 		table.insert(cleanup, function()
 			coach:Destroy()
 		end)
@@ -461,7 +408,8 @@ function SuitCutscene.start()
 			setArms(coachArms, 1, 0)
 		end
 
-		-- The one shot, from the moment the UI goes. The lens is put back after.
+		-- The camera, from the moment the UI goes (CinemaSmoother eases it over from the player's own view). The lens is put
+		-- back after.
 		local oldLens = camera.FieldOfView
 		local oldType = camera.CameraType
 		camera.CameraType = Enum.CameraType.Scriptable
@@ -470,7 +418,7 @@ function SuitCutscene.start()
 			camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
 			camera.FieldOfView = oldLens
 		end)
-		local middle = playerAt.Position + way * (COACH_STOP / 2)
+		local middle = playerAt.Position + way * (stopAt / 2)
 		local room = roomFrom(middle, toCamera, CAMERA_BACK + 1, character) - 1
 		local eye = middle + toCamera * math.clamp(room, CAMERA_MIN_BACK, CAMERA_BACK) + Vector3.new(0, 1, 0)
 		-- Turned left of the player's back by just enough to put it there on this screen's shape.
@@ -480,20 +428,30 @@ function SuitCutscene.start()
 		local across = math.min(PLAYER_MOST_ACROSS, (ANSWERS_RIGHT_EDGE * UIStyle.screenScale() + FIGURES_WIDTH * screen.Y) / screen.X)
 		local turnLeft = math.atan((2 * across - 1) * halfWidth)
 		local looking = CFrame.fromAxisAngle(Vector3.yAxis, turnLeft):VectorToWorldSpace(Vector3.new(backOfPlayer.X, 0, backOfPlayer.Z).Unit)
-		local shot = CFrame.lookAt(eye, eye + looking - Vector3.new(0, CAMERA_DROP, 0))
-		local loop = RunService.RenderStepped:Connect(function()
-			camera.CFrame = shot
+		local talkShot = CFrame.lookAt(eye, eye + looking - Vector3.new(0, CAMERA_DROP, 0))
+		local aim = middle:Lerp(playerAt.Position, AIM_PLAYER)
+		local openShot = CFrame.lookAt(eye, Vector3.new(aim.X, eye.Y - 0.9, aim.Z))
+		local sceneFrom = os.clock()
+		local walkSeconds = (startDistance - stopAt) / WALK_SPEED
+		local talkFrom: number? = nil
+		local function eased(u: number): number
+			u = math.clamp(u, 0, 1)
+			return u * u * u * (u * (u * 6 - 15) + 10)
+		end
+		-- (a render step of its own, before CinemaSmoother's: set after it, its gentle way in is written over)
+		RunService:BindToRenderStep(CAMERA_NAME, Enum.RenderPriority.Camera.Value + 2, function()
+			local near = openShot + openShot.LookVector * (DRIFT_CLOSER * eased((os.clock() - sceneFrom) / (walkSeconds + 2)))
+			camera.CFrame = if talkFrom then near:Lerp(talkShot, eased((os.clock() - talkFrom) / TALK_MOVE_SECONDS)) else near
 		end)
 		table.insert(cleanup, function()
-			loop:Disconnect()
+			RunService:UnbindFromRenderStep(CAMERA_NAME)
 		end)
 
 		-- The walk.
 		local walkFrom = os.clock()
-		local walkSeconds = (startDistance - COACH_STOP) / WALK_SPEED
 		while true do
 			local u = math.min(1, (os.clock() - walkFrom) / walkSeconds)
-			local at = coachAt(startDistance + (COACH_STOP - startDistance) * u)
+			local at = coachAt(startDistance + (stopAt - startDistance) * u)
 			coach:PivotTo(at)
 			if suit then
 				suit:PivotTo(suitWith(at, CARRY_AHEAD))
@@ -541,52 +499,30 @@ function SuitCutscene.start()
 		end
 		task.wait(0.35)
 
-		-- The dialogue, over the same shot. A figure of the coach for the portrait, turned toward the answers.
-		local face = coachCopy()
-		table.insert(cleanup, function()
-			face:Destroy()
-		end)
-		face:PivotTo(CFrame.Angles(0, math.rad(24), 0))
-		face.Parent = portraitWorld
-		local posing = playOn(face, STAND_ANIMATION, Enum.AnimationPriority.Idle)
-		if posing then
-			posing:Play(0)
+		-- The talk: the camera makes room for it on the left, then the coach's own talk screen opens, on a copy of him as he
+		-- stands there.
+		openHands(coach, true)
+		talkFrom = os.clock()
+		task.wait(TALK_MOVE_SECONDS)
+		local converse = CoachDialogue.converse
+		if converse == nil then
+			return
 		end
-		words.Text = ""
-		words.MaxVisibleGraphemes = -1
-		yes.Visible, no.Visible = false, false
-		answer = nil
-		speaker.Position = speakerAt - UDim2.fromOffset(420, 0)
-		gui.Enabled = true
-		TweenService:Create(speaker, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = speakerAt }):Play()
-		task.wait(0.25)
-		say(LINE_ONE)
-		task.wait(PAUSE_AFTER_LINE)
-		say(LINE_TWO)
-		popIn(yes)
-		task.wait(0.12)
-		popIn(no)
-
-		-- Until they answer. A test the server refuses leaves the answers up, with its reason.
-		local deadline = os.clock() + ANSWER_SECONDS
-		while os.clock() < deadline do
-			if answer == "Later" then
-				break
-			elseif answer == "Test" then
-				answer = nil
-				yes.Visible = false
+		converse(coach, coachName, function(say, ask)
+			say(LINE_ONE)
+			task.wait(PAUSE_AFTER_LINE)
+			say(LINE_TWO)
+			-- Until they answer. A test the server refuses leaves the answers up, with its reason.
+			while ask({ { text = "Let's do it.", value = "Test" }, { text = "Not yet.", value = "Later" } }) == "Test" do
 				local ok, done, message = pcall(function()
 					return remotes.startTest:InvokeServer(news.pieceId)
 				end)
 				if ok and done then
 					break
 				end
-				yes.Visible = true
-				words.MaxVisibleGraphemes = -1
-				words.Text = if ok and typeof(message) == "string" then message else "That didn't go through. Try again."
+				say(if ok and typeof(message) == "string" then message else "That didn't go through. Try again.")
 			end
-			task.wait(0.05)
-		end
+		end)
 	end
 
 	local playing = false
@@ -599,6 +535,7 @@ function SuitCutscene.start()
 			return
 		end
 		playing = true
+		MenuKeys.setScene("Suit", true) -- (no menu opens over the scene: Daily Rewards did, Studio 2026-12-23)
 		local cleanup: { () -> () } = {}
 		local hidden: { ScreenGui } = {}
 		local ok, problem = pcall(scene, news, look, character, root, cleanup, hidden)
@@ -606,7 +543,6 @@ function SuitCutscene.start()
 			warn("[SuitCutscene] " .. tostring(problem))
 		end
 		-- Whatever happened, everything comes back.
-		gui.Enabled = false
 		for index = #cleanup, 1, -1 do
 			pcall(cleanup[index])
 		end
@@ -615,6 +551,7 @@ function SuitCutscene.start()
 				other.Enabled = true
 			end
 		end
+		MenuKeys.setScene("Suit", false)
 		playing = false
 	end
 

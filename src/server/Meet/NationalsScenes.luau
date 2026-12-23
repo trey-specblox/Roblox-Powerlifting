@@ -242,18 +242,7 @@ function NationalsScenes.liftOff(args: LiftOffArgs): LiftOffHandle?
 	for _, spot in ipairs(spots) do
 		centre += spot.Position / #spots
 	end
-	-- For the camera behind the lifters: how far along the line from its middle the nearest gap between two of them is
-	-- (it looks through that gap at the judge), and half the line's length.
-	local between = 0
-	local nearest = math.huge
-	for index = 1, #spots - 1 do
-		local gapAt = (spots[index].Position + outer * ((args.widths[index] or 0) / 2)):Lerp(
-			spots[index + 1].Position - outer * ((args.widths[index + 1] or 0) / 2), 0.5)
-		local along = (gapAt - centre):Dot(outer)
-		if math.abs(along) < nearest then
-			nearest, between = math.abs(along), along
-		end
-	end
+	-- Half the lifters' line's length, for the camera.
 	local spread = (spots[#spots].Position - spots[1].Position).Magnitude / 2
 
 	-- Where the tied lifters are now (the floor point between them): on their benches, then on the way over.
@@ -316,8 +305,7 @@ function NationalsScenes.liftOff(args: LiftOffArgs): LiftOffHandle?
 		kind = "LiftOff",
 		t0 = t0,
 		tWalk = tWalk,
-		-- (the judge turns the stage's front corner; a moment before the curtain parts)
-		tSide = tWalk + secondsAt(path, toCorner),
+		-- (a moment before the curtain parts)
 		tThrough = tWalk + secondsAt(path, toCurtain) - LIFT_OFF.ThroughLeadSeconds,
 		tArrive = tArrive,
 		judge = judge,
@@ -333,7 +321,6 @@ function NationalsScenes.liftOff(args: LiftOffArgs): LiftOffHandle?
 		centre = centre,
 		benchAt = benchAt,
 		spread = spread,
-		between = between,
 		toStage = toStage,
 		outer = outer,
 		stageCentre = platform.liftSpot.Position,
@@ -547,7 +534,6 @@ function NationalsScenes.opening(args: OpeningArgs): boolean
 			announceAt = spot.Position,
 			toStands = toStands,
 			chair = chair.Position,
-			announceCuts = { tSpeak + OPENING.AnnounceCuts[1], tSpeak + OPENING.AnnounceCuts[2] },
 			voiceLines = voiceLines,
 			coach = LocalMeetVenue.coachFigure(lifter.platform),
 			coachLines = coachLines,

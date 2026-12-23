@@ -12,16 +12,16 @@
 	While they wait behind the curtain (the server's "Waiting" state carries `curtain`): the film look (MeetCinema: bars,
 	soft background, every other screen away), the attempt and weight as the caption, "CLICK ANYWHERE TO STEP ONTO THE
 	PLATFORM" in the bottom bar, a warm grade, a warm light from the split onto their face (the server's top light is over
-	them, NationalsArenaVenue), and four shots in turn, each held and slowly drifting (the fwjelaa direction notes: each
+	them, NationalsArenaVenue), and two shots, each held long and slowly drifting (the fwjelaa direction notes: each
 	view shows something the last one didn't, all from the same side of the line from the lifter to the curtain):
 		Wings    wide from behind and above, the lifter alone facing the dark curtain and its lit split (their reference)
 		Profile  close beside them at head height: the rocking, the bowed head
-		Face     low in front, between them and the curtain, looking up at the bowed face
-		Low      on the floor behind them, past their legs to the light under the curtain: where they are going
-	On the click (NationalsMeetUI sends READY) or when the server walks them out anyway (the Ready state): a hard cut to the
-	STAGE SIDE, low, looking back at the curtain as their hands part it and they step through toward the camera into the
-	light (the reverse is oriented by the curtain itself), for RevealSeconds; then the walk out's own camera
-	(MeetLiftMoment) takes over.
+	On the click (NationalsMeetUI sends READY) or when the server walks them out anyway (the Ready state): the picture
+	dims over to the STAGE SIDE, low, looking back at the curtain as their hands part it and they step through toward the
+	camera into the light (the reverse is oriented by the curtain itself); then the camera goes AHEAD OF THEM along the
+	backdrop, the lens opening slowly, to the middle of the stage, where they turn to the bar and the walk out's own
+	camera (MeetLiftMoment) carries on from beside them. (Until 2026-12-23 it stood still and they walked past it: the
+	walk's camera whipped round after them at 1,300 degrees a second.)
 
 	Display only: it decides and saves nothing. PERFORMANCE: one camera move a frame while it runs; one light and one
 	colour grade, made and removed with it.
@@ -50,21 +50,25 @@ local SETTINGS = NationalsConfig.CurtainScene
 local RENDER_NAME = "NationalsCurtainScene"
 local CLICK_TEXT = "CLICK ANYWHERE TO STEP ONTO THE PLATFORM"
 local TAP_TEXT = "TAP ANYWHERE TO STEP ONTO THE PLATFORM"
-local SHOTS = { "Wings", "Profile", "Face", "Low" }
+-- (two, each held long, the last until they step out: four in turn every 4 seconds was "ALOT of camera angles switches",
+-- user 2026-12-20)
+local SHOTS = { "Wings", "Profile" }
 -- A curtain's split farther than this from the lifter isn't theirs.
 local SPLIT_NEAR = 14
 
 type Scene = {
 	split: Vector3,
 	toStage: Vector3,
-	right: Vector3,
 	toCentre: Vector3,
 	floorY: number,
 	startedAt: number,
 	shot: string?,
 	revealAt: number?,
-	revealEye: Vector3?,
-	revealLook: Vector3?,
+	-- How far along the backdrop (from the split) the reveal's camera is, and when it was last moved.
+	revealAlong: number?,
+	revealSeen: number?,
+	-- From the split to the middle of the stage, along the backdrop.
+	stageMiddle: number,
 	made: { Instance },
 }
 
@@ -195,7 +199,7 @@ end
 
 -- The waiting shots: (eye, look, field of view) for `shot` at `u` (0..1 through it).
 local function waitingShot(current: Scene, shot: string, u: number, character: Model, root: BasePart): (Vector3, Vector3, number)
-	local f, r, up = current.toStage, current.right, Vector3.yAxis
+	local f, up = current.toStage, Vector3.yAxis
 	local head = headOf(character, root)
 	local floor = Vector3.new(root.Position.X, current.floorY, root.Position.Z)
 	local split = Vector3.new(current.split.X, current.floorY, current.split.Z)
@@ -206,22 +210,17 @@ local function waitingShot(current: Scene, shot: string, u: number, character: M
 		-- the chalk stand: straight on, the frame ran past the curtain's outer end into the stands; 11 back, the coach
 		-- filled half of it (Studio tests 2026-11-18). Every shot stays on this outer side of the lifter.
 		local c = current.toCentre
-		local eye = floor - f * (7 - 1.4 * u) - c * 2.5 + up * 5.8
-		return eye, split + c * 3 + up * 4, SETTINGS.FieldOfView - 6
-	elseif shot == "Profile" then
-		local c = current.toCentre
-		local eye = head - c * 4 - f * (0.6 - 0.7 * u) - up * 0.3
-		return eye, head + f * 0.6 - up * 0.35, SETTINGS.FieldOfView
-	elseif shot == "Face" then
-		-- Low in front of them, the curtain behind the camera, looking up at the bowed face.
-		-- (second test: 2.6 away the head filled the whole frame; now head and shoulders)
-		local eye = head + f * 3.3 - up * 1.1 + r * (0.2 + 0.4 * u)
-		return eye, head - up * 0.35, SETTINGS.FieldOfView
+		-- (as tall as they are: the head of a 105 kg lifter was cut off by the top bar, Studio 2026-12-23)
+		local tall = math.max(head.Y - current.floorY, 4) / 5.6
+		local eye = floor - f * (7 - 1.4 * u) * tall - c * 2.5 + up * 5.8 * tall
+		return eye, split + c * 3 + up * 4.1 * tall, SETTINGS.FieldOfView - 6 + 8 * math.clamp(tall - 1, 0, 0.3)
 	end
-	-- Low: on the floor behind them, past their legs to the light under the curtain.
+	-- Profile: close beside them at head height, a little ahead, so it is their bowed face it shows (from level with the
+	-- shoulder, a big lifter's shoulder filled the picture, Studio 2026-12-23).
 	local c = current.toCentre
-	local eye = floor - f * (3.5 - 0.6 * u) - c * 1.5 + up * 0.7
-	return eye, split + c * 2.5 + up * 2.2, SETTINGS.FieldOfView + 6
+	local tall = math.max(head.Y - current.floorY, 4) / 5.6
+	local eye = head - c * 4.4 * tall + f * (2.7 + 0.5 * u) + up * 0.1
+	return eye, head + f * 0.2 - up * 0.45, SETTINGS.FieldOfView
 end
 
 local function step()
@@ -246,7 +245,11 @@ local function step()
 	local revealAt = current.revealAt
 	if revealAt then
 		local t = now - revealAt
-		if t >= SETTINGS.RevealSeconds then
+		-- (or as soon as they come this near the camera: the walk's camera goes ahead of them from there. Held to the end,
+		-- they walked right past it and it whipped round after them at 1,300 degrees a second, Studio 2026-12-23)
+		local c = current.toCentre
+		local gone = math.clamp((root.Position - current.split):Dot(c), 0, current.stageMiddle)
+		if t >= SETTINGS.RevealSeconds or gone > current.stageMiddle - SETTINGS.RevealTurn then
 			-- The walk out's camera (MeetLiftMoment) carries on from here.
 			stop(false)
 			return
@@ -254,12 +257,28 @@ local function step()
 		if next(hiddenParts) ~= nil then
 			showCoachesAgain()
 		end
-		local from, at = current.revealEye :: Vector3, current.revealLook :: Vector3
-		eye = from:Lerp(at, 0.14 * t / SETTINGS.RevealSeconds)
-		look = at
-		fieldOfView = SETTINGS.FieldOfView
+		local want = math.min(gone + SETTINGS.RevealLead, current.stageMiddle + SETTINGS.RevealPast)
+		local kept = current.revealAlong or want
+		kept += (want - kept) * (1 - math.exp(-5 * (now - (current.revealSeen or now))))
+		current.revealAlong, current.revealSeen = kept, now
+		local share = gone / math.max(current.stageMiddle, 1)
+		share = share * share * (3 - 2 * share)
+		eye = Vector3.new(current.split.X, current.floorY, current.split.Z) + c * kept + current.toStage * (5.2 - 0.7 * share)
+			+ Vector3.yAxis * (3 + share)
+		look = root.Position + Vector3.yAxis * 1.2
+		-- (the lens is the game's own again by the time the walk's camera takes over: it jumped from 42 to 70 in one frame)
+		fieldOfView = SETTINGS.FieldOfView + ((MeetCinema.homeLens() or 70) - SETTINGS.FieldOfView) * share
 		cut = current.shot ~= "Reveal"
+		if cut then
+			-- (to the other side of the cloth: the picture dims over, the camera never flies through the curtain)
+			camera:SetAttribute("CinemaDimNext", true)
+		end
 		current.shot = "Reveal"
+		camera.FieldOfView = fieldOfView
+		MeetCinema.focus((eye - look).Magnitude)
+		-- (it moves with them exactly: easing after them on top of that would only trail)
+		camera.CFrame = CFrame.lookAt(eye, look) * MeetCinema.handheld(now)
+		return
 	else
 		-- (the coach kept out of the waiting shots; shown again for the reveal)
 		if now >= nextCoachLook then
@@ -267,9 +286,9 @@ local function step()
 			hideCoachesNear(root.Position)
 		end
 		local elapsed = now - current.startedAt
-		local index = math.floor(elapsed / SETTINGS.ShotSeconds)
-		local shot = SHOTS[index % #SHOTS + 1]
-		local u = (elapsed % SETTINGS.ShotSeconds) / SETTINGS.ShotSeconds
+		local index = math.min(math.floor(elapsed / SETTINGS.ShotSeconds), #SHOTS - 1)
+		local shot = SHOTS[index + 1]
+		local u = math.min(1, elapsed / SETTINGS.ShotSeconds - index)
 		eye, look, fieldOfView = waitingShot(current, shot, u, character, root)
 		cut = shot ~= current.shot
 		current.shot = shot
@@ -277,7 +296,7 @@ local function step()
 	camera.FieldOfView = fieldOfView
 	local target = CFrame.lookAt(eye, look) * MeetCinema.handheld(now)
 	MeetCinema.focus((eye - headOf(character, root)).Magnitude)
-	-- Hard cuts between shots; within one, a slow drift.
+	-- (between shots World/CinemaSmoother glides; within one, a slow drift)
 	camera.CFrame = if cut then target else camera.CFrame:Lerp(target, 0.25)
 end
 
@@ -360,8 +379,8 @@ local function begin(state: any)
 	grade.Parent = Lighting
 	table.insert(made, grade)
 
-	scene = { split = split, toStage = flat, right = right, toCentre = toCentre, floorY = floorY, startedAt = os.clock(),
-		shot = nil, revealAt = nil, revealEye = nil, revealLook = nil, made = made }
+	scene = { split = split, toStage = flat, toCentre = toCentre, floorY = floorY, startedAt = os.clock(),
+		shot = nil, revealAt = nil, stageMiddle = if centre then math.abs((centre - split):Dot(toCentre)) else 12, made = made }
 	MeetCinema.open()
 	MeetCinema.curtainShot = true
 	local lift = if typeof(state.lift) == "string" then string.upper(state.lift) else ""
@@ -379,14 +398,7 @@ local function reveal()
 	if current == nil or current.revealAt then
 		return
 	end
-	local f, up = current.toStage, Vector3.yAxis
-	local split = Vector3.new(current.split.X, current.floorY, current.split.Z)
 	current.revealAt = os.clock()
-	-- (Ahead of them on the walkway behind the stage, just off their line: they come through the curtain, turn and walk
-	-- toward the camera and past it, 3 studs to its side, to the steps at the middle of the stage's back edge. First test,
-	-- straight in front, they walked right through the camera.)
-	current.revealEye = split + current.toCentre * 11 + f * 6 + up * 3
-	current.revealLook = split + f * 1.5 + up * 3.7
 	MeetCinema.line(nil)
 end
 

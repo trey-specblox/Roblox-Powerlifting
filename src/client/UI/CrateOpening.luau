@@ -61,6 +61,30 @@ local CONFIRM_SECONDS = 3
 local player = Players.LocalPlayer
 local busy = false
 
+-- The opening's camera. Set in a render step of its own, not after the frame (RenderStepped): those run after
+-- World/CinemaSmoother, whose gentle way in was written over, so the opening began with a hard cut (2026-12-23).
+local CAMERA_NAME = "CrateOpeningCamera"
+local cameraView: CFrame? = nil
+
+local function takeCamera(view: CFrame)
+	cameraView = view
+	RunService:BindToRenderStep(CAMERA_NAME, Enum.RenderPriority.Camera.Value + 2, function()
+		local camera = Workspace.CurrentCamera
+		if cameraView then
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame = cameraView
+		end
+	end)
+end
+
+local function releaseCamera()
+	if cameraView then
+		cameraView = nil
+		RunService:UnbindFromRenderStep(CAMERA_NAME)
+		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	end
+end
+
 -- The crate's meshes load in the background from the start (Studio 2026-11-29: loaded on the first opening, it stood still
 -- for about 2 s first).
 task.spawn(function()
@@ -268,7 +292,6 @@ local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
 
 	-- The close camera: beside the player and the crate, looking between them, moving in as it rattles.
 	local camera = Workspace.CurrentCamera
-	local oldType = camera.CameraType
 	local mid = (root.Position + ground) / 2 + Vector3.new(0, 1, 0)
 	-- (the side with a clear view of both, so the camera isn't behind a wall)
 	local side = ahead:Cross(Vector3.yAxis)
@@ -279,8 +302,7 @@ local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
 	end
 	local farEye = mid + side * 10 + Vector3.new(0, 3.6, 0) - ahead * 2
 	local nearEye = mid + side * 8 + Vector3.new(0, 3, 0) - ahead * 1.5
-	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(farEye, mid)
+	takeCamera(CFrame.lookAt(farEye, mid))
 	camera.Focus = CFrame.new(mid)
 
 	local dropAt = INTRO.DropSeconds
@@ -319,7 +341,7 @@ local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
 			entry.part.CFrame = place * crateMove * swung(entry.hinge, -INTRO.LatchDegrees * (1 - (1 - u) ^ 2)) * entry.base
 		end
 		local push = math.clamp((t - dropAt) / (latchAt - dropAt), 0, 1)
-		camera.CFrame = CFrame.lookAt(farEye:Lerp(nearEye, push * push * (3 - 2 * push)), mid)
+		cameraView = CFrame.lookAt(farEye:Lerp(nearEye, push * push * (3 - 2 * push)), mid)
 		camera.Focus = CFrame.new(mid)
 		if not dropped and t >= dropAt then
 			dropped = true
@@ -347,7 +369,7 @@ local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
 	end
 	-- Behind the full light: the crate goes and the camera comes back.
 	model:Destroy()
-	camera.CameraType = oldType
+	releaseCamera()
 end
 
 -- ---------------------------------------------------------------- the character opening it (GearStatsConfig.CrateOpen)
@@ -602,7 +624,6 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 
 	-- The close camera: beside them, looking between the character and the crate.
 	local camera = Workspace.CurrentCamera
-	local oldType = camera.CameraType
 	local cratePos = home.Position + Vector3.new(0, 0.6, 0)
 	local mid = (root.Position + cratePos) / 2 + Vector3.new(0, 0.3, 0)
 	local side = ahead:Cross(Vector3.yAxis)
@@ -613,7 +634,7 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 	end
 	local farEye = mid + side * 9 + Vector3.new(0, 3.2, 0) - ahead * 1.5
 	local nearEye = mid + side * 7.5 + Vector3.new(0, 2.6, 0) - ahead * 1
-	camera.CameraType = Enum.CameraType.Scriptable
+	takeCamera(CFrame.lookAt(farEye, mid))
 
 	track:Play(0.1)
 	local loading = 0
@@ -681,7 +702,7 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 			lidded = true
 		end
 		local push = math.clamp(t / OPEN.Lid, 0, 1)
-		camera.CFrame = CFrame.lookAt(farEye:Lerp(nearEye, push * push * (3 - 2 * push)), mid)
+		cameraView = CFrame.lookAt(farEye:Lerp(nearEye, push * push * (3 - 2 * push)), mid)
 		camera.Focus = CFrame.new(mid)
 		if t >= OPEN.Flash then
 			local u = math.min(1, (t - OPEN.Flash) / INTRO.FlashSeconds)
@@ -697,7 +718,7 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 	-- Behind the full light: the crate goes, the character stands back up and the camera comes back.
 	track:Stop(0.3)
 	parts.model:Destroy()
-	camera.CameraType = oldType
+	releaseCamera()
 	return true
 end
 
@@ -945,10 +966,7 @@ function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece:
 	if humanoid and humanoid.Parent then
 		humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower = walk, jump, power
 	end
-	local camera = Workspace.CurrentCamera
-	if camera.CameraType == Enum.CameraType.Scriptable then
-		camera.CameraType = Enum.CameraType.Custom
-	end
+	releaseCamera()
 	PromptController.hide("CrateOpening", false)
 	MenuKeys.setTalking(false)
 	busy = false

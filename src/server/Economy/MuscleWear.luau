@@ -78,6 +78,7 @@ local COTTON = Enum.Material.Plastic
 local SERIAL = "MuscleWearSerial" -- on the character: the latest request wins
 local OLD_KEEP = 3 -- seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
 local TINT_AFTER = 0.6 -- seconds after the swap before legs or arms take their new cloth's colour (see dress)
+local CLEAR_NOTICE = 0.15 -- seconds between the news that a body's clothes are coming off and their going
 local BARE_MAX = 12 -- seconds a body cleared of its clothes (regrow) is marked bare at most, should no dress follow
 local SKIN = "MuscleWearSkin" -- on the hips' piece: its own skin colour, kept in case it is ever needed back
 -- (and on each leg and arm piece: under joggers the legs' pieces take the joggers' colour, under a long sleeve the arms'
@@ -207,6 +208,9 @@ function MuscleWear.clear(character: Model)
 	local serial = ((character:GetAttribute(SERIAL) :: number?) or 0) + 1
 	character:SetAttribute(SERIAL, serial)
 	markBare(character)
+	-- (every screen hears that the clothes are about to go BEFORE they go: sent together, the clothes were gone a frame
+	-- before the news, and the body stood bare for it, Studio 2026-12-23, 2 frames in 16 changes)
+	task.wait(CLEAR_NOTICE)
 	for _, child in ipairs(character:GetChildren()) do
 		if child.Name == ClothesConfig.FolderName or child.Name == ClothesConfig.OldFolderName then
 			child:Destroy()
@@ -309,13 +313,29 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 	if fitted == nil or not alive() then
 		return nil, nil, nil
 	end
+	-- The plain shirt's body (2026-12-22), fitted before the shorts are drawn: it is laid on them, and says which part of
+	-- them it hides (that part is not drawn, so it can never come through the shirt).
+	local topStyle = if top and (top.style == "LongSleeve" or top.style == "Tank") then top.style else "Tee"
+	local topMode = if cut == "singlet" then "under" elseif want.belt then "belted" else "loose"
+	local topKey = string.format("%s|top%s%s%s", body, if topStyle == "Tank" then "Tank" else "Crew", topMode, cut)
+	local fittedTop: MuscleGearFit.Fitted? = nil
+	if top and not want.benchShirt then
+		fittedTop = fitOnce(topKey, function()
+			return MuscleGearFit.top(t.body, t.rest, jointAt, width, topStyle, topMode, fitted)
+		end)
+		if not alive() then
+			return nil, nil, nil
+		end
+	end
+	local tucked = if fittedTop then fittedTop.bottoms else nil
+	local lower = if tucked then tucked else fitted.singlet
 	local folder = Instance.new("Folder")
 	folder.Name = ClothesConfig.FolderName
 	-- (an all-over print, the TTT singlet 2026-12-19: the cloth itself carries the picture; its printed colours are built
 	--  white so the picture shows true, the trims keep theirs)
 	local wrap = if want.print and want.print.mode == "wrap" and cut == "singlet" and t.rest.UpperTorso then want.print else nil
-	local cloth, centre = copyOf(string.format("%s|%s|%s%s%s|%s", body, cut, hex(want.main), hex(want.panel), hex(want.piping),
-		if wrap then wrap.image else ""), function()
+	local cloth, centre = copyOf(string.format("%s|%s|%s%s%s|%s%s", body, cut, hex(want.main), hex(want.panel), hex(want.piping),
+		if wrap then wrap.image else "", if tucked then topKey else ""), function()
 		if wrap then
 			local part, at = MuscleGear.build(fitted.singlet, { Main = Color3.new(1, 1, 1), Panel = Color3.new(1, 1, 1),
 				Piping = want.piping }, fitted.joints, MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers),
@@ -325,7 +345,7 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			end
 			return part, at
 		end
-		return MuscleGear.build(fitted.singlet, { Main = want.main, Panel = want.panel, Piping = want.piping }, fitted.joints,
+		return MuscleGear.build(lower, { Main = want.main, Panel = want.panel, Piping = want.piping }, fitted.joints,
 			MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers))
 	end)
 	if cloth == nil or not alive() then
@@ -474,16 +494,11 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 	-- The plain shirt (2026-12-22): its body fitted like the bench shirt's (MuscleGearFit.top), its sleeves like the
 	-- limb gear (MuscleGearLimbs.sleeve). Not under a bench shirt (the caller leaves it out then).
 	if top and not shirt then
-		local style = if top.style == "LongSleeve" or top.style == "Tank" then top.style else "Tee"
-		local mode = if cut == "singlet" then "under" elseif want.belt then "belted" else "loose"
+		local style = topStyle
 		local palette = { Body = top.main, Trim = top.trim }
-		local fitKey = string.format("%s|top%s%s", body, if style == "Tank" then "Tank" else "Crew", mode)
-		local fittedTop: MuscleGearFit.Fitted? = fitOnce(fitKey, function()
-			return MuscleGearFit.top(t.body, t.rest, jointAt, width, style, mode)
-		end)
 		if fittedTop and alive() then
 			local ft = fittedTop
-			local part, topCentre = copyOf(string.format("%s|%s%s", fitKey, hex(top.main), hex(top.trim)), function()
+			local part, topCentre = copyOf(string.format("%s|%s%s", topKey, hex(top.main), hex(top.trim)), function()
 				return MuscleGear.build(ft.singlet, palette, ft.joints, MuscleGear.bindPlaces(ft.joints, t.rest, ft.helpers))
 			end)
 			if part then

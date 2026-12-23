@@ -75,7 +75,7 @@ end
 
 --[[
 	The back wall's hall side round the records board: brick from the dado to the eaves, the board left uncovered
-	(it stands 0.06 off the wall, as thick as the lining). Without a board, the whole wall.
+	(it stands 0.06 off the wall, as thick as the lining). Without a board, nothing: the wall stays as it is.
 ]]
 local function liningRoundBoard(parent: Instance, model: Model, plan: StarterGymConfig.Footprint): number
 	local cfg = StarterGymConfig.HallFinish
@@ -97,6 +97,11 @@ local function liningRoundBoard(parent: Instance, model: Model, plan: StarterGym
 				by0, by1 = math.min(by0, part.Position.Y - part.Size.Y / 2), math.max(by1, part.Position.Y + part.Size.Y / 2)
 			end
 		end
+	end
+	-- No board on this wall any more: the wall keeps its own plaster and band, as it has looked since. (Measured without
+	-- one, the pieces came out endless and lay a million studs under the map, Studio 2026-12-23.)
+	if bx0 > bx1 then
+		return 0
 	end
 	local hasBoard = bx0 > x0 and bx1 < x1 and by0 > floorY and by1 < eaveY
 

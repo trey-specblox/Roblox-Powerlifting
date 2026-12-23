@@ -7590,6 +7590,8 @@ in a setting."
   going over them. Wired to muscle bodies 2026-12-09 (user: "Yes, wire them"; `MuscleWear.luau`): shorts in the
   outfit's bottom colour, a worn singlet or suit in its shop colours instead, a worn belt over either. Shirts
   and shoes followed 2026-12-22 (next point).
+- **On a phone the clothes colours are wide chips in two rows** (Claude's detail, 2026-12-23, the user can change it): the
+  round dots came out 11 pixels wide there. A computer keeps the dots.
 - **Shirts, joggers and sneakers on the muscle body (user, 2026-12-22):** the CLOTHES page's T-shirt, long sleeve,
   tank top, joggers and sneakers are fitted per body in the player's colours. **The default shirt stays the grey
   T-shirt** ("keep grey tee"); going without one is the choice NO SHIRT. **Sleeves look the same length on every
@@ -7779,12 +7781,17 @@ pay and the Worlds spot; 3) the new arena from the user's photos, in Blender, th
 >     drape.
 >   - **Waiting behind it (the lifter's own screen):** the film look (black bars, soft background, the attempt and weight
 >     as a caption, "CLICK ANYWHERE TO STEP ONTO THE PLATFORM" in the bottom bar), a warm top light over them, warm pools
->     of light on the curtain and on their face, a cool fill from behind, and four slow shots in turn: wide from behind
->     looking across the curtain, their profile, their face from low in front, and a low shot past their legs to the light
->     under the curtain. The flow-state rocking plays throughout.
+>     of light on the curtain and on their face, a cool fill from behind, and **two** slow shots: wide from behind
+>     looking across the curtain, then their profile, held until they step out (four in turn until 2026-12-23; user
+>     2026-12-20: "DO NOT HAVE SO MANY ... Smooth camera movement for all cinematics"). The flow-state rocking plays
+>     throughout.
 >   - **The click:** their hands come up together into the split, push the halves apart and hold them wide as they step
->     through (an arms-only move over the walk). The camera cuts to the stage side, low, as the curtain parts and they
->     come through toward it, then the usual walk-out camera follows them to the bar.
+>     through (an arms-only move over the walk). The camera goes over to the stage side, low (through a short dim, no cut), as the curtain parts and they
+>     come through toward it, travels ahead of them along the backdrop, and stays ahead of them to the bar (2026-12-23).
+>   - **The walk back (State and Nationals, 2026-12-23, "Smooth camera movement for all cinematics"):** one camera stays with
+>     the lifter from the lights to the next weight, as at Local meets. At State it steps to their side while they choose; at
+>     Nationals it dims over to a still view backstage as they go through the curtain. The walking camera turns at most 100
+>     degrees a second round corners, and the shot held after the lights starts softly.
 >   - **[DECIDED BY THE USER, 2026-11-18] The curtain line is closed all the way across** ("place a curtain that coveres
 >     these open areas"): black curtain runs fill the gaps between the stage sets and out to the side barricades, so
 >     nobody sees past the sets into the lifters' zone or the warm-up area. The coach follows the lifter through the
@@ -7854,11 +7861,12 @@ pay and the Worlds spot; 3) the new arena from the user's photos, in Blender, th
 >   - **The judge is the platform's head referee**: gets up off the chair with the **score sheet** (the coach's
 >     clipboard, in the left hand), walks along the stage's front behind the side referee, down the stage's side, along
 >     the walkway behind it and **through the curtain's split** (the curtain parts, as for a lifter).
->   - **Seven shots:** the tied lifters on their bench from in front ("74 KG · LEVEL ON 512.5 KG / TIED FOR 1ST PLACE");
->     the judge standing at the chair with the packed stands behind, turning to go; the judge coming down the stage's
->     side toward the camera; in the lifters' zone as the curtain parts and the judge steps through, stops and looks
->     over; from beside the judge as the lifters get up and walk across to them; from behind and above the lifters,
->     between their shoulders, as the judge tells them; past the judge's shoulder onto the lifters' faces for the rules.
+>   - **Five shots** (seven until 2026-12-23; fewer after the user's "there is ALOT of camera angles switches ... Just have
+>     smooth camera movement ... for all cinematics", 2026-12-20): the tied lifters on their bench from in front ("74 KG ·
+>     LEVEL ON 512.5 KG / TIED FOR 1ST PLACE"); the judge getting up with the packed stands behind, the camera turning with
+>     them along the stage; in the lifters' zone as the curtain parts and the judge steps through, stops and looks over;
+>     from beside the judge as the lifters get up and walk across to them; past the judge's shoulder onto the lifters' faces
+>     for all the judge says. The camera glides from one to the next, or dims softly where it can't.
 >   - **What the judge says, shown in the bottom bar and SPOKEN** (user 2026-11-18: "tell elevenlabs to generate the
 >     same voice for the text": the announcer's own voice, since the announcer is the head judge; ElevenLabs "David -
 >     Sports Arena Announcer", firm, raising his voice over the packed arena). The words on screen and aloud are the
@@ -7892,14 +7900,14 @@ pay and the Worlds spot; 3) the new arena from the user's photos, in Blender, th
 >   - **The announcer** is the head referee of the platform nearest the middle that has lifters: gets up, walks round the
 >     chair to stand between it and the barricades facing the stands, a spotlight comes on, and the recorded welcome plays
 >     over the hall's speakers for everyone in the hall (the words run in the bottom bar in step with it; the crowd
->     cheers after "Central Nationals!" and at the end). Three shots: from the front with the lit platform behind; from
->     behind him with the packed stands he is talking to (their lights up a little for it); close for the last line.
+>     cheers after "Central Nationals!" and at the end). **One slowly drifting shot** from the front with the lit platform behind, staying on him back to the
+>     chair (three shots until 2026-12-23; fewer views, as the user asked on 2026-12-20).
 >     He holds a **microphone** to his mouth in his closed right hand and talks with the open left arm in step with the
 >     words (wide to the crowd, up on "Nationals", back at the platforms on "these lifters", three beats on "all or
 >     nothing battle", up on "Worlds", an open palm and a nod on "begin shortly").
 >   - **Back to the seat:** he walks back to the chair and sits (the microphone goes away with him).
 >   - **The coach:** each lifter sees their platform's coach standing in front of THEIR seat, talking. Alone in the class
->     on a points meet: the first line, over two shots. With rivals: "Alright, there is your competition." cuts to the
+>     on a points meet: the first line, one held shot. With rivals: "Alright, there is your competition." goes to the
 >     rivals on the bench **outlined in yellow**, then back to the lifter's own face for "We are going to play it
 >     smart...". Rivals are the rest of their class, or everyone when the meet is on points.
 >   - **Claude's addition, for the user to change:** on a points meet a lifter whose class still has others in it hears

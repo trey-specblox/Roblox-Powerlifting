@@ -64,16 +64,28 @@ local CARD_SHOWN = UDim2.fromOffset(0, 0)
 local CARD_HIDDEN = UDim2.fromOffset(0, 260)
 -- The camera attribute that turns off the cutscenes' smoothing (World/CinemaSmoother.NoSmoothAttribute).
 local NO_SMOOTH = "CinemaSmoothOff"
+-- (CinemaSmoother's: the next cut dims over)
+local DIM_NEXT = "CinemaDimNext"
+-- After the last lift the meet moves the lifter to where the coach talks to them: this long the camera stays as it is, for
+-- the end scene to glide on from (it chased the lifter across the hall for a moment: a turn of 110 degrees, 2026-12-23).
+local OVER_HOLD = 2.5
 -- How long the walk's tracking shot takes to bring its aim from where the camera looked onto the lifter (seconds).
 local TRACK_AIM_SECONDS = 0.8
 -- While the lights are up, the camera keeps this far from their head (studs).
-local HOLD_ROOM = 6.5
+local HOLD_ROOM = 8
+local SET_ROOM = 7
+-- Off the bench they stand up TOWARD the camera: it eases back this far as soon as the bar is racked (a big lifter's back
+-- filled the picture from top to bottom, 120 kg, Studio 2026-12-23), and never further back than HOLD_BACK_MOST.
+local HOLD_BACK_BENCH, HOLD_BACK_MOST = 3.5, 5.5
 -- A part this see-through doesn't stop the camera (the hall's hidden walls).
 local CLEAR_PART = 0.95
 
 type Stage = "Walk" | "Set" | "Hold" | "Release" | "Home"
+local LENS_SECONDS = 1.5
 type Run = {
 	stage: Stage,
+	-- The lens opening again after the ritual's film look (from, to, when it began), LENS_SECONDS long.
+	lens: { from: number, to: number, at: number }?,
 	lift: string,
 	stageStart: number,
 	-- The shot at the bar, in the world, once the lifter is there.
@@ -109,7 +121,11 @@ type Run = {
 	setAim: Vector3?,
 	setTurn: number?,
 	setSeconds: number?,
-	followHome: boolean?, -- the walk back is followed too (Local meets)
+	followHome: boolean?, -- the walk back is followed too
+	homeAside: boolean?, -- nothing takes over as they choose (State and up): the camera steps aside (homeRest)
+	throughAt: number?, -- when the walk back went through a Nationals curtain (homeThrough)
+	chooseAt: Vector3?, -- where they were as the choosing opened
+	homeRest: { at: number, chest: Vector3, from: Vector3, to: Vector3, seconds: number }?,
 	homeAt: Vector3?,
 	holdBack: number?,
 	stillSince: number?,
@@ -125,11 +141,14 @@ type Run = {
 	releaseFrom: Vector3?,
 	releaseTo: Vector3?,
 	releaseSeconds: number?,
+	-- The meet is over (os.clock() then): the shot is held for the scene that comes next.
+	overAt: number?,
 	-- The rack of this turn (its value leaves the lifter as the lift ends).
 	rack: Instance?,
 	releaseAim: Vector3?,
 	-- How far back the camera is eased off the lifter's own body (offBody), and the bar shot's place before that.
 	bodyPush: number?,
+	headTip: number?, -- how far the aim is tipped up for the head (headInShot)
 	baseEye: Vector3?,
 }
 
@@ -538,6 +557,9 @@ local function finish(restore: boolean)
 	end
 	run = nil
 	RunService:UnbindFromRenderStep(RENDER_NAME)
+	if current.lens then
+		Workspace.CurrentCamera.FieldOfView = current.lens.to
+	end
 	Workspace.CurrentCamera:SetAttribute(NO_SMOOTH, nil)
 	hideCard()
 	MenuKeys.setOnTurn(false)
@@ -557,7 +579,14 @@ end
 -- The coach's ritual skipped on the way out, or done at the bar: the film look ends and the card comes up.
 local function endRitual(current: Run)
 	current.ritualWalk = false
+	-- (the film's narrow lens opens slowly: it jumped from 42 to 70 degrees in one frame at the bar)
+	local camera = Workspace.CurrentCamera
+	local narrow = camera.FieldOfView
 	MeetCinema.close()
+	if math.abs(camera.FieldOfView - narrow) > 0.5 then
+		current.lens = { from = narrow, to = camera.FieldOfView, at = os.clock() }
+		camera.FieldOfView = narrow
+	end
 	local cardState = current.cardState
 	if cardState then
 		current.cardState = nil
@@ -674,6 +703,13 @@ local function footstepsEye(current: Run, chest: Vector3, scale: number, dt: num
 	local ramp = math.clamp((os.clock() - (current.trailGo or 0)) / (if home then track.HomeEase else 0.5), 0, 1)
 	ramp = ramp * ramp * (3 - 2 * ramp)
 	local eye = (current.trailEye :: Vector3):Lerp(target, 1 - math.exp(-(if home then track.HomeRate else track.TrailRate) * ramp * dt))
+	-- (only a little faster than they walk: catching up at twice their pace as they turned the corner behind the platform
+	-- turned the picture 66 degrees in two thirds of a second, Studio 2026-12-23)
+	local step = eye - (current.trailEye :: Vector3)
+	local most = track.HomeSpeed * dt
+	if home and step.Magnitude > most then
+		eye = (current.trailEye :: Vector3) + step.Unit * most
+	end
 	current.trailEye = eye
 	return eye
 end
@@ -702,6 +738,96 @@ local function offBody(current: Run, character: Model, eye: Vector3, look: Vecto
 	return eye + back * kept
 end
 
+-- THE WHOLE HEAD IN THE PICTURE at the bar: the bench's shot aims low, at the bench, and a big trained lifter standing
+-- up from it stood 5 studs from the camera with the head cut off for 3 seconds (a State meet at 93 kg, Studio
+-- 2026-12-23). The aim tips up, softly, by what the head needs, and back down as they lie down. Its place stays.
+local HEAD_ROOM = math.rad(4)
+local HEAD_TIP_MOST = math.rad(22)
+local function headInShot(current: Run, character: Model, eye: Vector3, aim: Vector3, dt: number): Vector3
+	local head = character:FindFirstChild("Head")
+	if head == nil or not head:IsA("BasePart") then
+		return aim
+	end
+	local function tilt(at: Vector3): (number, number)
+		local flat = Vector3.new(at.X - eye.X, 0, at.Z - eye.Z).Magnitude
+		return math.atan2(at.Y - eye.Y, math.max(flat, 0.1)), flat
+	end
+	local top = tilt(head.Position + Vector3.new(0, head.Size.Y * 0.5, 0))
+	local aimTilt, aimFlat = tilt(aim)
+	local half = math.rad(Workspace.CurrentCamera.FieldOfView / 2)
+	local need = math.clamp(top + HEAD_ROOM - half - aimTilt, 0, HEAD_TIP_MOST)
+	local kept = current.headTip or 0
+	kept += (need - kept) * (1 - math.exp(-3.5 * dt))
+	current.headTip = kept
+	if kept < 1e-3 then
+		return aim
+	end
+	return Vector3.new(aim.X, eye.Y + aimFlat * math.tan(math.min(aimTilt + kept, math.rad(60))), aim.Z)
+end
+
+-- WHILE THEY CHOOSE AT STATE AND UP (Studio 2026-12-23): they step back from the chalk stand to choose and walk up to it
+-- again after, and the camera, following in their footsteps, was on that very line: it went over their head, 90 degrees
+-- in half a second. So as they step back it goes to the side of that line, the nearer one that is clear, and stays.
+local REST_BACK = 8
+local REST_UP = 2.4
+local REST_MIDDLE = 2.2 -- they step back about twice this far
+local REST_TURNS = { 90, 70, 110, 50, 130 }
+local function homeRest(current: Run, root: BasePart, chest: Vector3, eye: Vector3, line: Vector3, middle: Vector3)
+	local from = eye - middle
+	local side = if from:Dot(line:Cross(Vector3.yAxis)) > 0 then -1 else 1
+	local people = walkersNear(root)
+	local best, bestScore = from, -math.huge
+	for _, hand in ipairs({ side, -side }) do
+		for order, degrees in ipairs(REST_TURNS) do
+			local wanted = CFrame.Angles(0, math.rad(degrees * hand), 0):VectorToWorldSpace(line) * REST_BACK
+				+ Vector3.new(0, REST_UP, 0)
+			local free = clearOfWalls(middle, middle + wanted, current.rayParams) - middle
+			local score = free.Magnitude - order * 0.2 - (if hand == side then 0 else 2.5)
+				- (if someoneInShot(middle + free, chest, people) then 4 else 0)
+			if score > bestScore then
+				best, bestScore = free, score
+			end
+		end
+	end
+	local a, b = Vector3.new(from.X, 0, from.Z), Vector3.new(best.X, 0, best.Z)
+	local round = if a.Magnitude > 0.3 and b.Magnitude > 0.3
+		then math.deg(math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))) else 0
+	current.homeRest = { at = os.clock(), chest = middle, from = from, to = best, seconds = math.max(1.2, round / 55) }
+end
+
+-- BACK THROUGH A NATIONALS CURTAIN (Studio 2026-12-23): the camera may not go through the backdrop (HallCameraGuard), so
+-- as they went through it was pulled in against the cloth, 4 studs in a frame. It dims over instead, as the walk out's
+-- curtain does, to a still shot backstage that they walk toward, and stays there while they choose.
+local THROUGH_TURNS = { 0, 20, -20, 40, -40 }
+local function homeThrough(current: Run, camera: Camera, root: BasePart, chest: Vector3)
+	local steps = current.trail :: { { along: number, at: Vector3 } }
+	local newest = steps[#steps]
+	local way = root.CFrame.LookVector
+	for i = #steps, 1, -1 do
+		if newest.along - steps[i].along > 1.2 then
+			way = newest.at - steps[i].at
+			break
+		end
+	end
+	way = Vector3.new(way.X, 0, way.Z).Unit
+	local people = walkersNear(root)
+	local best, bestScore = way * 6, -math.huge
+	for _, reach in ipairs({ 13, 11, 9 }) do
+		for order, degrees in ipairs(THROUGH_TURNS) do
+			local wanted = CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(way) * reach + Vector3.new(0, REST_UP + 0.6, 0)
+			local free = clearOfWalls(chest, chest + wanted, current.rayParams) - chest
+			local score = free.Magnitude - order * 0.3 - (if someoneInShot(chest + free, chest, people) then 5 else 0)
+			if score > bestScore then
+				best, bestScore = free, score
+			end
+		end
+	end
+	current.throughAt = os.clock()
+	current.homeRest = { at = os.clock(), chest = chest, from = best, to = best, seconds = 1 }
+	camera:SetAttribute(NO_SMOOTH, nil)
+	camera:SetAttribute(DIM_NEXT, true)
+end
+
 local function step(dt: number)
 	local current = run
 	if current == nil then
@@ -714,16 +840,32 @@ local function step(dt: number)
 		finish(true)
 		return
 	end
+	local lens = current.lens
+	if lens then
+		local t = math.clamp((os.clock() - lens.at) / LENS_SECONDS, 0, 1)
+		camera.FieldOfView = lens.from + (lens.to - lens.from) * t * t * (3 - 2 * t)
+		if t >= 1 then
+			current.lens = nil
+		end
+	end
+	if current.overAt and os.clock() - (current.overAt :: number) < OVER_HOLD then
+		camera:SetAttribute(NO_SMOOTH, nil)
+		return
+	end
 	local atBar = character:GetAttribute(LIFT_ATTRIBUTE) ~= nil
 	local elapsed = os.clock() - current.stageStart
 	-- Nationals: the curtain's reveal still has the camera (NationalsCurtainScene); the walk's camera follows after.
 	-- (Its shots get the cutscenes' smoothing meanwhile; this turn's own camera doesn't need it.)
 	local curtain = MeetCinema.curtainShot and current.stage == "Walk"
-	local smoothOff = if curtain then nil else true
+	local through = current.throughAt ~= nil and os.clock() - (current.throughAt :: number) < 1
+	local smoothOff = if curtain or through then nil else true
 	if camera:GetAttribute(NO_SMOOTH) ~= smoothOff then
 		camera:SetAttribute(NO_SMOOTH, smoothOff)
 	end
 	if curtain then
+		-- (out of the curtain they are in the open, the camera already ahead of them: it stays on that side of them to the
+		-- bar. In their footsteps it had to come round behind them at 277 degrees a second, Studio 2026-12-23.)
+		current.trailAll = false
 		return
 	end
 
@@ -956,9 +1098,11 @@ local function step(dt: number)
 			if rack and rack:IsA("Model") then
 				local hall = -rack:GetPivot().LookVector
 				hall = Vector3.new(hall.X, 0, hall.Z).Unit
-				-- (at a Local meet it follows them all the way back to the chalk stand, "Home": one shot from the lights to the
-				-- next weight)
-				current.followHome = rack:GetAttribute("CoachOnLeft") ~= nil
+				-- (it follows them all the way back to the chalk stand, "Home": one shot from the lights to the next weight.
+				-- Only Local meets until 2026-12-23: at State the player's own camera took over on the way and stood inside the
+				-- chalk stand's screen, black for three seconds, until the next weight)
+				current.followHome = true
+				current.homeAside = rack:GetAttribute("CoachOnLeft") == nil
 				if flat:Dot(hall) < 0.4 then
 					local toward = if flat:Dot(hall:Cross(Vector3.yAxis)) > 0 then -1 else 1
 					flat = CFrame.Angles(0, math.rad(35) * toward, 0):VectorToWorldSpace(hall)
@@ -984,13 +1128,14 @@ local function step(dt: number)
 			-- (nowhere clear of everybody: the first one clear of walls)
 			back = back or spare
 			current.releaseTo = back or from
-			-- (a long way round takes longer: never a whip)
+			-- (a long way round takes longer: never a whip. At 70 degrees a second the bench's way out still peaked at 120:
+			--  114 degrees in 1.15 s, Studio 2026-12-23, user "no sharp camera turns")
 			local to = current.releaseTo :: Vector3
 			local fromFlat, toFlat = Vector3.new(from.X, 0, from.Z), Vector3.new(to.X, 0, to.Z)
 			local round = if fromFlat.Magnitude > 0.3 and toFlat.Magnitude > 0.3
 				then math.deg(math.acos(math.clamp(fromFlat.Unit:Dot(toFlat.Unit), -1, 1)))
 				else 0
-			current.releaseSeconds = math.max(SETTINGS.ReleaseSeconds, round / 70)
+			current.releaseSeconds = math.max(SETTINGS.ReleaseSeconds, round / 45)
 		end
 		local t = math.clamp(elapsed / (current.releaseSeconds or SETTINGS.ReleaseSeconds), 0, 1)
 		local k = t * t * (3 - 2 * t)
@@ -1007,12 +1152,32 @@ local function step(dt: number)
 		-- shot takes over from here, MeetChalkShot). The player's own camera kept looking along the back wall as they
 		-- turned in at the doorway: squeezed by its wall, 3 studs from them, your coach across the lens (Studio 2026-12-20).
 		local chest = root.Position + Vector3.new(0, SETTINGS.Track.LookUp, 0)
-		eye = clearedEye(current, chest, footstepsEye(current, chest, 1, dt), dt)
+		local rest = current.homeRest
+		if rest then
+			local t = math.clamp((os.clock() - rest.at) / rest.seconds, 0, 1)
+			eye = rest.chest + orbitLerp(rest.from, rest.to, t * t * (3 - 2 * t))
+		else
+			eye = footstepsEye(current, chest, 1, dt)
+			if current.homeAside and (HallCameraGuard.clear(chest, eye) - eye).Magnitude > 0.05 then
+				homeThrough(current, camera, root, chest)
+				eye = chest + (current.homeRest :: any).to
+			else
+				eye = clearedEye(current, chest, eye, dt)
+			end
+		end
 		camera.CFrame = CFrame.lookAt(offBody(current, character, eye, chest, dt), chest)
 		-- (nothing took over: the player has the camera again once they have stood at the stand a while)
 		local newest = (current.trail :: { { along: number, at: Vector3 } })
 		if (newest[#newest].at - (current.homeAt or Vector3.zero)).Magnitude > 0.05 then
 			current.homeAt, current.stillSince = newest[#newest].at, os.clock()
+		end
+		local chose = current.chooseAt
+		if chose and rest == nil and current.homeAside then
+			local stepped = Vector3.new(chest.X - chose.X, 0, chest.Z - chose.Z)
+			if stepped.Magnitude > 0.4 then
+				local line = stepped.Unit
+				homeRest(current, root, chest, camera.CFrame.Position, line, chose + line * REST_MIDDLE)
+			end
 		end
 		if (current.trailGo and os.clock() - (current.stillSince or 0) > 10) or elapsed > 40 then
 			finish(true)
@@ -1034,7 +1199,8 @@ local function step(dt: number)
 			local head = character:FindFirstChild("Head")
 			local near = if head and head:IsA("BasePart") then (head.Position - eye).Magnitude else HOLD_ROOM
 			local kept = current.holdBack or 0
-			kept += (math.clamp(HOLD_ROOM - near, 0, 3.2) - kept) * (1 - math.exp(-2.5 * dt))
+			local least = if current.lift == "Bench" then HOLD_BACK_BENCH else 0
+			kept += (math.clamp(HOLD_ROOM - near, least, HOLD_BACK_MOST) - kept) * (1 - math.exp(-2.5 * dt))
 			current.holdBack = kept
 			eye = clearOfWalls(look, eye + (eye - look).Unit * kept, current.rayParams)
 		end
@@ -1066,13 +1232,67 @@ local function step(dt: number)
 			local rise = math.sin(math.pi * k) * 4 * math.clamp((math.abs(turn) - 1) / 1.5, 0, 1)
 			local at = look + orbitLerp(current.setFrom :: Vector3, eye - look, k, turn) + Vector3.new(0, rise, 0)
 			local aim = (current.setAim :: Vector3):Lerp(look, k)
-			camera.CFrame = CFrame.lookAt(offBody(current, character, at, look, dt), aim)
+			at = offBody(current, character, at, look, dt)
+			if current.lift == "Bench" then
+				-- (getting onto the bench they pass 4 studs from it, a big lifter's head over the top edge: it makes room, and
+				-- comes back in as they lie down)
+				local head = character:FindFirstChild("Head")
+				local near = if head and head:IsA("BasePart") then (head.Position - at).Magnitude else SET_ROOM
+				local kept = current.holdBack or 0
+				kept += (math.clamp(SET_ROOM - near, 0, 3) - kept) * (1 - math.exp(-2.5 * dt))
+				current.holdBack = kept
+				at = clearOfWalls(look, at + (at - look).Unit * kept, current.rayParams)
+			end
+			camera.CFrame = CFrame.lookAt(at, headInShot(current, character, at, aim, dt))
 			return
 		end
 		eye = offBody(current, character, eye, look, dt)
 		rate = SETTINGS.SetRate
+		if current.stage == "Hold" then
+			-- (a lift over while the camera was still on its way round: it carries on from standing still, never with a snap;
+			-- 199 degrees a second in its first frame after a bench, Studio 2026-12-23)
+			local t = math.clamp(elapsed / 1.4, 0, 1)
+			rate = (rate + 1.5) * t * t * (3 - 2 * t)
+		end
+		-- (the head as this frame's camera sees it: it is still on its way back to `eye`)
+		look = headInShot(current, character, if current.stage == "Hold" then camera.CFrame.Position else eye, look, dt)
 	end
 	camera.CFrame = camera.CFrame:Lerp(CFrame.lookAt(eye, look), 1 - math.exp(-rate * dt))
+end
+
+--[[
+	NO SHARP TURNS (user 2026-12-23): while they walk (out to the bar, off the platform and home) the camera may turn no
+	faster than TURN_MOST degrees a second. Round the corners of their way it whipped at 140, and leaving the bench at 199
+	(a whole Local meet in Studio, 2026-12-23). A corner is taken a little late instead, the lifter off the middle for a
+	moment, and caught up smoothly (TURN_RATE). Its place is untouched; the shots at the bar have their own smoothing.
+]]
+local TURN_MOST = 100
+local TURN_RATE = 14
+local turnedStages: { [string]: boolean } = { Walk = true, Release = true, Home = true }
+local shownLook: Vector3? = nil
+
+local function steadyStep(dt: number)
+	step(dt)
+	local current = run
+	local camera = Workspace.CurrentCamera
+	if current == nil or not turnedStages[current.stage] or camera:GetAttribute(NO_SMOOTH) ~= true then
+		shownLook = nil
+		return
+	end
+	local wanted = camera.CFrame.LookVector
+	local before = shownLook
+	if before then
+		local left = math.acos(math.clamp(before:Dot(wanted), -1, 1))
+		if left > 1e-3 then
+			local turn = math.min(left * (1 - math.exp(-TURN_RATE * dt)), math.rad(TURN_MOST) * dt)
+			local axis = before:Cross(wanted)
+			axis = if axis.Magnitude > 1e-4 then axis.Unit else Vector3.yAxis
+			local look = CFrame.fromAxisAngle(axis, turn):VectorToWorldSpace(before)
+			camera.CFrame = CFrame.lookAt(camera.CFrame.Position, camera.CFrame.Position + look)
+			wanted = look
+		end
+	end
+	shownLook = wanted
 end
 
 -- The lifter's turn starts (the Ready state, as they walk out).
@@ -1094,12 +1314,16 @@ local function begin(state: MockMeetRemotes.MeetState)
 		pushInShare = shares[state.stakesLevel or 1] or shares[1], ritualWalk = ritualWalk, walkShot = nil,
 		cardState = if ritualWalk then state else nil }
 	local camera = Workspace.CurrentCamera
+	-- (it turns on from what is on the screen now: a glide of the shot before, cut short here, ended in a snap of 5 degrees
+	-- in one frame at every State walk out, Studio 2026-12-23)
+	shownLook = camera.CFrame.LookVector
 	camera.CameraType = Enum.CameraType.Scriptable
 	-- This turn's camera moves smoothly by itself (the walk's tracking shot, the glide to the bar's shot, the walk back
 	-- round them): the cutscenes' smoothing (World/CinemaSmoother) leaves it alone. Its glides on top of the tracking
 	-- shot ran into the back wall, Studio 2026-12-20.
 	camera:SetAttribute(NO_SMOOTH, true)
-	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, step)
+	shownLook = camera.CFrame.LookVector
+	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, steadyStep)
 	-- The side menus go, and their keys do nothing, until the walk back is over (finish).
 	MenuKeys.setOnTurn(true)
 	if not ritualWalk then
@@ -1118,6 +1342,13 @@ function MeetLiftMoment.onState(state: MockMeetRemotes.MeetState)
 	local current = run
 	if current == nil then
 		return
+	end
+	if state.phase == "Done" and current.overAt == nil then
+		current.overAt = os.clock()
+	end
+	if state.phase == "Choose" and current.chooseAt == nil then
+		local root = rootOf(Players.LocalPlayer.Character)
+		current.chooseAt = root and root.Position + Vector3.new(0, SETTINGS.Track.LookUp, 0)
 	end
 	if state.phase == "Lifting" then
 		hideCard()

@@ -25,6 +25,14 @@
 	  * steady moves (a slow push-in, a follow shot, a heavy-lift shake) are left exactly as the scene set them;
 	  * the lens (FieldOfView) is eased during a glide, small lens changes pass straight through.
 
+	THE WAY BACK (2026-12-23): when a cutscene ends the camera glides back to the player's own view too (it was a straight
+	switch, the one sharp change left). The player's camera carries on underneath, so looking round during that second
+	works; it dims over when the way is blocked, after a change of place, and in first person.
+
+	WHERE NO GLIDE CAN PASS (2026-12-23; something solid in the way, another place far off, or a different subject well away) the picture dims to dark and
+	comes back on the new shot (about 0.6 s) instead of jumping. People in the line of sight never stop a glide; the camera
+	still never goes through them.
+
 	The admin free camera (AdminFreecam) is left alone: it sets the camera attribute NO_SMOOTH while it flies.
 	Tests: set the camera attribute CinemaSmoothDebug = true to print every glide and cut decision.
 
@@ -40,25 +48,48 @@ local CinemaSmoother = {}
 
 local NO_SMOOTH = "CinemaSmoothOff" -- camera attribute: true = leave the camera exactly as scripts set it
 local CUT_DISTANCE = 1.5 -- studs in one frame: more than this is a cut
--- ... but more than this is a change of PLACE (a teleport to another hall): that stays a straight cut, or the glide
--- would fly across the map.
+-- ... but more than this is a change of PLACE (a teleport to another hall): that dims over, or the glide would fly
+-- across the map.
 local PLACE_CHANGE = 60
+-- Two shots this far apart that look at different things: dimmed over too. (The last lift to the coach's talk, 31 studs in
+-- a second, whooshed past a referee's head: whole Local meet, 2026-12-23.)
+local FAR_NO_SUBJECT = 14
+local CARRY_NEAR, CARRY_TURN = 0.6, math.rad(4) -- a camera taking over this close to the picture carries on from it
 local CUT_ANGLE = math.rad(12) -- turned more than this in one frame is a cut
 local FOV_JUMP = 0.6 -- degrees: a lens change bigger than this in one frame is eased with the glide
 -- How long a glide takes: short for a small move, longer (never more than GLIDE_MAX) for a big swing round.
 local GLIDE_MIN, GLIDE_MAX = 0.7, 1.4 -- (0.45 at least read as a quick snap at the walk out, Studio 2026-12-20)
 local GLIDE_PER_RADIAN = 0.25 -- extra seconds per radian swung round the subject
 local GLIDE_PER_STUD = 0.012 -- extra seconds per stud moved
+-- A big swing round the subject takes as long as it needs to stay under this pace at its fastest (a swing of 143 degrees
+-- in 1.05 s peaked at 185 degrees a second: Nationals, Studio 2026-12-23), up to GLIDE_LONG seconds.
+-- (80 since the same day: at 110 every wait at a State meet still swung round 90 degrees in under a second)
+local SWING_PEAK = math.rad(80)
+local GLIDE_LONG = 2.6
+-- With no subject the two shots share, turning further than this dims over: the aim passed right beside the camera on
+-- the way and it whipped round at 1,350 degrees a second (the coach's send-off to the Nationals curtain, 2026-12-23).
+local TURN_NO_SUBJECT = math.rad(70)
+-- A glide round something else than the lifter never comes this near their middle (studs), or it goes through them.
+local LIFTER_ROOM = 2
 -- The lifter counts as the subject when both shots look within this of their upper body.
 local SUBJECT_ANGLE = math.rad(28)
 -- Two shots look at the same thing when their aims pass within this many studs of each other (in front of both).
 local SAME_SUBJECT_GAP = 5
+local FIRST_PERSON = 1.6 -- the player's camera this near their head: no glide back into it (it dims over)
+-- The dim used where no glide can pass: seconds to dark (the old shot held), seconds back, and the least time between two
+-- (a scene cutting again and again must never turn it into a flicker: then it stays a straight cut).
+-- (2.5 s apart at first: the kitchen's last shot is shorter than that, so the way back to the player was a jump of 280
+-- studs, Studio 2026-12-23.)
+local DIM_OUT, DIM_IN, DIM_GAP = 0.2, 0.4, 1.4
 local SOLID_SEEN = 0.6 -- parts more see-through than this don't block a glide
 local PATH_CHECKS = 6 -- points along a glide checked for a clear view of the subject before it starts
 -- When the way round is blocked, the glide tries rising over it by these heights (studs at the middle of the glide).
 local RISES = { 0, 3, 6 }
 -- Camera attribute: true = print each glide decision (and what blocked it) to the Output, for tests.
 local DEBUG = "CinemaSmoothDebug"
+-- Camera attribute: a scene sets it true with a cut that must dim over, not glide (to the other side of a curtain, say:
+-- cloth is no obstacle to a ray). Cleared once read.
+local DIM_NEXT = "CinemaDimNext"
 
 local started = false
 
@@ -130,7 +161,8 @@ local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
 rayParams.RespectCanCollide = false
 
-local function blocker(from: Vector3, to: Vector3): Instance?
+-- `pastPeople`: a person in the way doesn't count (they may pass in front of what the camera looks at).
+local function blocker(from: Vector3, to: Vector3, pastPeople: boolean?): Instance?
 	local offset = to - from
 	if offset.Magnitude < 0.05 then
 		return nil
@@ -140,16 +172,18 @@ local function blocker(from: Vector3, to: Vector3): Instance?
 	if character then
 		table.insert(ignored, character)
 	end
-	for _ = 1, 6 do
+	for _ = 1, 10 do
 		rayParams.FilterDescendantsInstances = ignored
 		local hit = Workspace:Raycast(from, offset, rayParams)
 		if hit == nil then
 			return nil
 		end
-		if hit.Instance.Transparency < SOLID_SEEN then
+		local model = hit.Instance:FindFirstAncestorOfClass("Model")
+		local person = if pastPeople and model and model:FindFirstChildOfClass("Humanoid") then model else nil
+		if hit.Instance.Transparency < SOLID_SEEN and person == nil then
 			return hit.Instance
 		end
-		table.insert(ignored, hit.Instance)
+		table.insert(ignored, person or hit.Instance)
 	end
 	return nil
 end
@@ -162,6 +196,22 @@ local function insideSomething(p: Vector3): Instance?
 	overlap.FilterDescendantsInstances = if character then { character } else {}
 	for _, part in ipairs(Workspace:GetPartBoundsInRadius(p, 0.3, overlap)) do
 		if part.Transparency < SOLID_SEEN then
+			return part
+		end
+	end
+	return nil
+end
+
+-- Someone (never the local lifter) this near the camera on its way fills the picture: the glide goes over them instead.
+-- (From the weight choice to the chalk stand it went right past the coach's face, his head over the lifter's: Nationals,
+-- Studio 2026-12-23.)
+local PERSON_ROOM = 1.6
+local function someoneNear(p: Vector3): Instance?
+	local character = Players.LocalPlayer.Character
+	overlap.FilterDescendantsInstances = if character then { character } else {}
+	for _, part in ipairs(Workspace:GetPartBoundsInRadius(p, PERSON_ROOM, overlap)) do
+		local model = part:FindFirstAncestorOfClass("Model")
+		if part.Transparency < SOLID_SEEN and model and model:FindFirstChildOfClass("Humanoid") then
 			return part
 		end
 	end
@@ -203,11 +253,29 @@ end
 
 -- What blocks the way of a glide (the view of the subject, or the camera's own way), or nil when it is clear.
 local function wayBlocker(fromPos: Vector3, toPos: Vector3, subject: Vector3?, rise: number): Instance?
+	if (toPos - fromPos).Magnitude < CUT_DISTANCE then
+		return nil -- the camera only turns: nothing can be in its way
+	end
 	local last = fromPos
+	-- (the rays never see the local lifter: gliding round anything else, their body is kept clear of by hand)
+	local character = Players.LocalPlayer.Character
+	local body = character and character:FindFirstChild("HumanoidRootPart")
+	local lifter = lifterPoint()
+	local keepOff = body ~= nil and lifter ~= nil and (subject == nil or (subject - lifter).Magnitude > 1e-3)
 	for i = 1, PATH_CHECKS - 1 do
 		local p = glidePosition(fromPos, toPos, subject, i / PATH_CHECKS, rise)
-		local hit = if subject then blocker(subject, p) else nil
+		local hit = if subject then blocker(subject, p, true) else nil
+		if hit == nil and keepOff then
+			local off = p - (lifter :: Vector3)
+			if math.abs(off.Y) < 3.5 and Vector3.new(off.X, 0, off.Z).Magnitude < LIFTER_ROOM then
+				hit = body
+			end
+		end
 		hit = hit or blocker(last, p) or insideSomething(p)
+		-- (not right by either shot: one over somebody's shoulder starts beside them)
+		if hit == nil and i > 1 and i < PATH_CHECKS - 1 then
+			hit = someoneNear(p)
+		end
 		if hit then
 			return hit
 		end
@@ -240,10 +308,103 @@ function CinemaSmoother.start()
 	local glideSubject: Vector3? = nil
 	local glideFollowsLifter = false
 	local glideRise = 0
+	-- gliding back to the player's own camera after a cutscene
+	local returning = false
+	-- Roblox's own camera only moves on the frame after a scene gives it back: until then nothing seems to have changed.
+	-- (Taken for "already there" before, so the glide back never started and the picture jumped a frame later: the end of
+	-- every State lift, 4 studs, Studio 2026-12-23.)
+	local backFrames = 0
+	local handing = false -- a glide is being carried on onto a camera with its own smoothing
+	-- the dim in progress: how far in (nil = none), and the old shot held until it is dark
+	local dimTime: number? = nil
+	local dimFrom, dimFov = CFrame.identity, 70
+	local lastDim = -math.huge
+	local dimGui: ScreenGui? = nil
+	local dimFrame: Frame? = nil
+
+	local function showDim(amount: number)
+		if dimFrame == nil then
+			if amount <= 0 then
+				return
+			end
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "CinemaDim"
+			gui.ScreenInsets = Enum.ScreenInsets.None -- (to the glass on a phone too, past the camera notch)
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = -100 -- (over the world, under every screen and subtitle)
+			local frame = Instance.new("Frame")
+			frame.Size = UDim2.fromScale(1, 1)
+			frame.BackgroundColor3 = Color3.new(0, 0, 0)
+			frame.BorderSizePixel = 0
+			frame.Parent = gui
+			gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+			dimGui, dimFrame = gui, frame
+		end
+		(dimGui :: ScreenGui).Enabled = amount > 0; -- (scenes hide every screen: this one is theirs)
+		(dimFrame :: Frame).BackgroundTransparency = 1 - math.clamp(amount, 0, 1)
+	end
+
+	-- No glide can pass: dim over to the new shot. False = too soon after the last one (a straight cut then).
+	local function startDim(from: CFrame, fromFov: number): boolean
+		if dimTime then
+			return (dimTime :: number) < DIM_OUT
+		end
+		local tooSoon = os.clock() - lastDim < DIM_GAP
+		local camera = Workspace.CurrentCamera
+		if camera and camera:GetAttribute(DEBUG) == true then
+			print(if tooSoon then "[CinemaSmoother] straight cut: just dimmed" else "[CinemaSmoother] dims over to the next shot")
+		end
+		if tooSoon then
+			return false
+		end
+		dimTime, dimFrom, dimFov, lastDim = 0, from, fromFov, os.clock()
+		return true
+	end
+
+	-- One frame of the dim: the old shot until it is dark, then `out`.
+	local function dimStep(out: CFrame, fovOut: number, dt: number): (CFrame, number)
+		if dimTime == nil then
+			return out, fovOut
+		end
+		local t = (dimTime :: number) + math.min(dt, 0.05)
+		dimTime = t
+		if t < DIM_OUT then
+			showDim(t / DIM_OUT)
+			return dimFrom, dimFov
+		end
+		local back = (t - DIM_OUT) / DIM_IN
+		showDim(1 - ease(back))
+		if back >= 1 then
+			dimTime = nil
+		end
+		return out, fovOut
+	end
 
 	local function reset()
+		if dimTime then
+			dimTime = nil
+			showDim(0)
+		end
 		lastOut, target, targetBefore, targetFov, lastFovOut, gliding = nil, nil, nil, nil, nil, false
+		returning = false
+		handing = false
+		backFrames = 0
 		lastSpeed = 0
+	end
+
+	-- How far a camera leans to its side (radians; a handheld shot leans a hair).
+	local function rollOf(camera: CFrame): number
+		local _, _, roll = camera:ToOrientation()
+		return roll
+	end
+
+	-- Looking from `pos` at `aim`, leaning only by `roll`. (With the next shot's own up direction, the picture leaned over
+	-- for the whole glide whenever the two shots faced different ways: a crate opening in Studio, 2026-12-23.)
+	local function levelLook(pos: Vector3, aim: Vector3, roll: number, up: Vector3): CFrame
+		if math.abs((aim - pos).Unit.Y) > 0.98 then
+			return CFrame.lookAt(pos, aim, up) -- (straight up or down has no level)
+		end
+		return CFrame.lookAt(pos, aim) * CFrame.Angles(0, 0, roll)
 	end
 
 	local function startGlide(from: CFrame, fromFov: number, to: CFrame): boolean
@@ -253,6 +414,18 @@ function CinemaSmoother.start()
 		local subject = subjectOf(from, to)
 		local camera = Workspace.CurrentCamera
 		local debug = camera ~= nil and camera:GetAttribute(DEBUG) == true
+		if subject == nil and (to.Position - from.Position).Magnitude > FAR_NO_SUBJECT then
+			if debug then
+				print(string.format("[CinemaSmoother] %.1f studs to another subject: no glide", (to.Position - from.Position).Magnitude))
+			end
+			return false
+		end
+		if subject == nil and angleBetween(from, to) > TURN_NO_SUBJECT then
+			if debug then
+				print(string.format("[CinemaSmoother] %.0f degrees round to another subject: no glide", math.deg(angleBetween(from, to))))
+			end
+			return false
+		end
 		local rise: number? = nil
 		local stops: { string } = {}
 		for _, height in ipairs(RISES) do
@@ -268,7 +441,7 @@ function CinemaSmoother.start()
 				print(string.format("[CinemaSmoother] CUT %.1f studs (subject %s): blocked by %s", (to.Position - from.Position).Magnitude,
 					if subject then "yes" else "none", table.concat(stops, ", ")))
 			end
-			return false -- a cut beats a camera inside the rack
+			return false -- (a dim beats a camera inside the rack)
 		end
 		glideRise = rise :: number
 		glideFrom, glideFov = from, fromFov
@@ -279,6 +452,9 @@ function CinemaSmoother.start()
 		local distance = (to.Position - from.Position).Magnitude
 		glideLength = math.clamp(GLIDE_MIN + swing(from.Position, to.Position, subject) * GLIDE_PER_RADIAN
 			+ (to.Position - from.Position).Magnitude * GLIDE_PER_STUD, GLIDE_MIN, GLIDE_MAX)
+		-- (eased in and out, the fastest moment is one and a half times the average)
+		local turn = math.max(swing(from.Position, to.Position, subject), angleBetween(from, to))
+		glideLength = math.max(glideLength, math.min(GLIDE_LONG, 1.5 * turn / SWING_PEAK))
 		glideKick = math.clamp(lastSpeed * glideLength / math.max(distance, 0.1) / 2, 0, 1)
 		gliding = true
 		if debug then
@@ -289,87 +465,8 @@ function CinemaSmoother.start()
 		return true
 	end
 
-	-- Before any scene runs: give the scenes back their own last camera, so they carry on from where THEY put it (not
-	-- from the glide's in-between view). Only when nothing else moved the camera since this wrote it.
-	RunService:BindToRenderStep("CinemaSmootherRestore", Enum.RenderPriority.First.Value, function()
-		local camera = Workspace.CurrentCamera
-		if camera == nil or lastOut == nil or target == nil then
-			return
-		end
-		if camera.CameraType ~= Enum.CameraType.Scriptable or camera:GetAttribute(NO_SMOOTH) == true then
-			return
-		end
-		if same(camera.CFrame, lastOut :: CFrame) then
-			camera.CFrame = target :: CFrame
-		end
-		if targetFov and lastFovOut and math.abs(camera.FieldOfView - lastFovOut) < 1e-3 then
-			camera.FieldOfView = targetFov
-		end
-	end)
-
-	-- After every scene: what the scenes set is the shot; a cut becomes a short glide round the subject.
-	RunService:BindToRenderStep("CinemaSmoother", Enum.RenderPriority.Last.Value, function(dt: number)
-		local camera = Workspace.CurrentCamera
-		if camera == nil then
-			return
-		end
-		if camera.CameraType ~= Enum.CameraType.Scriptable or camera:GetAttribute(NO_SMOOTH) == true then
-			-- not a cutscene: remember the player's own view, to glide out of it when one starts
-			if camera.CameraType ~= Enum.CameraType.Scriptable then
-				lastPlayerCam = camera.CFrame
-				lastPlayerFov = camera.FieldOfView
-			end
-			reset()
-			return
-		end
-		local now = camera.CFrame
-		local fovNow = camera.FieldOfView
-		if lastOut == nil then
-			-- a cutscene just started: glide in from the player's own view when that is near and clear
-			target, targetFov = now, fovNow
-			if lastPlayerCam then
-				local cam = lastPlayerCam :: CFrame
-				local away = (now.Position - cam.Position).Magnitude
-				if away > CUT_DISTANCE or angleBetween(now, cam) > CUT_ANGLE then
-					startGlide(cam, lastPlayerFov or fovNow, now)
-				end
-			end
-		else
-			local before = target :: CFrame
-			local cut = false
-			if not same(now, before) then
-				-- A cut is a sudden change in how the scene's camera moves, not a fast move: a scene swinging the camera
-				-- quickly but steadily was read as a cut every frame, each restarting the glide, so the camera stalled and
-				-- then jumped (Studio 2026-12-20). So the jump is measured against where its last move would have taken it.
-				local jump, turned = (now.Position - before.Position).Magnitude, angleBetween(now, before)
-				if targetBefore then
-					local prev = targetBefore :: CFrame
-					jump = ((now.Position - before.Position) - (before.Position - prev.Position)).Magnitude
-					turned = math.max(0, turned - angleBetween(before, prev))
-				end
-				if jump > CUT_DISTANCE or turned > CUT_ANGLE then
-					cut = true
-					-- a cut: glide from what is on screen now (mid-glide too), or cut straight when the way is blocked
-					if not startGlide(lastOut :: CFrame, lastFovOut or fovNow, now) then
-						gliding = false
-					end
-				end
-			end
-			-- (after a cut the new shot starts from standing still, or its first steady frame reads as another cut)
-			targetBefore = if cut then now else before
-			target = now
-			if targetFov == nil or math.abs(fovNow - (targetFov :: number)) > 1e-3 then
-				if not gliding and targetFov and math.abs(fovNow - targetFov) > FOV_JUMP then
-					-- a lens jump on its own: ease it like a glide that stays in place
-					glideFrom, glideFov, glideSubject, glideFollowsLifter = now, targetFov, nil, false
-					glideTime, glideLength, gliding, glideRise, glideKick = 0, GLIDE_MIN, true, 0, 0
-				end
-				targetFov = fovNow
-			end
-		end
-
-		local goal = target :: CFrame
-		local goalFov = targetFov :: number
+	-- One frame of the glide toward `goal`: the camera to show.
+	local function glideStep(camera: Camera, goal: CFrame, goalFov: number, dt: number): (CFrame, number)
 		local out, fovOut = goal, goalFov
 		if gliding then
 			glideTime += math.min(dt, 0.25)
@@ -393,7 +490,7 @@ function CinemaSmoother.start()
 				aim = (glideFrom.Position + glideFrom.LookVector * reach):Lerp(goal.Position + goal.LookVector * reach, k)
 			end
 			if (aim - pos).Magnitude > 0.05 then
-				out = CFrame.lookAt(pos, aim, goal.UpVector)
+				out = levelLook(pos, aim, rollOf(glideFrom) * (1 - k) + rollOf(goal) * k, goal.UpVector)
 			else
 				out = CFrame.new(pos) * goal.Rotation
 			end
@@ -405,9 +502,174 @@ function CinemaSmoother.start()
 					print("[CinemaSmoother] glide ended early: camera inside " .. inside:GetFullName())
 				end
 				gliding = false
+				if inside then
+					-- (on a scene's very first frame nothing was written yet: from where the glide set off)
+					startDim(lastOut or glideFrom, lastFovOut or glideFov)
+				end
 				out, fovOut = goal, goalFov
 			end
 		end
+		return out, fovOut
+	end
+
+	-- Before any scene runs: give the scenes back their own last camera, so they carry on from where THEY put it (not
+	-- from the glide's in-between view). Only when nothing else moved the camera since this wrote it.
+	RunService:BindToRenderStep("CinemaSmootherRestore", Enum.RenderPriority.First.Value, function()
+		local camera = Workspace.CurrentCamera
+		if camera == nil or lastOut == nil or target == nil then
+			return
+		end
+		if (camera:GetAttribute(NO_SMOOTH) == true and not handing) or (camera.CameraType ~= Enum.CameraType.Scriptable and not returning) then
+			return
+		end
+		if same(camera.CFrame, lastOut :: CFrame) then
+			camera.CFrame = target :: CFrame
+		end
+		if targetFov and lastFovOut and math.abs(camera.FieldOfView - lastFovOut) < 1e-3 then
+			camera.FieldOfView = targetFov
+		end
+	end)
+
+	-- A cutscene has ended (or its way back is under way): the player's own camera `mine` is where it glides to. Returns
+	-- whether it is gliding.
+	local function wayBack(camera: Camera, dt: number): boolean
+		local mine, mineFov = camera.CFrame, camera.FieldOfView
+		if not returning then
+			local from = lastOut
+			if from == nil then
+				return false
+			end
+			local head = lifterPoint()
+			local firstPerson = head ~= nil and (mine.Position - head).Magnitude < FIRST_PERSON
+			local away = (mine.Position - from.Position).Magnitude
+			if away <= CUT_DISTANCE and angleBetween(mine, from) <= CUT_ANGLE then
+				backFrames += 1
+				return backFrames <= 4
+			end
+			if firstPerson or not startGlide(from, lastFovOut or mineFov, mine) then
+				gliding = false
+				if not startDim(from, lastFovOut or mineFov) then
+					return false
+				end
+			end
+			returning = true
+		end
+		local out, fovOut = glideStep(camera, mine, mineFov, dt)
+		out, fovOut = dimStep(out, fovOut, dt)
+		if not gliding and dimTime == nil then
+			return false
+		end
+		target, targetBefore, targetFov = mine, nil, mineFov
+		camera.CFrame, camera.FieldOfView = out, fovOut
+		lastOut, lastFovOut = out, fovOut
+		return true
+	end
+
+	-- After every scene: what the scenes set is the shot; a cut becomes a short glide round the subject.
+	RunService:BindToRenderStep("CinemaSmoother", Enum.RenderPriority.Last.Value, function(dt: number)
+		local camera = Workspace.CurrentCamera
+		if camera == nil then
+			return
+		end
+		-- HANDING OVER: a camera with its own smoothing takes over while a glide or a dim is still on its way. It carries on
+		-- onto that camera until it has arrived. (Dropped on the spot before: a State walk out jumped 9 studs and 75 degrees
+		-- when the ritual's glide had started late, Studio 2026-12-23.)
+		-- (Unless it already sets off from what is on the screen, as the walk out does: then the glide just ends. Carried on,
+		-- it was drawn between the glide's start and there, a step back of 5 to 11 degrees in a frame at every State walk
+		-- out, Studio 2026-12-23.)
+		if gliding and not handing and dimTime == nil and lastOut and camera:GetAttribute(NO_SMOOTH) == true
+			and camera.CameraType == Enum.CameraType.Scriptable
+			and (camera.CFrame.Position - (lastOut :: CFrame).Position).Magnitude < CARRY_NEAR
+			and angleBetween(camera.CFrame, lastOut :: CFrame) < CARRY_TURN then
+			gliding = false
+		end
+		if camera.CameraType == Enum.CameraType.Scriptable and camera:GetAttribute(NO_SMOOTH) == true and lastOut
+			and (gliding or dimTime) then
+			handing, returning = true, false
+			target, targetBefore, targetFov = camera.CFrame, nil, camera.FieldOfView
+			local out, fovOut = glideStep(camera, target :: CFrame, targetFov :: number, dt)
+			out, fovOut = dimStep(out, fovOut, dt)
+			camera.CFrame, camera.FieldOfView = out, fovOut
+			lastOut, lastFovOut = out, fovOut
+			return
+		end
+		if camera.CameraType ~= Enum.CameraType.Scriptable or camera:GetAttribute(NO_SMOOTH) == true then
+			-- not a cutscene: remember the player's own view, to glide out of it when one starts
+			if camera.CameraType ~= Enum.CameraType.Scriptable then
+				lastPlayerCam = camera.CFrame
+				lastPlayerFov = camera.FieldOfView
+				if camera:GetAttribute(NO_SMOOTH) ~= true and wayBack(camera, dt) then
+					return
+				end
+			end
+			reset()
+			if camera.CameraType == Enum.CameraType.Scriptable then
+				-- A camera with its own smoothing (the lift's): what it shows is what the next scene, or the player's own
+				-- camera, glides on from. (Forgotten before: the coach's talk after the last lift glided from where the
+				-- player's camera had been minutes ago, a jump of 38 studs, whole meet in Studio 2026-12-23.)
+				target, targetFov = camera.CFrame, camera.FieldOfView
+				lastOut, lastFovOut = camera.CFrame, camera.FieldOfView
+			end
+			return
+		end
+		returning = false
+		backFrames = 0
+		local now = camera.CFrame
+		local fovNow = camera.FieldOfView
+		local mustDim = camera:GetAttribute(DIM_NEXT) == true
+		if mustDim then
+			camera:SetAttribute(DIM_NEXT, nil)
+		end
+		if lastOut == nil then
+			-- a cutscene just started: glide in from the player's own view when that is near and clear
+			target, targetFov = now, fovNow
+			if lastPlayerCam then
+				local cam = lastPlayerCam :: CFrame
+				local away = (now.Position - cam.Position).Magnitude
+				if away > CUT_DISTANCE or angleBetween(now, cam) > CUT_ANGLE then
+					if mustDim or not startGlide(cam, lastPlayerFov or fovNow, now) then
+						startDim(cam, lastPlayerFov or fovNow)
+					end
+				end
+			end
+		else
+			local before = target :: CFrame
+			local cut = false
+			if not same(now, before) then
+				-- A cut is a sudden change in how the scene's camera moves, not a fast move: a scene swinging the camera
+				-- quickly but steadily was read as a cut every frame, each restarting the glide, so the camera stalled and
+				-- then jumped (Studio 2026-12-20). So the jump is measured against where its last move would have taken it.
+				local jump, turned = (now.Position - before.Position).Magnitude, angleBetween(now, before)
+				if targetBefore then
+					local prev = targetBefore :: CFrame
+					jump = ((now.Position - before.Position) - (before.Position - prev.Position)).Magnitude
+					turned = math.max(0, turned - angleBetween(before, prev))
+				end
+				if jump > CUT_DISTANCE or turned > CUT_ANGLE then
+					cut = true
+					-- a cut: glide from what is on screen now (mid-glide too), or dim over when the way is blocked
+					local darkening = dimTime ~= nil and (dimTime :: number) < DIM_OUT
+					if darkening or mustDim or not startGlide(lastOut :: CFrame, lastFovOut or fovNow, now) then
+						gliding = false
+						startDim(lastOut :: CFrame, lastFovOut or fovNow)
+					end
+				end
+			end
+			-- (after a cut the new shot starts from standing still, or its first steady frame reads as another cut)
+			targetBefore = if cut then now else before
+			target = now
+			if targetFov == nil or math.abs(fovNow - (targetFov :: number)) > 1e-3 then
+				if not gliding and targetFov and math.abs(fovNow - targetFov) > FOV_JUMP then
+					-- a lens jump on its own: ease it like a glide that stays in place
+					glideFrom, glideFov, glideSubject, glideFollowsLifter = now, targetFov, nil, false
+					glideTime, glideLength, gliding, glideRise, glideKick = 0, GLIDE_MIN, true, 0, 0
+				end
+				targetFov = fovNow
+			end
+		end
+
+		local out, fovOut = glideStep(camera, target :: CFrame, targetFov :: number, dt)
+		out, fovOut = dimStep(out, fovOut, dt)
 		camera.CFrame = out
 		camera.FieldOfView = fovOut
 		if lastOut and dt > 0 then
@@ -421,5 +683,6 @@ function CinemaSmoother.start()
 end
 
 CinemaSmoother.NoSmoothAttribute = NO_SMOOTH
+CinemaSmoother.DimNextAttribute = DIM_NEXT
 
 return CinemaSmoother

@@ -571,6 +571,9 @@ function LifterBodyService.regrow(player: Player): boolean
 	end
 	-- (the old clothes off and any dressing under way cancelled first: they belong to the old pieces; redress below)
 	MuscleWear.clear(character)
+	if player.Character ~= character or character.Parent == nil then
+		return false
+	end
 	if not swapBody(character, build, player.Name, muscle) then
 		return false
 	end

@@ -123,6 +123,8 @@ export type Handle = {
 	barLeavesAt: number?,
 	-- The re-rack animation while it plays (StationAnimationConfig.Reracks).
 	rerackTrack: AnimationTrack?,
+	-- The same, made ready while the lift runs: playing all but weightless, stood still on its first pose (readyRerack).
+	rerackReady: AnimationTrack?,
 	-- A sumo deadlift (StationAnimationConfig.Sumo).
 	sumo: boolean?,
 	-- A live muscle body's own lift set (MuscleLiftAnimations: its rep, set-up and re-rack fit its skeleton).
@@ -226,6 +228,54 @@ local function stage(handle: Handle, from: number, to: number, seconds: number)
 	end)
 end
 
+-- The re-rack this lifter does after the lift, or nil (the deadlift; a muscle body without its own: the code-driven one).
+local function rerackOf(handle: Handle): StationAnimationConfig.Rerack?
+	local rerackAnim: StationAnimationConfig.Rerack? = StationAnimationConfig.Reracks[handle.lift]
+	if handle.muscle then
+		-- (a muscle body's own re-rack, the same timing)
+		local muscleRerack = handle.muscle.reracks[handle.lift]
+		return if rerackAnim and muscleRerack and muscleRerack ~= ""
+			then { id = muscleRerack, length = rerackAnim.length, barRackedAt = rerackAnim.barRackedAt }
+			else nil
+	end
+	return rerackAnim
+end
+
+local function loadRerack(animator: Animator, lift: string, id: string): AnimationTrack?
+	local animation = Instance.new("Animation")
+	animation.Name = "MeetRerack_" .. lift
+	animation.AnimationId = id
+	local ok, loaded = pcall(function()
+		return animator:LoadAnimation(animation)
+	end)
+	if not ok then
+		return nil
+	end
+	local track = loaded :: AnimationTrack
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = false
+	return track
+end
+
+--[[
+	Starts the re-rack all but weightless, stood still, as the lift begins, so everybody watching has downloaded it by the
+	time it is needed (like the rep under the set-up). Without it the first re-rack a player ever sees in a weight class
+	started about 0.6 s late: the lifter's arms dropped to their sides and the bar went down through their hips, then both
+	came back up (74 and 93 kg squats, frame by frame in Studio, 2026-12-23).
+]]
+local function readyRerack(handle: Handle)
+	local rerackAnim = if handle.lift == "Deadlift" then nil else rerackOf(handle)
+	local animator = animatorOf(handle.character)
+	if rerackAnim == nil or rerackAnim.id == "" or animator == nil or handle.rerackReady ~= nil then
+		return
+	end
+	local track = loadRerack(animator, handle.lift, rerackAnim.id)
+	if track then
+		handle.rerackReady = track
+		track:Play(0, 0.001, 0)
+	end
+end
+
 --[[
 	Sets `character` up for `lift` at `rack` and starts the lift's animation at
 	its setup stage. Holds the character still (anchored). Returns the handle,
@@ -315,6 +365,7 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 	if setup == nil or setupTrack == nil then
 		character:PivotTo(frame)
 		startRep(FADE_SECONDS)
+		readyRerack(handle)
 		return handle
 	end
 	-- From where they stand to where the setup starts first, when they are not there (a warm-up rack's spot).
@@ -354,6 +405,7 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 			rep:Play(0, 0.001, 0)
 			stage(handle, setupStage[2], setupStage[2], 0)
 		end
+		readyRerack(handle)
 		if setup.barHeldAt < setup.length - SETUP_HANDOVER_SECONDS then
 			task.delay(setup.barHeldAt, function()
 				if current() then
@@ -646,36 +698,29 @@ function MeetLiftAnimation.rerack(handle: Handle?): (number, number)
 	local character = handle.character
 	-- The lifter racks it HIMSELF (user 2026-11-15): his set-up backwards (StationAnimationConfig.Reracks), the bar in
 	-- his hands / on his back until it sits in the rack, then he steps back to where the set-up started.
-	local rerackAnim: StationAnimationConfig.Rerack? = StationAnimationConfig.Reracks[handle.lift]
-	if handle.muscle then
-		-- (a muscle body's own re-rack, the same timing; without one, the old code-driven re-rack below)
-		local muscleRerack = handle.muscle.reracks[handle.lift]
-		rerackAnim = if rerackAnim and muscleRerack and muscleRerack ~= ""
-			then { id = muscleRerack, length = rerackAnim.length, barRackedAt = rerackAnim.barRackedAt }
-			else nil
-	end
+	local rerackAnim = rerackOf(handle)
 	local root = rootOf(character)
 	local animator = animatorOf(character)
 	local rackValue = character:FindFirstChild(RACK_VALUE)
 	local rack = if rackValue and rackValue:IsA("ObjectValue") then rackValue.Value else nil
 	local approach = if rack and rack:IsA("Model") then MeetLiftAnimation.approachFor(rack, handle.lift) else nil
 	if rerackAnim and rerackAnim.id ~= "" and root and animator and approach then
-		local animation = Instance.new("Animation")
-		animation.Name = "MeetRerack_" .. handle.lift
-		animation.AnimationId = rerackAnim.id
-		local ok, loaded = pcall(function()
-			return (animator :: Animator):LoadAnimation(animation)
-		end)
-		if ok then
-			local track = loaded :: AnimationTrack
-			track.Priority = Enum.AnimationPriority.Action
-			track.Looped = false
+		local ready = handle.rerackReady
+		handle.rerackReady = nil
+		local track = ready or loadRerack(animator :: Animator, handle.lift, rerackAnim.id)
+		if track then
 			handle.token += 1
 			local token = handle.token
 			handle.rerackTrack = track
 			character:SetAttribute(BAR_HELD_ATTRIBUTE, true)
 			-- Over the lift's finishing pose (the same pose the re-rack starts on).
-			track:Play(FADE_SECONDS)
+			if ready then
+				ready.TimePosition = 0
+				ready:AdjustSpeed(1)
+				ready:AdjustWeight(1, FADE_SECONDS)
+			else
+				track:Play(FADE_SECONDS)
+			end
 			holdThenStop(handle.track, FADE_SECONDS)
 			task.delay(rerackAnim.barRackedAt, function()
 				if handle.token == token and character.Parent then
@@ -748,6 +793,12 @@ function MeetLiftAnimation.stop(handle: Handle?)
 	if rerackTrack then
 		rerackTrack:Stop(FADE_SECONDS)
 		rerackTrack:Destroy()
+	end
+	local rerackReady = handle.rerackReady
+	handle.rerackReady = nil
+	if rerackReady then
+		rerackReady:Stop(0)
+		rerackReady:Destroy()
 	end
 	if setupTrack then
 		setupTrack:Stop(FADE_SECONDS)

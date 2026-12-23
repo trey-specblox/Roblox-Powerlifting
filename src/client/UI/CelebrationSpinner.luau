@@ -59,6 +59,7 @@ local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationStage = require(script.Parent:WaitForChild("CelebrationStage"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
@@ -612,6 +613,10 @@ local function build(): Screen
 		Enabled = false,
 	})
 	UIStyle.fitToScreen(gui)
+	-- The bottom buttons step aside while this is open, as for every menu (on a phone the card's price ran under them).
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		HudBar.setMenuOpen(gui.Name, gui.Enabled)
+	end)
 
 	for name, id in pairs({ Tick = GearStatsConfig.Sounds.Tick, Drop = GearStatsConfig.Sounds.Drop, Big = GearStatsConfig.Sounds.Big }) do
 		sounds[name] = make("Sound", { Name = name, SoundId = id, Volume = if name == "Tick" then 0.5 else 0.8, Parent = gui })

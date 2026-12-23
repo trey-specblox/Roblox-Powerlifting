@@ -254,7 +254,10 @@ LocalMeetConfig.Awards = {
 	CloseUpSeconds = 10,
 	-- How far the shots stand from what they look at (studs).
 	WideShotDistance = 30,
-	CloseUpDistance = 8,
+	CloseUpDistance = 11.5,
+	-- The close-up looks at a point this far below the face, from this far above that point.
+	CloseUpDrop = 1.4,
+	CloseUpRise = 3.6,
 	-- How long the camera takes to glide from one shot to the next.
 	GlideSeconds = 1.2,
 }
@@ -353,7 +356,7 @@ LocalMeetConfig.LiftMoment = {
 		-- out of the chalk room it follows in their footsteps: this far behind (studs of their way), this quickly
 		TrailBack = 6, TrailRate = 7,
 		-- the walk back from the bench: the same, and how long (seconds) it takes to get going
-		HomeBack = 7, HomeRate = 4, HomeEase = 1.4,
+		HomeBack = 7, HomeRate = 4, HomeSpeed = 10.5, HomeEase = 1.4,
 		-- and how far behind it stops, once they are at the chalk stand
 		HomeStop = 4.6 },
 	-- The longest the camera stays on the platform after the lights; it normally leaves when the lifter does.
@@ -659,7 +662,7 @@ LocalMeetConfig.MeetEnd = {
 	},
 	-- The camera: a held two-shot, this far away (less where a wall is), looking at this height over their feet (chest
 	-- high, so both heads are in the frame), gliding this far in; HeadHeight is where it checks it can see their heads.
-	CameraDistance = 10.0,
+	CameraDistance = 12.0, -- (10 until 2026-12-23: the muscle bodies are bigger)
 	CameraHeight = 3.8,
 	CameraGlide = 1.0,
 	HeadHeight = 5.2,

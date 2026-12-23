@@ -116,9 +116,6 @@ function CoachDialogue.start()
 	portraitWorld.Parent = portrait
 	local portraitCamera = Instance.new("Camera")
 	portraitCamera.FieldOfView = 30
-	-- The suit scene's framing (head to thighs); a phone frames the whole coach instead (frameCoach, below).
-	local CLOSE_UP = CFrame.lookAt(Vector3.new(-0.95, 0.9, -11.5), Vector3.new(-0.95, 0.5, 0))
-	portraitCamera.CFrame = CLOSE_UP
 	portraitCamera.Parent = portrait
 	portrait.CurrentCamera = portraitCamera
 
@@ -274,23 +271,58 @@ function CoachDialogue.start()
 		fillNotch()
 	end)
 
-	-- The close-up (a computer with room for it) keeps the suit scene's framing in the speaker's square; the whole figure
-	-- (a phone, or a short screen) uses the whole panel and stands in its striped area (wholeBody).
+	--[[
+		THE CLOSE-UP (a computer with room for it): head to knees, as big as the body allows, with whatever is on the head just
+		under the panel's top. Until 2026-12-23 one fixed camera, set up for the first, shorter coaches, in a square a little
+		in from the screen's edges: on a 1080p screen Coach Benchamin's cap was cut off, and a forearm and both shins ended in
+		a straight line (Studio).
+	]]
+	local CLOSE_X_SHARE, CLOSE_VIEW, CLOSE_ROOM = 0.36, 0.92, 0.12 -- (of the panel's width; of the height, hair and hat included; studs)
+	local function closeUp(copy: Model)
+		local bodyTop, height = bodyTopAndHeight(copy)
+		local top = bodyTop
+		local w, h = portrait.AbsoluteSize.X, portrait.AbsoluteSize.Y
+		if w <= 0 or h <= 0 then
+			return
+		end
+		for _, child in ipairs(copy:GetDescendants()) do
+			if child:IsA("BasePart") and child.Transparency < 1 and child.Name ~= "HumanoidRootPart" then
+				local size, cf = child.Size, child.CFrame
+				local up = (math.abs(cf.RightVector.Y) * size.X + math.abs(cf.UpVector.Y) * size.Y + math.abs(cf.LookVector.Y) * size.Z) / 2
+				top = math.max(top, cf.Position.Y + up)
+			end
+		end
+		local view = (height + top - bodyTop) * CLOSE_VIEW -- (a tall head of hair gets its own room)
+		local distance = view / (2 * math.tan(math.rad(portraitCamera.FieldOfView / 2)))
+		local centreY = top + CLOSE_ROOM - view / 2
+		local side = (CLOSE_X_SHARE * w - w / 2) * view / h
+		portraitCamera.CFrame = CFrame.lookAt(Vector3.new(side, centreY, -distance), Vector3.new(side, centreY, 0))
+	end
+
+	-- The portrait is the whole panel's rectangle: it reaches the screen's own left and bottom edges. A phone or a short
+	-- screen shows the whole figure in the striped area (wholeBody), a bigger one the close-up.
+	local framed: Model? = nil
 	local function frameCoach(copy: Model?)
-		local topShare = onScreenPart()
-		if copy and (UIStyle.isTouchOnly() or topShare > 0) then
-			portrait.AnchorPoint = panel.AnchorPoint
-			portrait.Position = panel.Position
-			portrait.Size = panel.Size
+		framed = copy
+		if copy == nil then
+			return
+		end
+		portrait.AnchorPoint = panel.AnchorPoint
+		portrait.Position = panel.Position
+		portrait.Size = panel.Size
+		if UIStyle.isTouchOnly() or onScreenPart() > 0 then
 			wholeBody(copy)
 		else
-			local edgeAt = edge.AbsolutePosition
-			portrait.AnchorPoint = Vector2.new(0, 0)
-			portrait.Position = UDim2.fromOffset(speaker.AbsolutePosition.X - edgeAt.X, speaker.AbsolutePosition.Y - edgeAt.Y)
-			portrait.Size = UDim2.fromOffset(speaker.AbsoluteSize.X, speaker.AbsoluteSize.Y)
-			portraitCamera.CFrame = CLOSE_UP
+			closeUp(copy)
 		end
 	end
+	-- (a window made bigger or smaller, or a turned phone, while the coach talks)
+	panel:GetPropertyChangedSignal("Size"):Connect(function()
+		local copy = framed
+		if gui.Enabled and copy and copy.Parent then
+			task.defer(frameCoach, copy)
+		end
+	end)
 
 	local open = false
 	local session = 0

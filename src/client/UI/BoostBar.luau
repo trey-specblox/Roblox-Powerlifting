@@ -351,9 +351,15 @@ function BoostBar.start()
 	popGui.ResetOnSpawn = false
 	popGui.DisplayOrder = 33
 	UIStyle.fitToScreen(popGui)
+	-- (The place is shrunk to fit the screen; the words inside have their own scale for the pop. Both on one piece fought,
+	-- and a phone got the words at full size, Studio 2026-12-23.)
+	local place = UIFancy.make("Frame", {
+		Name = "Place", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
+		Size = UDim2.fromOffset(620, 200), BackgroundTransparency = 1, Parent = popGui,
+	})
 	local pop = UIFancy.make("Frame", {
-		Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
-		Size = UDim2.fromOffset(620, 200), BackgroundTransparency = 1, Visible = false, Parent = popGui,
+		Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, Parent = place,
 	})
 	local halo = UIFancy.make("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(420, 120),

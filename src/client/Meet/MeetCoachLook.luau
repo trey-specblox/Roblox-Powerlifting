@@ -26,6 +26,7 @@
 	Squatavious, a look at the platform coach's playing animations for the jump).
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -235,6 +236,9 @@ local function depthOf(model: Model?): number
 	end
 	return if deepest > 0 then deepest else 1
 end
+
+-- How long the platform's plain coach stays out of sight while this player's own is still loading (seconds).
+local PLAIN_HIDDEN_SECONDS = 6
 
 -- Hides (or shows again) every part of the platform's coach on this screen only.
 local function hideHere(figure: Model, hidden: boolean): RBXScriptConnection?
@@ -817,7 +821,8 @@ local function standIn(figure: Model, template: Model, billboard: BillboardGui, 
 		hardSlappers[copy] = nil
 		asiders[copy] = nil
 		copy:Destroy()
-		if figure.Parent then
+		-- (a scene's own coach, MeetEndScene, is about to be removed: he is not shown plain for his last moments)
+		if figure.Parent and figure:GetAttribute("OnlyForUserId") == nil then
 			hideHere(figure, false)
 		end
 	end
@@ -930,7 +935,13 @@ function MeetCoachLook.start()
 	-- The figure named `id`, whole, or nil when it doesn't come. (The folder reaches the player before what is in it: looked
 	-- into the moment it appeared it was empty, and a meet joined early in a new server showed the platform's plain coach
 	-- under the gym owner's name for the whole meet, Studio 2026-12-20.)
+	-- (once whole he is whole for good: no waiting the next time)
+	local settled: { [string]: Instance } = {}
 	local function figureOf(id: string): Instance?
+		local known = settled[id]
+		if known and known.Parent then
+			return known
+		end
 		local folder = ReplicatedStorage:WaitForChild(CoachingConfig.FiguresFolder, FIGURES_WAIT_SECONDS)
 		local figure = folder and folder:WaitForChild(id, 15)
 		if figure == nil then
@@ -948,11 +959,14 @@ function MeetCoachLook.start()
 			count = now
 			task.wait(0.5)
 		end
+		if figure:FindFirstChild(ClothesConfig.FolderName) then
+			settled[id] = figure
+		end
 		return figure
 	end
 
 	-- A coach's tag arrived on this screen: that platform's coach is this player's coach for this meet.
-	local function dress(billboard: BillboardGui)
+	local function dressNow(billboard: BillboardGui)
 		local active = activeCoach()
 		local label = billboard:FindFirstChild("Name")
 		if label and label:IsA("TextLabel") then
@@ -993,6 +1007,51 @@ function MeetCoachLook.start()
 			end
 		end
 	end
+
+	-- (the platform's plain coach is not seen while yours is on his way: at the end of a whole meet a stranger in a navy
+	-- shirt had his arm round the winner for the scene's first moments, Studio 2026-12-23. At most PLAIN_HIDDEN_SECONDS:
+	-- then better him than nobody.)
+	local function outOfSight(figure: Model): () -> ()
+		local adding = hideHere(figure, true)
+		local shown = false
+		local function showPlain()
+			if shown then
+				return
+			end
+			shown = true
+			if adding then
+				adding:Disconnect()
+			end
+			if doubles[figure] == nil and figure.Parent then
+				hideHere(figure, false)
+			end
+		end
+		task.delay(PLAIN_HIDDEN_SECONDS, showPlain)
+		return showPlain
+	end
+
+	local function dress(billboard: BillboardGui)
+		local head = billboard.Adornee
+		local figure = head and head.Parent
+		if figure == nil or not figure:IsA("Model") or doubles[figure] then
+			dressNow(billboard)
+			return
+		end
+		local showPlain = outOfSight(figure)
+		dressNow(billboard)
+		showPlain()
+	end
+
+	-- A scene's own coach (server MeetEndScene) reaches this screen a moment before his tag does: hidden from the start.
+	local function hideScenes(item: Instance)
+		if item:IsA("Model") and item:GetAttribute("OnlyForUserId") == player.UserId and doubles[item] == nil then
+			outOfSight(item)
+		end
+	end
+	for _, item in ipairs(CollectionService:GetTagged("PrivateFigure")) do
+		hideScenes(item)
+	end
+	CollectionService:GetInstanceAddedSignal("PrivateFigure"):Connect(hideScenes)
 
 	local function watch(child: Instance)
 		if child:IsA("BillboardGui") and child.Name == "CoachTag" then

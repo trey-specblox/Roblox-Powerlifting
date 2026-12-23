@@ -14,12 +14,12 @@
 	The shots (the fwjelaa direction notes: each view shows something the last one didn't):
 		Tie      the tied lifters where they sit on their bench, from in front: who this is about, the place they are tied for
 		Chair    the stage's front: the head judge, up off the chair with the score sheet, sets off along the stage
-		Side     ahead of the judge down the stage's side, coming toward the camera on the way to the curtain
-		Through  in the lifters' zone: the curtain parts, the judge steps through, stops and looks over at the lifters
-		Look     beside the judge: the lifters get up off the bench and walk over to stand in front of the judge, who turns
-		         with them
-		Tell     from behind and above the lifters, between their shoulders: the judge tells them (the words are the news)
-		Verdict  past the judge's shoulder onto the lifters' faces, for what is at stake (their faces are the news)
+		         and round it, the camera turning with them
+		Through  in the lifters' zone, beside where the judge will stop: the curtain parts, the judge steps through, stops
+		         and looks over at the lifters
+		Look     from the same place, the camera turning with the judge: the lifters get up off the bench and walk over
+		Verdict  past the judge's shoulder onto the lifters' faces, for all the judge says
+	(FEWER VIEWS, 2026-12-23, after the user's "DO NOT HAVE SO MANY ... Just have smooth camera movement": it was seven.)
 	Then the film look ends, the camera goes back on the player and the server shows the pick.
 
 	Display only: it decides and saves nothing. PERFORMANCE: one camera move a frame while it runs; six lights and a
@@ -57,6 +57,10 @@ local SHOT_ATTRIBUTE = "NationalsSceneShot"
 local CHAIR_LEAD_SECONDS = 0.3
 -- The Look shot starts this long after the judge has stopped (the look itself is seen from the Through shot first).
 local LOOK_AFTER_SECONDS = 0.5
+-- ...and the camera takes this long to turn from the judge to them.
+local LOOK_TURN_SECONDS = 2.2
+-- Shots the picture dims into, being somewhere else altogether (World/CinemaSmoother).
+local DIM_INTO: { [string]: boolean } = { Tie = true, Chair = true, Through = true }
 -- The camera goes to the Tell shot this long before the judge's first word.
 local TELL_LEAD_SECONDS = 0.35
 -- A standing figure's head above the floor, when the figure itself can't be read.
@@ -68,7 +72,6 @@ type Line = { at: number, seconds: number, who: string, text: string, voiceId: s
 type Scene = {
 	t0: number,
 	tWalk: number,
-	tSide: number,
 	tThrough: number,
 	tArrive: number,
 	-- Once the lifters stand in front of the judge (the "LiftOffLines" message): when the words start and all is over.
@@ -86,8 +89,6 @@ type Scene = {
 	centre: Vector3,
 	benchAt: Vector3,
 	spread: number,
-	-- How far along the line from its middle the nearest gap between two lifters is (the Tell shot looks through it).
-	between: number,
 	toStage: Vector3,
 	outer: Vector3,
 	-- The judge's walk, worked out as the server does: where the judge is at any moment, whatever has loaded.
@@ -222,6 +223,11 @@ local function liftersHeadUp(current: Scene): number
 	return HEAD_UP
 end
 
+local function smooth(u: number): number
+	u = math.clamp(u, 0, 1)
+	return u * u * (3 - 2 * u)
+end
+
 -- (eye, look, field of view, how far the sharp subject is) for `shot` at `u` (0..1 through it).
 local function frameOf(current: Scene, shot: string, u: number, now: number): (Vector3, Vector3, number, number)
 	local f, o, up = current.toStage, current.outer, Vector3.yAxis
@@ -245,40 +251,26 @@ local function frameOf(current: Scene, shot: string, u: number, now: number): (V
 		local eye = current.chair - f * 8.5 - o * 4.5 + up * 4.6 + o * (1.4 * u)
 		local look = judgeHead - up * 0.9
 		return eye, look, SETTINGS.FieldOfView + 6, (eye - look).Magnitude
-	elseif shot == "Side" then
-		-- Low at the stage's back corner, out to the side: the judge comes down the stage's side toward the camera.
-		local corner = current.way[3]
-		local eye = corner + o * 6.5 + f * 3 + up * 1.5
-		local look = judgeHead - up * 1.3
-		return eye, look, SETTINGS.FieldOfView, (eye - look).Magnitude
-	elseif shot == "Through" then
-		-- In the lifters' zone, on the benches' side of where the judge will stop: the curtain's split, then the judge
-		-- stepping through it, stopping, and looking this way, at the lifters.
-		-- (just behind the lifters' line: they stand on the lane now, 1.1 further from the curtain than at first)
-		local eye = centre - f * 0.1 - o * 2.8 + up * (3.7 - 0.3 * u)
-		local split = current.way[#current.way]
-		local arrived = math.clamp((now - current.tThrough) / math.max(current.tArrive - current.tThrough, 0.1), 0, 1)
-		local look = (split + up * 3.6):Lerp(judgeHead - up * 0.4, arrived * arrived * (3 - 2 * arrived))
-		return eye, look, SETTINGS.FieldOfView, (eye - judgeHead).Magnitude
-	elseif shot == "Look" then
-		-- Beside the judge, on the outer side: the judge in the near side of the frame, and across the zone the lifters
-		-- getting up and walking over to stand in front of them. The camera stays put and turns with the walk.
-		local middle = liftersNow(current)
-		-- (first test: level with the judge and looking halfway, the judge's head sat across the lifters' way; now a
-		-- little toward the zone and looking further their way, the judge at the frame's edge)
+	elseif shot == "Through" or shot == "Look" then
+		-- ONE PLACE for both (Studio 2026-12-23: from two places the camera swung round over 100 degrees between them): in
+		-- the lifters' zone beside where the judge will stop, on the outer side. First the curtain's split and the judge
+		-- stepping through it; then, the camera staying put, it turns with the judge's look to the lifters getting up and
+		-- walking over (the judge in the near side of the frame, never across the lifters' way).
 		local eye = current.judgeAt + o * 4.8 - f * 1.7 + up * 5.7
-		local look = judgeHead:Lerp(middle, 0.68) - up * 0.2
-		return eye, look, SETTINGS.FieldOfView + 6, (eye - judgeHead).Magnitude
+		local split = current.way[#current.way]
+		local arrived = smooth((now - current.tThrough) / math.max(current.tArrive - current.tThrough, 0.1))
+		local atJudge = (split + up * 3.6):Lerp(judgeHead - up * 0.4, arrived)
+		local round = smooth((now - current.tArrive - LOOK_AFTER_SECONDS) / LOOK_TURN_SECONDS)
+		if round <= 0 then
+			return eye, atJudge, SETTINGS.FieldOfView + 6, (eye - judgeHead).Magnitude
+		end
+		local middle = liftersNow(current)
+		local toLifters = judgeHead:Lerp(middle, 0.68) - up * 0.2
+		-- (turned as an angle, evenly: between two points the turn rushes through its middle)
+		local turned = CFrame.lookAt(eye, atJudge):Lerp(CFrame.lookAt(eye, toLifters), round)
+		return eye, eye + turned.LookVector * 10, SETTINGS.FieldOfView + 6, (eye - judgeHead).Magnitude
 	end
 	local headUp = liftersHeadUp(current)
-	if shot == "Tell" then
-		-- Behind the lifters and above their heads, in line with the gap between two of them (first test: from out to the
-		-- side, the nearer lifter's head sat right in front of the judge): their backs either side, the judge between.
-		-- (5.2 back: the lifters stand on the lane now, and the bench row is 4.3 behind it)
-		local eye = centre - f * (5.2 - 0.8 * u) + o * current.between + up * (headUp + 2.3)
-		local look = judgeHead - up * 0.5
-		return eye, look, SETTINGS.FieldOfView, (eye - judgeHead).Magnitude
-	end
 	-- Verdict: past the judge's shoulder onto the lifters' faces, from well out to the outer side, so the judge's head
 	-- sits at the frame's edge and every lifter is clear of it (first test: from just behind the judge, the head filled
 	-- the middle of the frame and hid a lifter).
@@ -296,21 +288,14 @@ local function shotAt(current: Scene, now: number): (string, number)
 	local tell = current.tTell
 	if now < chairFrom then
 		return "Tie", through(current.t0, chairFrom)
-	elseif now < current.tSide then
-		return "Chair", through(chairFrom, current.tSide)
 	elseif now < current.tThrough then
-		return "Side", through(current.tSide, current.tThrough)
+		return "Chair", through(chairFrom, current.tThrough)
 	elseif now < lookFrom then
 		return "Through", through(current.tThrough, lookFrom)
 	elseif tell == nil or now < tell then
 		return "Look", through(lookFrom, tell or (lookFrom + 6))
 	end
-	local secondLine = current.lines[2]
-	local verdictFrom = if secondLine then secondLine.at - 0.15 else current.tEnd
-	if now < verdictFrom then
-		return "Tell", through(tell, verdictFrom)
-	end
-	return "Verdict", through(verdictFrom, current.tEnd)
+	return "Verdict", through(tell, current.tEnd)
 end
 
 local function step(dt: number)
@@ -364,9 +349,12 @@ local function step(dt: number)
 	camera.FieldOfView = fieldOfView
 	MeetCinema.focus(sharp)
 	local target = CFrame.lookAt(eye, look) * MeetCinema.handheld(os.clock())
-	-- Hard cuts between shots; within one, the camera rides smoothly.
+	-- (between shots World/CinemaSmoother glides; within one, the camera rides smoothly)
 	if shot ~= current.shot then
 		current.shot = shot
+		if DIM_INTO[shot] then
+			camera:SetAttribute("CinemaDimNext", true)
+		end
 		-- (which shot is up: for tests, and for anything else on this screen that wants to know)
 		Players.LocalPlayer:SetAttribute(SHOT_ATTRIBUTE, shot)
 		camera.CFrame = target
@@ -400,7 +388,7 @@ local function begin(data: any)
 	local chair, judgeAt, centre = vector(data.chair), vector(data.judgeAt), vector(data.centre)
 	local toStage, outer = vector(data.toStage), vector(data.outer)
 	if chair == nil or judgeAt == nil or centre == nil or toStage == nil or outer == nil or typeof(data.way) ~= "table"
-		or typeof(data.t0) ~= "number" or typeof(data.tWalk) ~= "number" or typeof(data.tSide) ~= "number"
+		or typeof(data.t0) ~= "number" or typeof(data.tWalk) ~= "number"
 		or typeof(data.tThrough) ~= "number" or typeof(data.tArrive) ~= "number" then
 		return
 	end
@@ -508,12 +496,12 @@ local function begin(data: any)
 			end
 		end
 	end
-	scene = { t0 = data.t0, tWalk = data.tWalk, tSide = data.tSide, tThrough = data.tThrough, tArrive = data.tArrive,
+	scene = { t0 = data.t0, tWalk = data.tWalk, tThrough = data.tThrough, tArrive = data.tArrive,
 		tTell = nil, tEnd = math.huge, judge = judge, lifters = lifters,
 		count = if typeof(data.count) == "number" then data.count else math.max(#lifters, 2), lines = {}, chair = chair,
 		way = way, judgeAt = judgeAt, centre = centre, benchAt = benchAt,
 		spread = if typeof(data.spread) == "number" then data.spread else 1.7,
-		between = if typeof(data.between) == "number" then data.between else 0, toStage = toStage.Unit, outer = outer.Unit,
+		toStage = toStage.Unit, outer = outer.Unit,
 		path = path, shot = nil, said = 0, made = made, voices = voices, followLamp = followLamp, tags = {} }
 	MeetCinema.open()
 	-- (The chalk stand's own camera keeps off while this runs: MeetChalkShot.)

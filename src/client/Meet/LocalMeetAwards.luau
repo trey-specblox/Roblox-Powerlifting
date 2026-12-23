@@ -22,7 +22,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -32,6 +31,8 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local ChampionBadge = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ChampionBadge"))
 local NationalsCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("NationalsCard"))
+
+local MeetBottomPanel = require(script.Parent:WaitForChild("MeetBottomPanel"))
 
 local LocalMeetAwards = {}
 
@@ -76,23 +77,7 @@ end
 	(Studio 2026-11-26: the State Champion card landed on top of the meet's bottom panel, MEET OVER and the total; UIs never
 	overlap) the bottom panel makes way while the awards' cards are up, until the awards end. Returns how to put it back.
 ]]
-local function clearBottomPanel(): () -> ()
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local meet = playerGui and playerGui:FindFirstChild("LocalMeet")
-	local panel = meet and meet:FindFirstChild("Action")
-	if panel == nil or not panel:IsA("GuiObject") then
-		return function() end
-	end
-	local wasVisible = panel.Visible
-	-- (every frame: the meet screen redraws it on its own when the standings change)
-	local holding = RunService.RenderStepped:Connect(function()
-		panel.Visible = false
-	end)
-	return function()
-		holding:Disconnect()
-		panel.Visible = wasVisible
-	end
-end
+local clearBottomPanel = MeetBottomPanel.clear
 
 -- Whether the ceremony is on this screen now (RankMoment waits for it to end).
 function LocalMeetAwards.isPlaying(): boolean
@@ -224,7 +209,10 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 			if head and head:IsA("BasePart") then
 				face = head.Position
 			end
-			glide(shot(face, facing, SETTINGS.CloseUpDistance, -0.6), SETTINGS.GlideSeconds)
+			-- (looking at a point below the face, from above it: face and medal both stand clear of the MEET OVER card, and
+			-- the "#1" over their head is seen against the backdrop, not across the stage's sign, Studio 2026-12-23)
+			glide(shot(face - Vector3.new(0, SETTINGS.CloseUpDrop, 0), facing, SETTINGS.CloseUpDistance, SETTINGS.CloseUpRise),
+				SETTINGS.GlideSeconds)
 		end)
 		task.delay(SETTINGS.WideShotSeconds + SETTINGS.CloseUpSeconds, function()
 			glide(wide, SETTINGS.GlideSeconds * 1.5)

@@ -52,7 +52,8 @@ local started = false
 local everRead, neverRead = false, 0
 
 local function hide(d: Instance)
-	if (d:IsA("BasePart") or d:IsA("Decal")) and d:GetAttribute(WAS) == nil then
+	-- (again when the server wrote its Transparency meanwhile: that write brought it back on this screen)
+	if (d:IsA("BasePart") or d:IsA("Decal")) and (d:GetAttribute(WAS) == nil or (d :: any).Transparency < 1) then
 		d:SetAttribute(WAS, (d :: any).Transparency)
 		;(d :: any).Transparency = 1
 	end
@@ -325,6 +326,24 @@ function MuscleWearGate.start()
 	for _, folder in ipairs(CollectionService:GetTagged(ClothesConfig.OutfitTag)) do
 		onOutfit(folder)
 	end
+	-- THE LAST LOOK BEFORE EACH FRAME IS DRAWN: news from the server (clothes gone, a new body part) reaches the code above
+	-- a moment after it is in the world, and a body growing in place stood bare for one frame in between (Studio
+	-- 2026-12-23, 2 frames in 7 changes). Cheap: one attribute per body, and more only for a body between clothes.
+	RunService:BindToRenderStep("MuscleWearGate", Enum.RenderPriority.Last.Value - 1, function()
+		for figure in pairs(watched) do
+			if figure:GetAttribute(ClothesConfig.BareAttribute) == true then
+				if bodies[figure] == nil then
+					refresh(figure)
+				else
+					for _, d in ipairs(figure:GetChildren()) do
+						if d:IsA("BasePart") then
+							hide(d)
+						end
+					end
+				end
+			end
+		end
+	end)
 	-- (nothing is kept out of sight for ever)
 	local last = 0
 	RunService.Heartbeat:Connect(function()

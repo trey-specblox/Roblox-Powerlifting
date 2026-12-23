@@ -258,6 +258,11 @@ function BattlePassMenu.start()
 		local view = camera.ViewportSize
 		contentScale.Scale = math.clamp(math.min(view.X / (DESIGN_W + 40), view.Y / (DESIGN_H + 90)), 0.3, 1.25)
 		tabScale.Scale = UIStyle.screenScale()
+		-- The screen's middle is under the top bar, half the bar lower than the view's: on a phone the BACK button hung off
+		-- the bottom (Studio 2026-12-23). The page goes up by just what is missing.
+		local bar = game:GetService("GuiService"):GetGuiInset().Y
+		local spare = (view.Y - bar) / 2 - (DESIGN_H / 2 + 45) * contentScale.Scale
+		content.Position = UDim2.new(0.5, 0, 0.5, math.clamp(spare, -bar / 2, 0))
 	end
 
 	-- ---------------------------------------------------------------- state (placeholders; Studio preview attributes)

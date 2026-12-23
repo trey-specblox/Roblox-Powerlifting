@@ -14,6 +14,12 @@
 	at and the camera, the camera is pulled in to just this side of it (same direction, nearer). The meet's own scripted
 	shots use `clear` for the same.
 
+	THE STATE ARENA TOO (Studio 2026-12-23): arriving from the MEET picker the player stands on the walkway in front of the
+	upper stand, and the camera behind them was inside it: a wall of seats, themselves out of sight. The arena's stands,
+	suites and outer wall carry the same tag (StateArenaVenue).
+
+	THE MEET ROOM TOO: its open doorway (LocalRoomVenue "Doorway_CameraStop").
+
 	Display only. PERFORMANCE: one ray a frame, only while the player is inside the hall with the normal camera.
 ]]
 
@@ -24,6 +30,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local NationalsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("NationalsConfig"))
+
+local LocalMeetConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+
+local LocalRoomConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("LocalRoomConfig"))
 
 local HallCameraGuard = {}
 
@@ -64,7 +74,8 @@ end
 
 local function step()
 	local player = Players.LocalPlayer
-	if player:GetAttribute(NationalsConfig.InHallAttribute) == nil then
+	if player:GetAttribute(NationalsConfig.InHallAttribute) == nil and player:GetAttribute(LocalMeetConfig.HallAttribute) == nil
+		and player:GetAttribute(LocalRoomConfig.InRoomAttribute) == nil then
 		return
 	end
 	local camera = Workspace.CurrentCamera

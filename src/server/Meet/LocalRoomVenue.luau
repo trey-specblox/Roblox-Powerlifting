@@ -19,12 +19,14 @@
 	PERFORMANCE: about 60 plain parts, 20 bench copies (one mesh), 5 boards, 10 ceiling lights.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local LocalRoomConfig = require(ConfigFolder:WaitForChild("LocalRoomConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
+local NationalsConfig = require(ConfigFolder:WaitForChild("NationalsConfig"))
 
 local ServerFolder = script.Parent.Parent
 local WorldFolder = ServerFolder:WaitForChild("World")
@@ -43,6 +45,9 @@ local WALL = 1
 local EAVE, RIDGE = 26, 40 -- (LocalRoom_01's numbers: art/scripts/build_local_room_01.py)
 local X_HALF = 84
 local Z_FRONT, Z_BACK = -50, 56
+-- How far inside the doors a player arrives: the camera, 12 studs behind them, was out through the doorway at 10 and the
+-- screen plain white (Studio 2026-12-23).
+local ARRIVAL_IN = 18
 local ZONE_PITCH = 32 -- zone middles 32 apart across the room
 local ZONE_HALF_W = 13
 local ZONE_Z0, ZONE_Z1 = 4, 36 -- a zone's floor, front to back
@@ -445,7 +450,13 @@ function LocalRoomVenue.build(): Room?
 	exitPoint.CanCollide = false
 	exitPoint.CanQuery = false
 	exitPoint.CastShadow = false
-	local arrival = CFrame.lookAt(centre + Vector3.new(0, 3, Z_FRONT + 10), centre + Vector3.new(0, 3, Z_FRONT + 20))
+	local arrival = CFrame.lookAt(centre + Vector3.new(0, 3, Z_FRONT + ARRIVAL_IN), centre + Vector3.new(0, 3, Z_FRONT + ARRIVAL_IN + 10))
+	-- (hidden, across the open doorway: it stops only the camera, client HallCameraGuard)
+	local doorway = solidAt("Doorway_CameraStop", Vector3.new(18, 12, 0.5), CFrame.new(centre + Vector3.new(0, 6, Z_FRONT + 0.25)))
+	doorway.CanCollide = false
+	doorway.CanQuery = true
+	doorway.CanTouch = false
+	CollectionService:AddTag(doorway, NationalsConfig.CameraBlockTag)
 
 	-- ---------------------------------------------------------------- the zones
 	local zones: { Zone } = {}

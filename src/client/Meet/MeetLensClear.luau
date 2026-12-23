@@ -32,9 +32,11 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
@@ -61,6 +63,9 @@ local BUBBLE_TAG = "CallerBubble"
 -- The body's parts that fill a view (never the whole model's box: his fitted clothes report a far-off place).
 local PARTS = { "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm",
 	"LeftUpperLeg", "RightUpperLeg" }
+
+-- The lift-off scene's shots without the coach.
+local JUDGE_SHOTS: { [string]: boolean } = { Chair = true, Through = true, Look = true, Verdict = true }
 
 local working = false
 -- The walk out itself (phase Ready), film look or not.
@@ -96,9 +101,16 @@ local function coverOf(figure: Model, camera: Camera, at: Vector2): (number, boo
 	return (x1 - x0) * (y1 - y0) / math.max(view.X * view.Y, 1), at.X > x0 and at.X < x1 and at.Y > y0 and at.Y < y1
 end
 
+-- NEVER HALF DRESSED: a fading shirt is seen through, and his bare chest under it showed for a moment (a whole State meet
+-- in Studio, 2026-12-23). The body the shirt and shorts cover goes at once, before they fade.
+local COVERED: { [string]: boolean } = { UpperTorso = true, LowerTorso = true }
+
 local function setFade(figure: Model, amount: number)
+	local dressed = figure:FindFirstChild(ClothesConfig.FolderName) ~= nil
 	for _, d in ipairs(figure:GetDescendants()) do
-		if d:IsA("BasePart") or d:IsA("Decal") then
+		if dressed and amount > 0 and d.Parent == figure and COVERED[d.Name] and d:IsA("BasePart") then
+			d.LocalTransparencyModifier = 1
+		elseif d:IsA("BasePart") or d:IsA("Decal") then
 			(d :: any).LocalTransparencyModifier = amount
 		end
 	end
@@ -160,6 +172,20 @@ local function step(dt: number)
 					fades[figure] = state
 				end
 			end
+		end
+	end
+	-- THE LIFT-OFF'S JUDGE (NationalsLiftOffScene): the coach stands by the curtain, right where the camera waits for the
+	-- judge, and the shot went through his elbow (Studio 2026-12-23). He has no part in it: gone from the shot out at the
+	-- stage, where he isn't seen going, until it is over.
+	local sceneShot = Players.LocalPlayer:GetAttribute("NationalsSceneShot")
+	local judgeScene = type(sceneShot) == "string" and JUDGE_SHOTS[sceneShot] == true
+	if judgeScene then
+		local coach = MeetCoachLook.shownNear(camera.CFrame.Position, 400)
+		if coach then
+			local state = fades[coach] or { gone = 0, blockedAt = now }
+			state.blockedAt = now
+			fades[coach] = state
+			blocking[coach] = true
 		end
 	end
 	for figure, state in pairs(fades) do

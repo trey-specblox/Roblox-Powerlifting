@@ -783,6 +783,19 @@ function InventoryMenu.start()
 		end
 	end
 
+	-- A phone shrinks the menu to under half size, and the colour dots came out 11 pixels wide, too small for a thumb
+	-- (Studio 2026-12-23): there the colours are wide chips in two rows, and the pieces' buttons are taller.
+	local thumb = UIStyle.isTouchOnly()
+	local ROW_H, ITEM_W, PIECE_H = if thumb then 172 else 112, if thumb then 186 else 150, if thumb then 40 else 30
+	local ACROSS = math.ceil(#ClothesConfig.Colours / 2)
+	local CHIP = (PANEL_WIDTH - GRID_X - 20 - 24) / ACROSS
+	local function colourPlace(index: number): (UDim2, UDim2)
+		if thumb then
+			return UDim2.fromOffset((index - 1) % ACROSS * CHIP + 2, 78 + (index - 1) // ACROSS * 46), UDim2.fromOffset(CHIP - 8, 38)
+		end
+		return UDim2.fromOffset((index - 1) * 38 + 2, 72), UDim2.fromOffset(30, 30)
+	end
+
 	local function drawClothes()
 		for _, child in ipairs(clothesList:GetChildren()) do
 			if child:IsA("GuiObject") then
@@ -801,32 +814,33 @@ function InventoryMenu.start()
 		for _, kind in ipairs(ClothesConfig.Kinds) do
 			local choice = current.outfit[kind]
 			local row = make("Frame", { Name = "Row_" .. kind, BackgroundTransparency = 1, Position = UDim2.fromOffset(4, y),
-				Size = UDim2.new(1, -12, 0, 112), Parent = clothesList })
+				Size = UDim2.new(1, -12, 0, ROW_H), Parent = clothesList })
 			UIStyle.sectionHead(row, "Head", ClothesConfig.KindLabels[kind], UDim2.fromOffset(0, 2), 230, nil, "bar")
 			local x = 0
 			for _, item in ipairs(ClothesConfig.itemsOf(kind)) do
 				if owned[item.id] then
 					local on = choice ~= nil and choice.item == item.id
-					local button = make("TextButton", { Name = "Item_" .. item.id, Position = UDim2.fromOffset(x, 32), Size = UDim2.fromOffset(150, 30),
-						BackgroundColor3 = if on then C.yellow else C.navyDeep, BorderSizePixel = 0, FontFace = UIStyle.heading(), TextSize = SIZES.small,
-						TextColor3 = if on then C.ink else C.white, Text = item.label, Parent = row })
+					local button = make("TextButton", { Name = "Item_" .. item.id, Position = UDim2.fromOffset(x, 32), Size = UDim2.fromOffset(ITEM_W, PIECE_H),
+						BackgroundColor3 = if on then C.yellow else C.navyDeep, BorderSizePixel = 0, FontFace = UIStyle.heading(),
+						TextSize = if thumb then 21 else SIZES.small, TextColor3 = if on then C.ink else C.white, Text = item.label, Parent = row })
 					button.Activated:Connect(function()
 						task.spawn(askClothes, clothesRemotes.set, kind, item.id, if choice then choice.colour else "Black")
 					end)
-					x += 158
+					x += ITEM_W + 8
 				end
 			end
 			for index, colour in ipairs(ClothesConfig.Colours) do
+				local at, size = colourPlace(index)
 				local swatch = make("TextButton", { Name = "Colour_" .. colour.id, Text = "", AutoButtonColor = true, BorderSizePixel = 0,
-					BackgroundColor3 = colour.colour, Position = UDim2.fromOffset((index - 1) * 38 + 2, 72), Size = UDim2.fromOffset(30, 30), Parent = row })
-				UIFancy.corner(swatch, UDim.new(1, 0))
+					BackgroundColor3 = colour.colour, Position = at, Size = size, Parent = row })
+				UIFancy.corner(swatch, if thumb then UDim.new(0, 10) else UDim.new(1, 0))
 				local picked = choice ~= nil and choice.colour == colour.id
 				UIStyle.stroke(swatch, if picked then C.yellow else C.white, if picked then 3 else 1, if picked then 0 else 0.6)
 				swatch.Activated:Connect(function()
 					task.spawn(askClothes, clothesRemotes.set, kind, if choice then choice.item else ClothesConfig.Default[kind].item, colour.id)
 				end)
 			end
-			y += 112
+			y += ROW_H
 		end
 		clothesList.CanvasSize = UDim2.fromOffset(0, y)
 	end

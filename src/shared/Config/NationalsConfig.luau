@@ -204,10 +204,15 @@ NationalsConfig.Curtain = {
 	SettleRate = 3.2,
 }
 -- The cinematic behind the curtain, on the waiting lifter's own screen (NationalsCurtainScene): its shots in turn, each
--- this long; then on the click (or the time running out), the reveal from the stage side for RevealSeconds.
+-- this long; then on the click (or the time running out), the reveal from the stage side.
 NationalsConfig.CurtainScene = {
-	ShotSeconds = 4.2,
-	RevealSeconds = 2.2,
+	ShotSeconds = 8,
+	-- (at most: it ends as they come to the middle of the stage, RevealTurn studs short of it)
+	RevealSeconds = 5,
+	RevealTurn = 1.2,
+	-- The camera goes this far ahead of them (studs along the backdrop), and no further than this past the middle.
+	RevealLead = 10,
+	RevealPast = 6.5,
 	FieldOfView = 42,
 }
 
@@ -321,8 +326,6 @@ NationalsConfig.Opening = {
 	},
 	-- The crowd answers: seconds into the recording (after "Central Nationals!" and at the end).
 	CheerAt = { 3.1, 10.3 },
-	-- The shots on the announcer cut at these seconds into the recording (front, over the shoulder to the stands, close).
-	AnnounceCuts = { 3.7, 8.7 },
 	-- After the last word the announcer walks back to the chair; the screens watch that this long, then go to the lifter.
 	AfterVoiceSeconds = 0.5,
 	BackSeconds = 3.4,

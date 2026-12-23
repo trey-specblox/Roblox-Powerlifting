@@ -63,8 +63,11 @@ local MIN_TEXT_SIZE = 15
 local ON_PHONE = UIStyle.isTouchOnly()
 local TOP = if ON_PHONE then 62 else 8
 local SIDE_ROOM = if ON_PHONE then 24 else 240
--- Under the lift banner and its status line (LiftAttemptController: they end about 110 px down).
-local TOP_DURING_LIFT = if ON_PHONE then 62 else 122
+-- Under the lift banner and its status line (LiftAttemptController: they end about 110 px down on a full-size screen, and
+-- shrink with a smaller one: a fixed 122 put a record across the lifter's face in a small window, Studio 2026-12-23).
+local function topDuringLift(): number
+	return if ON_PHONE then 62 else math.ceil(110 * UIStyle.screenScale()) + 12
+end
 local MAX_LINES = if ON_PHONE then 2 else 3
 local BUTTON_WIDTH = if ON_PHONE then 92 else 84
 local BUTTON_HEIGHT = if ON_PHONE then 34 else 24
@@ -166,7 +169,7 @@ function GymRecordAnnouncer.start()
 		local bannerGui = playerGui:FindFirstChild("LiftAttemptBanner")
 		local banner = bannerGui and bannerGui:FindFirstChild("Banner")
 		local up = banner ~= nil and banner:IsA("GuiObject") and banner.Visible
-		local top = if up then TOP_DURING_LIFT else TOP
+		local top = if up then topDuringLift() else TOP
 		local queueGui = playerGui:FindFirstChild("NationalsQueue")
 		local queue = queueGui and queueGui:FindFirstChild("Banner")
 		if queueGui and queueGui:IsA("ScreenGui") and queueGui.Enabled and queue and queue:IsA("GuiObject") and queue.Visible then

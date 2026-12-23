@@ -37,6 +37,7 @@ local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Gear
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationStage = require(script.Parent:WaitForChild("CelebrationStage"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -284,6 +285,10 @@ local function build(): Screen
 	gui.DisplayOrder = 25
 	gui.Enabled = false
 	UIStyle.fitToScreen(gui)
+	-- The bottom buttons step aside while this is open, as for every menu (on a phone the card's price ran under them).
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+		HudBar.setMenuOpen(gui.Name, gui.Enabled)
+	end)
 
 	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)

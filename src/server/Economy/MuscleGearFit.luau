@@ -25,6 +25,8 @@
 
 local AssetService = game:GetService("AssetService")
 
+local MuscleGearSkin = require(script.Parent:WaitForChild("MuscleGearSkin"))
+
 local MuscleGearFit = {}
 
 local KF = 72 -- angles the outline is read at
@@ -74,6 +76,8 @@ local LEG_BLEND_ROWS = 3
 local JOG_LEG = 0.45 -- where the seat's own legs end, of the thigh from the hip
 local JOG_EASE = 0.035 -- the legs off the thigh (the shorts' are 0.008: compression)
 local SHORTS_LEG_SPAN = 0.06 -- (x class height: only small hollows on the thighs are bridged, so the cloth follows the muscles)
+local HEM_EASE = 0.012 -- (studs: how close a singlet's leg hems sit on the thigh)
+local HEM_GRIP, HEM_GRIP_ABOVE = 1.0, 0.3 -- (how far a leg's last ring, and the ring over it, are drawn in onto the thigh)
 local SHORTS_EDGE_EASE = 0.006 -- (studs: the shorts' waistband and hems sit this close on the skin, no gap to see into)
 local SHORTS_BACK_ROOM = 0.25 -- (share of the shorts' extra hip room at the back; all of it at the front)
 local SHORTS_ROOM_DOWN = 0.14 -- (x class height: how far below the crotch the extra room has faded out)
@@ -102,6 +106,8 @@ local SKIRT_HUG = 0.04 -- (x class height: a shorts leg point this far off its t
 local SKIRT_FREE = 0.12 -- (x class height: ...and this much further off it rides the hips, sharing SKIRT_FAR_RING of the turn)
 local SKIRT_FAR_RING = 0 -- (a leg ring number, 0.5 = a quarter of the hip's turn: tried 2026-12-17, the run's forward thigh
 -- came through less (20 -> 12 spots) but the standing idle showed more hip (21-47 -> 38-64); the idle is what players see)
+local WAIST_ROOM = 0.045 -- (x class height: a singlet round the waist stands this far off the skin near it)
+local UNDER_BELT_ROOM, UNDER_BELT_NEAR = 0.03, 1 -- (...and this far under a belt; 1 = only the skin right behind it counts there)
 local OUTER_SKIN = 0.05 -- (x class height: where the upper body and hips overlap, a skin within this under the cloth shares
 -- in carrying it, by how near it is; fading out to none at twice this)
 local FILL = 0.06 -- the body's big triangles are filled with points this far apart before its outline is read
@@ -135,6 +141,11 @@ local function shortsRiseAt(angle: number): number
 end
 
 -- ---------------------------------------------------------------- the body's pieces, as points in the tool's axes
+
+local HIPS_UNDER_TOP, HIPS_UNDER_FRONT = 0.09, 0.50 -- how far up from the legs' division the hips' own under-cloth reaches,
+-- all round and in front (x class height); all round to 0.60 cost 1,500 triangles, this about 550
+local BELLY_SAY = 10 -- how much more the low belly in front carries its cloth than the hips under it do
+local HIPS_UNDER_EASE = 0.008 -- how far off the skin it lies (x class height): under every other layer
 
 -- A finished piece's points at rest, its big triangles filled (the body is thinned: its points alone no longer trace
 -- its surface; the tool does the same, FILL).
@@ -382,6 +393,87 @@ local function radius(o: Outline, angle: number, z: number): number
 	local a, b = o.rows[i0 + 1], o.rows[i0 + 2]
 	local k1 = (k0 + 1) % KF
 	return (a[k0 + 1] * (1 - t) + a[k1 + 1] * t) * (1 - s) + (b[k0 + 1] * (1 - t) + b[k1 + 1] * t) * s
+end
+
+-- The same on rows of one's own (the skin itself, its hollows not filled).
+local function rawRadius(o: Outline, rows: { { number } }, angle: number, z: number): number
+	return radius({ cx = o.cx, cy = o.cy, z0 = o.z0, n = o.n, rows = rows, raw = rows }, angle, z)
+end
+
+-- Moves cloth out where the body's skin comes through it: for each skin point over `zLow`, the cloth's face in front of
+-- it, straight out from the body's middle line, is moved out until it stands `clear` off that point. Only small faults
+-- (LIFT_MOST): a skin point further out than that is past the cloth's edge, not through it. Tool axes; changes `at`.
+local LIFT_MOST = 0.05
+local function liftOffSkin(at: { Vector3 }, faces: { number }, skin: { Vector3 }, cy: number, zLow: number, clear: number)
+	local ANGLES, STEP = 90, 0.06
+	local function angleStep(p: Vector3): number
+		return math.atan2(p.Y - cy, p.X) / TAU * ANGLES
+	end
+	for _ = 1, 2 do
+		local bins: { [number]: { number } } = {}
+		for f = 1, #faces, 4 do
+			local a, b, c = at[faces[f] + 1], at[faces[f + 1] + 1], at[faces[f + 2] + 1]
+			local z1 = math.max(a.Z, b.Z, c.Z)
+			if z1 > zLow then
+				local ka = angleStep(a)
+				local kb = ka + (angleStep(b) - ka + ANGLES / 2) % ANGLES - ANGLES / 2
+				local kc = ka + (angleStep(c) - ka + ANGLES / 2) % ANGLES - ANGLES / 2
+				local k0, k1 = math.min(ka, kb, kc), math.max(ka, kb, kc)
+				if k1 - k0 < ANGLES / 4 then
+					for zb = math.floor(math.min(a.Z, b.Z, c.Z) / STEP), math.floor(z1 / STEP) do
+						for k = math.floor(k0), math.floor(k1) do
+							local key = zb * ANGLES + k % ANGLES
+							local list = bins[key]
+							if list == nil then
+								list = {}
+								bins[key] = list
+							end
+							table.insert(list, f)
+						end
+					end
+				end
+			end
+		end
+		local move: { [number]: number } = {}
+		for _, q in ipairs(skin) do
+			local flat = Vector3.new(q.X, q.Y - cy, 0)
+			local reach = flat.Magnitude
+			if q.Z > zLow and reach > 0.1 then
+				local dir, from = flat.Unit, Vector3.new(0, cy, q.Z)
+				local best, bestFace = nil :: number?, 0
+				for _, f in ipairs(bins[math.floor(q.Z / STEP) * ANGLES + math.floor(angleStep(q)) % ANGLES] or {}) do
+					local a = at[faces[f] + 1]
+					local e1, e2 = at[faces[f + 1] + 1] - a, at[faces[f + 2] + 1] - a
+					local h = dir:Cross(e2)
+					local det = e1:Dot(h)
+					if math.abs(det) > 1e-9 then
+						local s = from - a
+						local u = s:Dot(h) / det
+						local x = s:Cross(e1)
+						local v = dir:Dot(x) / det
+						local t = e2:Dot(x) / det
+						if u >= 0 and v >= 0 and u + v <= 1 and t > 0 and (best == nil or t > best) then
+							best, bestFace = t, f
+						end
+					end
+				end
+				if best and reach + clear > best and reach - best < LIFT_MOST then
+					for e = 0, 2 do
+						local i = faces[bestFace + e] + 1
+						move[i] = math.max(move[i] or 0, reach + clear - best)
+					end
+				end
+			end
+		end
+		for i, by in pairs(move) do
+			local p = at[i]
+			local flat = Vector3.new(p.X, p.Y - cy, 0)
+			if flat.Magnitude > 1e-6 then
+				at[i] = p + flat.Unit * by
+			end
+		end
+		task.wait()
+	end
 end
 
 -- The cloth's point; with da / dz it takes the largest radius in that neighbourhood (its faces are flat between its
@@ -1110,6 +1202,8 @@ export type Fitted = {
 	helpers: { [string]: { ["in"]: string, half_of: string, at: { number }, share: number? } },
 	-- (joggers only: each leg's bottom ring of points, in the game's frame, in order round the leg)
 	hems: { [string]: { Vector3 } }?,
+	-- (a top worn over shorts or joggers only: those bottoms without the part the shirt hides; see the end of `top`)
+	bottoms: { points: { number }, faces: { number }, colours: { string }, follow: { { number } } }?,
 }
 
 --[[
@@ -1235,6 +1329,16 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 	for _, side in ipairs(sides) do
 		legs[side] = newOutline(lows[side], if side == "Left" then hip.X else -hip.X, legCy, zHem - 0.15, zC + 0.1, false, hf,
 			not joggers, if joggers then nil else SHORTS_LEG_SPAN)
+	end
+	-- (the thighs' own skin, hollows and all, made even the same way: for the hem's grip)
+	local legRaws: { [string]: { { number } } } = { Left = {}, Right = {} }
+	for i = 1, legs.Left.n do
+		local a, b = legs.Left.raw[i], mirrored(legs.Right.raw[i])
+		local both = table.create(KF, 0)
+		for k = 1, KF do
+			both[k] = math.max(a[k], b[k])
+		end
+		legRaws.Left[i], legRaws.Right[i] = both, mirrored(both)
 	end
 	-- (the two thighs made even: the left one's radii mirrored onto the right)
 	for i = 1, legs.Left.n do
@@ -1541,6 +1645,7 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				end
 			end
 		end
+		local legRaw = legRaws[side]
 		local rows: { { Vector3 } } = { top }
 		for n0, z in ipairs(legZs) do
 			local n = n0 - 1
@@ -1561,7 +1666,28 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 				local r = math.max(rLeg, rTop + (rLeg - rTop) * blend)
 				row[i] = Vector3.new(o.cx + math.cos(angs[i]) * r, o.cy + math.sin(angs[i]) * r, zz)
 			end
-			table.insert(rows, clearChords(o, row, if n + 1 < #legZs then dzl / 2 else 0, dzl / 2))
+			local ring = clearChords(o, row, if n + 1 < #legZs then dzl / 2 else 0, dzl / 2)
+			-- (THE HEM GRIPS THE THIGH, 2026-12-23: the outline above fills the thigh's hollows from the hem up, so at the
+			--  outer back the hem stood 0.13 off the 83 kg and 120 kg trained thighs, and at the bottom of a squat its
+			--  open inside edge hung there as a ragged flap. The last ring is drawn in onto the skin right at the hem,
+			--  the ring over it part of the way)
+			local grip = if shorts then 0 elseif n + 1 == #legZs then HEM_GRIP elseif n + 2 == #legZs then HEM_GRIP_ABOVE else 0
+			if grip > 0 then
+				local half = math.pi / #angs
+				for i, q in ipairs(ring) do
+					local skin = 0
+					for step = -2, 2 do
+						for dz = -1, 1 do
+							skin = math.max(skin, rawRadius(o, legRaw, angs[i] + step * half / 2, q.Z + dz * DZ_FINE))
+						end
+					end
+					local r = math.sqrt((q.X - o.cx) ^ 2 + (q.Y - o.cy) ^ 2)
+					local snug = math.min(r, skin / math.cos(half) + HEM_EASE)
+					local k = (r + (snug - r) * grip) / r
+					ring[i] = Vector3.new(o.cx + (q.X - o.cx) * k, o.cy + (q.Y - o.cy) * k, q.Z)
+				end
+			end
+			table.insert(rows, ring)
 		end
 		local g = newGrid(rows, true)
 		g.leg = side
@@ -1787,6 +1913,27 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 		end
 	end
 
+	-- THE HIPS' OWN UNDER-CLOTH (Studio 2026-12-23, lifters stepping away from a deadlift: a pale patch of skin at the
+	-- front of the hip, 74, 93 and 105 kg). A thigh lifted forward takes its cloth up with it, and the hips' low front,
+	-- between the legs, was left bare: the hidden layers ride the thighs. This one is the hips' own low surface, just off
+	-- the skin, and stays on the hips whatever the legs do.
+	do
+		local lowPoints, lowFaces = MuscleGearSkin.low(body:FindFirstChild("LowerTorso") :: MeshPart, rest.LowerTorso.Position,
+			zC + HIPS_UNDER_TOP * hf, zC + HIPS_UNDER_FRONT * hf, HIPS_UNDER_EASE * hf)
+		local first = #vPos
+		for _, p in ipairs(lowPoints) do
+			table.insert(vPos, p)
+			vRigid[#vPos] = "LowerTorso"
+			vRing[#vPos] = -1
+		end
+		for _, triangle in ipairs(lowFaces) do
+			for _, n in ipairs(triangle) do
+				table.insert(outFaces, first + n - 1)
+			end
+			table.insert(outFaces, 0) -- (the main colour)
+		end
+	end
+
 	-- (A STRIP TURNED IN TO THE BODY along the straps' open edges, as a plain top's edges have, was tried here: it closed
 	--  the daylight under an edge standing off the skin, but in the piping's colour it doubled the piping's width, a
 	--  heavy black rim round every strap, and cost 280 to 690 triangles. The straps are laid close onto the shoulder
@@ -1913,10 +2060,33 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 			--  near: the nearer skin moves least against it; a skin further than OUTER_SKIN under it has no say)
 			local r = math.sqrt(p.X * p.X + (p.Y - cy) ^ 2)
 			local rU, rL = radialAt(utRadial, p), radialAt(ltRadial, p)
-			if rU > 0 and rL > 0 and p.Z < waist and r > 0.1 * hf then
+			local room = if rU > 0 and rL > 0 and p.Z < waist then OVERLAP_ROOM * hf else 0
+			local skin = math.max(rU, rL)
+			if not shorts and skin > 0 then
+				-- (A SINGLET ROUND THE WAIST, 2026-12-23: a stride opened a slit of skin just over the belt on the 120 kg
+				--  untrained belly, and streaks showed under the belt on trained lifters leaning in. Measured with the
+				--  skin turned through the lifts' poses, 41 spots, now 2 of 0.015: the cloth stands WAIST_ROOM off the
+				--  furthest skin NEAR it, not only right behind it, which a bend slides along under the cloth)
+				local near = skin
+				local angle = math.atan2(p.Y - cy, p.X)
+				local zb = math.floor(p.Z / radialStep)
+				for d = -2, 2 do
+					local a = math.floor((angle + math.pi) / (2 * math.pi) * RADIAL_ANGLES + d) % RADIAL_ANGLES
+					for dz = -2, 2 do
+						local key = (zb + dz) * RADIAL_ANGLES + a
+						near = math.max(near, utRadial[key] or 0, ltRadial[key] or 0)
+					end
+				end
+				-- (less of both where the belt goes, just over the waist: the cloth must stay under it)
+				local underBelt = smooth((p.Z - waist) / (0.1 * hf))
+				skin += (near - skin) * (1 - UNDER_BELT_NEAR * underBelt)
+				local away = math.abs(p.Z - waist + 0.05 * hf)
+				room = math.max(room, (WAIST_ROOM + (UNDER_BELT_ROOM - WAIST_ROOM) * underBelt) * hf * (1 - smooth((away - 0.5 * hf) / (0.2 * hf))))
+			end
+			if room > 0 and r > 0.1 * hf then
 				-- (room for the apron to move: below the waist, where both pieces are under it, the cloth stands at least
 				--  OVERLAP_ROOM off the outer skin; the tight shorts let it through even sharing the turn, Studio 2026-12-16)
-				local need = math.max(rU, rL) + OVERLAP_ROOM * hf
+				local need = skin + room
 				if r < need then
 					local out = Vector3.new(p.X, p.Y - cy, 0).Unit * (need - r)
 					points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -(p.X + out.X), p.Z, p.Y + out.Y
@@ -1929,6 +2099,12 @@ function MuscleGearFit.singlet(body: Instance, rest: { [string]: CFrame }, joint
 					return (1 - smooth((gap - OUTER_SKIN * hf) / (OUTER_SKIN * hf))) / gap
 				end
 				local sU, sL = say(rU), say(rL)
+				if not shorts and p.Y < cy then
+					-- (THE LOW BELLY, Studio 2026-12-23: folded forward, an untrained belly came out through cloth that split the
+					--  difference with the hips. The hips have their own under-cloth in front now, so the cloth goes with the belly)
+					local front = smooth(clamp01(2 * (cy - p.Y) / r - 0.4))
+					sU *= 1 + (BELLY_SAY - 1) * front
+				end
 				if sU + sL > 0 then
 					upper = sU / (sU + sL)
 					top = 1 -- (the shorts too: under the band, riding the waist's half turn, the apron came through behind)
@@ -2559,20 +2735,27 @@ local function loopAt(list: { number }, theta: number): number
 end
 
 local TOP_EASE = 0.030 -- a loose top: how far the cloth stands off the body's outline (the singlet's is 0.022)
-local TOP_OVER = 0.125 -- ...and below the waist, over the shorts or joggers (their cloth stands up to 0.07 off the skin)
--- (0.090 until the cloth was drawn in to the waist, 2026-12-22: hanging from the chest it had stood further out than
---  that at the hem on every trained build, and drawn in to 0.090 a hard twist at the waist, 25 degrees, put specks of
---  the shorts' band through the hem)
--- (0.012 at first: pulled in that close, the cloth lay UNDER the shorts' waistband where the band reaches up to the
---  belt, and the band's dark top showed through the shirt just below the belt on the 53 kg body, Studio 2026-12-22.
---  The band stands at most 0.03 off the skin there; the belt's inner face 0.045.)
+local TOP_SEAT = 0.026 -- ...and where it lies over the shorts or joggers, this far off THEIR cloth (studs; see "IT LIES ON THE
+-- SHORTS" in top)
+local TOP_SEAT_WIDE = 0.70 -- (...on hips up to this far out; in step with their width beyond it: 0.052 at 1.4)
 local TOP_FIT = 0.034 -- under a lever belt the cloth is pulled in to this
 local TOP_SHOULDER = 0.018 -- over the shoulders, above where the body's side turns in toward the neck, it lies this close
 local TOP_DRAW = 0.55 -- below the body's widest point the cloth comes in this far for each stud further down, front and back
 local TOP_DRAW_SIDES = 1.30 -- ...and at the sides (see "WORN TO FIT" in MuscleGearFit.top)
 local TOP_CLING = 0.85 -- how far the cloth goes from the body's bridged outline in to its own surface, in a hollow
 local TOP_CLING_BROAD = 0.10 -- ...and this much further in a broad one (see "SHOWS A LITTLE OF THE BODY" in top)
-local TOP_HEM = 0.24 -- the hem, below the waist joint (x class height): over the waistband
+local TOP_HEM = 0.09 -- the hem, below the waist joint (x torso size): just past the waistband's lower edge (0.05), ABOVE
+-- where the shorts swell out over the hips (on the trained 59 kg body they are 0.69 a side 0.10 below the waist and 0.84
+-- at 0.20). At 0.24 it lay on that swell and stuck out like a skirt; at 0.13 the whole shirt was a bell.
+local TOP_WIDEN = 0.45 -- going DOWN to the hem the cloth gets wider by at most this for each stud (see "NO FLARE" in top)
+local TOP_RIDE_FROM, TOP_RIDE_TO = -0.02, 0.26 -- the cloth rides the hips up to here and the upper body from there up, from
+-- the waist joint (x torso size; see "WHAT THE CLOTH FOLLOWS" in top)
+local TOP_TURN = math.rad(20) -- the twist at the waist it keeps clear of the skin at (see "ROOM TO TURN" in top)
+local TOP_TURN_OFF = 0.016 -- (...by this much)
+local TOP_TUCK = 0.03 -- the shorts are drawn this far up under the shirt's hem (x torso size) and no further (end of `top`)
+local TOP_DIP, TOP_DIP_BELLY = 0.14, 0.38 -- ...and the hem dips this much lower in front (x torso size), up to the second under
+-- a belly that hangs over the hips (see "THE HEM DIPS" in top)
+local TOP_BEND = math.rad(22) -- the bend forward that dip is measured at
 local TOP_COLLAR = 0.045 -- the collar's or binding's width (x class height)
 local TOP_NECK_GAP = 0.07 -- a crew neck's opening, outside the neck itself at its sides (x class height)
 local TOP_NECK_FRONT = 0.05 -- ...and this much further out in front (0.13 drew the round neck out into a V)
@@ -2585,6 +2768,7 @@ local TOP_NECK_RISE = 0.10 -- how much higher that line is at the neck's sides t
 local TOP_LIP = 0.05 -- the edges turn in to the skin this far past the cloth's own ease (never a paper edge)
 local TOP_SEAM = 0.030 -- the sleeve seam: a line this far outside the arm's own outline (the sleeve stands 0.014 off it)
 local TOP_SUNK = 0.020 -- ...inside it the cloth lies this much deeper, under the sleeve
+local TOP_SKIN_CLEAR = 0.004 -- the cloth beside and under the sleeve stands at least this far off the chest's skin
 local TOP_SEAM_BAND = 0.09 -- ...and it goes down to that depth smoothly over this far outside the line (x torso size)
 -- A CREW NECK ON BIG TRAPS (the 59 kg body fully trained: its traps stand 0.39 studs above the neck joint, right up
 -- beside the head): the opening widens to this many times its width, and half that much more front to back, wherever
@@ -2625,7 +2809,7 @@ local TANK_BACK = 0.14 -- ...and behind
 	Colours: Body, Trim. Same arguments and result as `singlet` (its piece under `singlet`).
 ]]
 function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: { [string]: Vector3 }, classWidth: number,
-	style: string, mode: string): Fitted?
+	style: string, mode: string, bottoms: Fitted?): Fitted?
 	local function piece(name: string): { Vector3 }?
 		local part = body:FindFirstChild(name)
 		local at = rest[name]
@@ -2886,6 +3070,134 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 		end
 		fitAt = fitted
 	end
+	-- IT LIES ON THE SHORTS (user 2026-12-23, on the hem hanging clear of the shorts: "anyway to just make the shirt
+	-- fitted with the body, the gap is pretty weird"). Over the shorts the cloth is laid on the shorts' OWN cloth, the
+	-- fitted piece itself (`bottoms`), TOP_SEAT off it all the way round, and each point there moves exactly as the
+	-- shorts under it do (`follow`, below): so it can lie that close and nothing comes through when the body turns.
+	-- (Before, it kept a guessed room over them, up to 0.125, and turned with the waist a little differently.)
+	local SEAT_BINS = 96
+	local seatBins: { [number]: { { any } } } = {}
+	if bottoms and not under then
+		local pts, fcs = bottoms.singlet.points, bottoms.singlet.faces
+		for f = 1, #fcs, 4 do
+			local ids = { fcs[f] + 1, fcs[f + 1] + 1, fcs[f + 2] + 1 }
+			local c: { Vector3 } = {}
+			for e = 1, 3 do
+				c[e] = Vector3.new(-pts[ids[e] * 3 - 2], pts[ids[e] * 3] - cy, pts[ids[e] * 3 - 1])
+			end
+			if math.max(c[1].Z, c[2].Z, c[3].Z) > zHem - (TOP_DIP_BELLY + 0.12) * tf then
+				local a1 = math.atan2(c[1].Y, c[1].X)
+				local lo, hi = 0, 0
+				for e = 2, 3 do
+					local d = (math.atan2(c[e].Y, c[e].X) - a1 + math.pi) % TAU - math.pi
+					lo, hi = math.min(lo, d), math.max(hi, d)
+				end
+				for b = math.floor((a1 + lo) / TAU * SEAT_BINS), math.floor((a1 + hi) / TAU * SEAT_BINS) do
+					local key = b % SEAT_BINS
+					local list = seatBins[key]
+					if list == nil then
+						list = {}
+						seatBins[key] = list
+					end
+					table.insert(list, { c[1], c[2] - c[1], c[3] - c[1], ids })
+				end
+			end
+		end
+	end
+	-- how far off the shorts it lies where they are `far` out: on a wide body more, the same turn slides its cloth further
+	local function seatOff(far: number): number
+		return TOP_SEAT * math.max(1, far / TOP_SEAT_WIDE)
+	end
+	-- how far out the shorts' outermost cloth is at an angle and a height (0: none there), and where on it that is
+	local function seatAt(angle: number, z: number): (number, { any }?, number, number)
+		local best, hit, hu, hv = 0, nil :: { any }?, 0, 0
+		local dir = Vector3.new(math.cos(angle), math.sin(angle), 0)
+		for _, tri in ipairs(seatBins[math.floor(angle / TAU * SEAT_BINS) % SEAT_BINS] or {}) do
+			local h = dir:Cross(tri[3])
+			local det = tri[2]:Dot(h)
+			if math.abs(det) > 1e-9 then
+				local o = Vector3.new(0, 0, z) - tri[1]
+				local u = o:Dot(h) / det
+				if u >= -1e-4 and u <= 1.0001 then
+					local q = o:Cross(tri[2])
+					local v = dir:Dot(q) / det
+					if v >= -1e-4 and u + v <= 1.0001 then
+						local d = tri[3]:Dot(q) / det
+						if d > best then
+							best, hit, hu, hv = d, tri, u, v
+						end
+					end
+				end
+			end
+		end
+		return best, hit, hu, hv
+	end
+	-- the shorts under one ring of the shirt, by column: the furthest out near each column (the cloth between two columns
+	-- is a straight line), the same left and right, and eased round so the shorts' own steps do not show
+	local function seatRow(z: number, low: number, high: number): { number }
+		local far = table.create(K, 0)
+		for k = 0, K - 1 do
+			local r = 0
+			for da = -2, 2 do
+				for _, ez in ipairs({ -low, 0, high }) do
+					r = math.max(r, (seatAt(FRONT + TAU * (k + da / 4) / K, z + ez)))
+				end
+			end
+			far[k + 1] = r
+		end
+		for k = 1, K // 2 - 1 do
+			local both = math.max(far[k + 1], far[K - k + 1])
+			far[k + 1], far[K - k + 1] = both, both
+		end
+		local eased = table.create(K, 0)
+		for k = 1, K do
+			local a, b, c = far[(k - 2) % K + 1], far[k], far[k % K + 1]
+			eased[k] = if a > 0 and b > 0 and c > 0 then math.max(b, (a + 2 * b + c) / 4) else b
+		end
+		return eased
+	end
+	-- (each trunk piece's furthest skin by direction and height, for the dip under a belly below)
+	local trunkFar: { { [number]: number } } = {}
+	local FAR_ANGLES, farStep = 72, 0.03 * hf
+	if not under then
+		for j, list in ipairs({ pUpper, pLower }) do
+			local far: { [number]: number } = {}
+			for _, q in ipairs(list) do
+				local dy = q.Y - cy
+				local a = math.floor((math.atan2(dy, q.X) + math.pi) / TAU * FAR_ANGLES) % FAR_ANGLES
+				local key = math.floor(q.Z / farStep) * FAR_ANGLES + a
+				far[key] = math.max(far[key] or 0, math.sqrt(q.X * q.X + dy * dy))
+			end
+			trunkFar[j] = far
+		end
+	end
+	local function farAt(far: { [number]: number }, angle: number, z: number): number
+		local a = math.floor((angle + math.pi) / TAU * FAR_ANGLES) % FAR_ANGLES
+		local zb, r = math.floor(z / farStep), 0
+		for dzb = -1, 1 do
+			r = math.max(r, far[(zb + dzb) * FAR_ANGLES + a] or 0)
+		end
+		return r
+	end
+	-- where the cloth changes over from the hips to the upper body (see "WHAT THE CLOTH FOLLOWS" below)
+	local rideFrom, rideTo = TOP_RIDE_FROM * tf, TOP_RIDE_TO * tf
+	if belted then -- (the belt rides the upper body: the cloth has to be with it from its lower edge up)
+		rideTo = math.min(rideTo, beltLow - waist + 0.02)
+		rideFrom = math.min(rideFrom, rideTo - 0.12 * tf)
+	end
+	-- ROOM TO TURN (Studio 2026-12-23): between the two it turns by a share of the waist's twist, while the body under it
+	-- is two stiff pieces, one turning all the way and one not at all, so their corners came through. How far out the skin
+	-- can come under a place of the cloth, over a twist of TOP_TURN either way (the animations' own range, measured over
+	-- all 307 clips: players up to 14 degrees, coaches 20).
+	local function turnRoom(angle: number, z: number): number
+		local u = smooth((z - (waist + rideFrom)) / (rideTo - rideFrom))
+		local far = 0
+		for _, part in ipairs({ -1, -0.5, 0.5, 1 }) do
+			local turn = part * TOP_TURN
+			far = math.max(far, farAt(trunkFar[1], angle - (1 - u) * turn, z), farAt(trunkFar[2], angle + u * turn, z))
+		end
+		return far
+	end
 	local rows: { { Vector3 } } = table.create(n)
 	local run = table.create(K, 0)
 	for i = n, 1, -1 do
@@ -2893,9 +3205,7 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 		local low = if i > 1 then (z - ringZ[i - 1]) / 2 else 0
 		local high = if i < n then (ringZ[i + 1] - z) / 2 else 0
 		local loose = looseAt(z)
-		-- (x class height, like the room the shorts' own cloth takes below the waist, OVERLAP_ROOM: on a tall coach the
-		--  joggers' waistband came through the front of the shirt)
-		local over = TOP_EASE + (TOP_OVER * hf - TOP_EASE) * smooth((waist + 0.40 * hf - z) / (0.25 * hf))
+		local seat = if fitAt and z < waist + 0.40 * hf then seatRow(z, low, high) else nil
 		local onShoulder = if under then 0 else smooth((z - (zFine - 0.10 * hf)) / (0.10 * hf))
 		local row = table.create(K)
 		for k = 0, K - 1 do
@@ -2913,14 +3223,13 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 			if z > hangTop[k + 1] or loose <= 0 then
 				run[k + 1] = r -- (above the chest, and under a belt: the cloth starts afresh from here)
 			else
-				-- (drawn in toward the body by its slope for the way down from the ring above; NOT over the waistband: from
-				--  just above the waist down to the hem the cloth hangs straight, or a hard twist at the waist put specks
-				--  of the shorts' band through the hem under a belly, Studio 2026-12-22)
-				local drawn = draw[k + 1] * (2 * high) * smooth((z - (waist + 0.10 * hf)) / (0.25 * hf))
+				-- (drawn in toward the body by its slope for the way down from the ring above)
+				local drawn = draw[k + 1] * (2 * high)
 				run[k + 1] = math.max(run[k + 1] - drawn, r)
 			end
 			local off = fit
 			if loose > 0 then
+				local over = if seat and seat[k + 1] > 0 then math.max(seat[k + 1] + seatOff(seat[k + 1]) - r, TOP_SEAT) else TOP_EASE
 				local hung = (run[k + 1] - r) + TOP_EASE
 				off = fit + (math.max(over, hung) - fit) * loose
 			end
@@ -2934,6 +3243,86 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 		rows[i] = row
 		if i % 6 == 0 then
 			task.wait()
+		end
+	end
+	-- (the room to turn: what each place lacks, spread to its neighbours and evened out twice, so it never shows as lumps)
+	if not under then
+		local lacks: { { number } } = table.create(n)
+		local last = 0
+		for i = 1, n do
+			local z = ringZ[i]
+			local row = table.create(K, 0)
+			if z < waist + 0.45 * hf then
+				last = i
+				if looseAt(z) > 0 then
+					for k = 0, K - 1 do
+						local p = rows[i][k + 1]
+						local own = math.sqrt(p.X * p.X + (p.Y - cy) * (p.Y - cy))
+						local angle = FRONT + TAU * k / K
+						local room = math.max(turnRoom(angle, z), turnRoom(angle - math.pi / K, z), turnRoom(angle + math.pi / K, z))
+						row[k + 1] = math.clamp(room + TOP_TURN_OFF - own, 0, 0.10)
+					end
+				end
+			end
+			lacks[i] = row
+		end
+		for pass = 1, 3 do
+			local even: { { number } } = table.create(last)
+			for i = 1, last do
+				local row = table.create(K, 0)
+				for k = 1, K do
+					local most, sum, much = 0, 0, 0
+					for di = -1, 1 do
+						local near = lacks[math.clamp(i + di, 1, last)]
+						for dk = -1, 1 do
+							local v, w = near[(k + dk - 1) % K + 1], (2 - math.abs(di)) * (2 - math.abs(dk))
+							most = math.max(most, v)
+							sum += v * w
+							much += w
+						end
+					end
+					row[k] = if pass == 1 then most else sum / much
+				end
+				even[i] = row
+			end
+			for i = 1, last do
+				lacks[i] = even[i]
+			end
+		end
+		for i = 1, last do
+			local w = looseAt(ringZ[i]) * (1 - smooth((ringZ[i] - (waist + 0.30 * hf)) / (0.15 * hf)))
+			for k = 1, K do
+				local p, more = rows[i][k], lacks[i][k] * w
+				local own = math.sqrt(p.X * p.X + (p.Y - cy) * (p.Y - cy))
+				if more > 0 and own > 1e-6 then
+					rows[i][k] = Vector3.new(p.X * (1 + more / own), cy + (p.Y - cy) * (1 + more / own), p.Z)
+				end
+			end
+		end
+	end
+	-- NO FLARE AT THE HEM (user 2026-12-22, on the trained 59 kg body in the grey tee: "There is a flare at the bottom of
+	-- the shirt ... why would shirts just magically get bigger at the bottom and flare out"). The cloth hugged the waist
+	-- and then stepped out over the shorts and the hips: 0.33 studs a side wider at the hem than at the waist, half of it
+	-- in the last 0.08. So the hem ends above that swell (TOP_HEM), and the line down to it may open only so much
+	-- (TOP_WIDEN): from the hem up, the cloth above is let out just enough. It was 0.10, a nearly straight hang from the
+	-- chest, until the user wanted it on the body (2026-12-23, "IT LIES ON THE SHORTS" above): now the cloth follows the
+	-- waist in and only rounds the step out onto the hips. Not where a belt pulls it in.
+	if not under then
+		for i = 2, n do
+			local z, rise = ringZ[i], ringZ[i] - ringZ[i - 1]
+			if z > zHangSide then
+				break
+			end
+			if looseAt(z) >= 1 and looseAt(ringZ[i - 1]) >= 1 then
+				for k = 1, K do
+					local p, q = rows[i - 1][k], rows[i][k]
+					local least = math.sqrt(p.X * p.X + (p.Y - cy) * (p.Y - cy)) - TOP_WIDEN * rise
+					local own = math.sqrt(q.X * q.X + (q.Y - cy) * (q.Y - cy))
+					if own < least and own > 1e-6 then
+						rows[i][k] = Vector3.new(q.X * least / own, cy + (q.Y - cy) * least / own, z)
+					end
+				end
+			end
 		end
 	end
 	-- NO KINK WHERE THE TAUT LINE MEETS THE BODY AGAIN (under the chest, at the belly): each point's way out is rounded
@@ -3772,6 +4161,12 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 			end
 		end
 	end
+	-- THE CHEST NEVER COMES THROUGH BESIDE THE SLEEVE (2026-12-23, trained 83 and 120 kg in a real squat: white specks of
+	-- skin on the front of each shoulder). Under the sleeve the cloth lies deeper (TOP_SUNK), and a trained chest came up
+	-- to 0.02 through it there: covered while the arms hang, bare once they turn back to hold a bar.
+	if seam then
+		liftOffSkin(vPos, outFaces, pUpper, cy, zPit - 0.15 * tf, TOP_SKIN_CLEAR)
+	end
 	-- THE EDGES TURN IN TO THE SKIN: every open edge (the collar, a tank's armholes, the hem) gets a strip from the edge
 	-- in toward the body's middle line, so an opening shows the cloth's thickness and never a see-through paper edge.
 	local edgeUse: { [number]: number } = {}
@@ -3872,30 +4267,257 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 			end
 		end
 	end
-	-- what each point follows (the singlet's waist blend), in the game's own frame
+	-- THE HEM DIPS IN FRONT (2026-12-22), as a real shirt's does; the sides and the back stay up where the shorts are
+	-- narrow (TOP_HEM). A level hem that high let the shorts' waistband out below the front of the shirt when the body
+	-- bent forward, and a sliver of skin on the untrained 120 kg build. The cloth between the waist and the hem is
+	-- drawn down, and out as far as the shorts under it need. (Behind, a dip of 0.05 drew the hem to a point, and the
+	-- shorts reach higher there anyway.) A belly that hangs over the hips swings down past the waistband in a bend, skin
+	-- and all, so the front reaches just below where it comes to: that is worked out from the body itself.
+	local dip = TOP_DIP
+	if not under then
+		local c, s = math.cos(TOP_BEND), math.sin(TOP_BEND)
+		local lowest = 0
+		for _, q in ipairs(pUpper) do
+			local dy, dz = q.Y - cy, q.Z - waist
+			if dy < 0 and math.abs(q.X) < -1.2 * dy then
+				local ny, nz = dy * c - dz * s, dz * c + dy * s
+				if nz < lowest and math.sqrt(q.X * q.X + ny * ny) > farAt(trunkFar[2], math.atan2(ny, q.X), waist + nz) + 0.09 then
+					lowest = nz
+				end
+			end
+		end
+		dip = math.clamp(0.12 - lowest / tf - TOP_HEM, TOP_DIP, TOP_DIP_BELLY)
+	end
+	local dipDown, dipOut = table.create(K, 0), table.create(K, 0)
+	local dipTop = if belted then math.min(waist + 0.30 * hf, beltLow) else waist + 0.30 * hf
+	if not under then
+		for k = 0, K - 1 do
+			local c = math.cos(TAU * k / K) -- (1 in front, -1 behind; begun nearer the sides, the dip lay out over the hips)
+			dipDown[k + 1] = dip * smooth((c - 0.15) / 0.60) * tf
+		end
+		for step = 1, 4 do
+			local z = zHem - dip * tf * step / 4
+			local seat = seatRow(z, 0, 0)
+			for k = 1, K do
+				if z > zHem - dipDown[k] - 0.02 * hf then
+					local p = rows[1][k]
+					local own = math.sqrt(p.X * p.X + (p.Y - cy) * (p.Y - cy))
+					dipOut[k] = math.max(dipOut[k], if seat[k] > 0 then seat[k] + seatOff(seat[k]) - own else 0)
+				end
+			end
+		end
+	end
+	local function dipped(p: Vector3, from: Vector3): Vector3
+		local w = clamp01((dipTop - from.Z) / (dipTop - zHem))
+		local dx, dy = from.X, from.Y - cy
+		local far = math.sqrt(dx * dx + dy * dy)
+		if under or w <= 0 or far < 1e-6 then
+			return p
+		end
+		local f = ((math.atan2(dy, dx) - FRONT) / TAU * K) % K
+		local k0, t = math.floor(f), f % 1
+		local function at(list: { number }): number
+			return list[k0 % K + 1] * (1 - t) + list[(k0 + 1) % K + 1] * t
+		end
+		local out = at(dipOut) * w / far
+		return p + Vector3.new(dx * out, dy * out, -at(dipDown) * w)
+	end
+	-- what each point follows, in the game's own frame: over the shorts, what the shorts' own cloth under it follows;
+	-- above them the upper body (under a singlet, the singlet's waist blend)
 	local waistBlend = WAIST_BLEND * hf
+	local joints: { string } = { "LowerTorso", "UpperTorso" }
+	local jointNo: { [string]: number } = { LowerTorso = 0, UpperTorso = 1 }
+	local helpers: { [string]: any } = {}
+	local function numberOf(name: string): number
+		if jointNo[name] == nil then
+			table.insert(joints, name)
+			jointNo[name] = #joints - 1
+			helpers[name] = if bottoms and bottoms.helpers then bottoms.helpers[name] else nil
+		end
+		return jointNo[name]
+	end
+	-- WHAT THE CLOTH FOLLOWS (Studio 2026-12-23). At the hem it rides the shorts' own cloth: of what that follows, only the
+	-- hips and legs, evened out over the cloth round about (point by point the hem came out ragged). Going up it changes
+	-- over to the upper body between TOP_RIDE_FROM and TOP_RIDE_TO, ABOVE the hem: while the change lay at the hem, a bend
+	-- forward tucked the cloth just above the hem in under the shorts, and they showed over it.
+	local SEAT_DIRS, SEAT_ROUND, SEAT_UP, seatStep = 2 * K, 3, 3, 0.03 * hf
+	local rawShares: { [number]: { [string]: number } } = {}
+	local evenShares: { [number]: { [string]: number } } = {}
+	local function sharesRaw(d: number, h: number): { [string]: number }
+		local key = h * SEAT_DIRS + d % SEAT_DIRS
+		local got = rawShares[key]
+		if got == nil then
+			got = {}
+			local _, tri, u, v = seatAt(TAU * (d % SEAT_DIRS) / SEAT_DIRS, h * seatStep)
+			if tri and bottoms then
+				for e, w in ipairs({ 1 - u - v, u, v }) do
+					local theirs = bottoms.singlet.follow[tri[4][e]]
+					for j = 1, #theirs, 2 do
+						local name = bottoms.joints[theirs[j] + 1]
+						if name == "UpperTorso" or name == "WaistHalf" then
+							name = "LowerTorso"
+						end
+						got[name] = (got[name] or 0) + math.max(w, 0) * theirs[j + 1]
+					end
+				end
+			else
+				got.LowerTorso = 1 -- (above the shorts)
+			end
+			rawShares[key] = got
+		end
+		return got
+	end
+	local function sharesEven(d: number, h: number): { [string]: number }
+		local key = h * SEAT_DIRS + d % SEAT_DIRS
+		local got = evenShares[key]
+		if got == nil then
+			got = {}
+			local total = 0
+			for da = -SEAT_ROUND, SEAT_ROUND do
+				for dh = -SEAT_UP, SEAT_UP do
+					local much = (SEAT_ROUND + 1 - math.abs(da)) * (SEAT_UP + 1 - math.abs(dh))
+					total += much
+					for name, w in pairs(sharesRaw(d + da, h + dh)) do
+						got[name] = (got[name] or 0) + much * w
+					end
+				end
+			end
+			for name, w in pairs(got) do
+				got[name] = w / total
+			end
+			evenShares[key] = got
+		end
+		return got
+	end
+	local function seatShares(angle: number, z: number): { [string]: number }
+		local upper = smooth((z - (waist + rideFrom)) / (rideTo - rideFrom))
+		local all: { [string]: number } = { UpperTorso = upper }
+		if upper < 1 then
+			local d, h = angle / TAU * SEAT_DIRS, z / seatStep
+			local d0, h0 = math.floor(d), math.floor(h)
+			for a = 0, 1 do
+				for b = 0, 1 do
+					local much = (1 - upper) * (if a == 1 then d - d0 else 1 - d + d0) * (if b == 1 then h - h0 else 1 - h + h0)
+					for name, w in pairs(sharesEven(d0 + a, h0 + b)) do
+						all[name] = (all[name] or 0) + much * w
+					end
+				end
+			end
+		end
+		return all
+	end
 	local points = table.create(#vPos * 3, 0)
 	local follow: { { number } } = table.create(#vPos)
 	for i, p in ipairs(vPos) do
-		points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -p.X, p.Z, p.Y
 		local source = lipSource[i - 1]
-		local z = if source then vPos[source + 1].Z else p.Z
-		local upper = smooth((z - (waist - waistBlend)) / (2 * waistBlend))
+		local from = if source then vPos[source + 1] else p
+		local at, edge = dipped(p, from), dipped(from, from)
 		local row: { number } = {}
-		if upper > 1e-3 then
-			table.insert(row, 1)
-			table.insert(row, upper)
+		if bottoms and not under and edge.Z < waist + 0.40 * hf then
+			-- (never nearer the shorts than half of TOP_SEAT: between the hem and the waist the dip is a straight pull)
+			local dx, dy = edge.X, edge.Y - cy
+			local own = math.sqrt(dx * dx + dy * dy)
+			local far = seatAt(math.atan2(dy, dx), edge.Z)
+			local push = if far > 0 then far + 0.5 * seatOff(far) - own else 0
+			if push > 0 and own > 1e-6 then
+				at += Vector3.new(dx * push / own, dy * push / own, 0)
+			end
+			local shares = seatShares(math.atan2(dy, dx), edge.Z)
+			local list = {}
+			for name, w in pairs(shares) do
+				table.insert(list, { name, w })
+			end
+			table.sort(list, function(a, b)
+				return if a[2] == b[2] then a[1] < b[1] else a[2] > b[2]
+			end)
+			local total = 0
+			for k = 1, math.min(4, #list) do
+				total += list[k][2]
+			end
+			for k = 1, math.min(4, #list) do
+				table.insert(row, numberOf(list[k][1]))
+				table.insert(row, list[k][2] / total)
+			end
+		else
+			local upper = if under or not bottoms then smooth((from.Z - (waist - waistBlend)) / (2 * waistBlend)) else 1
+			if upper > 1e-3 then
+				table.insert(row, 1)
+				table.insert(row, upper)
+			end
+			if 1 - upper > 1e-3 then
+				table.insert(row, 0)
+				table.insert(row, 1 - upper)
+			end
 		end
-		if 1 - upper > 1e-3 then
-			table.insert(row, 0)
-			table.insert(row, 1 - upper)
-		end
+		points[i * 3 - 2], points[i * 3 - 1], points[i * 3] = -at.X, at.Z, at.Y
 		follow[i] = row
+	end
+	-- WHAT THE SHIRT HIDES IS NOT DRAWN: the shorts' waistband lies wholly under the shirt, 0.026 below it, and in a hard
+	-- twist or bend of a heavy body slivers of it came through (Studio 2026-12-23). The shorts are handed back without
+	-- what lies more than TOP_TUCK above the hem, front dip included; the skin there is never bare, the hips
+	-- wear the cloth's colour (MuscleWear). The caller draws this piece instead of the whole shorts.
+	local tucked: { points: { number }, faces: { number }, colours: { string }, follow: { { number } } }? = nil
+	if bottoms and not under then
+		local whole = bottoms.singlet
+		local count = #whole.points // 3
+		local over = table.create(count, 0) -- (how far above the line each point lies)
+		for i = 1, count do
+			local x, y = -whole.points[i * 3 - 2], whole.points[i * 3] - cy
+			local f = ((math.atan2(y, x) - FRONT) / TAU * K) % K
+			local k0, t = math.floor(f), f % 1
+			local down = dipDown[k0 % K + 1] * (1 - t) + dipDown[(k0 + 1) % K + 1] * t
+			over[i] = whole.points[i * 3 - 1] - (zHem - down + TOP_TUCK * tf)
+		end
+		local pts: { number }, fcs: { number }, rides: { { number } } = {}, {}, {}
+		local newId: { [number]: number } = {}
+		local function keep(id: number): number
+			if newId[id] == nil then
+				for c = 2, 0, -1 do
+					table.insert(pts, whole.points[id * 3 - c])
+				end
+				table.insert(rides, whole.follow[id])
+				newId[id] = #rides - 1
+			end
+			return newId[id]
+		end
+		-- (the point where the edge from a shown point to a hidden one crosses the line; it follows what the shown one does)
+		local function cutAt(shown: number, hidden: number): number
+			local key = shown * (count + 1) + hidden + count
+			if newId[key] == nil then
+				local t = over[shown] / (over[shown] - over[hidden])
+				for c = 2, 0, -1 do
+					local p, q = whole.points[shown * 3 - c], whole.points[hidden * 3 - c]
+					table.insert(pts, p + (q - p) * t)
+				end
+				table.insert(rides, whole.follow[shown])
+				newId[key] = #rides - 1
+			end
+			return newId[key]
+		end
+		for f = 1, #whole.faces, 4 do
+			local ring: { number } = {}
+			for e = 0, 2 do
+				local a, b = whole.faces[f + e] + 1, whole.faces[f + (e + 1) % 3] + 1
+				if over[a] <= 0 then
+					table.insert(ring, keep(a))
+				end
+				if (over[a] < 0) ~= (over[b] < 0) and over[a] ~= 0 and over[b] ~= 0 then
+					table.insert(ring, if over[a] < 0 then cutAt(a, b) else cutAt(b, a))
+				end
+			end
+			for e = 3, #ring do
+				for _, id in ipairs({ ring[1], ring[e - 1], ring[e], whole.faces[f + 3] }) do
+					table.insert(fcs, id)
+				end
+			end
+		end
+		tucked = { points = pts, faces = fcs, colours = whole.colours, follow = rides }
 	end
 	return {
 		singlet = { points = points, faces = outFaces, colours = order, follow = follow },
-		joints = { "LowerTorso", "UpperTorso" },
-		helpers = {},
+		joints = joints,
+		helpers = helpers,
+		bottoms = tucked,
 	}
 end
 

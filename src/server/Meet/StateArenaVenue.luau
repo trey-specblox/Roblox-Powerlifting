@@ -59,6 +59,7 @@ local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig"))
 local CampusConfig = require(ConfigFolder:WaitForChild("CampusConfig"))
+local NationalsConfig = require(ConfigFolder:WaitForChild("NationalsConfig"))
 
 local ServerFolder = script.Parent.Parent
 local WorldFolder = ServerFolder:WaitForChild("World")
@@ -90,6 +91,7 @@ local BACK_WALL_SLICES = { [9] = true, [10] = true, [11] = true, [12] = true, [1
 local LOWER_SLOPE = { Vector2.new(82, 4.8), Vector2.new(112, 20.8) }
 local UPPER_SLOPE = { Vector2.new(116, 27), Vector2.new(146, 47) }
 local WALK_R0, WALK_R1, WALK_Y = 112, 116, 20
+local ARRIVAL_TURN = math.rad(14) -- a visitor's first look: from along the walkway, this far round to the floor
 local WALK_STEP_Y = 23.5 -- a step at the walkway's back, half way up to the upper tier's first row
 local SUITE_R0, SUITE_R1, SUITE_TOP = 146, 154, 56
 local WALL_R0, WALL_R1, WALL_TOP = 154, 156, 80
@@ -382,15 +384,19 @@ function StateArenaVenue.build(): (Venue?, string?)
 	solid("Floor_Solid", Vector3.new(2 * FLOOR_WALL_R, 2, 2 * FLOOR_WALL_R), CFrame.new(0, -0.9, 0))
 
 	-- ---------------------------------------------------------------- the bowl and the roof, slice by slice
+	-- (hidden, so Roblox's own camera goes straight through them: HallCameraGuard stops it)
+	local function stopsCamera(part: BasePart)
+		CollectionService:AddTag(part, NationalsConfig.CameraBlockTag)
+	end
 	local function slope(name: string, turn: CFrame, from: Vector2, to: Vector2)
 		local run, rise = to.X - from.X, to.Y - from.Y
 		local mid = (from + to) / 2
 		local tilt = math.atan2(rise, run)
-		solid(name, Vector3.new(chord(to.X), 1, math.sqrt(run * run + rise * rise)),
-			turn * CFrame.new(0, mid.Y, -mid.X) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, -0.5, 0))
+		stopsCamera(solid(name, Vector3.new(chord(to.X), 1, math.sqrt(run * run + rise * rise)),
+			turn * CFrame.new(0, mid.Y, -mid.X) * CFrame.Angles(tilt, 0, 0) * CFrame.new(0, -0.5, 0)))
 	end
-	local function ring(name: string, turn: CFrame, r0: number, r1: number, y0: number, y1: number)
-		solid(name, Vector3.new(chord(r1), y1 - y0, r1 - r0), turn * CFrame.new(0, (y0 + y1) / 2, -(r0 + r1) / 2))
+	local function ring(name: string, turn: CFrame, r0: number, r1: number, y0: number, y1: number): BasePart
+		return solid(name, Vector3.new(chord(r1), y1 - y0, r1 - r0), turn * CFrame.new(0, (y0 + y1) / 2, -(r0 + r1) / 2))
 	end
 	for k = 0, WEDGES - 1 do
 		local turn = CFrame.Angles(0, k * WEDGE, 0)
@@ -406,8 +412,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 		ring("Walkway_" .. k, turn, WALK_R0, WALK_R1, 0, WALK_Y)
 		ring("WalkStep_" .. k, turn, WALK_R1 - 1.5, WALK_R1, WALK_Y, WALK_STEP_Y)
 		slope("UpperTier_" .. k, turn, UPPER_SLOPE[1], UPPER_SLOPE[2])
-		ring("Suites_" .. k, turn, SUITE_R0, SUITE_R1, 0, SUITE_TOP)
-		ring("OuterWall_" .. k, turn, WALL_R0, WALL_R1, 0, WALL_TOP)
+		stopsCamera(ring("Suites_" .. k, turn, SUITE_R0, SUITE_R1, 0, SUITE_TOP))
+		stopsCamera(ring("OuterWall_" .. k, turn, WALL_R0, WALL_R1, 0, WALL_TOP))
 	end
 
 	-- ---------------------------------------------------------------- hung from the roof
@@ -523,7 +529,8 @@ function StateArenaVenue.build(): (Venue?, string?)
 	end
 
 	-- TV cameras on the walkway between the tiers and on the floor's front corners.
-	for i, a in ipairs({ -0.3, 0, 0.3 }) do
+	-- (the middle one a little to the side: a visitor arrives in the middle, and stood inside it, Studio 2026-12-23)
+	for i, a in ipairs({ -0.3, 0.2, 0.34 }) do
 		place(model, "CameraTripod", CFrame.Angles(0, a, 0) * CFrame.new(0, WALK_Y, -114) * CFrame.Angles(0, math.pi, 0),
 			"Camera_" .. i)
 	end
@@ -555,8 +562,10 @@ function StateArenaVenue.build(): (Venue?, string?)
 	-- ---------------------------------------------------------------- arriving and leaving
 	-- On the main stand's walkway (slice 0: its aisle is at the other edge), facing the floor; the EXIT beside it,
 	-- a sign on the upper tier's front wall over a hidden point carrying the prompt.
-	local arrivalAt = frame * Vector3.new(0, WALK_Y, -(WALK_R0 + WALK_R1) / 2)
-	local arrival = CFrame.lookAt(arrivalAt, arrivalAt - frame.LookVector)
+	-- They look ALONG the walkway, turned a little to the floor beside them: facing the floor, the camera behind them stood
+	-- in the upper stand's seats and they never saw themselves (Studio 2026-12-23).
+	local arrivalAt = frame * Vector3.new(0, WALK_Y, -(WALK_R0 + 1.4))
+	local arrival = CFrame.lookAt(arrivalAt, arrivalAt + frame.XVector * math.cos(ARRIVAL_TURN) + frame.ZVector * math.sin(ARRIVAL_TURN))
 	-- (Twice the size it was, user 2026-11-18: "make the exit sign in the back bigger"; on a phone it is the only way out.)
 	-- (Its top stays under the upper tier's railing.)
 	local exitSign = BuildParts.placed(model, "ExitSign", Vector3.new(12, 3.6, 0.3),

@@ -42,6 +42,11 @@ local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
+local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local SoftFollow = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SoftFollow"))
+
+-- How closely the camera follows its shots (SoftFollow: it eases in and out, never a jerk).
+local CAMERA_FOLLOW = 5
 
 local make, corner, outline, glow, words = UIFancy.make, UIFancy.corner, UIFancy.outline, UIFancy.glow, UIFancy.words
 local WHITE = UIFancy.White
@@ -148,12 +153,12 @@ local function shoot(from: Vector3, at: Vector3)
 		return
 	end
 	shooting = true
+	MenuKeys.setScene("Luck", true, "Luck")
 	local camera = Workspace.CurrentCamera
-	camFrom, camAt = camera.CFrame.Position, camera.CFrame.Position + camera.CFrame.LookVector * 12
-	RunService:BindToRenderStep("LuckMenuCamera", Enum.RenderPriority.Camera.Value + 2, function(dt)
-		local follow = 1 - math.exp(-dt / 0.3)
-		camFrom = camFrom:Lerp(shotFrom, follow)
-		camAt = camAt:Lerp(shotAt, follow)
+	local from = SoftFollow.new(camera.CFrame.Position)
+	local at = SoftFollow.new(camera.CFrame.Position + camera.CFrame.LookVector * 12)
+	RunService:BindToRenderStep("LuckMenuCamera", Enum.RenderPriority.Camera.Value + 2, function()
+		camFrom, camAt = from:step(shotFrom, CAMERA_FOLLOW), at:step(shotAt, CAMERA_FOLLOW)
 		camera.CameraType = Enum.CameraType.Scriptable
 		camera.CFrame = CFrame.lookAt(camFrom, camAt)
 		camera.Focus = CFrame.new(camAt)
@@ -162,6 +167,7 @@ end
 local function releaseCamera()
 	if shooting then
 		shooting = false
+		MenuKeys.setScene("Luck", false)
 		RunService:UnbindFromRenderStep("LuckMenuCamera")
 		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
 	end
