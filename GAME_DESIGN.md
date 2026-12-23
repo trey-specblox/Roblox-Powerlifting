@@ -7615,7 +7615,7 @@ in a setting."
   the hips): when clothes change the old outfit stays on until the new one is fully drawn on that player's screen,
   and a body with no clothes yet (just spawned, just grown) stays out of sight until its clothes are on. At a meet the picked shirt is worn under the singlet (a tank top is not drawn
   under it); a bench shirt replaces the shirt; joggers replace the shorts and hide knee sleeves and wraps.
-  Built and Studio-tested, not committed yet; see DEVELOPMENT_STATUS.md.
+  Built, Studio-tested and committed 2026-12-22 (3432c12), not published; see DEVELOPMENT_STATUS.md.
 - **Knee gear, wrist wraps and the bench shirt on the muscle body (approved by the user 2026-12-12):** knee sleeves,
   knee wraps and wrist wraps are fitted per body like the singlet (`MuscleGearLimbs.luau`). The **knee wraps** follow
   the user's photos: a strap wound up the knee in leaning turns, each turn's edge standing out, lines along the strap,
