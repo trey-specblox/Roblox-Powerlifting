@@ -69,9 +69,9 @@ local PlayerProfileSchema = {}
 	35: ranks and feat titles; version 36: the cook timer; version 37: inventory
 	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style; version
 	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
-	today's playtime rewards).
+	today's playtime rewards; version 42: the gym people's jobs and the cook skips).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 41
+PlayerProfileSchema.CURRENT_VERSION = 42
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -543,6 +543,9 @@ export type Kitchen = {
 	-- (version 34) What is in the cooker: "Steak" or "Meal" (meet meals, user 2026-11-23: one cook at a time, so the
 	-- cooker holds one kind; `steaks` is then the count of that kind). "Steak" when empty.
 	kind: string,
+	-- (version 42) Cook skips won from the gym people (user 2026-12-23): each finishes one cook at once
+	-- (ProfileOperations.useCookSkip).
+	skips: number,
 }
 
 --[[
@@ -656,6 +659,22 @@ export type DailyRewards = {
 	coinBoosts: { [string]: number },
 }
 
+--[[
+	THE GYM PEOPLE'S JOBS (version 42, user 2026-12-23; GymQuestConfig, GAME_DESIGN §48).
+
+		dayKey  the UTC day `paid` counts
+		paid    jobs paid that day (at most GymQuestConfig.MaxPaidPerDay)
+		jobs    person id -> { job (the number in that person's list), progress, state: "Active" | "Ready" | "Paid" }
+
+	A new day clears the paid ones; a job taken stays until it is paid. Written only by ProfileOperations' gym job
+	operations.
+]]
+export type GymQuests = {
+	dayKey: string,
+	paid: number,
+	jobs: { [string]: { job: number, progress: number, state: string } },
+}
+
 export type Bodyweight = {
 	currentKg: number,
 	-- What the player is eating toward. Equal to current means "maintain".
@@ -706,6 +725,8 @@ export type ProfileData = {
 	coaching: Coaching,
 	-- The daily login streak and today's playtime (version 41).
 	dailyRewards: DailyRewards,
+	-- The gym people's jobs (version 42).
+	gymQuests: GymQuests,
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -872,7 +893,7 @@ local template: ProfileData = {
 	},
 
 	-- An empty cooker and no boosts.
-	kitchen = { steaks = 0, startedAt = 0, readyAt = 0, sceneSeen = false, kind = "Steak", hours = 24 },
+	kitchen = { steaks = 0, startedAt = 0, readyAt = 0, sceneSeen = false, kind = "Steak", hours = 24, skips = 0 },
 	boosts = {
 		steak = { percent = 0, endsAt = 0, steaks = 0 },
 		meal = { percent = 0, endsAt = 0, meals = 0 },
@@ -913,6 +934,7 @@ local template: ProfileData = {
 
 	-- Nothing claimed yet, no playtime counted.
 	dailyRewards = { streakDay = 0, lastClaimDayKey = "", playDayKey = "", playSeconds = 0, playClaimed = {}, coinBoosts = {} },
+	gymQuests = { dayKey = "", paid = 0, jobs = {} },
 
 	meta = {
 		--[[
@@ -2582,6 +2604,34 @@ migrations[40] = function(data: ProfileData)
 	end
 	if typeof(rewards.coinBoosts) ~= "table" then
 		rewards.coinBoosts = {}
+	end
+end
+
+--[[
+	Version 41 -> 42: the gym people's jobs and the cook skips (user 2026-12-23, GAME_DESIGN §48). Makes sure `gymQuests`
+	exists (no job taken) and `kitchen.skips` counts (none). REPAIRS, NEVER OVERWRITES: usable fields are kept. IDEMPOTENT.
+]]
+migrations[41] = function(data: ProfileData)
+	local function usable(value: any): boolean
+		return typeof(value) == "number" and value == value and value >= 0 and value < math.huge
+	end
+	local quests = (data :: any).gymQuests
+	if typeof(quests) ~= "table" then
+		quests = {};
+		(data :: any).gymQuests = quests
+	end
+	if typeof(quests.dayKey) ~= "string" then
+		quests.dayKey = ""
+	end
+	if not usable(quests.paid) then
+		quests.paid = 0
+	end
+	if typeof(quests.jobs) ~= "table" then
+		quests.jobs = {}
+	end
+	local kitchen = (data :: any).kitchen
+	if typeof(kitchen) == "table" and not usable(kitchen.skips) then
+		kitchen.skips = 0
 	end
 end
 

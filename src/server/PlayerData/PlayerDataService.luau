@@ -639,6 +639,37 @@ function PlayerDataService.startCook(player: Player, steaks: number, kind: strin
 	return outcome, balance
 end
 
+-- Uses a cook skip on what is cooking (ProfileOperations.useCookSkip). Returns the outcome and the skips left.
+function PlayerDataService.useCookSkip(player: Player): (string?, number?)
+	local data = activeData(player, "useCookSkip")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome, left = ProfileOperations.useCookSkip(data, os.time())
+	if outcome == "Skipped" then
+		print(string.format("[PlayerDataService] %s used a cook skip, %d left", player.Name, left))
+	end
+	return outcome, left
+end
+
+-- Pays a gym person's finished job (ProfileOperations.payGymJob); its coins show on the player's screens.
+function PlayerDataService.payGymJob(player: Player, personId: string): (string?, { any }?)
+	local data = activeData(player, "payGymJob")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome, grants = ProfileOperations.payGymJob(data, personId, os.time())
+	if outcome == "Paid" and grants then
+		print(string.format("[PlayerDataService] %s was paid for %s's job", player.Name, personId))
+		for _, grant in ipairs(grants) do
+			if grant.kind == "Coins" then
+				coinsChanged(player, grant.amount, ProfileOperations.getCoins(data), "Gym job")
+			end
+		end
+	end
+	return outcome, grants
+end
+
 -- Eats whatever is cooked (steaks or meet meals). Returns the outcome, the boost's percent and the kind.
 function PlayerDataService.eatSteak(player: Player): (ProfileOperations.EatOutcome?, number?, string?)
 	local data = activeData(player, "eatSteak")

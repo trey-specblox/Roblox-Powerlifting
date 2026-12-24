@@ -43,6 +43,8 @@ local KIND_ATTRIBUTE = "Kind"
 local STATION_POSE_ATTRIBUTE = "StationPose"
 local PROMPT_PART = "HopOnPoint"
 -- How far past the machine's front edge a player is put down when they hop off.
+-- The gym's own rider (GymPeople): its machine stays taken, its marks as a player's, with an id no player has.
+local PERSON_RIDER = -1
 local EXIT_CLEARANCE = 1.8
 -- The farthest a player may stand from the spot when the prompt fires (the prompt's own reach plus slack).
 local MAX_TRIGGER_DISTANCE = StarterGymConfig.CardioPromptDistanceStuds + 4
@@ -109,6 +111,13 @@ local function specOf(machine: Model): StarterGymConfig.CardioMachine?
 	return if typeof(kind) == "string" then StarterGymConfig.CardioMachines[kind] else nil
 end
 
+-- The kind of cardio machine `player` is on (StarterGymConfig.CardioMachines), or nil. For the gym people's jobs.
+function CardioMachineService.ridingKind(player: Player): string?
+	local ride = rides[player]
+	local kind = ride and ride.machine:GetAttribute(KIND_ATTRIBUTE)
+	return if typeof(kind) == "string" then kind else nil
+end
+
 -- The machine's spot in the world, facing the machine's back (+Z of its pivot).
 local function spotFrame(machine: Model, spec: StarterGymConfig.CardioMachine): CFrame
 	return machine:GetPivot() * CFrame.new(spec.spot) * CFrame.Angles(0, math.pi, 0)
@@ -168,7 +177,7 @@ end
 	prompt (also usable from a Studio test).
 ]]
 function CardioMachineService.hopOn(player: Player, machine: Model): boolean
-	if rides[player] or riderOf[machine] or machine.Parent == nil then
+	if rides[player] or riderOf[machine] or machine.Parent == nil or machine:GetAttribute(RIDER_ATTRIBUTE) == PERSON_RIDER then
 		return false
 	end
 	local spec = specOf(machine)
@@ -247,6 +256,27 @@ local function setUpMachine(instance: Instance)
 			release(rider)
 		end
 	end)
+end
+
+--[[
+	One of the gym's own people (GymPeople) gets on `machine` for good: seated or standing on its spot like a player, so
+	every screen's CardioMachineAnimator moves them the same way, and no player can hop on it.
+]]
+function CardioMachineService.seatPerson(figure: Model, machine: Model): boolean
+	local spec = specOf(machine)
+	local root, humanoid = figure:FindFirstChild("HumanoidRootPart"), figure:FindFirstChildOfClass("Humanoid")
+	if spec == nil or root == nil or not root:IsA("BasePart") or humanoid == nil or riderOf[machine] then
+		return false
+	end
+	local body: Body = { character = figure, root = root, humanoid = humanoid }
+	local height = if spec.seated then rootAboveHips(body) + SEAT_CLEARANCE else standingHeight(body)
+	root.Anchored = true
+	figure:PivotTo(spotFrame(machine, spec) * CFrame.new(0, height, 0))
+	figure:SetAttribute(MACHINE_ATTRIBUTE, machine:GetAttribute(KIND_ATTRIBUTE))
+	figure:AddTag(StarterGymConfig.CardioPersonTag)
+	machine:SetAttribute(RIDER_ATTRIBUTE, PERSON_RIDER)
+	setPromptEnabled(machine, false)
+	return true
 end
 
 function CardioMachineService.start()

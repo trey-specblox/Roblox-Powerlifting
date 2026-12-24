@@ -606,6 +606,109 @@ local function classicHead(figure: Model, head: BasePart, texture: string)
 	shape.Parent = figure
 end
 
+--[[
+	Someone in the gym (GymPeople, user 2026-12-23): an R15 figure with a classic head, `skin` and its own `looks` (catalog
+	hair, hats, and things on the face, comma lists of ids; a face picture, else the smile); `prepare` puts it on its body and dresses it (before it is in the world). It stands on `at` facing `forward`, or
+	sits there on a seat `seatTop` high with its hands on its thighs. No tag, no clipboard. Nil when it cannot be made.
+]]
+export type PersonLooks = { hair: string?, hats: string?, onFace: string?, face: string?, fit: { [string]: PieceFit }? }
+export type PieceFit = { move: Vector3, size: Vector3 }
+
+-- Catalog pieces are made for many heads: glasses hang low, a beard stands off the cheeks (user 2026-12-23: "his mustache
+-- is over his glasses"). `fit` sets one right, by its mesh id: `size` times its own size, then moved by `move` in the
+-- head's directions (up is +Y, into the face is +Z), by the mark it is held on, so it stays held as the head moves.
+-- Only once the figure is in the world: there its Humanoid sets every piece back to its OriginalSize for the head's
+-- scale (measured in Studio 2026-12-23), so that value is changed too.
+local function fitPieces(figure: Model, fit: { [string]: PieceFit })
+	local head = figure:FindFirstChild("Head")
+	if head == nil then
+		return
+	end
+	local left = table.clone(fit)
+	for _, accessory in ipairs(figure:GetChildren()) do
+		local handle = accessory:IsA("Accessory") and accessory:FindFirstChild("Handle")
+		local meshId = if handle and handle:IsA("MeshPart") then string.match(handle.MeshId, "%d+$") else nil
+		local want = if meshId then fit[meshId] else nil
+		if handle and handle:IsA("MeshPart") and meshId and want then
+			for _, mark in ipairs(handle:GetChildren()) do
+				local theirs = head:FindFirstChild(mark.Name)
+				if mark:IsA("Attachment") and theirs and theirs:IsA("Attachment") then
+					local original = handle:FindFirstChild("OriginalSize")
+					if original and original:IsA("Vector3Value") then
+						original.Value *= want.size
+					end
+					handle.Size *= want.size
+					mark.CFrame = CFrame.new(mark.Position * want.size) * mark.CFrame.Rotation
+						* CFrame.new(-theirs.CFrame:VectorToObjectSpace(want.move))
+					left[meshId] = nil
+					break
+				end
+			end
+		end
+	end
+	for meshId in pairs(left) do
+		warn("[MeetFigures] " .. figure.Name .. " wears no piece " .. meshId .. " to fit")
+	end
+end
+
+function MeetFigures.person(parent: Instance, name: string, skin: Color3, looks: PersonLooks, at: Vector3, forward: Vector3,
+	seatTop: number?, prepare: (Model) -> boolean): Model?
+	local description = Instance.new("HumanoidDescription")
+	for _, field in ipairs({ "HeadColor", "LeftArmColor", "RightArmColor", "TorsoColor", "LeftLegColor", "RightLegColor" }) do
+		(description :: any)[field] = skin
+	end
+	description.HairAccessory = looks.hair or ""
+	description.HatAccessory = looks.hats or ""
+	description.FaceAccessory = looks.onFace or ""
+	local ok, result = pcall(function()
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+	end)
+	if not ok or result == nil then
+		warn("[MeetFigures] no figure for " .. name .. ": " .. tostring(result))
+		return nil
+	end
+	local figure = result :: Model
+	figure.Name = name
+	local humanoid = figure:FindFirstChildOfClass("Humanoid")
+	local root = figure:FindFirstChild("HumanoidRootPart") :: BasePart?
+	-- (newer hairs wrap round the head they are on, and the muscle body takes that kind off; without the wrap they are a
+	-- plain hair that sits where its maker put it: Studio 2026-12-23. Only for the ones picked and looked at.)
+	for _, piece in ipairs(figure:GetDescendants()) do
+		if piece:IsA("WrapLayer") then
+			piece:Destroy()
+		end
+	end
+	if humanoid == nil or root == nil or not prepare(figure) then
+		figure:Destroy()
+		return nil
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	local head = figure:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		classicHead(figure, head, looks.face or CLASSIC_FACE)
+	end
+	for _, part in ipairs(figure:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+	end
+	root.Anchored = true
+	local standAt = at + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	figure:PivotTo(CFrame.lookAt(standAt, standAt + Vector3.new(forward.X, 0, forward.Z)))
+	figure.Parent = parent
+	if looks.fit then
+		fitPieces(figure, looks.fit)
+	end
+	if seatTop then
+		figure:SetAttribute(ARMS_ON_THIGHS, true)
+		sitFigure(figure, at, seatTop)
+	end
+	MeetFigures.makeGhost(figure)
+	return figure
+end
+
 function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	local head = figure:FindFirstChild("Head")
 	if head == nil or not head:IsA("BasePart") then

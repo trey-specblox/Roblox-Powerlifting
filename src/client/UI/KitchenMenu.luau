@@ -459,7 +459,31 @@ function KitchenMenu.start()
 					if choice == nil or choice == "Bye" then
 						return
 					elseif choice == "Skip" then
-						say("The fast lane isn't open yet. Patience builds muscle too.")
+						-- A cook skip won from the people in the gym (GymQuestConfig, user 2026-12-23).
+						local left = if typeof(view.skips) == "number" then view.skips else 0
+						if left < 1 then
+							say("You need a cook skip for that. Marlo at the gym cafe hands them out if you do him a favour.")
+							continue
+						end
+						say(string.format("You have %d cook %s. Use one and it's done right now?", left, if left == 1 then "skip" else "skips"))
+						if ask({ { text = "Use a cook skip", value = "Yes" }, { text = "I'll wait.", value = "No" } }) ~= "Yes" then
+							say("Good things take time.")
+							continue
+						end
+						local sent, answer = pcall(function()
+							return remotes.skip:InvokeServer()
+						end)
+						if sent and typeof(answer) == "table" and answer.outcome == "Skipped" then
+							if typeof(answer.view) == "table" then
+								BoostBar.show(answer.view)
+							end
+							bigSound:Play()
+							say(string.format("Done! Your %s %s ready. Talk to me again and it's yours.", string.lower(steaksText(steaks, kind)),
+								if steaks == 1 then "is" else "are"))
+							ask({ { text = "Thanks!", value = "Bye" } })
+							return
+						end
+						say("Hold on, something went wrong. Ask me again.")
 					else
 						say("One thing on the pan at a time. Come back once this is done and I'll cook it.")
 					end

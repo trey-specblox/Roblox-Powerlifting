@@ -64,6 +64,7 @@ local RankConfig = require(ConfigFolder:WaitForChild("RankConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
 local RareStrongmanConfig = require(ConfigFolder:WaitForChild("RareStrongmanConfig"))
 local DailyRewardConfig = require(ConfigFolder:WaitForChild("DailyRewardConfig"))
+local GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig"))
 
 local ProgressionFolder = Shared:WaitForChild("Progression")
 local CompetitionNumberReward = require(ProgressionFolder:WaitForChild("CompetitionNumberReward"))
@@ -2521,6 +2522,14 @@ end
 function ProfileOperations.addQuestGoodLifts(data: ProfileData, classKey: string, goodByLift: { [string]: number },
 	nowUnix: number): { QuestProgress }
 	local progress: { QuestProgress } = {}
+	-- (the gym people's jobs count the same good lifts: GymQuestConfig)
+	if typeof(goodByLift) == "table" then
+		local all = 0
+		for _, lift in ipairs(QUEST_LIFTS) do
+			all += if isFiniteNumber(goodByLift[lift]) then math.max(0, math.floor(goodByLift[lift])) else 0
+		end
+		ProfileOperations.addGymJobProgress(data, "GoodLifts", nil, all, nowUnix)
+	end
 	local quests = usableQuests(data)
 	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or typeof(goodByLift) ~= "table" then
 		return progress
@@ -2592,6 +2601,8 @@ export type KitchenView = {
 	sceneSeen: boolean,
 	-- The cook's length in hours (the cook timer): how long its boost will last.
 	cookHours: number,
+	-- Cook skips left (version 42).
+	skips: number,
 }
 
 -- What the cooker holds ("Meal" only when stored so; anything else reads as steaks).
@@ -2616,11 +2627,12 @@ end
 function ProfileOperations.getKitchen(data: ProfileData, nowUnix: number): KitchenView
 	local kitchen, boosts = usableKitchen(data)
 	local view: KitchenView = { steaks = 0, kind = "Steak", readyIn = 0, cookSeconds = 0, boostPercent = 0, boostLeft = 0,
-		boostSteaks = 0, mealPercent = 0, mealLeft = 0, mealCount = 0, sceneSeen = false, cookHours = 0 }
+		boostSteaks = 0, mealPercent = 0, mealLeft = 0, mealCount = 0, sceneSeen = false, cookHours = 0, skips = 0 }
 	if kitchen == nil or not isFiniteNumber(nowUnix) then
 		return view
 	end
 	view.sceneSeen = kitchen.sceneSeen == true
+	view.skips = if isFiniteNumber(kitchen.skips) then math.max(0, math.floor(kitchen.skips)) else 0
 	if kitchen.steaks >= 1 then
 		view.steaks = kitchen.steaks
 		view.kind = cookKind(kitchen)
@@ -2698,7 +2710,28 @@ function ProfileOperations.startCook(data: ProfileData, steaks: number, nowUnix:
 	kitchen.hours = length
 	kitchen.startedAt = math.floor(nowUnix)
 	kitchen.readyAt = kitchen.startedAt + KitchenConfig.cookSeconds(steaks, cooking, length)
+	ProfileOperations.addGymJobProgress(data, "Cook", nil, 1, nowUnix)
 	return "Started", wallet.coins
+end
+
+--[[
+	A COOK SKIP (version 42, user 2026-12-23: "a cooking cooldown skip"): one of the skips won from the gym people makes
+	whatever is cooking ready now. Returns "Skipped" and the skips left, or why not (nothing written).
+]]
+function ProfileOperations.useCookSkip(data: ProfileData, nowUnix: number): (string, number)
+	local kitchen = usableKitchen(data)
+	if kitchen == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return "Rejected", 0
+	end
+	local skips = if isFiniteNumber(kitchen.skips) then math.max(0, math.floor(kitchen.skips)) else 0
+	if kitchen.steaks < 1 or kitchen.readyAt <= nowUnix then
+		return "NotCooking", skips
+	elseif skips < 1 then
+		return "NoSkips", 0
+	end
+	kitchen.skips = skips - 1
+	kitchen.readyAt = math.floor(nowUnix)
+	return "Skipped", kitchen.skips
 end
 
 --[[
@@ -3108,6 +3141,13 @@ function ProfileOperations.adminSkipCooldowns(data: ProfileData, nowUnix: number
 		daily.playSeconds = DailyRewardConfig.Playtime[#DailyRewardConfig.Playtime].minutes * 60
 		daily.playClaimed = {}
 		table.insert(skipped, "daily and playtime rewards")
+	end
+	-- The gym people's jobs start over (a fresh day).
+	local jobs = profile.gymQuests
+	if typeof(jobs) == "table" then
+		jobs.paid = 0
+		jobs.jobs = {}
+		table.insert(skipped, "gym people's jobs")
 	end
 	return skipped
 end
@@ -4557,6 +4597,10 @@ local function grantsUsable(grants: any): boolean
 			if not isFiniteNumber(grant.minutes) or grant.minutes < 1 or grant.minutes > 240 then
 				return false
 			end
+		elseif grant.kind == "CookSkip" then
+			if not isFiniteNumber(grant.count) or grant.count < 1 or grant.count > 5 or grant.count ~= math.floor(grant.count) then
+				return false
+			end
 		elseif grant.kind == "Item" then
 			if not isItemId(grant.item) then
 				return false
@@ -4583,6 +4627,11 @@ local function giveGrants(data: ProfileData, grants: { DailyRewardConfig.Grant }
 			if typeof(inventory) == "table" and typeof(inventory.owned) == "table" then
 				inventory.owned[grant.item :: string] = true
 			end
+		elseif grant.kind == "CookSkip" then
+			local kitchen = (data :: any).kitchen
+			if typeof(kitchen) == "table" then
+				kitchen.skips = math.min((if isFiniteNumber(kitchen.skips) then math.floor(kitchen.skips) else 0) + (grant.count :: number), 99)
+			end
 		elseif grant.kind == "LuckBoost" then
 			local ranks = (data :: any).ranks
 			if typeof(ranks) == "table" then
@@ -4600,6 +4649,147 @@ local function giveGrants(data: ProfileData, grants: { DailyRewardConfig.Grant }
 			addItem(data, { type = "Crate", crate = grant.crate })
 		end
 	end
+end
+
+--[[
+	=====================================================================================================================
+	THE GYM PEOPLE'S JOBS (schema 42; GAME_DESIGN §48, GymQuestConfig; user 2026-12-23)
+	=====================================================================================================================
+	Take a job, do it (counted by the server only: addGymJobProgress), get paid once. SECURITY BOUNDARY: which job a
+	person offers, what counts and what it pays all come from the server; GymQuestService checks where the player stands.
+	Never pays Competition Number or technique.
+]]
+export type GymJobView = { job: number, progress: number, state: string }
+
+local function usableGymQuests(data: ProfileData): any?
+	local quests = (data :: any).gymQuests
+	if typeof(quests) ~= "table" or typeof(quests.dayKey) ~= "string" or not isFiniteNumber(quests.paid)
+		or typeof(quests.jobs) ~= "table" then
+		return nil
+	end
+	return quests
+end
+
+-- A new UTC day: everyone who paid has work again; a job already taken stays, with what is done of it, until it is paid.
+local function rollGymDay(quests: any, today: string)
+	if quests.dayKey == today then
+		return
+	end
+	quests.dayKey = today
+	quests.paid = 0
+	for id, entry in pairs(quests.jobs) do
+		if typeof(entry) ~= "table" or entry.state == "Paid" then
+			quests.jobs[id] = nil
+		end
+	end
+end
+
+-- Jobs taken and not paid yet.
+local function activeGymJobs(quests: any): number
+	local n = 0
+	for _, entry in pairs(quests.jobs) do
+		if typeof(entry) == "table" and (entry.state == "Active" or entry.state == "Ready") then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- The jobs taken today and how many are paid. Reads only (a new day shows as empty before anything is written).
+function ProfileOperations.getGymJobs(data: ProfileData, nowUnix: number): ({ [string]: GymJobView }, number, number)
+	local jobs: { [string]: GymJobView } = {}
+	local quests = usableGymQuests(data)
+	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return jobs, 0, 0
+	end
+	local sameDay = quests.dayKey == DayKey.fromUnix(nowUnix)
+	local active = 0
+	for id, entry in pairs(quests.jobs) do
+		if typeof(entry) == "table" and GymQuestConfig.job(id, entry.job) and (sameDay or entry.state ~= "Paid") then
+			jobs[id] = { job = entry.job, progress = if isFiniteNumber(entry.progress) then entry.progress else 0, state = entry.state }
+			if entry.state ~= "Paid" then
+				active += 1
+			end
+		end
+	end
+	return jobs, active, if sameDay then quests.paid else 0
+end
+
+-- Takes job number `index` of `personId`. Returns "Taken", or why not: "Already", "TooMany", "DoneToday", "Rejected".
+function ProfileOperations.takeGymJob(data: ProfileData, personId: string, index: number, nowUnix: number): string
+	local quests = usableGymQuests(data)
+	local job = GymQuestConfig.job(personId, index)
+	if quests == nil or job == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return "Rejected"
+	end
+	rollGymDay(quests, DayKey.fromUnix(nowUnix))
+	if typeof(quests.jobs[personId]) == "table" then
+		return "Already"
+	end
+	local active = activeGymJobs(quests)
+	if quests.paid + active >= GymQuestConfig.MaxPaidPerDay then
+		return "DoneToday"
+	elseif active >= GymQuestConfig.MaxActive then
+		return "TooMany"
+	end
+	-- (a delivery is ready at once: it only has to get there)
+	quests.jobs[personId] = { job = index, progress = 0, state = if job.kind == "Deliver" then "Ready" else "Active" }
+	return "Taken"
+end
+
+--[[
+	`amount` more of `kind` ("Train", "Cardio", "Room", "GoodLifts", "Cook") done in `what` (the lift, the machine or the
+	room). Moves every job taken that counts it. Returns whether one moved, and whether one became ready.
+]]
+function ProfileOperations.addGymJobProgress(data: ProfileData, kind: string, what: string?, amount: number, nowUnix: number)
+	: (boolean, boolean)
+	local quests = usableGymQuests(data)
+	if quests == nil or not isFiniteNumber(amount) or amount <= 0 or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return false, false
+	end
+	local moved, ready = false, false
+	for id, entry in pairs(quests.jobs) do
+		local job = if typeof(entry) == "table" and entry.state == "Active" then GymQuestConfig.job(id, entry.job) else nil
+		if job == nil or job.kind ~= kind then
+			continue
+		end
+		local wants = if kind == "Train" then job.lift elseif kind == "Cardio" then job.machine elseif kind == "Room" then job.room else nil
+		if wants ~= nil and wants ~= what then
+			continue
+		end
+		entry.progress = math.min((if isFiniteNumber(entry.progress) then entry.progress else 0) + amount, job.need)
+		moved = true
+		if entry.progress >= job.need then
+			entry.state = "Ready"
+			ready = true
+		end
+	end
+	return moved, ready
+end
+
+-- Pays `personId`'s finished job once. Returns "Paid" and what it paid, or why not ("NotReady", "Full", "Rejected").
+function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUnix: number): (string, { any }?)
+	local quests = usableGymQuests(data)
+	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or walletOf(data) == nil then
+		return "Rejected", nil
+	end
+	rollGymDay(quests, DayKey.fromUnix(nowUnix))
+	local entry = quests.jobs[personId]
+	local job = if typeof(entry) == "table" then GymQuestConfig.job(personId, entry.job) else nil
+	if job == nil or entry.state ~= "Ready" then
+		return "NotReady", nil
+	end
+	local grants = job.pays :: any
+	if not grantsUsable(grants) or usableDailyRewards(data) == nil then
+		return "Rejected", nil
+	end
+	if not roomForItems(data, itemGrantsIn(grants)) then
+		return "Full", nil
+	end
+	giveGrants(data, grants, nowUnix)
+	entry.state = "Paid"
+	quests.paid += 1
+	return "Paid", grants
 end
 
 --[[

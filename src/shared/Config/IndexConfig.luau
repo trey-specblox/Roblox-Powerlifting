@@ -1,0 +1,953 @@
+--!strict
+--[[
+	IndexConfig
+	Shared / Config
+
+	What the INDEX says: the guide the Gym Owner opens for players, telling them what everything in the game is (user
+	2026-12-23: "the index which is the index of stuff that tells players what everything is"). Content only: the screen
+	that shows it is built somewhere else.
+
+	RULES FOR THIS FILE
+	- Only things that are live for players. When a feature goes live, add its entry here; when it changes, change it here.
+	- A number that has a config is read from that config, so the Index can never say an old number.
+	- Plain, short sentences for young players. Limits, so the text fits the screen: name 26 characters, text 230, a
+	  fact's label 16 and value 34, `where` 40, at most 4 facts an entry.
+	- `icon` only when the game already uses that picture for exactly that thing, else nil.
+]]
+
+local function config(name: string): any
+	return require(script.Parent:WaitForChild(name)) :: any
+end
+
+local BattlePassConfig = config("BattlePassConfig") -- only its shared pictures (Coins, GearCrate): the pass isn't live
+local BodyweightConfig = config("BodyweightConfig")
+local CardioRhythmConfig = config("CardioRhythmConfig")
+local CampusConfig = config("CampusConfig")
+local CelebrationConfig = config("CelebrationConfig")
+local ClothesConfig = config("ClothesConfig")
+local CoachingConfig = config("CoachingConfig")
+local CoinConfig = config("CoinConfig")
+local DailyRewardConfig = config("DailyRewardConfig")
+local EmoteConfig = config("EmoteConfig")
+local GearStatsConfig = config("GearStatsConfig")
+local HerculesHoldConfig = config("HerculesHoldConfig")
+local ItemIconConfig = config("ItemIconConfig")
+local GymQuestConfig = config("GymQuestConfig")
+local KitchenConfig = config("KitchenConfig")
+local LiftAttemptConfig = config("LiftAttemptConfig")
+local LocalMeetConfig = config("LocalMeetConfig")
+local LocalRoomConfig = config("LocalRoomConfig")
+local LuckConfig = config("LuckConfig")
+local MeetConfig = config("MeetConfig")
+local MeetLevelConfig = config("MeetLevelConfig")
+local MeetPickerConfig = config("MeetPickerConfig")
+local MockMeetConfig = config("MockMeetConfig")
+local NationalsConfig = config("NationalsConfig")
+local ProgressionConfig = config("ProgressionConfig")
+local QuestConfig = config("QuestConfig")
+local RankConfig = config("RankConfig")
+local RareStrongmanConfig = config("RareStrongmanConfig")
+local StartingValuesConfig = config("StartingValuesConfig")
+local StateArenaConfig = config("StateArenaConfig")
+local TrainingStationConfig = config("TrainingStationConfig")
+local WeightClassConfig = config("WeightClassConfig")
+local WornGearConfig = config("WornGearConfig")
+
+export type Fact = { label: string, value: string }
+export type Entry = { name: string, text: string, facts: { Fact }?, where: string?, icon: string? }
+export type Page = { id: string, title: string, colour: Color3, entries: { Entry } }
+
+-- Pictures that live in client files (HudBar ICONS for Emotes and Ranks, TeleportMenu for the rest), copied: change them together.
+local ICON_EMOTES = "rbxassetid://73839760053258"
+local ICON_RANKS = "rbxassetid://98771804403064"
+local ICON_SHOP = "rbxassetid://130325980509572"
+local ICON_MOCK_MEET = "rbxassetid://99255105002183"
+local ICON_LOCAL_MEET = "rbxassetid://137667422448972"
+local ICON_KITCHEN = "rbxassetid://104041073334908"
+
+local function fact(label: string, value: string): Fact
+	return { label = label, value = value }
+end
+
+-- 1250 -> "1,250 coins"
+local function coins(amount: number): string
+	return CoinConfig.format(amount) .. " coins"
+end
+
+-- 0.05 -> "5%"
+local function percent(share: number): string
+	return string.format("%d%%", math.floor(share * 100 + 0.5))
+end
+
+-- 1.5 -> "1.5", 4 -> "4"
+local function short(value: number): string
+	return if value == math.floor(value) then string.format("%d", value) else string.format("%.1f", value)
+end
+
+-- What a meet of this level pays for finishing with a total.
+local function finishPay(level: string): string
+	return coins(CoinConfig.LocalMeet.FinishBonus * MeetLevelConfig.Levels[level].potMultiplier)
+end
+
+-- "START! PRESS! RACK!"
+local function commands(lift: string): string
+	local spec = LocalMeetConfig.RefereeCommands[lift]
+	return if #spec.phases > 0 then table.concat(spec.phases, " ") .. " " .. spec.good else spec.good
+end
+
+local PLACE_PAY = CoinConfig.LocalMeet.PlaceBonus
+local LADDER = MeetLevelConfig.Ladder
+local BOND = CoachingConfig.Bond
+local TRIAL_1 = CoachingConfig.Trial1
+local TRIAL_2 = CoachingConfig.Trial2
+local COACHES = QuestConfig.Coaches
+local RARITIES = GearStatsConfig.Rarities
+local LOWEST = RARITIES[1]
+local HIGHEST = RARITIES[#RARITIES]
+local SUIT = GearStatsConfig.Suits[1]
+local TEST = GearStatsConfig.SuitTest
+local BOOSTERS = RareStrongmanConfig.Boosters
+local CLASSES = WeightClassConfig.Classes
+local FIRST_RANK = RankConfig.Ranks[1]
+local ICONS = ItemIconConfig.Icons
+local INVENTORY_KEY = WornGearConfig.OpenKey.Name
+local EMOTE_KEY = EmoteConfig.WheelKey.Name
+
+local START: Page = {
+	id = "Start",
+	title = "START HERE",
+	colour = Color3.fromRGB(250, 206, 36),
+	entries = {
+		{
+			name = "1. TRAIN AT A RACK",
+			text = "Walk to a free rack, hold E and pick a lift. Your lifter trains by itself while you stay there, and you get stronger the whole time.",
+			facts = { fact("START WITH", "Squat, bench or deadlift"), fact("ON A PHONE", "Hold the button at the rack") },
+			where = "The racks in the main hall",
+		},
+		{
+			name = "2. LEARN THE LIFTS",
+			text = "At a rack, pick Practice Lifts. You play the real lift games at any weight you like. Nothing is saved, so you can miss as much as you want.",
+			where = "Any rack, then PRACTICE LIFTS",
+		},
+		{
+			name = "3. TRY A MOCK MEET",
+			text = "A Mock Meet is a full practice competition in your own room, with a coach. It shows you how a meet works before you do a real one.",
+			facts = { fact("PAYS", "Nothing, it is practice"), fact("AGAIN AFTER", string.format("%d minutes", MockMeetConfig.CooldownSeconds // 60)) },
+			where = "TELEPORT, then MOCK MEET DESK",
+			icon = ICON_MOCK_MEET,
+		},
+		{
+			name = "4. LIFT IN A LOCAL MEET",
+			text = "Press MEET and choose Local. Anyone can join. Make at least one good squat, bench and deadlift and you get paid, win or lose.",
+			facts = { fact("FINISHING PAYS", finishPay("Local")), fact("FIRST RANK", FIRST_RANK.label) },
+			where = "MEET button, then Local & Regional",
+			icon = ICON_LOCAL_MEET,
+		},
+		{
+			name = "5. OPEN YOUR FIRST CRATE",
+			text = "Your first meet total gives you a rank, and every rank gives a free gear crate. Claim it in RANKS, pick a crate, then open it in your INVENTORY and wear what you get.",
+			where = "RANKS button, then INVENTORY",
+			icon = BattlePassConfig.Icons.GearCrate,
+		},
+		{
+			name = "6. CLAIM YOUR REWARDS",
+			text = "You get a reward for every day you log in, and more for staying to play. A red dot means something is ready to claim.",
+			where = "REWARDS button, under your coins",
+			icon = DailyRewardConfig.Icons.Gift,
+		},
+		{
+			name = "7. SPIN THE WHEEL",
+			text = "The Boss gives you one free spin of the Wheel of Luck every day. Good luck helps you find better gear in crates.",
+			where = "The back room of W Chews",
+			icon = DailyRewardConfig.Icons.LuckWheel,
+		},
+		{
+			name = "8. ASK A COACH FOR A JOB",
+			text = "Talk to a coach and say you need a stronger lift. He gives you a small job for today's meets, and doing it makes that lift stronger.",
+			where = "Upstairs rooms in the gym",
+		},
+		{
+			name = "BUTTONS AND KEYS",
+			text = "Tap a button on the bar, or press its key on a keyboard. E is for talking to people and using things.",
+			facts = {
+				fact("MEET / STATS", "M / C"),
+				fact("INVENTORY", INVENTORY_KEY),
+				fact("TELEPORT / RANKS", "T / R"),
+				fact("EMOTES", EMOTE_KEY),
+			},
+			where = "The bar on your screen",
+		},
+	},
+}
+
+local LIFTS: Page = {
+	id = "Lifts",
+	title = "THE LIFTS",
+	colour = Color3.fromRGB(226, 46, 56),
+	entries = {
+		{
+			name = "SQUAT",
+			text = "First keep the bar steady: each click or tap pushes your white bar up. Keep the marker inside it until the meter is full. Then hit one timing check to stand up.",
+			facts = { fact("COMPUTER", "Click, then SPACE or click"), fact("PHONE", "Tap anywhere on the screen") },
+		},
+		{
+			name = "BENCH PRESS",
+			text = "First mash to build power and close the ring. When it says HOLD, press and keep holding, or you lose power. Then hit one timing check to lock your arms out.",
+			facts = { fact("COMPUTER", "Click fast, then SPACE or click"), fact("PHONE", "Tap fast anywhere on the screen") },
+		},
+		{
+			name = "DEADLIFT",
+			text = "First type the words on the screen to pull the bar up. It sinks when you stop, and wrong letters cost height. Then hit one timing check to stand tall at the top.",
+			facts = { fact("COMPUTER", "Type, then SPACE or click"), fact("PHONE", "Tap the letter that glows") },
+		},
+		{
+			name = "THE TIMING CHECK",
+			text = "A ring closes in on a white band. Press once while the ring is inside the band, when it says NOW! Too early or too late is a miss. Every lift ends with one.",
+		},
+		{
+			name = "REFEREE COMMANDS",
+			text = "At a meet the referee calls out each part of your lift. Hearing the last call means your lift is good.",
+			facts = {
+				fact("SQUAT", commands("Squat")),
+				fact("BENCH", commands("Bench")),
+				fact("DEADLIFT", commands("Deadlift")),
+			},
+		},
+		{
+			name = "GOOD LIFT OR NO LIFT",
+			text = "Pass both parts of the lift and it is a GOOD LIFT: the weight counts. Fail any part and it is NO LIFT: that weight does not count.",
+		},
+		{
+			name = "ATTEMPTS",
+			text = "You get three tries at each lift. Your best good squat, bench and deadlift are added up. That is your total. Miss all three of one lift and you have no total.",
+			facts = {
+				fact("TRIES PER LIFT", string.format("%d", MeetConfig.AttemptsPerLift)),
+				fact("ORDER", string.upper(table.concat(MeetConfig.LiftOrder, ", "))),
+			},
+		},
+		{
+			name = "PICKING YOUR WEIGHT",
+			text = "Heavier is harder. Start with a weight you know you can do. After a good lift you must go up. After a miss you can try the same weight again, but never less.",
+			facts = {
+				fact("SMALLEST JUMP", short(MeetConfig.MinimumIncrementKg) .. " kg"),
+				fact("SAFE FIRST TRY", percent(LocalMeetConfig.OpenerSuggestionPercent) .. " of your number"),
+				fact("TIME TO PICK", string.format("%d seconds", LocalMeetConfig.ChooseSeconds)),
+			},
+		},
+		{
+			name = "OVER THE LIMIT",
+			text = "At a meet you can try far more than your Competition Number. A good lift past the limit counts for your total and pays extra coins, but it does not make you stronger.",
+			facts = {
+				fact("THE LIMIT", percent(LiftAttemptConfig.MaximumAttemptPercent) .. " of your number"),
+				fact("MOST YOU CAN TRY", percent(LiftAttemptConfig.MeetCeilingPercent) .. " of your number"),
+				fact("EXTRA PAY", coins(CoinConfig.LocalMeet.OverLimitBonus) .. " or more"),
+			},
+		},
+	},
+}
+
+local STRENGTH: Page = {
+	id = "Strength",
+	title = "STRENGTH & STATS",
+	colour = Color3.fromRGB(70, 146, 255),
+	entries = {
+		{
+			name = "COMPETITION NUMBER",
+			text = "How much you can lift right now, in kilos. Squat, bench and deadlift each have their own, called CN for short. It goes up with training, meets and coach jobs. It never drops from a miss.",
+			facts = { fact("EVERYONE STARTS", string.format("%d kg on each lift", StartingValuesConfig.Forecasted.Squat)) },
+			where = "STATS button",
+		},
+		{
+			name = "TRAINING RACKS",
+			text = "Hold E at a rack, then choose Competition Number to get stronger or Technique Stats to make the lift games easier. Stay at the rack and it keeps going by itself.",
+			facts = { fact("RACKS", string.format("%d", #TrainingStationConfig.GymRacks)) },
+			where = "The main hall",
+		},
+		{
+			name = "THE DAILY LIMIT",
+			text = "Racks can only add so much strength a day, shared by all three lifts. Each lift slows down after a while, so training two lifts fills your day faster than one.",
+			facts = {
+				fact("FULL SPEED", string.format("First %s hours of each lift", short(ProgressionConfig.DailyTraining.FullRateHours))),
+				fact("STARTS AGAIN", "Every day at midnight UTC"),
+			},
+		},
+		{
+			name = "TECHNIQUE",
+			text = "Technique makes the lift games easier, like a bigger band on the timing check. It does not change your number. You can train it as long as you want. The deadlift typing has no technique.",
+			facts = {
+				fact("SQUAT", "Squat Control, Depth Awareness"),
+				fact("BENCH", "Start Control, Press Power"),
+				fact("DEADLIFT", "Lockout"),
+				fact("DAILY LIMIT", "None"),
+			},
+			where = "Any rack, then TECHNIQUE STATS",
+		},
+		{
+			name = "GETTING STRONG AT MEETS",
+			text = "A good lift above your Competition Number raises it toward the weight you lifted. Meets are the best way to get strong. This fills up each day, even while you are away.",
+			facts = {
+				fact("ADDS EACH DAY", string.format("%d days of training", ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay)),
+				fact("SAVES UP", string.format("%d days at most", ProgressionConfig.MeetCnAllowance.MaxDays)),
+			},
+		},
+		{
+			name = "BODYWEIGHT",
+			text = "What your lifter weighs. Set a goal on the STATS screen: stay the same, or move to another weight class. Your weight only changes while you get stronger at the racks.",
+			facts = {
+				fact("YOU START AT", string.format("%d kg", StartingValuesConfig.BodyweightKg)),
+				fact("CHANGES UP TO", short(BodyweightConfig.KgPerFullTrainingDay) .. " kg a day"),
+			},
+			where = "STATS button, then GOAL",
+		},
+		{
+			name = "WEIGHT CLASSES",
+			text = "Lifters are grouped by bodyweight. Your records, State points and State finishes are kept for each class on its own. Meets are scored so small and big lifters can both win.",
+			facts = {
+				fact("CLASSES", string.format("%d", #CLASSES)),
+				fact("LIGHTEST", CLASSES[1].label),
+				fact("HEAVIEST", CLASSES[#CLASSES].label),
+			},
+		},
+		{
+			name = "YOUR BODY GROWS",
+			text = "Everyone starts thin. The stronger you are for your weight class, the more muscle you show. Each lift grows its own muscles, and a heavier class makes you bigger.",
+			facts = {
+				fact("SQUAT", "Legs"),
+				fact("BENCH", "Chest, shoulders and arms"),
+				fact("DEADLIFT", "Back"),
+			},
+		},
+		{
+			name = "THE STATS SCREEN",
+			text = "Your own page: Competition Numbers, technique, bodyweight goal, best total, State points and Nationals finishes. PROVEN means you did that weight at a meet.",
+			where = "STATS button",
+		},
+	},
+}
+
+local MEETS: Page = {
+	id = "Meets",
+	title = "MEETS",
+	colour = Color3.fromRGB(255, 140, 50),
+	entries = {
+		{
+			name = "MOCK MEET",
+			text = "A practice meet in your own room. All nine tries, all the commands, a coach beside you. It pays nothing and saves nothing.",
+			facts = { fact("ONE EVERY", string.format("%d minutes", MockMeetConfig.CooldownSeconds // 60)) },
+			where = "Mock Meet room, upstairs in the gym",
+			icon = ICON_MOCK_MEET,
+		},
+		{
+			name = "LOCAL MEET",
+			text = "Open to everyone. Walk into a zone and you are sat down. The first one in is the host, who can start the meet, invite friends or kick people. It also starts by itself.",
+			facts = {
+				fact("ZONES", string.format("%d, with %d seats each", LocalRoomConfig.ZoneCount, LocalRoomConfig.SeatsPerZone)),
+				fact("STARTS IN", string.format("%d seconds", LocalRoomConfig.StartSeconds)),
+				fact("FINISHING PAYS", finishPay("Local")),
+			},
+			where = "MEET button, then Local & Regional",
+			icon = MeetPickerConfig.Art.LocalRegional,
+		},
+		{
+			name = "REGIONAL MEET",
+			text = "Some zones in the Local room have a gold floor. Those are Regional meets. You join the same way, but you earn more coins and more State points, and the top 3 get a title.",
+			facts = {
+				fact("FINISHING PAYS", finishPay("Regional")),
+				fact("STATE POINTS", string.format("x%d", MeetLevelConfig.Levels.Regional.ladderMultiplier)),
+			},
+			where = "Gold zones in the Local meet room",
+		},
+		{
+			name = "COMPUTER LIFTERS",
+			text = "If a Local or Regional meet is short of people, computer lifters fill it. You still get coins, strength and rank. With no other real player there are no titles, gym records or rare suits.",
+			facts = {
+				fact("FILLS UP TO", string.format("%d lifters", LocalMeetConfig.FillToLifters)),
+				fact("FOR EVERYTHING", string.format("%d real players", MeetConfig.OfficialLocalMeetMinimumRealPlayers)),
+			},
+		},
+		{
+			name = "MEET PAY",
+			text = "Finish with a total and you get coins, win or lose. You get more for a top 3 place, for nine good lifts out of nine, and for breaking a gym record. Bigger meets pay more.",
+			facts = {
+				fact("1ST, 2ND, 3RD", string.format("+%d, +%d, +%d", PLACE_PAY[1], PLACE_PAY[2], PLACE_PAY[3])),
+				fact("NINE OUT OF NINE", string.format("+%d", CoinConfig.LocalMeet.PerfectBonus)),
+				fact("GYM RECORD", string.format("+%d", CoinConfig.LocalMeet.GymRecordBonus)),
+				fact("STATE, NATIONALS", string.format("Pay x%d and x%d", MeetLevelConfig.Levels.State.potMultiplier,
+					MeetLevelConfig.Levels.Nationals.potMultiplier)),
+			},
+			icon = BattlePassConfig.Icons.Coins,
+		},
+		{
+			name = "STATE POINTS",
+			text = "Finish Local and Regional meets to earn points for State. Higher places earn more. Points are for the class you lift in. When a new month starts, you keep "
+				.. percent(LADDER.SeasonCarryShare) .. " of them.",
+			facts = {
+				fact("FIRST TIME EVER", string.format("%d points for State", LADDER.FirstStateTarget)),
+				fact("AFTER THAT", string.format("%d points each month", LADDER.StateTarget)),
+				fact("1ST, 2ND, 3RD", string.format("%d, %d, %d points", LADDER.PlacePoints[1], LADDER.PlacePoints[2], LADDER.PlacePoints[3])),
+				fact("FOR FINISHING", string.format("+%d point", LADDER.FinishPoints)),
+			},
+			where = "STATS button, STATE LADDER",
+		},
+		{
+			name = "STATE MEET",
+			text = "The big meet in your server, for lifters with enough State points. Real players only. Stand in the zone on the arena floor to sign up. The winner gets a trophy and a numbered badge.",
+			facts = {
+				fact("EVERY", string.format("%d minutes", StateArenaConfig.CycleSeconds // 60)),
+				fact("LIFTERS", string.format("%d to %d", StateArenaConfig.MinimumLifters,
+					StateArenaConfig.MaxRacks * StateArenaConfig.LiftersPerRack)),
+				fact("FINISHING PAYS", finishPay("State")),
+			},
+			where = "MEET button, then State",
+			icon = MeetPickerConfig.Art.State,
+		},
+		{
+			name = "NATIONALS",
+			text = "The best lifters from every server. Finish top 3 at State enough times in one class to earn a spot. You keep it until the end of the month you use it in. Join the queue and keep training until you are called.",
+			facts = {
+				fact("YOU NEED", string.format("%d top %d State finishes", MeetLevelConfig.Nationals.PlacingsTarget,
+					MeetLevelConfig.Nationals.TopPlaces)),
+				fact("EVERY", string.format("%d hours", NationalsConfig.CycleSeconds // 3600)),
+				fact("LIFTERS", string.format("Up to %d", NationalsConfig.MaxLifters)),
+				fact("FINISHING PAYS", finishPay("Nationals")),
+			},
+			where = "MEET button, then Nationals",
+			icon = MeetPickerConfig.Art.Nationals,
+		},
+		{
+			name = "SMALL STATE MEETS",
+			text = "At State, only the top half of the lifters can earn a finish for Nationals, and never more than three. Bring friends: with more lifters, 2nd and 3rd count too.",
+			facts = {
+				fact("2ND COUNTS WITH", string.format("%d lifters or more", MeetLevelConfig.nationalsFieldFor(2))),
+				fact("3RD COUNTS WITH", string.format("%d lifters or more", MeetLevelConfig.nationalsFieldFor(3))),
+			},
+		},
+		{
+			name = "CHEERING",
+			text = "At State and Nationals, stand near a lifter and cheer with voice chat. Fill the bar and their lift gets easier. If the lift is good, everyone who helped gets coins.",
+			facts = { fact("YOU NEED", "Roblox voice chat") },
+			where = "By the platforms at State and Nationals",
+		},
+	},
+}
+
+local RANKS: Page = {
+	id = "Ranks",
+	title = "RANKS & REWARDS",
+	colour = Color3.fromRGB(176, 96, 240),
+	entries = {
+		{
+			name = "RANKS",
+			text = "Your rank comes from your best total at a real meet. A better total means a higher rank, and you never lose it. It shows under your name.",
+			facts = {
+				fact("RANKS", string.format("%d", RankConfig.Count)),
+				fact("FIRST", FIRST_RANK.label),
+				fact("TOP", RankConfig.Ranks[RankConfig.Count].label),
+			},
+			where = "RANKS button",
+			icon = ICON_RANKS,
+		},
+		{
+			name = "RANK REWARDS",
+			text = "Every new rank gives you a free gear crate and coins. Higher ranks pay more. Reaching a new rank name also gives you extra luck for a day. Press CLAIM to get them.",
+			facts = {
+				fact("CRATES", string.format("%d for each rank", RankConfig.CratesPerRank)),
+				fact("FIRST RANK", coins(RankConfig.coinsFor(1))),
+				fact("TOP RANK", coins(RankConfig.coinsFor(RankConfig.Count))),
+				fact("NEW NAME", string.format("Luck x%d for %d hours", RankConfig.LuckBoost.Factor, RankConfig.LuckBoost.Hours)),
+			},
+			where = "RANKS button, then CLAIM",
+		},
+		{
+			name = "GL POINTS",
+			text = "A fair score for lifters of any size. It looks at your total and your bodyweight together, so a small strong lifter can beat a big one. Local, Regional and State meets and ranks use it.",
+		},
+		{
+			name = "TITLES",
+			text = "Words to wear by your name, like Nine for Nine or State Champion. Win meets, reach big weights or get close to your coaches to earn them. Tap one you own to wear it.",
+			facts = {
+				fact("TITLES", string.format("%d", #RankConfig.Titles)),
+				fact("RAREST KIND", RankConfig.TierNames[#RankConfig.TierNames]),
+			},
+			where = "RANKS button, then TITLES",
+		},
+		{
+			name = "MEDALS AND TROPHIES",
+			text = "Win a Local or Regional meet to keep a medal. Win State or Nationals to keep a medal and a trophy. Hold one in your hands and everyone sees how many you have won.",
+			where = "INVENTORY button, then TROPHIES",
+		},
+		{
+			name = "COINS",
+			text = "The money of the game. Meets pay the most. You also get coins from ranks, rewards and selling gear. Spend them on crates, food, coaches and celebrations.",
+			icon = BattlePassConfig.Icons.Coins,
+		},
+		{
+			name = "DAILY REWARDS",
+			text = "One reward a day: coins, wheel spins, crates and flasks that boost your gains. Every seventh day is a big one. Miss a day and you go back to day 1.",
+			facts = {
+				fact("DAYS", string.format("%d", DailyRewardConfig.Days)),
+				fact("NEW DAY", "Midnight UTC"),
+			},
+			where = "REWARDS button, under your coins",
+			icon = DailyRewardConfig.Icons.Gift,
+		},
+		{
+			name = "PLAYTIME REWARDS",
+			text = "The longer you play today, the more you can claim. They start again every day, so there is always something for playing.",
+			facts = {
+				fact("REWARDS A DAY", string.format("%d", #DailyRewardConfig.Playtime)),
+				fact("FIRST ONE", string.format("After %d minutes", DailyRewardConfig.Playtime[1].minutes)),
+				fact("LAST ONE", string.format("After %d minutes", DailyRewardConfig.Playtime[#DailyRewardConfig.Playtime].minutes)),
+			},
+			where = "REWARDS button, under your coins",
+		},
+		{
+			name = "COIN BOOSTS",
+			text = "Some playtime rewards make your next meets pay more coins. A boost is only used up when a meet pays you, so it waits until you lift.",
+			facts = {
+				fact("SMALLEST", string.format("x%s coins", tostring(DailyRewardConfig.CoinBoostFactors[1]))),
+				fact("BIGGEST", string.format("x%s coins", tostring(DailyRewardConfig.CoinBoostFactors[#DailyRewardConfig.CoinBoostFactors]))),
+			},
+		},
+	},
+}
+
+local GEAR: Page = {
+	id = "Gear",
+	title = "GEAR & STYLE",
+	colour = Color3.fromRGB(255, 96, 60),
+	entries = {
+		{
+			name = "GEAR CRATES",
+			text = "Gear comes from crates. Each crate holds one piece of its kind. Crates you buy wait in your INVENTORY until you open them. Gear makes lifts easier. It never changes your Competition Number.",
+			facts = {
+				fact("PRICE", coins(GearStatsConfig.Crates[1].price)),
+				fact("KINDS", string.format("%d", #GearStatsConfig.Crates)),
+			},
+			where = "The Shop, or RANKS for free ones",
+			icon = BattlePassConfig.Icons.GearCrate,
+		},
+		{
+			name = "RARITY",
+			text = "Every piece from a crate has a rarity. Rarer gear gives more technique and trains your technique faster. Wear one piece in each place and the bonuses add up.",
+			facts = {
+				fact("KINDS", string.format("%d, %s to %s", #RARITIES, LOWEST.id, HIGHEST.id)),
+				fact("TECHNIQUE", string.format("+%s to +%s", short(LOWEST.technique), short(HIGHEST.technique))),
+				fact("TRAINING SPEED", string.format("+%s to +%s", percent(LOWEST.trainingSpeed), percent(HIGHEST.trainingSpeed))),
+			},
+		},
+		{
+			name = "SCRAP",
+			text = "Do not need a piece? Scrap it for coins. It is gone for good, so the button asks you twice. Rarer pieces pay more.",
+			facts = {
+				fact(string.upper(LOWEST.id), coins(LOWEST.scrap)),
+				fact(string.upper(HIGHEST.id), coins(HIGHEST.scrap)),
+				fact("MOST YOU CAN OWN", string.format("%d pieces", GearStatsConfig.MaxPieces)),
+			},
+			where = "INVENTORY button, pick a piece",
+		},
+		{
+			name = "SINGLET",
+			text = "The tight one-piece suit lifters wear at meets, over a T-shirt. You always wear one at a meet.",
+			facts = { fact("HELPS", "All three lifts") },
+			where = "Singlet Crate, at the Shop",
+			icon = ICONS.singlet_central,
+		},
+		{
+			name = "BELT",
+			text = "A thick, stiff belt around your waist. Lifters push their belly against it to stay tight under heavy weight.",
+			facts = { fact("HELPS", "All three lifts") },
+			where = "Belt Crate, at the Shop",
+			icon = ICONS.belt_black,
+		},
+		{
+			name = "KNEE SLEEVES AND WRAPS",
+			text = "Sleeves keep your knees warm and tight. Wraps are long bands wound around the knees. You can wear one or the other, not both.",
+			facts = { fact("HELPS", "Squat") },
+			where = "Knee crates, at the Shop",
+			icon = ICONS.sleeves_black,
+		},
+		{
+			name = "WRIST WRAPS",
+			text = "Strong bands around your wrists that keep them straight when you hold a heavy bar.",
+			facts = { fact("HELPS", "Bench and deadlift") },
+			where = "Wrist Wrap Crate, at the Shop",
+			icon = ICONS.wraps_classic,
+		},
+		{
+			name = "RARE SUITS",
+			text = "The Squat Suit, Bench Shirt and Deadlift Suit are the rarest gear. They never come from crates. They only drop at meets with another real player, and each one helps one lift a lot.",
+			facts = {
+				fact("TECHNIQUE", string.format("+%s on its lift", short(SUIT.technique))),
+				fact("SCRAP", coins(SUIT.scrap)),
+			},
+			where = "Finish meets with other players",
+			icon = ICONS.suit_squat,
+		},
+		{
+			name = "THE SUIT TEST",
+			text = "A rare suit is locked until your coach sees you can use it. Press TEST on it, then make three good lifts in a row, each one heavier. Pass once and you can wear it.",
+			facts = {
+				fact("THE WEIGHTS", string.format("%s, %s, %s", percent(TEST.Shares[1]), percent(TEST.Shares[2]), percent(TEST.Shares[3]))),
+				fact("IF YOU MISS", string.format("Try again in %d hours", TEST.WaitSeconds // 3600)),
+			},
+			where = "INVENTORY button, pick the suit",
+		},
+		{
+			name = "CLOTHES",
+			text = "Pick a shirt, bottoms and shoes in any colour, all free. The GEAR switch shows or hides your lifting gear over your clothes.",
+			facts = {
+				fact("COLOURS", string.format("%d", #ClothesConfig.Colours)),
+				fact("PRICE", "Free"),
+			},
+			where = "INVENTORY button, then CLOTHES",
+		},
+	},
+}
+
+local COACH_PAGE: Page = {
+	id = "Coaches",
+	title = "COACHES",
+	colour = Color3.fromRGB(46, 150, 92),
+	entries = {
+		{
+			name = "THE GYM OWNER",
+			text = "He runs this gym and he is your first coach, for free. He watches you at meets until you hire someone else. Get close to him and meets pay you more coins.",
+			facts = {
+				fact("PRICE", "Free"),
+				fact("BEST BONUS", string.format("+%s coins from meets", percent(BOND.CoinsPerLevel * BOND.MaxLevel))),
+			},
+			where = "COACHES room, upstairs",
+		},
+		{
+			name = string.upper(COACHES.Squat.name),
+			text = "The squat coach. Very short and very strong. Ask him for a stronger squat, or hire him to have him with you at meets.",
+			facts = { fact("HIS LIFT", "Squat") },
+			where = "An upstairs room, see the board",
+		},
+		{
+			name = string.upper(COACHES.Bench.name),
+			text = "The bench coach. Huge chest and arms, skinny legs. Ask him for a stronger bench, or hire him to have him with you at meets.",
+			facts = { fact("HIS LIFT", "Bench press") },
+			where = "An upstairs room, see the board",
+		},
+		{
+			name = string.upper(COACHES.Deadlift.name),
+			text = "The deadlift coach. Lean, with very long arms and legs. Ask him for a stronger deadlift. He can also teach you a new way to pull.",
+			facts = { fact("HIS LIFT", "Deadlift") },
+			where = "An upstairs room, see the board",
+		},
+		{
+			name = "DAILY JOBS",
+			text = "Tell a coach you need a stronger lift and he gives you a job: make good lifts in today's meets. Do it and that lift gets stronger. You do not have to hire him.",
+			facts = {
+				fact("THE JOB", string.format("%d good lifts of his lift", QuestConfig.GoodLiftsNeeded)),
+				fact("PAYS", string.format("%d full day of training", QuestConfig.RewardTrainingDays)),
+				fact("MOCK MEET", "Does not count"),
+			},
+			where = "Talk to a coach",
+		},
+		{
+			name = "HIRING A COACH",
+			text = "Ask a coach to coach you and pay him. Then you must pass two tests to prove yourself. After that he is yours for good, and you can switch between the coaches you have hired.",
+			facts = { fact("PRICE", coins(CoachingConfig.Price)), fact("COACHES AT ONCE", "1") },
+			where = "Talk to a coach",
+		},
+		{
+			name = "TEST 1: DON'T MISS",
+			text = "Make good lifts in a row in your Mock Meet room, on the coach's lift, with your full Competition Number on the bar. Miss one and you have to pay again.",
+			facts = {
+				fact("GOOD LIFTS", string.format("%d in a row", TRIAL_1.Lifts)),
+				fact("WEIGHT", percent(TRIAL_1.PercentOfCn) .. " of your number"),
+			},
+		},
+		{
+			name = "TEST 2: A REAL MEET",
+			text = "At a real meet, make all three tries on his lift, go heavy on the last one and finish near the top. Against only computer lifters you must win. You can try as often as you like.",
+			facts = {
+				fact("LAST TRY", percent(TRIAL_2.ThirdAtLeast) .. " of your number"),
+				fact("PLACE", string.format("Top %d", TRIAL_2.TopPlacesWithPlayers)),
+			},
+		},
+		{
+			name = "BONDS",
+			text = "Make all three tries on your coach's lift at a meet and your bond goes up. A higher bond means bigger gains, easier lifts at meets while he is your coach, and new titles.",
+			facts = {
+				fact("TOP LEVEL", string.format("%d", BOND.MaxLevel)),
+				fact("GAINS AT TOP", string.format("+%s on his lift", percent(BOND.GainsPerLevel * BOND.MaxLevel))),
+				fact("EASIER AT TOP", percent(BOND.TechniquePerLevel * BOND.MaxLevel) .. " on his lift"),
+				fact("DAILY JOB", "Half a level, once hired"),
+			},
+			where = "Ask him: How's our bond?",
+		},
+		{
+			name = "SUMO DEADLIFT",
+			text = "A deadlift with your feet very wide. The typing gets easier, but the timing check at the top gets harder. Coach Sumo teaches it when your bond is high enough.",
+			facts = {
+				fact("BOND LEVEL", string.format("%d with Coach Sumo", CoachingConfig.Sumo.Level)),
+				fact("TYPING", percent(CoachingConfig.Sumo.TypingEasier) .. " easier"),
+				fact("TIMING CHECK", percent(CoachingConfig.Sumo.LockoutHarder) .. " harder"),
+			},
+			where = "Ask Coach Sumo: Deadlift stance",
+		},
+		{
+			name = "JOBS FROM GYM PEOPLE",
+			text = "People in the gym need a hand. A yellow ! over someone means they have a job for you, a green ? means you are done: go there to get paid. Everyone has a new job every day.",
+			facts = {
+				fact("AT ONE TIME", string.format("%d jobs", GymQuestConfig.MaxActive)),
+				fact("EVERY DAY", string.format("Up to %d jobs", GymQuestConfig.MaxPaidPerDay)),
+				fact("THEY PAY", "Coins, luck spins, boosts"),
+			},
+			where = "Ask them: Need a hand?",
+		},
+	},
+}
+
+local FOOD: Page = {
+	id = "Food",
+	title = "FOOD, BOOSTS & LUCK",
+	colour = Color3.fromRGB(230, 80, 90),
+	entries = {
+		{
+			name = "W CHEWS",
+			text = "The restaurant. Talk to the Chef, choose steaks or meet meals and how long they cook. Pick them up when they are done and eat them from your INVENTORY.",
+			facts = { fact("AT ONE TIME", "1 cook"), fact("COOKS OFFLINE", "Yes") },
+			where = "TELEPORT button, then KITCHEN",
+			icon = ICON_KITCHEN,
+		},
+		{
+			name = "STEAKS",
+			text = "Eat steaks to get more from training at the racks: more strength and more technique. More steaks make a bigger boost.",
+			facts = {
+				fact("PRICE", string.format("%d coins each for %d hours", KitchenConfig.PricePerSteak, KitchenConfig.BoostHours)),
+				fact("10 STEAKS", KitchenConfig.percentText(KitchenConfig.boostPercent(10)) .. " training gains"),
+				fact(string.format("%d STEAKS", KitchenConfig.MaxSteaksPerCook),
+					KitchenConfig.percentText(KitchenConfig.boostPercent(KitchenConfig.MaxSteaksPerCook)) .. ", the most"),
+			},
+			where = "Talk to the Chef at W Chews",
+		},
+		{
+			name = "MEET MEALS",
+			text = "Chicken, rice and broccoli. Eat them before you compete and every meet you finish makes you stronger than normal. They cost more than steaks.",
+			facts = {
+				fact("PRICE", string.format("%d coins each for %d hours", KitchenConfig.PricePerMeal, KitchenConfig.BoostHours)),
+				fact("10 MEALS", KitchenConfig.percentText(KitchenConfig.boostPercent(10, "Meal")) .. " meet strength"),
+			},
+			where = "Talk to the Chef at W Chews",
+		},
+		{
+			name = "COOKING TIME",
+			text = "You choose the time. The boost lasts exactly as long as the food cooked. Short cooks cost less, but long cooks are cheaper for each hour of boost.",
+			facts = {
+				fact("SHORTEST", string.format("%d minutes", KitchenConfig.CookHours[1] * 60)),
+				fact("LONGEST", string.format("%d hours", KitchenConfig.CookHours[#KitchenConfig.CookHours])),
+			},
+		},
+		{
+			name = "COOK SKIP",
+			text = "Finishes the food that is cooking right now, whatever time is left. The boost still lasts as long as the full cook. Tell the Chef to skip the wait to use one.",
+			where = "Do a job for Marlo in the cafe",
+		},
+		{
+			name = "LUCK",
+			text = "Luck changes how easily you find rare things in crates, celebration spins and rare suit drops. Above 1x is good. Below 1x is bad.",
+			facts = {
+				fact("WORST", LuckConfig.multiplierText(LuckConfig.LowestMultiplier)),
+				fact("BEST", LuckConfig.multiplierText(LuckConfig.HighestMultiplier)),
+			},
+		},
+		{
+			name = "WHEEL OF LUCK",
+			text = "Spin it to set your luck. A new spin replaces your old luck, even if the old one was better. The wheel shows you everything it can land on.",
+			facts = {
+				fact("FREE SPINS", "1 every day"),
+				fact("GOOD LUCK LASTS", string.format("%d hours", LuckConfig.LuckHours)),
+				fact("BAD LUCK LASTS", string.format("%d hours", LuckConfig.BadLuckHours)),
+			},
+			where = "The back room of W Chews",
+			icon = DailyRewardConfig.Icons.LuckWheel,
+		},
+		{
+			name = "THE BOSS'S STEAK GAME",
+			text = "The Boss is the cow who runs the back room. He hides a steak under one of three lids and moves them around. Find the steak to win one more spin of the wheel. It costs nothing.",
+			facts = {
+				fact("TRIES", string.format("%d a day", LuckConfig.GameTriesPerDay)),
+				fact("TIME TO PICK", string.format("%d seconds", LuckConfig.Shuffle.AnswerSeconds)),
+			},
+			where = "EMPLOYEES ONLY door in W Chews",
+		},
+		{
+			name = "WANDERING STRONGMAN",
+			text = "Now and then a strongman shows up on the beach, and a message tells everyone. Talk to him and he sells flasks from his bag. He has only a few, then he leaves.",
+			facts = {
+				fact("STAYS FOR", string.format("%d minutes", RareStrongmanConfig.StaySeconds // 60)),
+				fact("FLASKS", "One for every two players"),
+			},
+			where = "Strongman Beach",
+		},
+		{
+			name = "EXPERIMENT FLASKS",
+			text = "Drink one and everything you gain goes up, from training and meets. Only one works at a time. You buy them from the strongman or get them from rewards.",
+			facts = {
+				fact(BOOSTERS[1].name, string.format("+%d%% to every gain", BOOSTERS[1].percent)),
+				fact(BOOSTERS[2].name, string.format("+%d%% to every gain", BOOSTERS[2].percent)),
+				fact(BOOSTERS[3].name, string.format("+%d%% to every gain", BOOSTERS[3].percent)),
+			},
+			where = "INVENTORY button, then BOOSTS",
+			icon = BOOSTERS[2].icon,
+		},
+	},
+}
+
+local GYM: Page = {
+	id = "Gym",
+	title = "INSIDE THE GYM",
+	colour = Color3.fromRGB(60, 190, 200),
+	entries = {
+		{
+			name = "MAIN HALL",
+			text = "Where you train. Every rack does squat, bench and deadlift. One lifter at a rack, so find a free one and hold E.",
+			facts = { fact("RACKS", string.format("%d", #TrainingStationConfig.GymRacks)) },
+			where = "Straight ahead from the lobby",
+		},
+		{
+			name = "SHOP",
+			text = "Buy gear crates with your coins, or claim the free ones you got from ranking up.",
+			where = "Ground floor, or TELEPORT",
+			icon = ICON_SHOP,
+		},
+		{
+			name = "MOCK MEET ROOM",
+			text = "Check in at the desk to start a practice meet. You are taken to your own private room.",
+			where = "Upstairs, or TELEPORT",
+			icon = ICON_MOCK_MEET,
+		},
+		{
+			name = "COACHES ROOM",
+			text = "The Gym Owner's office. The board outside the door tells you which room each coach is in right now.",
+			where = "Upstairs, at the front",
+		},
+		{
+			name = "UPSTAIRS ROOMS",
+			text = "The Classroom, Media Room, Lounge, Trophy Room and Warm-up Room. The three lift coaches spread out here, and they change rooms in every server.",
+			where = "Upstairs",
+		},
+		{
+			name = "CARDIO ROOM",
+			text = "Hop on a treadmill for a music game: press each arrow in time with the beat. It gets faster and faster. The longest runs go on the board. The bikes, rowers and ski machines are just for fun.",
+			facts = {
+				fact("COMPUTER", "Arrow keys, or " .. table.concat(CardioRhythmConfig.LaneLabels, " ")),
+				fact("FASTER EVERY", string.format("%d seconds", CardioRhythmConfig.LevelSeconds)),
+				fact("BOARD", string.format("Top %d, week and all time", CardioRhythmConfig.Leaderboard.TopCount)),
+			},
+			where = "Ground floor",
+		},
+		{
+			name = "HYPE MAN",
+			text = "Pay him to spin for new moves: walk-outs, celebrations, fails and emotes. You keep what you win. Land on one you already have and you get some coins back.",
+			facts = {
+				fact("ONE SPIN", coins(CelebrationConfig.Spin.price)),
+				fact("ALREADY HAVE IT", coins(CelebrationConfig.Spin.duplicateRefund) .. " back"),
+			},
+			where = "The dumbbell corner, ground floor",
+		},
+		{
+			name = "EMOTES AND MOVES",
+			text = "Open the wheel to do an emote. Use the arrows on it to choose your walk-out, your celebration and what you do after a miss, for each of your three tries.",
+			facts = { fact("KEY", EMOTE_KEY), fact("EMOTES", string.format("%d to collect", #EmoteConfig.List)) },
+			where = "EMOTES button",
+			icon = ICON_EMOTES,
+		},
+		{
+			name = "RECORDS WALL",
+			text = "The best squat, bench, deadlift and total ever done in every weight class, from every server. Beat one at a meet with another real player and your name goes up.",
+			where = "The back wall of the main hall",
+		},
+		{
+			name = "PEOPLE IN THE GYM",
+			text = "Staff in CENTRAL shirts look after the desk, the shop, the bars and the spa. Members train and rest all over the gym. Walk up to anyone and press E to talk. Some of them know good tips.",
+			where = "Everywhere inside",
+		},
+		{
+			name = "SAUNA, ICE BATH, MASSAGE",
+			text = "The Recovery and Spa hallway. It is just for hanging out: it does not change your stats.",
+			where = "Upstairs, past the spa desk",
+		},
+		{
+			name = "CAFE AND SUPPLEMENT BAR",
+			text = "Places to sit and hang out. Food that boosts your training comes from W Chews, outside.",
+			where = "Ground floor, by the lobby",
+		},
+	},
+}
+
+local CAMPUS: Page = {
+	id = "Campus",
+	title = "OUTSIDE THE GYM",
+	colour = Color3.fromRGB(84, 200, 96),
+	entries = {
+		{
+			name = "THE ISLAND",
+			text = "The gym is on a round island. A wide path goes in a circle past every building, with a park in the middle and the sea all around. Signposts show you the way.",
+			where = "Go out of the gym's front doors",
+		},
+		{
+			name = "W CHEWS",
+			text = "The restaurant. The Chef cooks steaks and meet meals for you, and The Boss keeps his Wheel of Luck in the back.",
+			where = "Left side of the circle",
+			icon = ICON_KITCHEN,
+		},
+		{
+			name = "LOCAL MEET BUILDING",
+			text = "Go to the doors and hold E to enter the Local meet room. Every Local and Regional meet starts in there.",
+			where = "Right side of the circle, or MEET",
+			icon = ICON_LOCAL_MEET,
+		},
+		{
+			name = "STATE ARENA",
+			text = "Home of the State meet. Anyone can go in and watch from the stands. Lifters with enough State points sign up on the floor.",
+			where = "Far right of the circle, or MEET",
+			icon = MeetPickerConfig.Art.State,
+		},
+		{
+			name = "NATIONALS ARENA",
+			text = "The biggest building on the island. If you have your Nationals spot, you can also sign up at the desk inside.",
+			where = "Far left of the circle",
+		},
+		{
+			name = "STRONGMAN BEACH",
+			text = "A beach full of tyres, logs and giant stones. The Hercules Hold is here, and it is where the Wandering Strongman shows up.",
+			where = "On the sand, left of the gym",
+		},
+		{
+			name = "HERCULES HOLD",
+			text = "Hold up two falling columns by hitting one timing check after another. They never stop, and one miss ends it. The longest holds go on the board. Just for glory.",
+			facts = { fact("BOARD", string.format("Top %d", HerculesHoldConfig.Leaderboard.TopCount)) },
+			where = "Strongman Beach",
+		},
+		{
+			name = "COMMUNITY CENTER",
+			text = "The big glass hall in the middle of the park. Sofas, a juice bar and lots of seats: a good place to meet up with friends.",
+			where = "The middle of the circle",
+		},
+		{
+			name = "CHAMPIONS WALK",
+			text = "One board for every weight class with the best meet totals in the game. The top three lifters stand on the podium in front of it.",
+			facts = {
+				fact("BOARDS", string.format("%d", #CLASSES)),
+				fact("EACH SHOWS", string.format("Top %d", CampusConfig.ChampionsWalk.leaderboard.topCount)),
+			},
+			where = "In front of the Community Center",
+		},
+	},
+}
+
+local IndexConfig = {}
+
+-- In the order the Index shows them.
+IndexConfig.Pages = { START, LIFTS, STRENGTH, MEETS, RANKS, GEAR, COACH_PAGE, FOOD, GYM, CAMPUS } :: { Page }
+
+-- The most characters each piece of text may have (the screen is laid out for these).
+IndexConfig.Limits = { name = 26, text = 230, label = 16, value = 34, where = 40, facts = 4 }
+
+return IndexConfig

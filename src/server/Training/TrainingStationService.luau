@@ -875,6 +875,16 @@ function TrainingStationService.letGo(player: Player, notice: string?)
 	endTraining(player, "their meet is starting", notice)
 end
 
+-- The lift `player` is training right now (their session's own choice), or nil: standing at a rack without training, or
+-- practising, is not training. For the gym people's jobs (GymQuestService).
+function TrainingStationService.trainingLift(player: Player): string?
+	local session = TrainingStationRules.sessionOf(registry, player)
+	if session == nil or session.selection == nil or (session.state ~= "Training" and session.state ~= "StoppedAtCNCap") then
+		return nil
+	end
+	return session.selection.lift
+end
+
 function TrainingStationService.start()
 	assert(not started, "[TrainingStationService] start() must only be called once")
 	started = true

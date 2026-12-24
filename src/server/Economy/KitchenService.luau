@@ -121,6 +121,16 @@ function KitchenService.start()
 		return { outcome = outcome or "Rejected", itemId = itemId, view = PlayerDataService.getKitchen(player) }
 	end
 
+	-- A cook skip won from the gym people (GymQuestConfig, user 2026-12-23): what is cooking is ready now.
+	set.skip.OnServerInvoke = function(player: Player): any
+		if tooSoon(player) then
+			return { outcome = "Busy" }
+		end
+		local outcome, left = PlayerDataService.useCookSkip(player)
+		KitchenPans.refresh(player)
+		return { outcome = outcome or "Rejected", left = left, view = PlayerDataService.getKitchen(player) }
+	end
+
 	set.eat.OnServerInvoke = function(player: Player): any
 		if tooSoon(player) then
 			return { outcome = "NotReady" }

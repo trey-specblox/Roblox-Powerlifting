@@ -12,7 +12,7 @@
 	jumps. A pose turns joints, in degrees, from standing with the arms down: x swings a limb forward, z out to its own
 	side, y turns it round itself (a "z" or "y" is mirrored for the left side). The squats are worked out from the
 	coach's own legs, with the feet kept exactly where they stand. The hands never touch anything, so the poses fit every
-	coach's build.
+	coach's build. The other people in the gym (GymPeople) are moved here too, by GymPeopleMoves.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,6 +21,8 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local CoachRoomsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
+
+local GymPeopleMoves = require(script.Parent:WaitForChild("GymPeopleMoves"))
 
 local CoachActivities = {}
 
@@ -86,7 +88,7 @@ local SQUATS, SQUAT_SECONDS, REST_SECONDS = 5, 2.8, 7
 local THIGH, SHIN, LEAN = math.rad(92), math.rad(28), math.rad(34)
 
 type Figure = { model: Model, root: BasePart, activity: string, joints: { [string]: AnimationConstraint }, start: number,
-	feet: Vector3? }
+	feet: Vector3?, work: Vector3? }
 local figures: { [Model]: Figure } = {}
 
 local function smooth(t: number): number
@@ -207,6 +209,10 @@ local function step(figure: Figure, now: number)
 		squat(figure, depth, math.sin(t * 2.4), swing)
 	elseif MOVES[figure.activity] then
 		play(figure, MOVES[figure.activity], t)
+	elseif GymPeopleMoves.Moves[figure.activity] then
+		GymPeopleMoves.Moves[figure.activity](figure, t, function(pose)
+			setPose(figure, pose, pose, 1, math.sin(t * 1.7))
+		end)
 	end
 end
 
@@ -231,7 +237,8 @@ local function add(model: Instance)
 	model.DescendantAdded:Connect(note) -- (its parts can stream in late)
 	-- (each starts somewhere else in his routine, so two of them never move alike)
 	figures[model] = { model = model, root = root, activity = tostring(model:GetAttribute(CoachRoomsConfig.ActivityAttribute)),
-		joints = joints, start = os.clock() - math.random() * 8 }
+		joints = joints, start = os.clock() - math.random() * 8,
+		work = model:GetAttribute(CoachRoomsConfig.WorkAttribute) :: Vector3? }
 end
 
 function CoachActivities.start()

@@ -375,6 +375,8 @@ export type CardioMachine = {
 	feet: { [string]: Vector3 }?,
 	hands: { [string]: Vector3 }?,
 }
+-- The gym's own rider on a machine (GymPeople, user 2026-12-23): moved like a player on it.
+StarterGymConfig.CardioPersonTag = "CardioPerson"
 StarterGymConfig.CardioMachines = {
 	Treadmill = { label = "Treadmill", motion = "Run", spot = Vector3.new(0, 0.66, -0.75), seated = false },
 	-- Sized for Roblox avatars (hips about 2 studs up), user 2026-10-26.

@@ -5515,6 +5515,7 @@ Open questions:
 - **Every NPC re-dressed on the muscle body** (user, 2026-12-19, "note to
   self", on the roadmap, not designed or scheduled yet): all NPCs (referees,
   loaders, spotters, announcers, crowd, shop and gym people, computer lifters)
+  (the gym's staff and members: BUILT 2026-12-23, §48)
   get the muscle bodies (§38) instead of the old blocky ones, and real clothes
   that fit their job, e.g. referees in suits. Clothes follow the garment rules
   (CHARACTER_ART_DIRECTION.md: garments, not skin copies; approved bodies
@@ -8033,6 +8034,17 @@ doesn't cover it. To settle while designing:
   (Lava Belt, sleeves...), a player would see only the first one in full; Claude recommends also playing each
   *new* cinematic in full once, for the user to decide.
 - ~~Which rarities get a cinematic~~: settled above (Legendary big, Epic small).
+- **LEGENDARY SETS (user, 2026-12-23; NOT BUILT, comes after the gym people):** "for the lava belt idea, let's have it in
+  sets as in same animation for knee sleeves singlets etc but your getting a different item". So one Legendary cinematic
+  per SET: the **Lava set** (belt, knee sleeves, singlet, and the other gear kinds) shares one forge scene, and only the
+  item being made changes. **A set buff:** "if a lifter has a full lava set they get technique additions or something".
+  To settle when it is designed: which pieces make the set, and the size of the buff (a Legendary piece already gives +4
+  technique, so it must stay small; it must be read by the server from what is worn).
+- **AFTER THAT, ANIME SETS (user, 2026-12-23; idea):** a themed set brings its own celebration, walk-out and so on; owning
+  the full set opens a quest from a new NPC that pays the set's singlet or a whole outfit to lift in. The user named a real
+  anime as the example ("bleach", "bankai", "ichigo outfit"; "we can use the same technique anime games do to avoid
+  copyright"). **This is not the same as §44.4 (original names and designs only), which stays as written until the user
+  decides between them.**
 - With no pass, the basic opening should stay short: Blade Ball's 5-10 s unskippable spin is the reason its players buy
   a skip, and it annoys everyone who doesn't.
 
@@ -9270,3 +9282,40 @@ From the user's two reference pictures (a 7-tile "Daily Rewards" grid with claim
 Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (server checks every claim), `DailyRewardsMenu` (week row of 7 big tiles around today, a 30-dot month strip, CLAIM DAY n / COME BACK TOMORROW, the playtime row). The admin panel's SKIP ALL COOLDOWNS makes the next day and every playtime tier ready; its DAILY REWARD DAY box sets the day to claim.
 
 [PROVISIONAL] amounts (Claude's draft, sized from a meet paying 500-1,000 coins and a crate costing 500): see `DailyRewardConfig.Calendar` and `.Playtime`.
+
+## 48. People in the gym and the Gym Owner's Index (user, 2026-12-23; BUILT)
+
+**The user's words:** "you can start building the other npcs, and put them in areas, put them in interactive areas like one npc can be in the sauna, areas like that just have them all in the gym, the gym owner can be in his office because he will have another interactive where players can ask about the index which is the index of stuff that tells players what everything is". And: "it is a good idea to do clothing as well because looks come first in these games".
+
+**Rules (decided by the user):** every NPC is on a muscle body in real clothes for their job (§35.6), stands in an area of the gym that fits them, and is doing something there: never a standing row. The coaches keep their looks. The emote guy waits for his own new design.
+
+**Who is where (Claude's picks; names made up, words Claude's draft, text only for now):**
+
+**Their looks (user, 2026-12-23, after the first version: "they shouldnt just have basic hair, give them more to their character give them unique looks, like if its gonna be a girl why would they have a normal button up shirt"):** everyone has their own clothes, hair, and something that is only theirs. No shared polo; the women have their own clothes on a smaller body.
+
+| Who | Where | What they do | Look |
+|---|---|---|---|
+| Riley | Front desk, on a low step | Types, waves | Raspberry track jacket, leggings, silver space buns, headset |
+| Marlo | Cafe counter | Wipes the counter | Flat cap, round glasses, curled moustache, cream polo, green CENTRAL apron |
+| Dez (member) | Cafe sofa | Drinks from a mug | Orange REST DAY hoodie, joggers, brown mullet, big headphones, sleepy face |
+| Koa | Supplement bar | Shakes a shaker | Heavyweight in a red tank, tied-up dreads, beard, wrist wraps |
+| Jules | Shop counter | Folds a towel | Green varsity jacket with pale sleeves, jeans, red hair in a bun |
+| Pim (member) | Cardio room | Rides the third bike (players can't take that one) | Lime and violet cycling jersey, tights, big curly afro, freckles |
+| Big Otis (member) | Dumbbell area | Curls two dumbbells | Black bandana, huge beard, grey tank, lever belt, wraps, knee sleeves |
+| Bruno (member) | Sauna | Sits in the heat | Towel on his head, bushy moustache, tank, shorts, barefoot |
+| Sunny (member) | Cold plunge | Shivers in the tub | Red bobble hat, long brown hair, teal and coral singlet |
+| Noor | Massage room | Works on a guest's legs | Teal scrubs with a stethoscope, ginger bun, cat-eye glasses |
+| A guest | Massage table | Lies face down (no talk) | Purple tank, shorts, black man bun |
+| Wren | Spa desk, on a low step | Folds a towel | Sage spa wrap with a clay sash, blonde braids, a pink lily |
+
+- **Talking:** "Talk" (E) opens the coaches' dialogue: a greeting, then work first when there is some, their questions, "Bye." (three answers at most).
+- **JOBS (user, 2026-12-23: "give them random quest for the lifter that improves their gains or gives them coins, or gives them stuff like a cooking cooldown skip"):** everyone who talks has three jobs of their own; each UTC day a player gets one of the three from each person, at random. "Need a hand?" shows the job and what it pays, "I'm on it!" takes it. A yellow **!** over a person: they have a job. A green **?**: go there to be paid. The job is on the quest list with how far it is.
+  - Kinds: train for a few minutes, a cardio machine, spend a minute in a room, bring something to another person (who pays), good lifts in meets, start a cook.
+  - Pays [PROVISIONAL]: 100 to 200 coins, luck spins, a small 10-minute Stat Gain Booster, one meet of x1.25 coins, or (Marlo) a **cook skip**.
+  - Limits [PROVISIONAL]: 2 at a time, 4 paid a day. A job taken stays until it is done, also over the day change.
+  - They never pay strength: that stays with training, meets and the coaches' daily job (§ quests).
+  - **Cook skip:** finishes the food that is cooking now. Tell the Chef to skip the wait. The boost still lasts the full cook's hours.
+- **Clothes** are garments, not paint, one mesh per outfit. They could become clothes for players later (not decided).
+- **The Index:** the Gym Owner's "Ask about the Index" in his office. "Show me the Index." opens it, "Where do I start?" opens its first page. Ten pages (START HERE, the lifts, strength, meets, ranks, gear, coaches, food and luck, inside the gym, outside the gym); each entry says what a thing is, its numbers and where to find it. **Only things that are live are in it**, and the numbers come from the game's own settings. When a feature goes live or changes, `IndexConfig` changes with it. It opens only from the Gym Owner: no button of its own on the screen.
+
+**Open:** voices for these people (ask the user how they should talk first; no whispering); the emote guy's new design; quests that belong to a set of gear (the user's idea for the anime sets, §40.3).

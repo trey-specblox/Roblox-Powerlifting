@@ -31,8 +31,12 @@ def srgb(x):
     return round(255 * (12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055))
 
 
+# (the women's clothes are fitted on the slim body blown up to the tools' size: build_gym_looks_01.py)
+rig = bpy.data.objects.get(PREFIX[:-1] + "Rig")
+FIT = float(rig.get("fit_scale", 1.0)) if rig else 1.0
 names, colours, colour_of = [], [], {}
 points, tris = [], []
+lost = 0
 for o in sorted((o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(PREFIX) and "__" in o.name),
                 key=lambda o: o.name):
     item = o.name[len(PREFIX):].split("__")[0]
@@ -49,9 +53,13 @@ for o in sorted((o for o in bpy.data.objects if o.type == "MESH" and o.name.star
     base = len(points)
     mw = o.matrix_world
     for v in o.data.vertices:
-        q = mw @ v.co
+        q = (mw @ v.co) * FIT
         w = sorted(((g.weight, group[g.group]) for g in v.groups if g.weight > 1e-3), reverse=True)[:MOST]
-        assert w, "a point of %s follows nothing" % o.name
+        if not w:                                                # (left without a share by a merge: its neighbour's)
+            near = min((u for u in o.data.vertices if any(g.weight > 1e-3 for g in u.groups)), key=lambda u: (u.co - v.co).length)
+            assert (near.co - v.co).length < 0.6, "a point of %s follows nothing" % o.name
+            w = sorted(((g.weight, group[g.group]) for g in near.groups if g.weight > 1e-3), reverse=True)[:MOST]
+            lost += 1
         total = sum(x for x, _ in w)
         share = [round(255 * x / total) for x, _ in w]
         share[0] += 255 - sum(share)
@@ -95,5 +103,6 @@ for i in range(0, len(s), CHUNK):
 for f in os.listdir(FOLDER):
     if f.endswith(".txt") and int(f[1:3]) >= n:
         os.remove(os.path.join(FOLDER, f))
+print("OUTFIT (%d lost points found a neighbour)" % lost)
 print("OUTFIT %s: %d points, %d triangles, %d characters in %d files; follows %s; colours %s" % (
     OUTFIT, len(points), len(tris), len(s), n, names, colours))

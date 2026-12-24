@@ -401,6 +401,9 @@ end
 
 -- ---------------------------------------------------------------- every frame
 
+-- CardioMachineService's mark for a machine one of the gym's own people is on, and how near they are moved.
+local PERSON_RIDER, PERSON_NEAR_STUDS = -1, 110
+
 type Rider = { character: Model, kind: string, machine: Model? }
 
 local function ridersNow(): { Rider }
@@ -417,6 +420,15 @@ local function ridersNow(): { Rider }
 		local kind = character and character:GetAttribute(MACHINE_ATTRIBUTE)
 		if character and typeof(kind) == "string" then
 			table.insert(riders, { character = character, kind = kind, machine = machinesByRider[player.UserId] })
+		end
+	end
+	-- The gym's own rider (GymPeople), only while this screen's camera is near.
+	local camera = Workspace.CurrentCamera
+	for _, person in ipairs(CollectionService:GetTagged(StarterGymConfig.CardioPersonTag)) do
+		local kind = person:GetAttribute(MACHINE_ATTRIBUTE)
+		if person:IsA("Model") and typeof(kind) == "string" and person:IsDescendantOf(Workspace) and camera
+			and (person:GetPivot().Position - camera.CFrame.Position).Magnitude < PERSON_NEAR_STUDS then
+			table.insert(riders, { character = person, kind = kind, machine = machinesByRider[PERSON_RIDER] })
 		end
 	end
 	return riders

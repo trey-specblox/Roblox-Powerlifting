@@ -659,7 +659,9 @@ end
 	(MuscleOutfit) and the body it was fitted on. Skin from the figure's head. Returns false, nothing changed, when the
 	muscle body is off or the outfit or the body cannot be made: the caller then gives the figure its old body.
 ]]
-export type Staff = { outfit: string, classKg: number, level: number }
+-- `hide`: the body parts the outfit covers (nil = a whole suit's: only the head and the hands show). `colours`: some of its
+-- garments in another colour (the gym's staff: each job its own polo).
+export type Staff = { outfit: string, classKg: number, level: number, hide: { string }?, colours: { [string]: Color3 }? }
 -- (the body parts a whole suit covers: only the head and the hands show)
 local UNDER_A_SUIT = { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm",
 	"LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" }
@@ -672,7 +674,8 @@ function LifterBodyService.prepareStaff(figure: Model, build: string, staff: Sta
 	if body == nil or not swapBody(figure, build, figure.Name, body) then
 		return false
 	end
-	if not MuscleOutfit.wear(figure, staff.outfit, body.rest, ClothesConfig.FolderName, UNDER_A_SUIT) then
+	if not MuscleOutfit.wear(figure, staff.outfit, body.rest, ClothesConfig.FolderName, staff.hide or UNDER_A_SUIT,
+		staff.colours) then
 		-- (never a bare referee: a plain singlet stands in, once the figure is in the world)
 		task.spawn(function()
 			local deadline = os.clock() + 30
@@ -682,6 +685,36 @@ function LifterBodyService.prepareStaff(figure: Model, build: string, staff: Sta
 			MuscleWear.dress(figure, { cut = "singlet", main = MUSCLE_STAFF, panel = MUSCLE_STAFF, piping = MUSCLE_STAFF })
 		end)
 	end
+	return true
+end
+
+--[[
+	A gym member (GymPeople, user 2026-12-23): `figure`, not yet in the world, on the muscle body of a weight class and
+	training level, wearing `want` (MuscleWear) as soon as it is in the world; out of sight on every screen until then
+	(MuscleWear marks it bare). Returns false, nothing changed, when the muscle body is off or cannot be made.
+]]
+function LifterBodyService.prepareMember(figure: Model, build: string, classKg: number, level: number, want: MuscleWear.Want): boolean
+	if not (LifterBodyService.enabled() and LifterBodyService.muscleEnabled()) or LifterBodyService.hasBody(figure) then
+		return false
+	end
+	local muscle = MuscleBody.templatesFor(level, level, level, classKg)
+	if muscle == nil or not swapBody(figure, build, figure.Name, muscle) then
+		return false
+	end
+	task.spawn(function()
+		local deadline = os.clock() + 30
+		while figure.Parent == nil and os.clock() < deadline do
+			task.wait(0.1)
+		end
+		-- (tried again until they are on, like the coaches': prepareFigure)
+		for try = 1, 6 do
+			if figure.Parent == nil or MuscleWear.dress(figure, want) then
+				return
+			end
+			task.wait(2 * try)
+		end
+		warn("[LifterBodyService] " .. figure.Name .. " could not be dressed")
+	end)
 	return true
 end
 

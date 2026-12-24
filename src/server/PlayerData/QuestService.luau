@@ -29,6 +29,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
+local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 
@@ -91,8 +92,22 @@ local function placeCoach(spot: BasePart, who: string)
 		figure:AddTag(CoachRoomsConfig.ActivityTag)
 	end
 	local root = figure:FindFirstChild("HumanoidRootPart")
-	if coach == nil or root == nil then
-		return -- (the gym owner gives no quest, so no prompt)
+	if root == nil then
+		return
+	end
+	if coach == nil then
+		-- The gym owner gives no quest: he explains everything in the game (the Index, user 2026-12-23; client GymPeopleTalk).
+		local ask = Instance.new("ProximityPrompt")
+		ask.Name = "TalkPrompt"
+		ask.ActionText = "Ask about the Index"
+		ask.ObjectText = "Gym Owner"
+		ask.KeyboardKeyCode = Enum.KeyCode.E
+		ask.HoldDuration = 0
+		ask.MaxActivationDistance = 11
+		ask.RequiresLineOfSight = false
+		ask:AddTag(GymPeopleConfig.OwnerPromptTag)
+		ask.Parent = root
+		return
 	end
 	figure:SetAttribute("Lift", who)
 	local prompt = Instance.new("ProximityPrompt")

@@ -164,6 +164,11 @@ CelebrationSpinService.start()
 local EmoteService = require(script:WaitForChild("World"):WaitForChild("EmoteService"))
 EmoteService.start()
 
+-- The people in the gym: the staff at their desks and counters, members in the sauna, on a bike ... (user 2026-12-23).
+task.spawn(require(script:WaitForChild("World"):WaitForChild("GymPeople")).start)
+-- ...and the jobs they give (GymQuestConfig).
+require(script:WaitForChild("World"):WaitForChild("GymQuestService")).start()
+
 -- Wearing the gear: MY GEAR's choices are saved, and every R15 character is dressed in them.
 local GearService = require(script:WaitForChild("Economy"):WaitForChild("GearService"))
 GearService.start()

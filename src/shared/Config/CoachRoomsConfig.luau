@@ -38,5 +38,7 @@ CoachRoomsConfig.BoardTag = "CoachWhereabouts"
 -- A seated figure's bent joints carry how they are when it stands (a CFrame, on the attachment: MeetFigures), so the
 -- talk portrait, a copy of the coach, stands up.
 CoachRoomsConfig.StandingAttribute = "StandingCFrame"
+-- The spot in the world a figure's hands work on: a counter, a towel, a calf (GymPeople).
+CoachRoomsConfig.WorkAttribute = "Work"
 
 return CoachRoomsConfig

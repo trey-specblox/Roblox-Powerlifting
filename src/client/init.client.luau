@@ -42,6 +42,8 @@ local CinemaSmoother = require(script:WaitForChild("World"):WaitForChild("Cinema
 task.spawn(CinemaSmoother.start)
 local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
 task.spawn(CoachDialogue.start)
+-- Talking to the people in the gym, and the gym owner's Index.
+task.spawn(require(UIFolder:WaitForChild("GymPeopleTalk")).start)
 
 -- The Shop's menu (hold E at the Shop's counter). It only asks; the server checks every purchase.
 local ShopMenu = require(UIFolder:WaitForChild("ShopMenu"))

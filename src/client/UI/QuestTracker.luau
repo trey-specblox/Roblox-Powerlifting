@@ -15,6 +15,9 @@
 	computers show it on the right, below where the SESSION GAINS panel (GainDisplay) can grow, clear of the player
 	list in the top right.
 
+	THE GYM PEOPLE'S JOBS (user 2026-12-23, GymJobs) come after them, at most GymQuestConfig.MaxActive: a lower row each,
+	what to do, how far along it is, and who to go back to once it is done.
+
 	Display only: the server keeps the quests (QuestService, ProfileOperations).
 
 	PERFORMANCE: a few labels; the timer text updates once a second.
@@ -26,7 +29,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
+local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
+local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
+
+local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
@@ -36,6 +43,7 @@ local QuestTracker = {}
 local WIDTH = 320
 local HEADER_HEIGHT = 36
 local ROW_HEIGHT = 80
+local JOB_GREEN = Color3.fromRGB(120, 230, 110)
 -- A phone shows it this much bigger, so the words stay readable on a small screen.
 local PHONE_SIZE = 1.3
 -- Seconds a finished quest stays on the list, saying it's done.
@@ -235,6 +243,26 @@ function QuestTracker.start()
 				rows[lift].frame.Visible = false
 			end
 		end
+		-- The gym people's jobs.
+		local jobs = GymJobs.view()
+		for index, person in ipairs(GymPeopleConfig.People) do
+			local entry = jobs and jobs.jobs[person.id]
+			local job = entry and GymQuestConfig.job(person.id, entry.job)
+			local key = "Job_" .. person.id
+			if entry and job and (entry.state == "Active" or entry.state == "Ready") then
+				shown += 1
+				local row = rowFor(key, 10 + index)
+				row.frame.Visible = true
+				local back = entry.state == "Ready" and job.to == nil
+				row.task.Text = if back then string.format("Done! Go back to %s", person.name) else job.task
+				row.task.TextColor3 = if back then JOB_GREEN else C.white
+				row.timer.Text = if back or job.need <= 1 then ""
+					elseif job.kind == "GoodLifts" then string.format("%d/%d", entry.progress, job.need)
+					else string.format("%s / %s", clock(entry.progress), clock(job.need))
+			elseif rows[key] then
+				rows[key].frame.Visible = false
+			end
+		end
 		title.Text = string.format("CURRENT QUESTS [%d]", shown)
 		local height = HEADER_HEIGHT + shown * ROW_HEIGHT
 		box.Size = UDim2.fromOffset(WIDTH, height)
@@ -278,6 +306,8 @@ function QuestTracker.start()
 		task.wait(0.6)
 		QuestTracker.refresh()
 	end)
+
+	GymJobs.onChange(draw)
 
 	-- The quests you already had today when you join.
 	QuestTracker.refresh()
