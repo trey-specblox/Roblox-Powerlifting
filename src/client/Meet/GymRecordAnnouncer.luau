@@ -424,6 +424,10 @@ function GymRecordAnnouncer.start()
 			if typeof(news) ~= "table" or typeof(news.name) ~= "string" or typeof(news.suitName) ~= "string" then
 				return
 			end
+			if news.crate then
+				show(string.format("%s unboxed %s, LEGENDARY!", coloured(news.name, "#FACE24"), coloured(news.suitName, "#FF7616")), RECORD_SECONDS, nil)
+				return
+			end
 			show(string.format("%s got the %s at a meet!", coloured(news.name, "#FACE24"), coloured(news.suitName, "#FF603C")), RECORD_SECONDS, nil)
 			sayInChat(string.format("RARE DROP: %s got the %s at a meet!", news.name, news.suitName))
 			if news.userId == player.UserId then

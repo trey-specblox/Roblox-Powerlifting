@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GainRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("GainRemotes"))
 local TrainingStationConfig = require(Shared:WaitForChild("Config"):WaitForChild("TrainingStationConfig"))
+local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local TechniqueCurve = require(Shared:WaitForChild("Difficulty"):WaitForChild("TechniqueCurve"))
 
 local GainNews = {}
@@ -58,7 +59,7 @@ function GainNews.technique(stat: string, lift: string, rawBefore: number, rawAf
 		return nil
 	end
 	local name = (TrainingStationConfig.TechniqueStatNames :: any)[stat] or stat
-	return { kind = "Technique", stat = stat, lift = lift, label = string.upper(name), amount = after - before, unit = "" }
+	return { kind = "Technique", stat = stat, lift = lift, label = string.upper(name), amount = (after - before) * GearStatsConfig.ShownPerPoint, unit = "" }
 end
 
 -- Sends `gains` (those above zero) from `source` to `player`. Does nothing when none are.

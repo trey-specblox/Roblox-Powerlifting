@@ -1,0 +1,170 @@
+{
+ "about": "Ryo Tachi (Ichigo), the first anime set: upload with art/scripts/upload_group_images.py",
+ "models": {
+  "RyoProps_01": {
+   "file": "art/exports/RyoProps_01.glb",
+   "replaced": [
+    "rbxassetid://106018871477441 (hair too yellow)",
+    "rbxassetid://109330702920962 (star hair and smooth mask, before the study)",
+    "rbxassetid://101789328450838 (sword cloth stood up; eye too green)",
+    "rbxassetid://108589774916679 (the same model, before the oath badge)"
+   ],
+   "ids": {
+    "model": "rbxassetid://77445946394566"
+   }
+  },
+  "RyoProps_02": {
+   "file": "art/exports/RyoProps_02.glb",
+   "replaced": [
+    "rbxassetid://130287731354373 (hair in one piece)",
+    "rbxassetid://117337028949721 (fringe over the eyes, neck bare)",
+    "rbxassetid://92655906758720 (pale spot at the back of the hair)",
+    "rbxassetid://110133040838570 (a strip of neck bare)"
+   ],
+   "ids": {
+    "model": "rbxassetid://103743068404682"
+   }
+  },
+  "EclipseProps_01": {
+   "file": "art/exports/EclipseProps_01.glb",
+   "replaced": [
+    "rbxassetid://111599581774653 (columns like thorny trees, lilac edges)",
+    "rbxassetid://92004253168975 (columns looked like bare trees)"
+   ],
+   "ids": {
+    "model": "rbxassetid://75385636900159"
+   }
+  }
+ },
+ "images": {
+  "Ryo_Face": {
+   "file": "art/images/RyoFace01.png",
+   "ids": {
+    "image": "rbxassetid://91487707182065"
+   }
+  },
+  "Ryo_Colour": {
+   "file": "art/ui/ryo/ryo_colour.png",
+   "replaced": [
+    "rbxassetid://107952698802916 (white hems and bright red folds read as stripes)",
+    "rbxassetid://98710943724259 (robe cloth, before the final form)",
+    "rbxassetid://79202026679314 (violet edge too thin to see)"
+   ],
+   "ids": {
+    "image": "rbxassetid://136863854844434"
+   }
+  },
+  "Ryo_Glow": {
+   "file": "art/ui/ryo/ryo_glow.png",
+   "replaced": [
+    "rbxassetid://106181045554574 (white hems and bright red folds read as stripes)",
+    "rbxassetid://98475551610355 (robe cloth, before the final form)",
+    "rbxassetid://101715366575212 (violet edge too thin to see)"
+   ],
+   "ids": {
+    "image": "rbxassetid://129278455110932"
+   }
+  },
+  "Ryo_Rough": {
+   "file": "art/ui/ryo/ryo_rough.png",
+   "replaced": [
+    "rbxassetid://128959691635770 (robe cloth, before the final form)"
+   ],
+   "ids": {
+    "image": "rbxassetid://108856399262968"
+   }
+  },
+  "Ryo_Wisps": {
+   "file": "art/ui/ryo/ryo_wisps.png",
+   "ids": {
+    "image": "rbxassetid://126601309395050"
+   }
+  },
+  "Move_TheLastEclipse": {
+   "file": "art/ui/ryo/move_the_last_eclipse.png",
+   "ids": {
+    "image": "rbxassetid://112834506975732"
+   }
+  },
+  "Move_TheLongDark": {
+   "file": "art/ui/ryo/move_the_long_dark.png",
+   "ids": {
+    "image": "rbxassetid://127128009216599"
+   }
+  },
+  "Move_TheDarkLetsGo": {
+   "file": "art/ui/ryo/move_the_dark_lets_go.png",
+   "ids": {
+    "image": "rbxassetid://70825829359418"
+   }
+  }
+ },
+ "sounds": {
+  "Eclipse_Celebration": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/TheLastEclipse.ogg",
+   "ids": {
+    "audio": "rbxassetid://74878898831114"
+   }
+  },
+  "Eclipse_Walk": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkWalk.ogg",
+   "ids": {
+    "audio": "rbxassetid://123780508053934"
+   }
+  },
+  "Eclipse_Arrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkArrive.ogg",
+   "ids": {
+    "audio": "rbxassetid://137204653536006"
+   }
+  },
+  "Eclipse_Fail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkFail.ogg",
+   "ids": {
+    "audio": "rbxassetid://131401428707776"
+   }
+  },
+  "Fx_TheLastEclipse": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/TheLastEclipse_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://76842926412028"
+   }
+  },
+  "Fx_DarkWalk": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkWalk_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://107380297011640"
+   }
+  },
+  "Fx_DarkArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkArrive_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://133383363106179"
+   }
+  },
+  "Fx_ShadowLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/ShadowLeave_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://100317321320971"
+   }
+  },
+  "Fx_ShadowRage": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/ShadowRage_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://130012947154986"
+   }
+  },
+  "Fx_DarkFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/DarkFail_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://122283999305057"
+   }
+  },
+  "Theme": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastEclipse/Theme.ogg",
+   "ids": {
+    "audio": "rbxassetid://107582639677306"
+   }
+  }
+ }
+}

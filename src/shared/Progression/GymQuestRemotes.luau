@@ -24,8 +24,9 @@ GymQuestRemotes.TAKE = "TakeJob"
 GymQuestRemotes.FINISH = "FinishJob"
 GymQuestRemotes.NEWS = "JobNews"
 
--- `state`: "Offer" (ask them), "Active", "Ready" (go and get paid), "Paid" (done for today).
-export type JobView = { job: number, progress: number, state: string }
+-- `state`: "Offer" (ask them), "Active", "Ready" (go and get paid), "Paid" (done for today), "Locked" (a set quest: the
+-- character's moves come first; `has` says which of them you own, by id).
+export type JobView = { job: number, progress: number, state: string, has: { [string]: boolean }? }
 export type View = { jobs: { [string]: JobView }, active: number, paid: number, resetIn: number }
 export type RemoteSet = { get: RemoteFunction, take: RemoteFunction, finish: RemoteFunction, news: RemoteEvent }
 

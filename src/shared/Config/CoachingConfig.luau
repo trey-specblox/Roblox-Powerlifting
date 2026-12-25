@@ -21,8 +21,9 @@
 
 local CoachingConfig = {}
 
--- What hiring a lift coach costs (user 2026-11-23: "Yea that works let's do 28000").
-CoachingConfig.Price = 28000
+-- What hiring a lift coach costs (user 2026-11-23: "Yea that works let's do 28000": 12 hours of Local meets; every coin
+-- number times 10 on 2026-12-24, CoinConfig).
+CoachingConfig.Price = 280000
 
 -- The basic coach every player starts with (user 2026-11-23: "set all new players with a basic coach like the gym owner").
 CoachingConfig.OwnerId = "Owner"

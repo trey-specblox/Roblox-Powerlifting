@@ -50,7 +50,7 @@ export type Options = {
 	title: string,
 	accent: Color3?,
 	icon: string?, -- the screen's picture (the bottom bar's), beside the title and faint on the backdrop
-	personality: string?, -- "locker" | "card" | "board" | "departures" | "store" | "map" | "deck"
+	personality: string?, -- "locker" | "card" | "board" | "departures" | "store" | "map" | "deck" | "clipboard"
 	sound: string?, -- a MeetSoundConfig cue
 	button: string?, -- the bottom bar button it opens from (HudBar id): the panel grows out of it and shrinks back in
 	-- The DEFAULT (nil or true): no full-screen backdrop or blur; the stripes and the faint big picture go INSIDE the
@@ -363,8 +363,43 @@ local function deck(holder: Frame, accent: Color3)
 		TextColor3 = accent, TextSize = 16, ZIndex = 2, Parent = plate })
 end
 
+-- A coach's clipboard (QUESTS, user 2026-12-24): a brown board with worn edges and a big steel clip on its top edge.
+local function clipboard(holder: Frame, _accent: Color3)
+	local frame = make("Frame", { Name = "Clipboard", Position = UDim2.fromOffset(-22, -26), Size = UDim2.new(1, 44, 1, 50),
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0, Parent = holder })
+	corner(frame, 18)
+	stroke(frame, 3)
+	make("UIGradient", { Rotation = 70, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(196, 142, 86)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(164, 110, 62)), ColorSequenceKeypoint.new(1, Color3.fromRGB(116, 72, 38)) }), Parent = frame })
+	local steel = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(242, 244, 248)), ColorSequenceKeypoint.new(0.45, Color3.fromRGB(176, 182, 194)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(104, 110, 124)) })
+	-- the clip: the lever standing up behind, the wide jaw on the edge, two rivets
+	local lever = make("Frame", { Name = "Lever", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -20), Size = UDim2.fromOffset(120, 34),
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 1, Parent = holder })
+	corner(lever, 16)
+	stroke(lever, 3)
+	make("UIGradient", { Rotation = 90, Color = steel, Parent = lever })
+	local hole = make("Frame", { Name = "Hole", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(18, 18),
+		BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 2, Parent = lever })
+	corner(hole, 9)
+	local jaw = make("Frame", { Name = "Jaw", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(280, 34),
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 2, Parent = holder })
+	corner(jaw, 8)
+	stroke(jaw, 3)
+	make("UIGradient", { Rotation = 90, Color = steel, Parent = jaw })
+	for _, x in ipairs({ 0.08, 0.92 }) do
+		local rivet = make("Frame", { Name = "Rivet", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(12, 12),
+			BackgroundColor3 = Color3.fromRGB(120, 126, 140), BorderSizePixel = 0, ZIndex = 3, Parent = jaw })
+		corner(rivet, 6)
+		stroke(rivet, 2)
+	end
+	make("TextLabel", { Name = "Maker", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = UIStyle.heading(), Text = "CENTRAL",
+		TextColor3 = Color3.fromRGB(60, 64, 76), TextSize = 16, ZIndex = 3, Parent = jaw })
+end
+
 local PERSONALITIES: { [string]: (Frame, Color3) -> () } = {
 	locker = locker, card = card, board = board, departures = departures, store = store, map = map, deck = deck,
+	clipboard = clipboard,
 }
 
 --[[

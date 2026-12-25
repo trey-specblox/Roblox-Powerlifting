@@ -53,6 +53,72 @@
             "AlphaMode": "Transparency"
           }
         }
+      },
+      "GearLooks": {
+        "$className": "Folder",
+        "Lava": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://135341356412851",
+            "EmissiveMaskContent": "rbxassetid://72491142624823"
+          }
+        },
+        "Drum": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://87434382235103",
+            "MetalnessMapContent": "rbxassetid://88623545054973",
+            "RoughnessMapContent": "rbxassetid://109529046346884",
+            "EmissiveMaskContent": "rbxassetid://140192958977731"
+          }
+        },
+        "Ryo": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://136863854844434",
+            "RoughnessMapContent": "rbxassetid://108856399262968",
+            "EmissiveMaskContent": "rbxassetid://129278455110932"
+          }
+        },
+        "Senpu": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://83123137399050",
+            "RoughnessMapContent": "rbxassetid://126328067788584",
+            "EmissiveMaskContent": "rbxassetid://102933900629676"
+          }
+        },
+        "KingArmour": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://134468893338496",
+            "MetalnessMapContent": "rbxassetid://110800147687432",
+            "RoughnessMapContent": "rbxassetid://130505530162890",
+            "EmissiveMaskContent": "rbxassetid://119595474931911"
+          }
+        },
+        "LivingStone": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://92631750399770",
+            "EmissiveMaskContent": "rbxassetid://126701239593065"
+          }
+        },
+        "Hive": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://121717232973951",
+            "RoughnessMapContent": "rbxassetid://108748122073841",
+            "EmissiveMaskContent": "rbxassetid://86809898370270"
+          }
+        },
+        "Ferry": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://108336898888388",
+            "EmissiveMaskContent": "rbxassetid://111033805441276"
+          }
+        }
       }
     },
 

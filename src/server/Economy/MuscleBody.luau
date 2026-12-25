@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 --[[
 	MuscleBody
 	Server / Economy
@@ -52,6 +54,7 @@
 ]]
 
 local AssetService = game:GetService("AssetService")
+local OutlineMaths = require(script.Parent:WaitForChild("OutlineMaths"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -1085,17 +1088,21 @@ function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number,
 		do
 			local lo, hi = MuscleBody.ChestUnderFirm[1], MuscleBody.ChestUnderFirm[2]
 			local t = math.clamp((definition - lo) / (hi - lo), 0, 1)
+			OutlineMaths.breathe()
 			workspace:SetAttribute("MB_SHOULDER", MuscleBody.blendShoulders(body, rest, size.Y, t * t * (3 - 2 * t)))
 		end
 		if d.joints.Neck then
+			OutlineMaths.breathe()
 			workspace:SetAttribute("MB_TRAP", MuscleBody.lowerTraps(body, rest, d.joints.Neck * size, size.X))
 		end
 		local thighMsg = {}
 		for _, side in ipairs({ "Left", "Right" }) do
+			OutlineMaths.breathe()
 			table.insert(thighMsg, MuscleBody.shapeThigh(body, rest, side, size.Y, definition))
 		end
 		workspace:SetAttribute("MB_THIGH", table.concat(thighMsg, " | "))
 		if d.joints.LeftHip then
+			OutlineMaths.breathe()
 			workspace:SetAttribute("MB_HIPS", MuscleBody.tuckLowerBottom(body, rest, (d.joints.LeftHip * size).Y, size.Y))
 		end
 	end
@@ -2872,6 +2879,7 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 			mirrored[id] = Vector3.new(p.X, p.Y, 2 * zMid - p.Z)
 			mirroredBase[id] = mirrored[id]
 		end
+		OutlineMaths.breathe()
 		local front = buildBack(facesOf[main] or {}, pieces[main], mirrored, yLo, yHi, height, definition, zMid, nil, nil, KF,
 			mirroredBase)
 		if front then
@@ -2946,6 +2954,7 @@ shapeChestPieces = function(em: EditableMesh, ids: { number }, at: { [number]: V
 				KB = table.clone(MuscleBody.Back)
 				KB.meets = frontK
 			end
+			OutlineMaths.breathe()
 			local back = buildBack(facesOf[main] or {}, pieces[main], moved, yLo, yHi, height, definition, zMid, armBack, ltBack,
 				KB, sleeveBase)
 			if back then
@@ -3165,6 +3174,8 @@ end
 
 -- The rounder chest (MuscleBody.ChestArc and the notes by it).
 shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number, height: number, definition: number)
+	-- (read now: this waits in places, and another body may be started meanwhile)
+	local ownWaistY: number? = MuscleBody._waistY
 	local part = body:FindFirstChild("UpperTorso")
 	if part == nil or not part:IsA("MeshPart") or rest.UpperTorso == nil then
 		return
@@ -3798,6 +3809,7 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 			end
 		end
 	end
+	OutlineMaths.breathe()
 	local slab = shapeChestPieces(em, ids, at, moved, weights, centre, half, height, definition, armBack, ltBack)
 	for _, id in ipairs(ids) do
 		em:SetPosition(id, (moved[id] - origin) / grow)
@@ -3944,8 +3956,8 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 	local tuckPoints: { Vector3 }?, tuckCz: number? = nil, nil
 	if slab and slab.backInfo then
 		tuckPoints, tuckCz = slab.points, slab.backInfo.cz
-	elseif MuscleBody._waistY then
-		local waistY = MuscleBody._waistY :: number
+	elseif ownWaistY then
+		local waistY = ownWaistY :: number
 		local list: { Vector3 } = {}
 		local zf, zb = math.huge, -math.huge
 		for _, id in ipairs(ids) do
@@ -3960,7 +3972,7 @@ shapeChest = function(body: Model, rest: { [string]: CFrame }, shoulderY: number
 		end
 	end
 	if tuckPoints and tuckCz then
-		local waistY = MuscleBody._waistY
+		local waistY = ownWaistY
 		if waistY then
 			local msg = MuscleBody.tuckLowerTop(body, rest, tuckPoints, tuckCz, waistY, height)
 			workspace:SetAttribute("MB_TUCK", msg .. string.format(" waistY %.2f", waistY))

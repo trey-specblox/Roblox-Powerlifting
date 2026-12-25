@@ -40,6 +40,7 @@ local ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig")
 
 local WeightClassConfig = require(ConfigFolder:WaitForChild("WeightClassConfig"))
 local MeetLevelConfig = require(ConfigFolder:WaitForChild("MeetLevelConfig"))
+local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 
 local ProgressionFolder = Shared:WaitForChild("Progression")
 local ResourceRegeneration = require(ProgressionFolder:WaitForChild("ResourceRegeneration"))
@@ -71,7 +72,7 @@ local PlayerProfileSchema = {}
 	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
 	today's playtime rewards; version 42: the gym people's jobs and the cook skips).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 42
+PlayerProfileSchema.CURRENT_VERSION = 46
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -727,6 +728,12 @@ export type ProfileData = {
 	dailyRewards: DailyRewards,
 	-- The gym people's jobs (version 42).
 	gymQuests: GymQuests,
+	-- The set quests (version 43; GymQuestConfig.Lines): person id -> the step they are on, how far along it is, and its
+	-- state ("Offer", "Active", "Ready"; step past the last = all done). Kept for good.
+	setQuests: { [string]: { step: number, progress: number, state: string } },
+	-- Spins at Hype Man since the last Legendary, per kind ("Entrance", "Celebration", "Fail"; version 44). The next one is
+	-- sure at CelebrationConfig.Spin.sureWithin.
+	spinPity: { [string]: number },
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -935,6 +942,8 @@ local template: ProfileData = {
 	-- Nothing claimed yet, no playtime counted.
 	dailyRewards = { streakDay = 0, lastClaimDayKey = "", playDayKey = "", playSeconds = 0, playClaimed = {}, coinBoosts = {} },
 	gymQuests = { dayKey = "", paid = 0, jobs = {} },
+	setQuests = {},
+	spinPity = {},
 
 	meta = {
 		--[[
@@ -2632,6 +2641,61 @@ migrations[41] = function(data: ProfileData)
 	local kitchen = (data :: any).kitchen
 	if typeof(kitchen) == "table" and not usable(kitchen.skips) then
 		kitchen.skips = 0
+	end
+end
+
+--[[
+	Version 42 -> 43: the set quests (2026-12-24, GymQuestConfig.Lines). Makes sure `setQuests` exists (none begun).
+	REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[42] = function(data: ProfileData)
+	if typeof((data :: any).setQuests) ~= "table" then
+		(data :: any).setQuests = {}
+	end
+end
+
+--[[
+	Version 43 -> 44: the sure Legendary (user 2026-12-24: "add pity at 250 spins"). Makes sure `spinPity` exists (no spins
+	counted). REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[43] = function(data: ProfileData)
+	if typeof((data :: any).spinPity) ~= "table" then
+		(data :: any).spinPity = {}
+	end
+end
+
+--[[
+	Version 44 -> 45: Ryo's quests changed (user 2026-12-24: 3 for 3 in five meets instead of minutes of training). One
+	already taken starts counting from 0 in its new form (its old count was seconds); one already done is still paid, and
+	the pieces already given stay. His accessories moved to a fifth quest: whoever had finished all four has them already,
+	so they stay finished. Nobody else's quest is touched. IDEMPOTENT (it runs once, on version 44).
+]]
+migrations[44] = function(data: ProfileData)
+	local quests = (data :: any).setQuests
+	local ryo = if typeof(quests) == "table" then quests.Ryo else nil
+	if typeof(ryo) == "table" and ryo.state == "Active" then
+		ryo.progress = 0
+	end
+	if typeof(ryo) == "table" and ryo.step == 5 then
+		ryo.step = 6
+	end
+end
+
+--[[
+	Version 45 -> 46: every coin number is ten times bigger (user 2026-12-24, CoinConfig.Scale): every price and payout was
+	multiplied by 10, so the coins a player already has are too, and buy exactly what they bought before. The lifetime
+	totals go with them. NOT idempotent by itself: it runs once, on version 45, and the version is saved with the coins.
+	(The 10 is written out here on purpose: a later change of the config must never change what an old save becomes.)
+]]
+migrations[45] = function(data: ProfileData)
+	local wallet = (data :: any).wallet
+	if typeof(wallet) ~= "table" then
+		return
+	end
+	for _, field in ipairs({ "coins", "earnedTotal", "spentTotal" }) do
+		if isUsableCoinCount(wallet[field]) then
+			wallet[field] = math.min(wallet[field] * 10, CoinConfig.MaxBalance)
+		end
 	end
 end
 

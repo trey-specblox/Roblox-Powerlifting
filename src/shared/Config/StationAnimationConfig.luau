@@ -82,6 +82,57 @@ StationAnimationConfig.Setups = {
 } :: { [string]: Setup }
 
 --[[
+	QUICK SETUPS (user 2026-12-24: "its akward because its the basic animation but with a extra step in front"): an entrance
+	can go straight into the lift with a set-up of its own (EntranceConfig `quickSetup`). It shows only these stretches of the
+	set-up above, `from` to `to` of it in `seconds`; before each one the lifter is gone for QuickGapSeconds (the walk's own
+	scene covers it: client Meet/EclipseWalk). ShadowStep: up out of the floor under the bar, stand it up; gone with the bar;
+	up again in the squat stance.
+]]
+export type QuickPart = { from: number, to: number, seconds: number }
+StationAnimationConfig.QuickGapSeconds = 0.36
+StationAnimationConfig.QuickSetups = {
+	ShadowStep = {
+		Squat = { { from = 2.6, to = 3.9, seconds = 1.05 }, { from = 6.2, to = 6.7, seconds = 0.45 } },
+		Bench = { { from = 4.9, to = 6.9, seconds = 1.8 } },
+		Deadlift = { { from = 2.2, to = 3.3, seconds = 0.95 } },
+	},
+	-- (the Gold Gale set's: a puff of smoke, and there; client Meet/SenpuWalk)
+	PuffIn = {
+		Squat = { { from = 2.6, to = 3.9, seconds = 1.05 }, { from = 6.2, to = 6.7, seconds = 0.45 } },
+		Bench = { { from = 4.9, to = 6.9, seconds = 1.8 } },
+		Deadlift = { { from = 2.2, to = 3.3, seconds = 0.95 } },
+	},
+	-- (the Golden King set's: a curl of cloud snaps shut, and opens at the bar; client Meet/WukongWalk)
+	LeapIn = {
+		Squat = { { from = 2.6, to = 3.9, seconds = 1.05 }, { from = 6.2, to = 6.7, seconds = 0.45 } },
+		Bench = { { from = 4.9, to = 6.9, seconds = 1.8 } },
+		Deadlift = { { from = 2.2, to = 3.3, seconds = 0.95 } },
+	},
+} :: { [string]: { [string]: { QuickPart } } }
+
+--[[
+	QUICK RE-RACKS (user 2026-12-24: "there is a lot of pauses"): the same entrance takes the bar back in one step instead of
+	walking it in. In seconds from the start; each step hides the lifter for QuickGapSeconds from `off`: the squat goes with
+	the bar (`bar`) to `jumpTo` of the re-rack below, just before the bar sits; the last one is out to the lift spot, clear
+	of the bar. Drawn by client Meet/ShadowLeaves DarkRack.
+]]
+export type QuickRerack = { steps: { { off: number, bar: boolean? } }, jumpTo: number? }
+StationAnimationConfig.QuickReracks = {
+	ShadowStep = {
+		Squat = { steps = { { off = 0.12, bar = true }, { off = 0.86 } }, jumpTo = 2.50 },
+		Bench = { steps = { { off = 1.30 } } },
+	},
+	PuffIn = {
+		Squat = { steps = { { off = 0.12, bar = true }, { off = 0.86 } }, jumpTo = 2.50 },
+		Bench = { steps = { { off = 1.30 } } },
+	},
+	LeapIn = {
+		Squat = { steps = { { off = 0.12, bar = true }, { off = 0.86 } }, jumpTo = 2.50 },
+		Bench = { steps = { { off = 1.30 } } },
+	},
+} :: { [string]: { [string]: QuickRerack } }
+
+--[[
 	THE RE-RACKS (user 2026-11-15: "the lifter HAS to unrack, and rack the bar themselves ... i should not be seeing the
 	lifter magically lift the bar out the rack, making it look like the spotters are doing it for them"): after a good
 	squat or bench the lifter puts the bar back himself, his own set-up played backwards (art/scripts/
@@ -123,7 +174,7 @@ StationAnimationConfig.MeetStages = {
 		catch    when the spotters get their hands on the bar (nil: no catch)
 	Keep these in step with fail_animations.py FAILS.
 ]]
-export type Fail = { id: string, length: number, release: number, catch: number? }
+export type Fail = { id: string, length: number, release: number, catch: number?, set: string? } -- (set: a SetFails id)
 StationAnimationConfig.Fails = {
 	Squat = {
 		{ id = "rbxassetid://81669699419021", length = 5.0, release = 1.3, catch = 0.9 }, -- 1: "Lost it on the way down"
@@ -214,9 +265,71 @@ StationAnimationConfig.DefaultFailStyle = {
 	description = "The usual misses: lost on the way down, stuck in the hole, crushed, stalled, won't break the floor.",
 }
 
+--[[
+	The gear sets' own fails (References/Last Ferry Set Design.md): the usual misses, with the set's scene acted over them on
+	every player's screen (`acted`, client Meet/SetMoves). Won at Hype Man's spin, all Legendary (LoadoutConfig.spinPool); never on computer lifters.
+]]
+export type SetFail = { name: string, rarity: string, description: string, acted: string, from: string, picture: string?,
+	soundtrack: string?, soundOut: number?, sounds: { [string]: string }?, crush: Crush? }
+-- (crush: no fail animation at all. The lifter holds where the lift stopped, something comes down on them `release` seconds in, and
+--  at `movesAt`, out of sight, they are stood clear of the bar; the scene is `length` long)
+-- (`plays`: the usual fail does begin, and they are gone from under the bar as it leaves the hands: all three count from then)
+export type Crush = { release: number, movesAt: number, length: number, plays: boolean? }
+-- (soundtrack: one track for every lift, started so that its second `soundOut` falls on the release; sounds: short ones the
+--  scene plays itself)
+StationAnimationConfig.SetFails = {
+	LampGoesOut = {
+		name = "LAMP GOES OUT", rarity = "Legendary", acted = "LampFail", from = "Halden", picture = "rbxassetid://70903195188414",
+		description = "A brass lantern stands at the corner of the platform. As the lift slips it gutters and dies. Wear the Otter Half Mask and it slides down over your face.",
+		soundtrack = "rbxassetid://130535068767299", soundOut = 3.2,
+		sounds = { mask = "rbxassetid://84517739888415", laugh = "rbxassetid://99339627475011" },
+	},
+	DroppedTheBeat = {
+		name = "DROPPED THE BEAT", rarity = "Legendary", acted = "HoopFail", from = "Rorik", picture = "rbxassetid://73281819273507",
+		description = "A brass drum hoop spins on its edge at the corner of the platform. As the lift slips it wobbles, rattles and falls flat. You slap the beat on your thigh: wrong. Then right.",
+		soundtrack = "rbxassetid://103553494366500", soundOut = 3.2,
+		sounds = { wrong = "rbxassetid://106612928747347", right = "rbxassetid://95718612138525" },
+	},
+	TheDarkLetsGo = {
+		name = "THE DARK LETS GO", rarity = "Legendary", acted = "DarkFail", from = "Ryo", picture = "rbxassetid://70825829359418",
+		description = "Black columns climb round the platform as you fight for it. The lift slips and they shatter into flakes. You look at your empty hand, and close it.",
+		soundtrack = "rbxassetid://122283999305057", soundOut = 3.2,
+	},
+	OneMoreTime = {
+		name = "ONE MORE TIME", rarity = "Legendary", acted = "GaleFail", from = "Senpu", picture = "rbxassetid://122339862630416", soundtrack = "rbxassetid://78569248465108", soundOut = 3.2,
+		crush = { release = 0, movesAt = 0.35, length = 0.95, plays = true },
+		description = "The gold round you flickers and goes out as the lift slips. A burst of smoke, and there is nobody under the bar: you are out in front of it, going down on your knees. A fist into the floor, the headband tied tight again, and you are gone.",
+	},
+	UnderTheMountain = {
+		name = "UNDER THE MOUNTAIN", rarity = "Legendary", acted = "MountainFail", from = "Wukong", picture = "rbxassetid://123724188119541", soundtrack = "rbxassetid://116749690926227", soundOut = 3.95,
+		crush = { release = 0.90, movesAt = 1.45, length = 4.70 },
+		description = "Before you can even miss it, a mountain comes down on you, the bar and the spotters. Silence. Then a thread of gold in the rock, and it bursts, and you are very, very angry. The spotters are very, very flat.",
+	},
+} :: { [string]: SetFail }
+-- The crush of `fail`, if it is one of those.
+function StationAnimationConfig.crushOf(fail: Fail?): Crush?
+	local set = fail and fail.set and StationAnimationConfig.SetFails[fail.set]
+	local crush = set and set.crush
+	if crush and crush.plays and fail then
+		return { release = fail.release, movesAt = fail.release + crush.movesAt, length = fail.release + crush.length, plays = true }
+	end
+	return crush
+end
+StationAnimationConfig.SetFailOrder = { "LampGoesOut", "DroppedTheBeat", "TheDarkLetsGo", "OneMoreTime", "UnderTheMountain" }
+
+-- A fail style of any kind by its id (its name, rarity, description), or nil.
+function StationAnimationConfig.failStyle(id: string): any
+	return if id == "Default" then StationAnimationConfig.DefaultFailStyle
+		else StationAnimationConfig.FailStyles[id] or StationAnimationConfig.SetFails[id]
+end
+
 -- The fail animation for `lift` failed in part `part` (1 or 2; anything else counts as the nearest), in fail style
 -- `style` (a FailStyles id; the default set for nil, "Default" or an unknown one).
 function StationAnimationConfig.failFor(lift: string, part: number, style: string?): Fail?
+	if style and StationAnimationConfig.SetFails[style] then
+		local usual = StationAnimationConfig.failFor(lift, part)
+		return if usual then { id = usual.id, length = usual.length, release = usual.release, catch = usual.catch, set = style } else nil
+	end
 	local chosen = if style then StationAnimationConfig.FailStyles[style] else nil
 	local fails = if chosen then chosen.fails[lift] else StationAnimationConfig.Fails[lift]
 	if fails == nil or #fails == 0 then

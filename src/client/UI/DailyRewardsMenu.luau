@@ -35,6 +35,7 @@ local RareStrongmanConfig = require(Config:WaitForChild("RareStrongmanConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
 local ShopConfig = require(Config:WaitForChild("ShopConfig"))
+local CoinConfig = require(Config:WaitForChild("CoinConfig"))
 local ItemIconConfig = require(Config:WaitForChild("ItemIconConfig"))
 local DailyRewardRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("DailyRewardRemotes"))
 
@@ -53,6 +54,9 @@ local PHONE = UIStyle.isTouchOnly()
 local PANEL_W = if PHONE then UIPhone.PANEL.X else 1060
 local PANEL_H = if PHONE then UIPhone.PANEL.Y else 690
 local TILE_W, TILE_H, TILE_GAP = 136, if PHONE then 226 else 214, 10
+-- A day that gives a gear look (Day 7's TTT singlet) gets a wider tile with the piece standing in it, nearly as tall as
+-- the tile (user 2026-12-24: "i just want the TTT singlet to be more visible"); the week's other tiles give up the room.
+local HERO_W, BESIDE_HERO_W = 226, 121
 local PLAY_W, PLAY_H, PLAY_GAP = 160, if PHONE then 218 else 172, 10
 local PHONE_SCALE = 1.45 -- the phone's tiles
 local PIP_W, PIP_H, PIP_GAP = 26, 12, 4
@@ -205,7 +209,7 @@ end
 local function grantLook(grant: DailyRewardConfig.Grant): (string?, string?, string)
 	if grant.kind == "Coins" then
 		local amount = grant.amount or 0
-		return BattlePassConfig.Icons.Coins, tostring(amount), string.format("%d COINS", amount)
+		return BattlePassConfig.Icons.Coins, CoinConfig.short(amount), CoinConfig.format(amount) .. " COINS"
 	elseif grant.kind == "Spins" then
 		local count = grant.count or 1
 		return nil, "x" .. count, string.format("%d LUCK SPIN%s", count, if count == 1 then "" else "S")
@@ -254,6 +258,32 @@ local function mysteryText(pool: any): string
 		return table.concat(names)
 	end
 	return table.concat(names, ", ", 1, #names - 1) .. " OR " .. names[#names]
+end
+
+-- The gear look a day gives, if it gives one.
+local function lookOf(day: number): DailyRewardConfig.Grant?
+	local spec = DailyRewardConfig.day(day)
+	for _, grant in ipairs(if spec then spec.grants else {}) do
+		if grant.kind == "Item" and grantLook(grant) ~= nil then
+			return grant
+		end
+	end
+	return nil
+end
+
+-- Where each tile of a week stands and how wide it is: `first` and the `count` - 1 days after it.
+local function weekPlaces(first: number, count: number): { { x: number, width: number } }
+	local hero = false
+	for i = 0, count - 1 do
+		hero = hero or lookOf(first + i) ~= nil
+	end
+	local places, x = {}, 0
+	for i = 0, count - 1 do
+		local width = if not hero then TILE_W elseif lookOf(first + i) then HERO_W else BESIDE_HERO_W
+		table.insert(places, { x = x, width = width })
+		x += width + TILE_GAP
+	end
+	return places
 end
 
 -- One grant's picture with its badge, `size` square, at `position` (centre) in `parent`.
@@ -397,7 +427,7 @@ function DailyRewardsMenu.start()
 	end)
 
 	-- The coin boosts waiting, small under the button ("x2 COINS · 3 MEETS").
-	local tabBoost = words(gui, "BoostNote", UDim2.fromOffset(12, 146), UDim2.fromOffset(200, 18), 14, 2, C.yellow, Enum.TextXAlignment.Left)
+	local tabBoost = words(gui, "BoostNote", UDim2.fromOffset(12, 210), UDim2.fromOffset(200, 18), 14, 2, C.yellow, Enum.TextXAlignment.Left)
 	tabBoost.TextWrapped = false
 
 	-- THE PANEL.
@@ -560,14 +590,14 @@ function DailyRewardsMenu.start()
 	end
 
 	-- One calendar tile.
-	local function dayTile(parent: Instance, day: number, x: number, state: string)
+	local function dayTile(parent: Instance, day: number, x: number, width: number, state: string)
 		local spec = DailyRewardConfig.day(day)
 		if spec == nil then
 			return
 		end
 		local tile = make("Frame", {
 			Name = "Day" .. day, BackgroundColor3 = UIFancy.White, BorderSizePixel = 0, Position = UDim2.fromOffset(x, 0),
-			Size = UDim2.fromOffset(TILE_W, TILE_H), Parent = parent,
+			Size = UDim2.fromOffset(width, TILE_H), Parent = parent,
 		})
 		corner(tile, 14)
 		local isBig = spec.big == true
@@ -594,17 +624,47 @@ function DailyRewardsMenu.start()
 				end
 			end)
 		end
-		local head = words(tile, "Head", UDim2.fromOffset(4, 6), UDim2.new(1, -8, 0, 28), 24, 2.5)
+		-- A gear look stands on the left, on a light board; the words and whatever comes with it are beside it (`left`).
+		local look = lookOf(day)
+		local left = if look then 118 else 0
+		if look then
+			local board = make("Frame", {
+				Name = "Look", BackgroundColor3 = UIFancy.White, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8),
+				Size = UDim2.new(0, left - 10, 1, -16), ZIndex = 2, Parent = tile,
+			})
+			corner(board, 10)
+			gradient(board, Color3.fromRGB(255, 252, 238), Color3.fromRGB(255, 224, 150))
+			UIFancy.outline(board, 2, Color3.fromRGB(110, 62, 4))
+			-- (the picture is square with clear sides, so it is drawn as tall as the board and its sides hang over)
+			make("ImageLabel", {
+				Name = "Picture", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromOffset(TILE_H - 20, TILE_H - 20), Image = grantLook(look), ScaleType = Enum.ScaleType.Fit, ZIndex = 3,
+				Parent = board,
+			})
+		end
+		local others = {}
+		for _, grant in ipairs(spec.grants) do
+			if grant ~= look then
+				table.insert(others, grant)
+			end
+		end
+		local head = words(tile, "Head", UDim2.fromOffset(left + 4, 6), UDim2.new(1, -left - 8, 0, 28), 24, 2.5)
 		head.Text = if state == "today" then "TODAY" else "DAY " .. day
 		head.ZIndex = 4
-		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 38), Size = UDim2.new(1, 0, 0, 92), Parent = tile })
-		grantRow(area, spec.grants, 84, 60, 3)
-		local caption = words(tile, "Caption", UDim2.fromOffset(4, 130), UDim2.new(1, -8, 0, TILE_H - 170), small(14), 1.5)
+		local area = make("Frame", { Name = "Area", BackgroundTransparency = 1, Position = UDim2.fromOffset(left, 38),
+			Size = UDim2.new(1, -left, 0, if look then 64 else 92), Parent = tile })
+		grantRow(area, others, if look then 60 else 84, math.min(60, (width - 18) // 2), 3)
+		-- (under one big picture the words start lower than under two smaller ones; they shrink before they are cut off)
+		local under = if look then 104 elseif #others > 1 then 116 else 128
+		local caption = words(tile, "Caption", UDim2.fromOffset(left + 5, under), UDim2.new(1, -left - 10, 0, TILE_H - 40 - under),
+			small(14), 1.5)
 		caption.Text = captionOf(spec.grants)
 		caption.ZIndex = 4
+		caption.TextScaled = true
+		make("UITextSizeConstraint", { MaxTextSize = small(if look then 17 else 14), Parent = caption })
 		local foot = make("Frame", {
 			Name = "Foot", BackgroundColor3 = Color3.fromRGB(10, 12, 20), BackgroundTransparency = 0.35, BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, 28), ZIndex = 4, Parent = tile,
+			AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, left // 2, 1, -8), Size = UDim2.new(1, -left - 16, 0, 28), ZIndex = 4, Parent = tile,
 		})
 		corner(foot, 14)
 		local footWords = words(foot, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), small(16), 2)
@@ -613,7 +673,7 @@ function DailyRewardsMenu.start()
 			footWords.Text = "CLAIMED"
 			footWords.TextColor3 = Color3.fromRGB(200, 204, 214)
 			tickBadge(tile, UDim2.fromScale(0.5, 0.4), 56, 8)
-			for _, child in ipairs(area:GetDescendants()) do
+			for _, child in ipairs(tile:GetDescendants()) do
 				if child:IsA("ImageLabel") then
 					child.ImageTransparency = 0.45
 				end
@@ -653,6 +713,10 @@ function DailyRewardsMenu.start()
 		grantRow(area, tier.grants, 62, 56, 3)
 		local caption = words(tile, "Caption", UDim2.fromOffset(4, 95), UDim2.new(1, -8, 0, PLAY_H - 136 - (if PHONE then 12 else 0)), small(if PHONE then 13 else 12), 1.5)
 		caption.Text = captionOf(tier.grants)
+		if not PHONE then -- (in a small window the bigger words lost their last one, "LUCK OR ...": they shrink until all of it fits)
+			caption.TextScaled = true
+			make("UITextSizeConstraint", { MaxTextSize = small(12), Parent = caption })
+		end
 		caption.ZIndex = 4
 		if claimed then
 			tickBadge(tile, UDim2.fromScale(0.5, 0.44), 42, 8)
@@ -703,10 +767,11 @@ function DailyRewardsMenu.start()
 			note.Text = string.format("DAY %d OF %d  ·  MISS A DAY AND YOU START AGAIN AT DAY 1", current.day, days)
 			local first = math.clamp((current.day - 1) // 7 * 7 + 1, 1, math.max(1, days - 6))
 			local count = math.min(7, days)
-			local week = row("Week", count * TILE_W + (count - 1) * TILE_GAP, TILE_H, 106)
+			local places = weekPlaces(first, count)
+			local week = row("Week", places[count].x + places[count].width, TILE_H, 106)
 			for i = 0, count - 1 do
 				local day = first + i
-				dayTile(week, day, i * (TILE_W + TILE_GAP), if day < current.day then "claimed" elseif day == current.day then
+				dayTile(week, day, places[i + 1].x, places[i + 1].width, if day < current.day then "claimed" elseif day == current.day then
 					(if current.claimable then "today" else "claimed") else "locked")
 			end
 			if current.claimable then
@@ -789,13 +854,14 @@ function DailyRewardsMenu.start()
 		-- The week row: seven days around today.
 		local first = math.clamp((current.day - 1) // 7 * 7 + 1, 1, math.max(1, days - 6))
 		local count = math.min(7, days)
-		local rowW = count * TILE_W + (count - 1) * TILE_GAP
+		local places = weekPlaces(first, count)
+		local rowW = places[count].x + places[count].width
 		local row = make("Frame", { Name = "Week", BackgroundTransparency = 1, Position = UDim2.fromOffset((PANEL_W - rowW) // 2, 92), Size = UDim2.fromOffset(rowW, TILE_H), Parent = daily })
 		for i = 0, count - 1 do
 			local day = first + i
 			local state = if day < current.day then "claimed" elseif day == current.day then
 				(if current.claimable then "today" else "claimed") else "locked"
-			dayTile(row, day, i * (TILE_W + TILE_GAP), state)
+			dayTile(row, day, places[i + 1].x, places[i + 1].width, state)
 		end
 
 		-- The month strip.
@@ -960,7 +1026,7 @@ function DailyRewardsMenu.start()
 		task.wait(math.max(0, DailyRewardConfig.AutoOpenSeconds - 2))
 		local function free(): boolean
 			for _, name in ipairs({ "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel",
-				"MeetPicker" }) do
+				"MeetPicker", "Quests" }) do
 				local screen = player.PlayerGui:FindFirstChild(name)
 				local panel = screen and (screen:FindFirstChild("Panel") or screen:FindFirstChild("Screen"))
 				if panel and panel:IsA("GuiObject") and panel.Visible then

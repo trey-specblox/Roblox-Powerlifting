@@ -17,18 +17,26 @@ local CoinConfig = {}
 CoinConfig.Name = "COINS"
 
 --[[
+	EVERY COIN NUMBER IS TEN TIMES WHAT IT WAS BEFORE 2026-12-24 (user: "I just wanted the numbers to look more important but
+	keep the progress map the same"): every payout, every price and the coins already saved (PlayerProfileSchema, version 46),
+	so everything takes exactly as long to earn. A payout worked out from something else (a cheered lift's GL points) is
+	multiplied by this. Never change a payout without its prices, or the other way round.
+]]
+CoinConfig.Scale = 10
+
+--[[
 	Safety limits (not balance): the most one add or spend may move, and the
 	most a wallet may hold. A legitimate payout or price is far below both; a
 	bigger number can only be a bug, so ProfileOperations refuses it instead
 	of saving it.
 ]]
-CoinConfig.MaxSingleChange = 1000000
-CoinConfig.MaxBalance = 1000000000
+CoinConfig.MaxSingleChange = 10000000
+CoinConfig.MaxBalance = 10000000000
 
 --[[
 	What a real meet pays at the LOCAL level (GAME_DESIGN §41.4, APPROVED by the user 2026-11-23: "Yea that works let's
 	do 28000"). Every amount is multiplied by the meet's level (MeetLevelConfig potMultiplier: Local 1, Regional 2,
-	State 3, Nationals 5). The user's rule: finishing a meet with a total (win or lose) pays enough for a crate (500),
+	State 3, Nationals 5). The user's rule: finishing a meet with a total (win or lose) pays enough for a crate,
 	and all the bonuses together are worth one more crate. It replaced the old prize pot (100 + 50 a lifter, shared by
 	place). Any real meet counts, computer-lifter meets included; never the Mock Meet; a bomb-out gets nothing.
 
@@ -37,17 +45,17 @@ CoinConfig.MaxBalance = 1000000000
 		PlaceBonus      1st / 2nd / 3rd in the WHOLE field, computer lifters counted (at Nationals: in the class)
 		GymRecordBonus  setting gym records at the meet, once a meet however many: someone else's record or your own;
 		                an empty spot pays nothing (and a meet with only computer lifters sets no records, §37.2)
-	500 + 200 + 200 + 100 = 1,000 at most, two crates.
+	5,000 + 2,000 + 2,000 + 1,000 = 10,000 at most, two crates.
 ]]
 CoinConfig.LocalMeet = {
-	FinishBonus = 500,
-	PerfectBonus = 200,
-	PlaceBonus = { 200, 130, 70 } :: { number },
-	GymRecordBonus = 100,
+	FinishBonus = 5000,
+	PerfectBonus = 2000,
+	PlaceBonus = { 2000, 1300, 700 } :: { number },
+	GymRecordBonus = 1000,
 	-- A good lift over the normal limit (LiftAttemptConfig.MeetCeilingPercent): this, plus OverLimitStepBonus for every
 	-- full OverLimitStepPercent of CN past the limit. Each such lift pays, on top of everything else.
-	OverLimitBonus = 50,
-	OverLimitStepBonus = 25,
+	OverLimitBonus = 500,
+	OverLimitStepBonus = 250,
 	OverLimitStepPercent = 0.05,
 }
 
@@ -77,6 +85,14 @@ function CoinConfig.format(coins: number): string
 		grouped = string.sub(grouped, 2)
 	end
 	return (sign or "") .. grouped
+end
+
+-- For the small corner of a picture: 2500 -> "2.5K", 750 -> "750". Anywhere with room writes the full number (format).
+function CoinConfig.short(coins: number): string
+	if coins < 1000 then
+		return CoinConfig.format(coins)
+	end
+	return (string.gsub(string.format("%.1f", math.floor(coins / 100) / 10), "%.0$", "")) .. "K"
 end
 
 return CoinConfig

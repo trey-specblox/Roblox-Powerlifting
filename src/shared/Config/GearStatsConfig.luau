@@ -49,13 +49,17 @@ export type Crate = {
 
 local rgb = Color3.fromRGB
 
+-- How many a point of technique is on a screen (user 2026-12-24: "instead of +1 stats say it in a way where it seems like
+-- players are getting more"). Only the unit: everything that shows gear technique goes through GearStats.shown.
+GearStatsConfig.ShownPerPoint = 10
+
 -- Lowest to highest.
 GearStatsConfig.Rarities = {
-	{ id = "Common", odds = 0.60, technique = 1, trainingSpeed = 0.02, scrap = 50, colour = rgb(176, 178, 186) },
-	{ id = "Uncommon", odds = 0.25, technique = 1.5, trainingSpeed = 0.03, scrap = 100, colour = rgb(84, 200, 96) },
-	{ id = "Rare", odds = 0.10, technique = 2, trainingSpeed = 0.05, scrap = 200, colour = rgb(70, 146, 255) },
-	{ id = "Epic", odds = 0.04, technique = 3, trainingSpeed = 0.07, scrap = 400, colour = rgb(176, 96, 240) },
-	{ id = "Legendary", odds = 0.01, technique = 4, trainingSpeed = 0.10, scrap = 800, colour = rgb(250, 206, 36) },
+	{ id = "Common", odds = 0.60, technique = 1, trainingSpeed = 0.02, scrap = 500, colour = rgb(176, 178, 186) },
+	{ id = "Uncommon", odds = 0.25, technique = 1.5, trainingSpeed = 0.03, scrap = 1000, colour = rgb(84, 200, 96) },
+	{ id = "Rare", odds = 0.10, technique = 2, trainingSpeed = 0.05, scrap = 2000, colour = rgb(70, 146, 255) },
+	{ id = "Epic", odds = 0.04, technique = 3, trainingSpeed = 0.07, scrap = 4000, colour = rgb(176, 96, 240) },
+	{ id = "Legendary", odds = 0.01, technique = 4, trainingSpeed = 0.10, scrap = 8000, colour = rgb(250, 206, 36) },
 } :: { Rarity }
 
 -- WornGearConfig slot -> the lifts a piece in it helps. Every lift has three pieces.
@@ -75,11 +79,11 @@ GearStatsConfig.SlotLifts = {
 ]]
 export type Suit = Rarity & { slot: string, look: string, name: string }
 GearStatsConfig.Suits = {
-	{ id = "SquatSuit", name = "SQUAT SUIT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 5000, colour = rgb(255, 96, 60),
+	{ id = "SquatSuit", name = "SQUAT SUIT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 50000, colour = rgb(255, 96, 60),
 		onlyLift = "Squat", slot = "Singlet", look = "suit_squat" },
-	{ id = "BenchShirt", name = "BENCH SHIRT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 5000, colour = rgb(255, 96, 60),
+	{ id = "BenchShirt", name = "BENCH SHIRT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 50000, colour = rgb(255, 96, 60),
 		onlyLift = "Bench", slot = "BenchShirt", look = "shirt_bench" },
-	{ id = "DeadliftSuit", name = "DEADLIFT SUIT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 5000, colour = rgb(255, 96, 60),
+	{ id = "DeadliftSuit", name = "DEADLIFT SUIT", odds = 0, technique = 15, trainingSpeed = 0, scrap = 50000, colour = rgb(255, 96, 60),
 		onlyLift = "Deadlift", slot = "Singlet", look = "suit_deadlift" },
 } :: { Suit }
 
@@ -101,16 +105,63 @@ GearStatsConfig.CutsceneArt = {
 	Panel = "rbxassetid://101738144418251",
 }
 
+--[[
+	THE LEGENDARY SETS (user 2026-12-23: "let's have it in sets as in same animation for knee sleeves singlets etc ... if a
+	lifter has a full lava set they get technique additions or something"). A set's looks are ShopConfig items with `set`;
+	each comes out of its own crate as a Legendary. Wearing one in every slot listed gives `technique` more on every lift.
+	The bonus is [PROVISIONAL] and small on purpose: a Legendary piece already gives +4, so a full set is +12 on each lift.
+]]
+export type Set = {
+	id: string,
+	name: string,
+	slots: { string },
+	technique: number,
+	colour: Color3,
+	-- The cutscene its pieces play when won (client LegendaryReveal), or nil for none.
+	scene: string?,
+	-- A character's own set, earned with their quests: its gear has QuestGear's numbers.
+	questGear: boolean?,
+}
+--[[
+	A CHARACTER'S GEAR (user 2026-12-24: "the anime quest gear should be like a second best gear under the equipped suits and
+	shirts"): saved as Legendary, but a little better than a crate's Legendary, and far under a suit's or bench shirt's +15 on
+	its lift. A whole set is +17 on every lift (Lava +14); a suit with a belt and sleeves of a set is +25 on its own lift.
+	[PROVISIONAL]
+]]
+GearStatsConfig.QuestGear = { technique = 5, trainingSpeed = 0.12 }
+GearStatsConfig.Sets = {
+	{ id = "Lava", name = "LAVA SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2,
+		colour = rgb(255, 118, 22), scene = "LavaForge" },
+	-- (paid by Halden Reed's quest line, never in a crate: its ShopConfig looks are rewardOnly)
+	{ id = "Ferry", name = "LAST FERRY SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(255, 186, 84) },
+	-- (paid by Rorik Drumm's quest line)
+	{ id = "Drum", name = "FULL VOLUME SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(255, 92, 186) },
+	-- (paid by Ryo Tachi's quest line)
+	{ id = "Ryo", name = "LAST ECLIPSE SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(128, 108, 255) },
+	-- (paid by Haruki Senpu's quest line)
+	{ id = "Senpu", name = "GOLD GALE SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(255, 176, 36) },
+	-- (paid by Sun Wukong's quest line)
+	{ id = "Wukong", name = "GOLDEN KING SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(255, 196, 62) },
+	-- (paid by Posy Hexham's quest line)
+	{ id = "Hive", name = "GOLDEN HIVE SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(255, 178, 40) },
+} :: { Set }
+
 -- Gear's total technique training speed on one lift stops here.
 GearStatsConfig.MaxTrainingSpeed = 0.25
 
 -- One crate per item (user 2026-11-06: "every item to have its own crate"). [PROVISIONAL] all the same price.
 GearStatsConfig.Crates = {
-	{ id = "Belt", slot = "Belt", name = "BELT CRATE", button = "BELT", price = 500, colour = rgb(28, 44, 100) },
-	{ id = "WristWraps", slot = "WristWraps", name = "WRIST WRAP CRATE", button = "WRIST", price = 500, colour = rgb(150, 28, 36) },
-	{ id = "Singlet", slot = "Singlet", name = "SINGLET CRATE", button = "SINGLET", price = 500, colour = rgb(16, 110, 110) },
-	{ id = "KneeSleeves", slot = "KneeSleeves", name = "KNEE SLEEVE CRATE", button = "SLEEVES", price = 500, colour = rgb(44, 46, 54) },
-	{ id = "KneeWraps", slot = "KneeSleeves", category = "KNEE WRAPS", name = "KNEE WRAP CRATE", button = "KNEE", price = 500, colour = rgb(30, 100, 50) },
+	{ id = "Belt", slot = "Belt", name = "BELT CRATE", button = "BELT", price = 5000, colour = rgb(28, 44, 100) },
+	{ id = "WristWraps", slot = "WristWraps", name = "WRIST WRAP CRATE", button = "WRIST", price = 5000, colour = rgb(150, 28, 36) },
+	{ id = "Singlet", slot = "Singlet", name = "SINGLET CRATE", button = "SINGLET", price = 5000, colour = rgb(16, 110, 110) },
+	{ id = "KneeSleeves", slot = "KneeSleeves", name = "KNEE SLEEVE CRATE", button = "SLEEVES", price = 5000, colour = rgb(44, 46, 54) },
+	{ id = "KneeWraps", slot = "KneeSleeves", category = "KNEE WRAPS", name = "KNEE WRAP CRATE", button = "KNEE", price = 5000, colour = rgb(30, 100, 50) },
 } :: { Crate }
 -- How many stat pieces a player can hold: a full inventory has to scrap before opening another crate.
 GearStatsConfig.MaxPieces = 100

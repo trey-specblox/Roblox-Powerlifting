@@ -35,6 +35,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local StationAnimationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 	:WaitForChild("StationAnimationConfig"))
@@ -42,6 +43,8 @@ local MuscleLiftAnimations = require(ReplicatedStorage:WaitForChild("Shared"):Wa
 	:WaitForChild("MuscleLiftAnimations"))
 local StationLayout = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationLayout"))
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
+
+local CelebrationRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local MeetLiftAnimation = {}
 
@@ -362,10 +365,103 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 			else nil
 	end
 	local setupTrack = if setup then load(setup.id, "MeetSetup_" .. lift) else nil
+	-- (an entrance that goes straight into the lift: MeetEntrance marks the lifter, this set-up uses the mark up)
+	local quickName = character:GetAttribute("MeetQuickSetup")
+	character:SetAttribute("MeetQuickSetup", nil)
+	local quickSet = if typeof(quickName) == "string" then StationAnimationConfig.QuickSetups[quickName] else nil
+	local quick = quickSet and quickSet[lift]
+	if quickName and (setup == nil or setupTrack == nil or quick == nil) then
+		character:SetAttribute("ActedMove", nil)
+	end
 	if setup == nil or setupTrack == nil then
 		character:PivotTo(frame)
 		startRep(FADE_SECONDS)
 		readyRerack(handle)
+		return handle
+	end
+	-- The set-up is over: the rep animation takes over on the same pose.
+	local function handOver()
+		if handle.track then
+			handle.track:AdjustWeight(1, SETUP_HANDOVER_SECONDS)
+		end
+		setupTrack:Stop(SETUP_HANDOVER_SECONDS)
+		handle.setupTrack = nil
+		character:SetAttribute(BAR_HELD_ATTRIBUTE, nil)
+		task.delay(SETUP_HANDOVER_SECONDS + 0.1, function()
+			setupTrack:Destroy()
+		end)
+	end
+	-- A QUICK SET-UP (StationAnimationConfig.QuickSetups): gone, there, gone, there. The body and the pose change while the
+	-- lifter is out of sight; every screen counts the same times from ActedArrived.
+	if quick then
+		local gap = StationAnimationConfig.QuickGapSeconds
+		local total, barAt = 0, nil :: number?
+		for _, part in ipairs(quick) do
+			total += gap
+			if barAt == nil and setup.barHeldAt <= part.to then
+				barAt = total + math.max(0, (setup.barHeldAt - part.from) / (part.to - part.from) * part.seconds)
+			end
+			total += part.seconds
+		end
+		local began = os.clock()
+		handle.setupTrack = setupTrack
+		handle.readyAt = began + total
+		handle.barLeavesAt = began + (barAt or total)
+		character:SetAttribute(BAR_HELD_ATTRIBUTE, false)
+		character:SetAttribute("ActedSteps", lift)
+		character:SetAttribute("ActedArrived", Workspace:GetServerTimeNow())
+		task.spawn(function()
+			local function current(): boolean
+				return handle.setupTrack == setupTrack and character.Parent ~= nil
+			end
+			-- (waits until this many seconds after the start, so that the waits' own small errors do not add up)
+			local function waitTill(at: number): boolean
+				task.wait(math.max(0, began + at - os.clock()))
+				return current()
+			end
+			if barAt and setup.barHeldAt < setup.length - SETUP_HANDOVER_SECONDS then
+				task.delay(barAt, function()
+					if current() then
+						character:SetAttribute(BAR_HELD_ATTRIBUTE, true)
+					end
+				end)
+			end
+			local at = 0
+			for index, part in ipairs(quick) do
+				if not waitTill(at + gap * 0.55) then
+					return
+				end
+				if index == 1 then
+					character:PivotTo(frame)
+					setupTrack:Play(0, 1, 0)
+					local rep = handle.track
+					if rep then
+						rep:Play(0, 0.001, 0)
+						stage(handle, setupStage[2], setupStage[2], 0)
+					end
+					readyRerack(handle)
+				end
+				setupTrack:AdjustSpeed(0)
+				setupTrack.TimePosition = part.from
+				if not waitTill(at + gap) then
+					return
+				end
+				setupTrack:AdjustSpeed((part.to - part.from) / part.seconds)
+				at += gap + part.seconds
+				if not waitTill(at - (if index == #quick then SETUP_HANDOVER_SECONDS else 0)) then
+					return
+				end
+				if index < #quick then
+					setupTrack:AdjustSpeed(0)
+				end
+			end
+			handOver()
+			task.wait(0.8)
+			if character:GetAttribute("ActedSteps") == lift then
+				character:SetAttribute("ActedMove", nil)
+				character:SetAttribute("ActedSteps", nil)
+			end
+		end)
 		return handle
 	end
 	-- From where they stand to where the setup starts first, when they are not there (a warm-up rack's spot).
@@ -417,16 +513,7 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		if not current() then
 			return
 		end
-		-- The rep animation takes over on the same pose.
-		if handle.track then
-			handle.track:AdjustWeight(1, SETUP_HANDOVER_SECONDS)
-		end
-		setupTrack:Stop(SETUP_HANDOVER_SECONDS)
-		handle.setupTrack = nil
-		character:SetAttribute(BAR_HELD_ATTRIBUTE, nil)
-		task.delay(SETUP_HANDOVER_SECONDS + 0.1, function()
-			setupTrack:Destroy()
-		end)
+		handOver()
 	end)
 	return handle
 end
@@ -557,15 +644,27 @@ end
 
 -- `fail` for `handle`'s lift: a sumo lifter gets the sumo version of the same fail (it is itself when already sumo).
 function MeetLiftAnimation.failFor(handle: Handle?, fail: StationAnimationConfig.Fail?): StationAnimationConfig.Fail?
+	local set = fail and fail.set -- (a gear set's own fail stays that set's, whichever body plays it)
+	local crush = StationAnimationConfig.crushOf(fail)
+	if crush and not crush.plays then
+		-- (no animation: they hold where the lift stopped until it lands on them)
+		return { id = "", length = crush.length, release = crush.release, catch = nil, set = set }
+	end
 	if fail and handle and handle.sumo then
 		fail = StationAnimationConfig.sumoFailFor(fail)
+	end
+	if fail and crush then
+		fail = { id = fail.id, length = crush.length, release = fail.release, catch = fail.catch, set = set, part = (fail :: any).part } :: any
 	end
 	-- (a muscle body's own version of it: the same length, release and catch, solved for its skeleton)
 	if fail and handle and handle.muscle then
 		local own = MuscleLiftAnimations.failFor(handle.character, StationAnimationConfig.failKey(fail))
 		if own then
-			return { id = own, length = fail.length, release = fail.release, catch = fail.catch }
+			return { id = own, length = fail.length, release = fail.release, catch = fail.catch, set = set }
 		end
+	end
+	if fail and fail.set ~= set then
+		return { id = fail.id, length = fail.length, release = fail.release, catch = fail.catch, set = set }
 	end
 	return fail
 end
@@ -587,6 +686,20 @@ function MeetLiftAnimation.finish(handle: Handle?, good: boolean, fail: StationA
 		end
 		if fail == nil then
 			return 0
+		end
+		local acted = fail.set and StationAnimationConfig.SetFails[fail.set]
+		if acted then
+			-- (every player's game acts the set's scene over the miss: client Meet/CelebrationFx, Meet/FerryFail)
+			character:SetAttribute("ActedFail", string.format("%s,%.2f,%.2f,%s", handle.lift, fail.release, fail.length,
+				string.match(fail.id, "%d+") or ""))
+			character:SetAttribute("ActedMove", acted.acted)
+			CelebrationRemotes.createHypeOnServer(ReplicatedStorage):FireAllClients(fail.set :: string, Workspace:GetServerTimeNow(), character)
+			-- (a little longer than the fail: on a slow computer its animation, which the scene follows, runs behind)
+			task.delay(fail.length + 0.7, function()
+				if character:GetAttribute("ActedMove") == acted.acted then
+					character:SetAttribute("ActedMove", nil)
+				end
+			end)
 		end
 		character:SetAttribute(BAR_HELD_ATTRIBUTE, true)
 		task.delay(fail.release, function()
@@ -691,7 +804,9 @@ end
 	  Deadlift  nothing: it is already on the floor in front of them.
 	Returns the seconds until the bar is in the rack, and until the lifter can go.
 ]]
-function MeetLiftAnimation.rerack(handle: Handle?): (number, number)
+-- `quick`: a set entrance's own way (StationAnimationConfig.QuickReracks): `name`, and `to`, the floor spot it ends on; `begin`
+-- starts the scene that covers it.
+function MeetLiftAnimation.rerack(handle: Handle?, quick: { name: string, to: CFrame, begin: (string) -> () }?): (number, number)
 	if handle == nil or handle.lift == "Deadlift" then
 		return 0, 0
 	end
@@ -722,6 +837,39 @@ function MeetLiftAnimation.rerack(handle: Handle?): (number, number)
 				track:Play(FADE_SECONDS)
 			end
 			holdThenStop(handle.track, FADE_SECONDS)
+			local ways = if quick then StationAnimationConfig.QuickReracks[quick.name] else nil
+			local way = ways and ways[handle.lift]
+			if quick and way then
+				-- (the server moves things late in each gap: by then they are out of sight on every screen)
+				local moveAt = StationAnimationConfig.QuickGapSeconds * 0.7
+				local first, final = way.steps[1].off + moveAt, way.steps[#way.steps].off + moveAt
+				local racked = rerackAnim.barRackedAt
+				quick.begin(handle.lift)
+				if way.jumpTo then
+					racked = first + racked - way.jumpTo
+					task.delay(first, function()
+						if handle.token == token and character.Parent then
+							track.TimePosition = way.jumpTo :: number
+						end
+					end)
+				end
+				task.delay(racked, function()
+					if handle.token == token and character.Parent then
+						character:SetAttribute(BAR_HELD_ATTRIBUTE, false)
+					end
+				end)
+				task.delay(final, function()
+					if handle.token ~= token or not character.Parent then
+						return
+					end
+					character:PivotTo(quick.to + Vector3.new(0, standingHeight(character, root :: BasePart), 0))
+					track:Stop(0)
+					if handle.rerackTrack == track then
+						handle.rerackTrack = nil
+					end
+				end)
+				return racked, way.steps[#way.steps].off + StationAnimationConfig.QuickGapSeconds + 0.45
+			end
 			task.delay(rerackAnim.barRackedAt, function()
 				if handle.token == token and character.Parent then
 					character:SetAttribute(BAR_HELD_ATTRIBUTE, false)

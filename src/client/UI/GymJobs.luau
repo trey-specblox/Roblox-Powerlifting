@@ -133,14 +133,14 @@ local function drawMarks()
 	local signs: { [string]: string } = {}
 	local open = GymJobs.room() == "Yes"
 	for id, entry in pairs(now.jobs) do
-		if entry.state == "Offer" and open and signs[id] == nil then
+		if entry.state == "Offer" and (open or GymQuestConfig.Lines[id] ~= nil) and signs[id] == nil then
 			signs[id] = "!"
 		elseif entry.state == "Ready" then
 			local job = GymQuestConfig.job(id, entry.job)
 			signs[(job and job.to) or id] = "?"
 		end
 	end
-	for id in pairs(GymQuestConfig.Jobs) do
+	for id in pairs(now.jobs) do
 		local text = signs[id]
 		local mark = if text then markOver(id) else marks[id]
 		if mark then

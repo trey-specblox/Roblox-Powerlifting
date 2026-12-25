@@ -38,7 +38,9 @@ export type Piece = {
 --  by push x a share of the bend that rises from pushFrom to pushTo radians: MuscleGearJoints, MuscleGearLimbs.knee)
 -- (`share`: how much of the turn it takes, 0.5 when nil: knee sleeves add quarter and three-quarter helpers)
 export type Helper = { ["in"]: string, half_of: string, at: { number }, push: { number }?, pushFrom: number?, pushTo: number?,
-	share: number? }
+	share: number?,
+	-- (a hanging joint, a coat's skirt: not turned with a body piece but swung by every screen, client World/CoatSway)
+	sway: { level: number, x: number, z: number, long: number }? }
 export type Palette = { [string]: Color3 }
 
 local HELPER_TAG = "MuscleGearHelper" -- on every helper's Bone, so each client finds the ones it must turn
@@ -46,6 +48,7 @@ local HELPER_OF = "MuscleGearHalfOf" -- attribute on a helper's Bone: the body p
 local HELPER_PUSH = "MuscleGearPush" -- (a kneecap helper: Vector3 in its piece's frame, and the bend range, Vector2)
 local HELPER_PUSH_RANGE = "MuscleGearPushRange"
 local HELPER_SHARE = "MuscleGearTurnShare"
+local SWAY_TAG = "MuscleGearSway" -- on a hanging joint's Bone (Helper.sway), with its level, the way it hangs out and its length
 -- A joint's Bone is NEVER named as its body piece: an animation's poses are applied by name to Bones as well as to the
 -- body's own joints, so a Bone called "LeftUpperLeg" inside the thigh was turned a second time on top of the thigh's
 -- own turn, and the cloth's legs swung out of the thighs whenever an animation played (Studio, 2026-12-09).
@@ -342,7 +345,13 @@ function MuscleGear.attach(body: Model, part: MeshPart, centre: Vector3, rest: {
 			if home then
 				local at = Vector3.new(helper.at[1], helper.at[2], helper.at[3])
 				local bone = jointIn(body, helper["in"], JOINT_PREFIX .. name, at - home.Position)
-				if bone then
+				local sway = helper.sway
+				if bone and sway then
+					bone:SetAttribute("SwayLevel", sway.level)
+					bone:SetAttribute("SwayOut", Vector3.new(sway.x, 0, sway.z))
+					bone:SetAttribute("SwayLong", sway.long)
+					CollectionService:AddTag(bone, SWAY_TAG)
+				elseif bone then
 					local push = helper.push
 					bone:SetAttribute(HELPER_PUSH, if push
 						then home:VectorToObjectSpace(Vector3.new(push[1], push[2], push[3])) else nil)

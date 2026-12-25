@@ -163,9 +163,14 @@ CelebrationSpinService.start()
 -- Emotes from the wheel (B): the server checks each is theirs and that they aren't lifting or in a meet.
 local EmoteService = require(script:WaitForChild("World"):WaitForChild("EmoteService"))
 EmoteService.start()
+-- A worn outfit's coat and oar are out of sight while their wearer lifts, sits or rides (client World/OutfitTuck).
+require(script:WaitForChild("World"):WaitForChild("OutfitTuckService")).start()
+require(script:WaitForChild("Economy"):WaitForChild("SetSceneProps")).start()
 
 -- The people in the gym: the staff at their desks and counters, members in the sauna, on a bike ... (user 2026-12-23).
 task.spawn(require(script:WaitForChild("World"):WaitForChild("GymPeople")).start)
+-- The giant and the place of the Lava set's cutscene (GAME_DESIGN §40.3), after them.
+task.spawn(require(script:WaitForChild("World"):WaitForChild("LavaForgeStage")).start)
 -- ...and the jobs they give (GymQuestConfig).
 require(script:WaitForChild("World"):WaitForChild("GymQuestService")).start()
 

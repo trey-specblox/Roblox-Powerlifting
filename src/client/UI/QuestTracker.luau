@@ -54,6 +54,9 @@ local started = false
 local remotes: QuestRemotes.RemoteSet? = nil
 -- Set by start: shows a fresh set of views from the server.
 local showViews: ((any) -> ())? = nil
+-- The coaches' quests as they stand, by lift (empty until the server has answered), and who hears of new numbers.
+local current: { [string]: any } = {}
+local listeners: { () -> () } = {}
 
 local function clock(seconds: number): string
 	seconds = math.max(0, math.floor(seconds))
@@ -73,6 +76,16 @@ function QuestTracker.show(views: any)
 	if showViews and typeof(views) == "table" then
 		(showViews :: (any) -> ())(views)
 	end
+end
+
+-- The coaches' quests (QuestRemotes.QuestView by lift), for the quest board (QuestsMenu).
+function QuestTracker.views(): { [string]: any }
+	return current
+end
+
+function QuestTracker.onChange(listener: () -> ())
+	table.insert(listeners, listener)
+	listener()
 end
 
 -- Asks the server for today's quests and shows them (tries again shortly if the server was busy).
@@ -175,7 +188,6 @@ function QuestTracker.start()
 	type Row = { frame: Frame, task: TextLabel, timer: TextLabel }
 	local rows: { [string]: Row } = {}
 	-- Server views, and when each finished quest finished here (it leaves the list DONE_SECONDS later).
-	local current: { [string]: any } = {}
 	local finishedAt: { [string]: number } = {}
 	-- When today's quests reset, on this client's clock.
 	local resetAt = os.clock() + 86400
@@ -257,8 +269,8 @@ function QuestTracker.start()
 				row.task.Text = if back then string.format("Done! Go back to %s", person.name) else job.task
 				row.task.TextColor3 = if back then JOB_GREEN else C.white
 				row.timer.Text = if back or job.need <= 1 then ""
-					elseif job.kind == "GoodLifts" then string.format("%d/%d", entry.progress, job.need)
-					else string.format("%s / %s", clock(entry.progress), clock(job.need))
+					elseif job.kind == "Train" or job.kind == "Cardio" or job.kind == "Room" then string.format("%s / %s", clock(entry.progress), clock(job.need))
+					else string.format("%d/%d", entry.progress, job.need)
 			elseif rows[key] then
 				rows[key].frame.Visible = false
 			end
@@ -299,6 +311,9 @@ function QuestTracker.start()
 		end
 		everShown = true
 		draw()
+		for _, listener in ipairs(listeners) do
+			listener()
+		end
 	end
 
 	-- After a meet moved a quest (QuestService.tell sends its lines; CoachDialogue shows them): fresh numbers.

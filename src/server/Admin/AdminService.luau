@@ -27,6 +27,7 @@
 	- DEV TOOLS (user 2026-12-14: trailers and messing around after release): FLY sets the admin's own player attribute
 	  AdminFly, which the client's AdminFly reads (no attribute, no flying); SPAWN / UNDO / CLEAR SPAWNED place props
 	  where the admin looks (AdminSpawner). The free camera is client-only (AdminFreecam): it moves only the admin's view
+	- GO TO and SETS (user 2026-12-24): to anyone in the gym; every gear set and move given, worn and watched (AdminSets)
 	- every use is in the server's log, with whose save it changed
 
 	To add a tool: a new action in `actions` here, and its buttons in client AdminPanel.
@@ -60,6 +61,7 @@ local RankConfig = require(Shared:WaitForChild("Config"):WaitForChild("RankConfi
 local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetLevelConfig"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local AdminSpawner = require(script.Parent:WaitForChild("AdminSpawner"))
+local AdminSets = require(script.Parent:WaitForChild("AdminSets"))
 local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local BodyRefreshService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
 
@@ -571,6 +573,15 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		CelebrationService.play(character, celebration.id, player, true)
 		return true, "Playing " .. string.upper(celebration.name) .. "."
 	end,
+	-- GO TO and SETS (user 2026-12-24, testing on a phone): AdminSets.
+	GoTo = AdminSets.goTo,
+	WearSet = AdminSets.wearSet,
+	WearLook = AdminSets.wearLook,
+	UseMoves = AdminSets.useMoves,
+	PlayMove = AdminSets.playMove,
+	FinishSetQuest = AdminSets.finishQuest,
+	StartSetOver = AdminSets.startOver,
+	SureSpins = AdminSets.sureSpins,
 	-- Makes a celebration (CelebrationConfig id) the admin's own, for free, to test it at a meet without spinning.
 	SetCelebration = function(player: Player, value: any): (boolean, string)
 		if typeof(value) ~= "string" or CelebrationConfig.byId[value] == nil then
@@ -623,6 +634,7 @@ function AdminService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAction[player] = nil
 		warned[player] = nil
+		AdminSets.left(player)
 	end)
 end
 

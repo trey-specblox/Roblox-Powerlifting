@@ -200,11 +200,18 @@ end
 	again: a place far away is only partly loaded on this client (or not at all), so
 	its box grows as the player arrives.
 ]]
+-- (and not more often than this: measured on every look while the player was outside, it was a hitch of its own, 2026-12-24)
+local MEASURE_AGAIN_SECONDS = 4
+local measuredAt: { [Model]: number } = {}
 local function isInside(model: Model, at: Vector3): boolean
 	local known = boxes[model]
 	if known and within(known, at) then
 		return true
 	end
+	if known and os.clock() - (measuredAt[model] or 0) < MEASURE_AGAIN_SECONDS then
+		return false
+	end
+	measuredAt[model] = os.clock() + math.random() -- (not all of them in the same frame)
 	local frame, size = model:GetBoundingBox()
 	local box = { frame = frame, size = size }
 	boxes[model] = box

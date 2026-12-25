@@ -39,6 +39,7 @@ local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
 
 local ServerFolder = script.Parent.Parent
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
+local ProfileOperations = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("ProfileOperations"))
 local CelebrationService = require(ServerFolder:WaitForChild("Meet"):WaitForChild("CelebrationService"))
 local MeetFigures = require(ServerFolder:WaitForChild("Meet"):WaitForChild("MeetFigures"))
 
@@ -113,46 +114,34 @@ local function viewFor(player: Player): CelebrationRemotes.SpinView?
 		return nil
 	end
 	local loadout = PlayerDataService.getLoadout(player)
-	local collected = {}
+	local collected, since = {}, {}
+	local data = PlayerDataService.getData(player)
 	for _, kind in ipairs(LoadoutConfig.Kinds) do
+		since[kind] = if data then ProfileOperations.spinsSinceLegendary(data, kind) else 0
 		collected[kind] = if loadout then #loadout.owned[kind] else 1
 	end
 	-- (The card shows the 1st-attempt slot of each kind.)
 	return {
 		coins = coins, current = PlayerDataService.getCelebration(player, 1), entrance = PlayerDataService.getEntrance(player, 1),
 		failStyle = PlayerDataService.getFailStyle(player, 1), emotes = PlayerDataService.getEmotes(player),
-		collected = collected,
+		collected = collected, owned = if loadout then loadout.owned else {},
+		sinceLegendary = since,
 	}
 end
 
 -- Everything a spin of `kind` can land on: id -> rarity (never a Default).
 local function poolOf(kind: string): { { id: string, rarity: string } }
 	local out = {}
-	if kind == "Entrance" then
-		for _, id in ipairs(EntranceConfig.Order) do
-			local entrance = EntranceConfig.Entrances[id]
-			if entrance.rarity ~= "Default" then
-				table.insert(out, { id = id, rarity = entrance.rarity })
-			end
-		end
-	elseif kind == "Fail" then
-		for id, style in pairs(StationAnimationConfig.FailStyles) do
-			table.insert(out, { id = id, rarity = style.rarity })
-		end
-	elseif kind == "Emote" then
+	if kind == "Emote" then
 		for _, emote in ipairs(EmoteConfig.List) do
 			if emote.rarity ~= "Free" then
 				table.insert(out, { id = emote.id, rarity = emote.rarity })
 			end
 		end
-	else
-		for _, celebration in ipairs(CelebrationConfig.List) do
-			if celebration.rarity ~= "Default" then
-				table.insert(out, { id = celebration.id, rarity = celebration.rarity })
-			end
-		end
+		return out
 	end
-	return out
+	-- (walk-outs, celebrations and fails, the characters' own among them)
+	return LoadoutConfig.spinPool(kind) :: any
 end
 
 -- The ones of one rarity.
@@ -168,7 +157,7 @@ end
 
 -- The roll: a rarity with the gear crates' odds under the spinner's `luck` (or `forced`), then one of its celebrations
 -- at random.
-local function roll(kind: string, forced: string?, luck: number): string
+local function roll(kind: string, forced: string?, luck: number, owns: (string) -> boolean): string
 	local rarity: string? = nil
 	if typeof(forced) == "string" then
 		-- (Studio's forced rarity; one this kind has none of lands like a rolled one, below.)
@@ -190,14 +179,27 @@ local function roll(kind: string, forced: string?, luck: number): string
 	end
 	-- A rarity with none of this kind lands on the nearest one that has some (CelebrationConfig.landingRarity; the card
 	-- shows the same odds).
-	local has, order = {}, {}
-	for _, entry in ipairs(poolOf(kind)) do
-		has[entry.rarity] = true
+	local has: { [string]: boolean }, order = {}, {}
+	if kind == "Emote" then
+		for _, entry in ipairs(poolOf(kind)) do
+			has[entry.rarity] = true
+		end
+	else
+		has = LoadoutConfig.spinHas(kind, owns)
 	end
 	for _, entry in ipairs(GearStatsConfig.Rarities) do
 		table.insert(order, entry.id)
 	end
-	local pool = ofRarity(kind, CelebrationConfig.landingRarity(rarity or "Common", order, has) or "Common")
+	local landed = CelebrationConfig.landingRarity(rarity or "Common", order, has) or "Common"
+	if kind ~= "Emote" then
+		local picked = LoadoutConfig.spinPick(kind, landed, owns, function()
+			return random:NextNumber()
+		end)
+		if picked then
+			return picked
+		end
+	end
+	local pool = ofRarity(kind, landed)
 	if #pool == 0 then
 		for _, entry in ipairs(poolOf(kind)) do
 			table.insert(pool, entry.id)
@@ -215,7 +217,17 @@ local function spin(player: Player, kind: string): (boolean, string, Celebration
 	if RunService:IsStudio() then
 		forced = Workspace:GetAttribute("StudioCelebrationRarity")
 	end
-	local resultId = roll(kind, forced, PlayerDataService.luckMultiplier(player))
+	local data = PlayerDataService.getData(player)
+	if data == nil then
+		return false, "Your save hasn't loaded yet.", nil, nil, 0
+	end
+	-- The sure one (user 2026-12-24: "add pity at 250 spins").
+	if forced == nil and kind ~= "Emote" and ProfileOperations.sureIn(data, kind) == 1 then
+		forced = "Legendary"
+	end
+	local resultId = roll(kind, forced, PlayerDataService.luckMultiplier(player), function(id: string): boolean
+		return ProfileOperations.ownsLoadoutItem(data, kind, id)
+	end)
 	local spinOf = if kind == "Entrance" then PlayerDataService.spinEntrance
 		elseif kind == "Fail" then PlayerDataService.spinFailStyle
 		elseif kind == "Emote" then PlayerDataService.spinEmote

@@ -128,7 +128,9 @@ local function chip(parent: Instance, name: string, position: UDim2, anchorX: nu
 	local label = make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(0, 1),
 		AutomaticSize = Enum.AutomaticSize.X, FontFace = HEAVY, TextSize = 21, TextColor3 = textColour, Text = words, ZIndex = 5,
 		Parent = holder })
-	UIFancy.outline(label, 1.5, INK, 0.3)
+	if textColour ~= INK then -- (dark words with a dark outline run together)
+		UIFancy.outline(label, 1.5, INK, 0.3)
+	end
 	return holder, label
 end
 

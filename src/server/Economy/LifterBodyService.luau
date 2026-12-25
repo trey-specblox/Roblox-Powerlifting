@@ -41,6 +41,7 @@ local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleWear = require(script.Parent:WaitForChild("MuscleWear"))
 local MuscleOutfit = require(script.Parent:WaitForChild("MuscleOutfit"))
+local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
@@ -912,7 +913,8 @@ local function singletWant(singlet: any): MuscleWear.Want
 	local main = c.Black or c.Body or MUSCLE_SHORTS_COLOUR
 	local panel = c.Red or c.Panel or main
 	return { cut = "singlet", main = main, panel = panel, piping = c.Trim or panel,
-		print = if singlet.print and singlet.print.image ~= "rbxassetid://0" then singlet.print else nil }
+		print = if singlet.print and singlet.print.image ~= "rbxassetid://0" then singlet.print else nil,
+		skins = if singlet.skin then { Singlet = singlet.skin } else nil }
 end
 
 -- The worn limb and waist gear onto `want` (`worn`: slot -> ShopConfig id, only what is worn): the lever belt, knee
@@ -927,6 +929,12 @@ local function addMuscleGear(want: MuscleWear.Want, worn: { [string]: string })
 	want.wrists = if wrists then wrists.colours else nil
 	local benchShirt = if worn.BenchShirt then ShopConfig.find(worn.BenchShirt) else nil
 	want.benchShirt = if benchShirt then benchShirt.colours else nil
+	-- (skins: the Lava set, GearSkinConfig)
+	local skins = want.skins or {}
+	skins.Belt = if belt then belt.skin else nil
+	skins.Knees = if knees then knees.skin else nil
+	skins.Wrists = if wrists then wrists.skin else nil
+	want.skins = if next(skins) then skins else nil
 end
 
 local function dressMuscle(player: Player, character: Model, worn: { [string]: string })
@@ -959,18 +967,52 @@ local function dressMuscle(player: Player, character: Model, worn: { [string]: s
 	end
 	-- (the belt and limb gear only with the gear toggle on)
 	addMuscleGear(want, if gearOn then worn else {})
+	-- (2026-12-24) The worn accessory (always), and the outfit: a long coat and what is carried with it. The coat stays
+	-- off at a meet: the referees have to see the singlet, and the bar is there. (With the set's own celebration in a slot
+	-- it is worn there out of sight, "OutfitAway", for the celebration to show: client Meet/FerryMoves.)
+	local props: { string } = {}
+	local accessory = if gearOn and worn.Accessory then ShopConfig.find(worn.Accessory) else nil
+	for _, prop in ipairs(if accessory and accessory.props then accessory.props else {}) do
+		table.insert(props, prop)
+	end
+	local over = if gearOn and worn.Outfit then ShopConfig.find(worn.Outfit) else nil
+	if over and meet then
+		local needed = false
+		for attempt = 1, 3 do
+			local celebration = CelebrationConfig.get(PlayerDataService.getCelebration(player, attempt))
+			needed = needed or (celebration ~= nil and celebration.showsOutfit == true)
+		end
+		if needed then
+			character:SetAttribute("OutfitTucked", true)
+		else
+			over = nil
+		end
+	end
+	character:SetAttribute("OutfitAway", if over and meet then true else nil)
+	if over then
+		for _, prop in ipairs(over.props or {}) do
+			table.insert(props, prop)
+		end
+		if over.coat then
+			want.coat = { main = over.coat.main, lining = over.coat.lining, rope = over.coat.rope, skin = over.skin, cut = over.coat.cut }
+		end
+	end
+	want.props = props
 	-- THE PLAIN SHIRT AND THE SHOES (2026-12-22, GAME_DESIGN §38.8: the shirt is the player's choice, also under the
 	-- meet's singlet): the outfit's shirt unless it is "no shirt" or a bench shirt is worn (the bench shirt replaces
 	-- it, user 2026-11-29); the outfit's shoes always.
+	-- (the black aura takes whatever is under it into its own black: shirt and shoes)
+	-- (`under`: a glow over a colour of its own, the Gold Gale's gold over black)
+	local taken = if over and over.under then over.under elseif want.coat and want.coat.cut == "Aura" then want.coat.main else nil
 	local shirt, shirtColour = picked("Shirt")
 	if shirt and not shirt.none and want.benchShirt == nil then
-		local main = shirtColour or Color3.fromRGB(128, 131, 138)
+		local main = taken or shirtColour or Color3.fromRGB(128, 131, 138)
 		want.top = { style = shirt.id, main = main, trim = shade(main) }
 	end
 	local shoes, shoeColour = picked("Shoes")
 	if shoes then
-		local upper = shoeColour or Color3.fromRGB(232, 232, 228)
-		want.shoes = { Upper = upper, Trim = shade(upper), Sole = if shoes.fixed then shoes.fixed.SneakersSole else nil }
+		local upper = taken or shoeColour or Color3.fromRGB(232, 232, 228)
+		want.shoes = { Upper = upper, Trim = shade(upper), Lace = taken, Sole = if taken then taken elseif shoes.fixed then shoes.fixed.SneakersSole else nil }
 	end
 	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
 	task.spawn(MuscleWear.dress, character, want)
@@ -1214,7 +1256,29 @@ function LifterBodyService.start()
 		end
 		return ok, if not ok then "Your save hasn't loaded yet." elseif on then "Gear on." else "Gear off.", viewFor(player)
 	end
+	-- Pieces that never reached somebody's screen are made anew (MuscleWear.again). Looks only.
+	local lastMissing: { [Player]: number } = {}
+	remotes.missing.OnServerEvent:Connect(function(player: Player, figure: any, names: any)
+		local now = os.clock()
+		if now - (lastMissing[player] or -math.huge) < 1 then
+			return
+		end
+		lastMissing[player] = now
+		if typeof(figure) ~= "Instance" or not figure:IsA("Model") or not figure:IsDescendantOf(workspace) or typeof(names) ~= "table" then
+			return
+		end
+		local asked: { string } = {}
+		for i = 1, 16 do
+			local name = names[i]
+			if typeof(name) ~= "string" then
+				break
+			end
+			table.insert(asked, name)
+		end
+		MuscleWear.again(figure, asked)
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		lastMissing[player] = nil
 		lastAsked[player] = nil
 	end)
 	-- A muscle body's clothes change when its meet starts and ends (dressMuscle: a singlet is required at a meet).

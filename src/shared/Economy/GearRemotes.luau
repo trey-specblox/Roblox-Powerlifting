@@ -17,7 +17,8 @@
 		ScrapPiece    client -> server  (pieceId: string) -> (ok, message, view)
 			Scraps a piece for coins. The server decides the coins, from its rarity.
 		SuitDropped   server -> every client  (news: SuitDropNews)
-			Someone got a rare suit at a meet (GAME_DESIGN §35.12). Display only.
+			Someone got a rare suit at a meet (GAME_DESIGN §35.12), or a Legendary from a crate (`crate`; not sent to the
+			opener). Display only.
 		SuitCutscene  server -> one client  (news: SuitCutsceneNews)
 			The coach's cutscene for the suit they just won. Display only.
 		StartSuitTest  client -> server  (pieceId: string) -> (ok, message)
@@ -49,6 +50,8 @@ export type SuitDropNews = {
 	name: string,
 	userId: number,
 	suitName: string,
+	-- A Legendary out of a crate, not a suit at a meet (GAME_DESIGN §40.3).
+	crate: boolean?,
 }
 
 export type GearView = {

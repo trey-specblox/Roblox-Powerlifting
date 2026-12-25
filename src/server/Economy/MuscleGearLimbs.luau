@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 --[[
 	MuscleGearLimbs: the gear worn round a LIMB of the muscle body, fitted to that body at run time (GAME_DESIGN §38.2,
 	§38.8): knee sleeves, knee wraps and wrist wraps. The torso garments (singlet, shorts) and the belt are
@@ -28,6 +30,7 @@
 
 local AssetService = game:GetService("AssetService")
 
+local OutlineMaths = require(script.Parent:WaitForChild("OutlineMaths"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 
 local MuscleGearLimbs = {}
@@ -46,6 +49,9 @@ export type Cloth = {
 	triangles: number,
 	-- (a jogger leg only: its top ring's points, 0-based, in order round the leg: MuscleWear sews the seat's hem to it)
 	rim: { number }?,
+	-- (how the limb runs, for a skin's picture round it: MuscleGear.bandUV; `outer` is the side away from the body, so
+	--  the two sides of a pair are mirror images)
+	frame: { at: Vector3, down: Vector3, front: Vector3, outer: Vector3 }?,
 }
 
 type Joints = { [string]: { inChild: Vector3 } }
@@ -109,40 +115,7 @@ local function bothSides(body: Instance, rest: { [string]: CFrame }, name: strin
 end
 
 -- 2D convex hull (monotone chain); points { x, y }.
-local function hull(pts: { { number } }): { { number } }
-	table.sort(pts, function(a, b)
-		if a[1] ~= b[1] then
-			return a[1] < b[1]
-		end
-		return a[2] < b[2]
-	end)
-	if #pts < 3 then
-		return pts
-	end
-	local function cross(o, a, b)
-		return (a[1] - o[1]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[1] - o[1])
-	end
-	local lower: { { number } }, upper: { { number } } = {}, {}
-	for _, p in ipairs(pts) do
-		while #lower >= 2 and cross(lower[#lower - 1], lower[#lower], p) <= 0 do
-			table.remove(lower)
-		end
-		table.insert(lower, p)
-	end
-	for i = #pts, 1, -1 do
-		local p = pts[i]
-		while #upper >= 2 and cross(upper[#upper - 1], upper[#upper], p) <= 0 do
-			table.remove(upper)
-		end
-		table.insert(upper, p)
-	end
-	table.remove(lower)
-	table.remove(upper)
-	for _, p in ipairs(upper) do
-		table.insert(lower, p)
-	end
-	return lower
-end
+local hull = OutlineMaths.hull
 
 -- The polygon's radius from (cx, cy) along each of the KF angles (0 = +x of the plane, counter-clockwise).
 local function radial(poly: { { number } }, cx: number, cy: number): { number }
@@ -198,6 +171,7 @@ local function limbOutline(pts: { Vector3 }, origin: Vector3, down: Vector3, fro
 	local hulls: { { { number } }? } = table.create(n)
 	local known: { number } = {}
 	for i = 1, n do
+		OutlineMaths.breathe()
 		if #buckets[i] >= 6 then
 			hulls[i] = hull(buckets[i])
 			table.insert(known, i)
@@ -1092,8 +1066,12 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 		return back
 	end
 	for _, degrees in ipairs(if wrap then MuscleGearLimbs.KneeBends else MuscleGearLimbs.SleeveBends) do
+		OutlineMaths.breathe()
 		local bend = math.rad(degrees)
 		for i = 1, skinCount do
+			if i % 200 == 0 then
+				OutlineMaths.breathe()
+			end
 			local back = underCloth(pts[i], i, bend)
 			local sBack = (back - f.knee):Dot(f.down)
 			local sBand = if wrap then sBack else shifted(sBack, angleOf(back))
@@ -1156,6 +1134,7 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 			joints = jointNames,
 			helpers = { [helper] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z } } },
 			triangles = #built.faces // 4,
+			frame = { at = f.knee, down = f.down, front = f.front, outer = f.side },
 		}
 	else
 		-- (two short accent stripes on the outer side angled toward the back: one under the top edge, one over the
@@ -1267,6 +1246,7 @@ function MuscleGearLimbs.knee(body: Instance, rest: { [string]: CFrame }, joints
 	local front = f.front * capPush
 	return {
 		piece = { points = points, faces = faces, colours = colours, follow = followOf },
+		frame = { at = f.knee, down = f.down, front = f.front, outer = f.side },
 		joints = jointNames,
 		helpers = {
 			[helper] = { ["in"] = upperName, half_of = lowerName, at = { f.knee.X, f.knee.Y, f.knee.Z } },
@@ -1854,6 +1834,7 @@ function MuscleGearLimbs.wrist(body: Instance, rest: { [string]: CFrame }, joint
 	local points, faces, colours, followOf = tube(o, wristAt, down, front, lateral, 32, rings, marks, follow, bump)
 	return {
 		piece = { points = points, faces = faces, colours = colours, follow = followOf },
+		frame = { at = wristAt, down = down, front = front, outer = lateral },
 		joints = { armName, handName, helper },
 		helpers = { [helper] = { ["in"] = armName, half_of = handName, at = { wristAt.X, wristAt.Y, wristAt.Z } } },
 		triangles = #faces // 4,

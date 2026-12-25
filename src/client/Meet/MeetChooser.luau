@@ -30,6 +30,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
 local MeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetConfig"))
+local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
 local MeetFolder = Shared:WaitForChild("Meet")
 local AttemptChoice = require(MeetFolder:WaitForChild("AttemptChoice"))
 local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
@@ -37,6 +38,7 @@ local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MeetPanelParts = require(script.Parent:WaitForChild("MeetPanelParts"))
 local MeetChoiceMath = require(script.Parent:WaitForChild("MeetChoiceMath"))
+local GymJobs = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GymJobs"))
 local P = MeetPanelParts.Colours
 
 local MeetChooser = {}
@@ -96,6 +98,37 @@ end
 	Builds it into `parent`, whose top-left corner is the panel's. On a phone there are no key hints and the panel is
 	shorter by their line.
 ]]
+-- The quest this attempt could still count for (a set quest: GymQuestConfig CleanLift, PerfectMeet): whose it is and the
+-- least this attempt may weigh. Nil when there is none, a miss or a light attempt already lost it, or any weight will do.
+local function questNeeds(state: MockMeetRemotes.MeetState): (string?, number?)
+	local view, lift = GymJobs.view(), state.lift
+	-- (a Mock Meet has no level and counts for nothing)
+	if view == nil or lift == nil or state.level == nil then
+		return nil, nil
+	end
+	local taken = state.attempts[lift] or {}
+	local kg = GymQuestConfig.cleanKg(state.competitionNumber[lift] or 0, #taken + 1, STEP)
+	if kg == nil then
+		return nil, nil
+	end
+	for id in pairs(GymQuestConfig.Lines) do
+		local entry = view.jobs[id]
+		local job = if entry and entry.state == "Active" then GymQuestConfig.job(id, entry.job) else nil
+		if job and ((job.kind == "CleanLift" and job.lift == lift) or job.kind == "PerfectMeet") then
+			local clean = true
+			for other, history in pairs(state.attempts) do
+				if other == lift or job.kind == "PerfectMeet" then
+					clean = clean and GymQuestConfig.stillClean(state.competitionNumber[other] or 0, history, STEP)
+				end
+			end
+			if clean then
+				return string.upper(id), kg
+			end
+		end
+	end
+	return nil, nil
+end
+
 function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 	local H = if TOUCH then LOCK_Y + LOCK_H + 16 else KEYS_Y + 38
 	local panel = MeetPanelParts.panel(parent, "ChoosePanel", W, H)
@@ -504,6 +537,7 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			box.Text = if kg then MeetPanelParts.kg(kg) else ""
 		end
 		local over = kg ~= nil and cn > 0 and AttemptChoice.isOverLimit(cn, kg)
+		local questBy, questKg = questNeeds(state)
 		if problem and kg then
 			-- (short enough to read at this size: the range, or the step)
 			local low, high = state.minKg or 0, state.maxKg or math.huge
@@ -512,6 +546,8 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 				else string.format("STEPS OF %s KG ONLY", MeetPanelParts.kg(STEP)), P.red)
 		elseif over then
 			jump.Text = bright("NO RECORDS THIS HEAVY", P.purple)
+		elseif kg and questKg and kg < questKg - 1e-6 then
+			jump.Text = bright(string.format("%s NEEDS %s KG", questBy or "", MeetPanelParts.kg(questKg)), P.yellow)
 		elseif kg and last then
 			local by = kg - last
 			jump.Text = if by == 0 then "SAME AS YOUR LAST LIFT"

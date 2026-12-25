@@ -1,0 +1,259 @@
+{
+ "about": "Sun Wukong, the Monkey King of the old novel (References/Sun Wukong Study.md): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Wukong_Colour": {
+   "file": "art/ui/wukong/wukong_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://80377563630993"
+    },
+    {
+     "image": "rbxassetid://109473045144814"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://92631750399770"
+   }
+  },
+  "Wukong_Glow": {
+   "file": "art/ui/wukong/wukong_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://80503456761418"
+    },
+    {
+     "image": "rbxassetid://85913123414831"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://126701239593065"
+   }
+  },
+  "Skyfire_Colour": {
+   "file": "art/ui/wukong/skyfire_colour.png",
+   "ids": {
+    "image": "rbxassetid://115665714865584"
+   }
+  },
+  "Skyfire_Glow": {
+   "file": "art/ui/wukong/skyfire_glow.png",
+   "ids": {
+    "image": "rbxassetid://128935016997953"
+   }
+  },
+  "Skyfire_Flame": {
+   "file": "art/ui/wukong/skyfire_flame.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://114800278557955"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://105078005637084"
+   }
+  },
+  "Skyfire_Bolt": {
+   "file": "art/ui/wukong/skyfire_bolt.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://140342834970086"
+    },
+    {
+     "image": "rbxassetid://88796153487500"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://117973839154526"
+   }
+  },
+  "King_Colour": {
+   "file": "art/ui/wukong/king_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://124009404276828"
+    },
+    {
+     "image": "rbxassetid://140034607095830"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://134468893338496"
+   }
+  },
+  "King_Metal": {
+   "file": "art/ui/wukong/king_metal.png",
+   "ids": {
+    "image": "rbxassetid://110800147687432"
+   }
+  },
+  "King_Rough": {
+   "file": "art/ui/wukong/king_rough.png",
+   "ids": {
+    "image": "rbxassetid://130505530162890"
+   }
+  },
+  "King_Glow": {
+   "file": "art/ui/wukong/king_glow.png",
+   "ids": {
+    "image": "rbxassetid://119595474931911"
+   }
+  },
+  "Wukong_Face": {
+   "file": "art/images/WukongFace01.png",
+   "ids": {
+    "image": "rbxassetid://103395922411097"
+   }
+  },
+  "Move_OneLeap": {
+   "file": "art/ui/wukong/move_one_leap.png",
+   "ids": {
+    "image": "rbxassetid://100617695897475"
+   }
+  },
+  "Move_TheKingWakes": {
+   "file": "art/ui/wukong/move_the_king_wakes.png",
+   "ids": {
+    "image": "rbxassetid://130504843205918"
+   }
+  },
+  "Move_UnderTheMountain": {
+   "file": "art/ui/wukong/move_under_the_mountain.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://120111234782575"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://123724188119541"
+   }
+  }
+ },
+ "models": {
+  "WukongProps_01": {
+   "file": "art/exports/WukongProps_01.glb",
+   "ids": {
+    "model": "rbxassetid://107246286119506"
+   }
+  },
+  "WukongProps_02": {
+   "file": "art/exports/WukongProps_02.glb",
+   "ids": {
+    "model": "rbxassetid://92504241371512"
+   }
+  },
+  "WukongScene_01": {
+   "file": "art/exports/WukongScene_01.glb",
+   "ids": {
+    "model": "rbxassetid://87294895355821"
+   }
+  }
+ },
+ "sounds": {
+  "Wukong_OneLeap": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/OneLeap.ogg",
+   "ids": {
+    "audio": "rbxassetid://101554205095857"
+   }
+  },
+  "Wukong_CloudArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/CloudArrive.ogg",
+   "ids": {
+    "audio": "rbxassetid://87277690206603"
+   }
+  },
+  "Wukong_TheKingWakes": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/TheKingWakes.ogg",
+   "ids": {
+    "audio": "rbxassetid://106711070262595"
+   }
+  },
+  "Wukong_CloudLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/CloudLeave.ogg",
+   "ids": {
+    "audio": "rbxassetid://71632731485703"
+   }
+  },
+  "Wukong_KingRage": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/KingRage.ogg",
+   "ids": {
+    "audio": "rbxassetid://124780976583121"
+   }
+  },
+  "Wukong_MountainFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/MountainFail.ogg",
+   "ids": {
+    "audio": "rbxassetid://123308768647192"
+   }
+  },
+  "Wukong_CloudSnap": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/CloudSnap.ogg",
+   "ids": {
+    "audio": "rbxassetid://115579982712899"
+   }
+  },
+  "Fx_OneLeap": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/OneLeap_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://102957837396742"
+   }
+  },
+  "Fx_CloudArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/CloudArrive_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://129847098554631"
+   }
+  },
+  "Fx_TheKingWakes": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/TheKingWakes_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://109378069007151"
+   }
+  },
+  "Fx_CloudLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/CloudLeave_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://80336056587365"
+   }
+  },
+  "Fx_KingRage": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/KingRage_fx.ogg",
+   "replaced": [
+    {
+     "audio": "rbxassetid://110872975470178"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://84062833605234"
+   }
+  },
+  "Fx_MountainFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/MountainFail_fx.ogg",
+   "replaced": [
+    {
+     "audio": "rbxassetid://109953666811462"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://116749690926227"
+   }
+  },
+  "Theme": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/Theme.ogg",
+   "ids": {
+    "audio": "rbxassetid://116900451295586"
+   }
+  },
+  "Fx_SpotterSquash": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/SpotterSquash_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://94133411980982"
+   }
+  },
+  "Fx_SpotterPop": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CloudKing/SpotterPop_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://131947153689527"
+   }
+  }
+ }
+}

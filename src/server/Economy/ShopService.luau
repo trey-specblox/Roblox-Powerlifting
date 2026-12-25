@@ -39,6 +39,7 @@ local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 
 local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 local RoomProps = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("RoomProps"))
 
 local ShopService = {}
@@ -123,17 +124,17 @@ local function openCrateItem(player: Player, itemId: any): (boolean, string, str
 		return false, "That crate isn't yours.", nil, nil, nil
 	end
 	-- (the opener's luck from the cow's wheel moves the rarities' odds: GAME_DESIGN §40.7)
-	local piece = GearStats.roll(crateRandom, crate, PlayerDataService.luckMultiplier(player))
 	-- Studio only: the workspace attribute StudioCrateRarity forces what comes out, to see every reveal.
 	local forced: any = forcedRarity[player]
 	if forced == nil and RunService:IsStudio() then
 		forced = Workspace:GetAttribute("StudioCrateRarity")
 	end
-	if GearStats.rarity(forced) then
-		piece.rarity = forced
-	end
+	local piece = GearStats.roll(crateRandom, crate, PlayerDataService.luckMultiplier(player), forced)
 	local outcome, pieceId = PlayerDataService.openCrateItem(player, itemId, piece, GearStatsConfig.MaxPieces)
 	if outcome == "Opened" then
+		if piece.rarity == "Legendary" and GearStats.setOf(piece.look) then
+			GearService.announceLegendary(player, piece)
+		end
 		return true, GearStats.pieceName(piece) .. "!", pieceId, piece, crate.id
 	elseif outcome == "Full" then
 		return false, string.format("Your gear is full (%d pieces). Scrap some first.", GearStatsConfig.MaxPieces), nil, nil, nil

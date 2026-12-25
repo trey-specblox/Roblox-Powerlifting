@@ -15,6 +15,8 @@
 		              Until the animation is uploaded the crate drops in by itself instead (CrateIntro).
 		THE REEL      gear cards race past a marker and slow onto the prize (the reel the Shop had, §35.12): display only,
 		              the other cards rolled on the same odds, so it never fakes a near miss.
+		A LEGENDARY   the light is its set's colour, and instead of the reel its set's cutscene plays and it is on your lifter
+		              (LegendaryReveal).
 		THE RESULT    the piece's picture, rarity, name and stats, with WEAR, SCRAP and CLOSE.
 
 	No free skip: the decision is that skipping the basic opening comes only with the skip pass (§40.3, not built yet).
@@ -44,6 +46,9 @@ local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
+local CrateBurst = require(script.Parent:WaitForChild("CrateBurst"))
+local SceneFigure = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SceneFigure"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -57,6 +62,8 @@ local CARDS_PER_FRAME = 6
 -- How far in front of the character the crate lands, and the close camera's place beside them (studs).
 local CRATE_AHEAD = 5
 local CONFIRM_SECONDS = 3
+
+local FLASH_COLOUR = Color3.fromRGB(255, 240, 185)
 
 local player = Players.LocalPlayer
 local busy = false
@@ -154,7 +161,7 @@ local function buildScreen(): Screen
 	local result = make("Frame", { Name = "Result", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false,
 		ZIndex = 6, Parent = panel })
 	local flash = make("Frame", { Name = "Flash", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		SizeConstraint = Enum.SizeConstraint.RelativeXX, Size = UDim2.fromScale(0, 0), BackgroundColor3 = Color3.fromRGB(255, 240, 185),
+		SizeConstraint = Enum.SizeConstraint.RelativeXX, Size = UDim2.fromScale(0, 0), BackgroundColor3 = FLASH_COLOUR,
 		BorderSizePixel = 0, Visible = false, ZIndex = 20, Parent = gui })
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = flash })
 	local sounds: { [string]: Sound } = {}
@@ -548,7 +555,7 @@ end
 
 -- The character lifts the crate, sets it down and unlocks it (GearStatsConfig.CrateOpen), then the light fills the
 -- screen. Yields. Returns false (nothing done) when it can't play, so the drop-in plays instead.
-local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animation: Animation): boolean
+local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animation: Animation, legendary: Color3?): (boolean, CrateBurst.Crate?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -566,6 +573,9 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 	pcall(function()
 		ContentProvider:PreloadAsync({ animation })
 	end)
+	if legendary then
+		LegendaryReveal.fetch()
+	end
 	local gripLeft, gripRight, handWidth = measureGrip(character, animation)
 	local template = ReplicatedStorage:FindFirstChild(ShopRemotes.CRATE_MODEL_NAME)
 	if gripLeft and gripRight and handWidth and template and template:IsA("Model") then
@@ -691,6 +701,11 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 				play(s, "Drop")
 			end
 		end
+		-- (a Legendary does not open: it starts to shake)
+		if legendary and t >= OPEN.Lid then
+			track:AdjustSpeed(0)
+			break
+		end
 		local lidU = math.clamp((t - OPEN.Lid) / INTRO.LidSeconds, 0, 1)
 		poseCrate(parts, at, if lidU > 0 then INTRO.LidDegrees * backOut(lidU) else 0,
 			if t >= OPEN.Latches then t - OPEN.Latches else nil)
@@ -714,6 +729,32 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 			break
 		end
 		RunService.RenderStepped:Wait()
+	end
+	local kept: CrateBurst.Crate? = nil
+	if legendary then
+		local middle, size = parts.model:GetBoundingBox()
+		local one: CrateBurst.Crate = {
+			model = parts.model,
+			pose = function(at: CFrame, lidDegrees: number)
+				poseCrate(parts, at, lidDegrees, 9)
+			end,
+			home = home,
+			middle = Vector3.new(middle.X, floorY, middle.Z),
+			size = size,
+			ahead = ahead,
+			colour = legendary,
+		}
+		kept = one
+		CrateBurst.pullIn(one, character, nearEye, mid, function(view: CFrame)
+			cameraView = view
+			camera.Focus = view * CFrame.new(0, 0, -6)
+		end, function(filled: number)
+			s.flash.Visible = filled > 0
+			s.flash.Size = UDim2.fromScale(2.4 * filled * filled, 2.4 * filled * filled)
+		end)
+		track:Stop(0.1)
+		releaseCamera()
+		return true, kept
 	end
 	-- Behind the full light: the crate goes, the character stands back up and the camera comes back.
 	track:Stop(0.3)
@@ -844,7 +885,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 	end
 	line("Rarity", 246, 34, string.upper(rarity.id), rarity.colour, SIZES.heading, true)
 	line("Name", 280, 26, string.upper(look.name), C.white, SIZES.body, true)
-	line("Stats", 306, 22, GearStats.statText(piece.rarity) .. "  ·  HELPS " .. GearStats.liftsText(piece.slot), C.muted, SIZES.small, false)
+	line("Stats", 306, 22, table.concat({ GearStats.pieceText(piece) }, "  ·  "), C.yellow, SIZES.small, false)
 	local note = line("Note", 330, 20, "", C.yellow, SIZES.small, false)
 	-- The rarity's colour flashes round the panel, longer and brighter the better it is.
 	local edge = s.panel:FindFirstChildOfClass("UIStroke")
@@ -918,11 +959,8 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 	end
 end
 
---[[
-	Plays the whole opening of `crate`, landing on `piece` (already saved by the server as `pieceId`). Yields until the
-	player closes the result. Does nothing while another opening is playing.
-]]
-function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece)
+-- Runs `show` with the player standing still and the menus and prompts away, and puts everything back whatever happens.
+local function staged(show: (s: Screen) -> ())
 	if busy then
 		return
 	end
@@ -943,20 +981,7 @@ function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece:
 		walk, jump, power = humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower
 		humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower = 0, 0, 0
 	end
-	local ok, problem = pcall(function()
-		local animation = openAnimation()
-		if animation == nil or not characterOpening(s, crate, animation) then
-			worldOpening(s, crate)
-		end
-		-- The reel comes up behind the light, which then fades off it.
-		s.shade.BackgroundTransparency = 0.35
-		s.panel.Visible = true
-		local fade = TweenService:Create(s.flash, TweenInfo.new(INTRO.FadeSeconds), { BackgroundTransparency = 1 })
-		fade:Play()
-		runReel(s, crate, piece)
-		s.flash.Visible = false
-		showResult(s, pieceId, piece)
-	end)
+	local ok, problem = pcall(show, s)
 	if not ok then
 		warn("[CrateOpening] " .. tostring(problem))
 	end
@@ -970,6 +995,52 @@ function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece:
 	PromptController.hide("CrateOpening", false)
 	MenuKeys.setTalking(false)
 	busy = false
+end
+
+--[[
+	Plays the whole opening of `crate`, landing on `piece` (already saved by the server as `pieceId`). Yields until the
+	player closes the result. Does nothing while another opening is playing.
+]]
+function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece)
+	staged(function(s: Screen)
+		local set = if LegendaryReveal.isFor(piece) then GearStats.setOf(piece.look) else nil
+		s.flash.BackgroundColor3 = if set then set.colour else FLASH_COLOUR
+		local animation = openAnimation()
+		local opened, kept = false, nil :: CrateBurst.Crate?
+		if animation then
+			opened, kept = characterOpening(s, crate, animation, if set then set.colour else nil)
+		end
+		if not opened then
+			worldOpening(s, crate)
+		end
+		if set then
+			LegendaryReveal.play(pieceId, piece, function()
+				s.flash.Visible = false
+			end, kept)
+			if kept then
+				kept.model:Destroy()
+			end
+			if player.Character then
+				SceneFigure.show(player.Character) -- (whatever happened, they are seen again)
+			end
+			return
+		end
+		-- The reel comes up behind the light, which then fades off it.
+		s.shade.BackgroundTransparency = 0.35
+		s.panel.Visible = true
+		local fade = TweenService:Create(s.flash, TweenInfo.new(INTRO.FadeSeconds), { BackgroundTransparency = 1 })
+		fade:Play()
+		runReel(s, crate, piece)
+		s.flash.Visible = false
+		showResult(s, pieceId, piece)
+	end)
+end
+
+-- A Legendary's cutscene again, for a piece the player owns (the INVENTORY's REPLAY).
+function CrateOpening.replay(piece: GearStats.Piece)
+	staged(function()
+		LegendaryReveal.replay(piece)
+	end)
 end
 
 return CrateOpening

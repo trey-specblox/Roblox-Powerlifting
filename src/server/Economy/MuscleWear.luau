@@ -36,9 +36,12 @@ local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("Clothe
 local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachBodyConfig"))
 
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
+local MuscleCoat = require(script.Parent:WaitForChild("MuscleCoat"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 local MuscleGearFit = require(script.Parent:WaitForChild("MuscleGearFit"))
 local MuscleGearLimbs = require(script.Parent:WaitForChild("MuscleGearLimbs"))
+local MuscleSkin = require(script.Parent:WaitForChild("MuscleSkin"))
+local WornProps = require(script.Parent:WaitForChild("WornProps"))
 
 local MuscleWear = {}
 
@@ -61,6 +64,12 @@ export type Want = {
 	top: { style: string, main: Color3, trim: Color3 }?,
 	-- sneakers: the upper, the sole, the toe cap / heel tab / collar, the lace strip; or none (bare feet)
 	shoes: { [string]: Color3 }?,
+	-- skins (GearSkinConfig, by band: Singlet, Belt, Knees, Wrists): a glowing picture round that piece, or none
+	skins: { [string]: string }?,
+	-- a long open coat over everything (MuscleCoat): its cloth, lining and rope, in a skin's materials when `skin` is set
+	coat: { main: Color3, lining: Color3, rope: Color3, skin: string?, cut: string? }?,
+	-- solid things worn or carried, by name (WornPropConfig: a mask, a token, a lantern, an oar), laid on the clothes
+	props: { string }?,
 }
 
 -- (raised from 60 / 40 on 2026-12-22: a body's plain clothes add up to seven fits, a shirt's body and sleeves, the
@@ -77,7 +86,7 @@ local BELT_CLEAR_BARE, BELT_CLEAR_CLOTH = 0.02, 0.045 -- the belt's inner face o
 -- speckled; the game's own Suit_RoughCanvas weave reads clearly as cloth but is a little darker and a bolder look.
 local COTTON = Enum.Material.Plastic
 local SERIAL = "MuscleWearSerial" -- on the character: the latest request wins
-local OLD_KEEP = 3 -- seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
+local OLD_KEEP = 8 -- (3 until 2026-12-24, MuscleWearGate READY_MAX_OVER_OLD) seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
 local TINT_AFTER = 0.6 -- seconds after the swap before legs or arms take their new cloth's colour (see dress)
 local CLEAR_NOTICE = 0.15 -- seconds between the news that a body's clothes are coming off and their going
 local BARE_MAX = 12 -- seconds a body cleared of its clothes (regrow) is marked bare at most, should no dress follow
@@ -116,6 +125,17 @@ local function newStore<T>(limit: number, drop: ((T) -> ())?)
 		end
 		values[key] = value
 	end
+	function store.forget(key: string)
+		local at = table.find(order, key)
+		if at then
+			table.remove(order, at)
+		end
+		local gone = values[key]
+		values[key] = nil
+		if gone ~= nil and drop then
+			drop(gone)
+		end
+	end
 	return store
 end
 
@@ -124,6 +144,10 @@ local fits = newStore(MAX_FITS, nil :: ((any) -> ())?)
 local built = newStore(MAX_BUILT, function(entry: Built)
 	entry.part:Destroy()
 end)
+-- (which built piece a worn one was copied from: a number on the piece, MADE, and its key here. See MuscleWear.again)
+local MADE = "MuscleWearMade"
+local madeKeys: { [number]: string } = {}
+local madeCount = 0
 local fitting: { [string]: boolean } = {} -- a fit under way: others wanting the same one wait for it
 
 local function hex(c: Color3): string
@@ -179,6 +203,10 @@ local function copyOf(key: string, make: () -> (MeshPart?, Vector3)): (MeshPart?
 			return nil, centre
 		end
 		have = { part = part, centre = centre }
+		madeCount += 1
+		madeKeys[madeCount] = key
+		madeKeys[madeCount - MAX_BUILT * 4] = nil
+		part:SetAttribute(MADE, madeCount)
 		built.put(key, have)
 	end
 	local entry = have :: Built
@@ -335,8 +363,25 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 	-- (an all-over print, the TTT singlet 2026-12-19: the cloth itself carries the picture; its printed colours are built
 	--  white so the picture shows true, the trims keep theirs)
 	local wrap = if want.print and want.print.mode == "wrap" and cut == "singlet" and t.rest.UpperTorso then want.print else nil
+	local skins = want.skins or {}
+	local singletSkin = if cut == "singlet" and t.rest.UpperTorso then MuscleSkin.of(skins.Singlet) else nil
+	-- (a skinned singlet's rocks stop at the belt worn over it)
+	local underBelt: { number }? = nil
+	if singletSkin and belt then
+		local low, high = math.huge, -math.huge
+		for i = 2, #belt.points, 3 do
+			low, high = math.min(low, belt.points[i]), math.max(high, belt.points[i])
+		end
+		underBelt = { low - 0.02, high + 0.02 }
+	end
 	local cloth, centre = copyOf(string.format("%s|%s|%s%s%s|%s%s", body, cut, hex(want.main), hex(want.panel), hex(want.piping),
-		if wrap then wrap.image else "", if tucked then topKey else ""), function()
+		if singletSkin then skins.Singlet .. (if underBelt then "Belted" else "") elseif wrap then wrap.image else "", if tucked then topKey else ""), function()
+		if singletSkin then
+			local chest = t.rest.UpperTorso
+			return MuscleSkin.build(lower, singletSkin, "Singlet", { Main = want.main, Panel = want.panel, Piping = want.piping },
+				{ at = chest.Position, down = -chest.UpVector, front = chest.LookVector,
+				outer = chest.RightVector }, fitted.joints, MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers), underBelt)
+		end
 		if wrap then
 			local part, at = MuscleGear.build(fitted.singlet, { Main = Color3.new(1, 1, 1), Panel = Color3.new(1, 1, 1),
 				Piping = want.piping }, fitted.joints, MuscleGear.bindPlaces(fitted.joints, t.rest, fitted.helpers),
@@ -392,8 +437,14 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			Bright = lever:Lerp(Color3.new(1, 1, 1), 0.35), Badge = BELT_BADGE,
 		}
 		local fittedBelt = belt
-		local part, beltCentre = copyOf(string.format("%s|belt%.3f|%s%s%s%s", body, beltClear, hex(palette.Outer),
-			hex(palette.Lining), hex(palette.Stitch), hex(palette.Lever)), function()
+		local beltSkin = MuscleSkin.of(skins.Belt)
+		local part, beltCentre = copyOf(string.format("%s|belt%.3f|%s%s%s%s%s", body, beltClear, hex(palette.Outer),
+			hex(palette.Lining), hex(palette.Stitch), hex(palette.Lever), if beltSkin then skins.Belt else ""), function()
+			if beltSkin then
+				local hips = t.rest.LowerTorso
+				return MuscleSkin.build(fittedBelt, beltSkin, "Belt", palette, { at = hips.Position,
+					down = -hips.UpVector, front = hips.LookVector, outer = hips.RightVector })
+			end
 			return MuscleGear.build(fittedBelt, palette)
 		end)
 		if part then
@@ -406,8 +457,9 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		end
 	end
 	-- The limb gear (MuscleGearLimbs): one fit per body, side and kind, one built piece per fit and colours.
+	-- (`skinned`: the skin's band, for a piece that can wear one)
 	local function limb(name: string, fitKey: string, make: () -> any, palette: { [string]: Color3 }, anchor: string,
-		material: Enum.Material?)
+		material: Enum.Material?, skinned: string?)
 		local cloth = fitOnce(body .. "|" .. fitKey, make)
 		if cloth == nil or not alive() then
 			return
@@ -417,7 +469,15 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			table.insert(names, key .. hex(colour))
 		end
 		table.sort(names)
+		local skin = if skinned and cloth.frame then MuscleSkin.of(skins[skinned]) else nil
+		if skin then
+			table.insert(names, skins[skinned :: string])
+		end
 		local part, limbCentre = copyOf(body .. "|" .. fitKey .. "|" .. table.concat(names), function()
+			if skin then
+				return MuscleSkin.build(cloth.piece, skin, skinned :: string, palette,
+					cloth.frame, cloth.joints, MuscleGear.bindPlaces(cloth.joints, t.rest, cloth.helpers))
+			end
 			return MuscleGear.build(cloth.piece, palette, cloth.joints, MuscleGear.bindPlaces(cloth.joints, t.rest, cloth.helpers))
 		end)
 		if part then
@@ -446,7 +506,7 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		for _, side in ipairs({ "Left", "Right" }) do
 			limb(side .. (if kind == "wrap" then "KneeWrap" else "KneeSleeve"), "knee" .. kind .. side, function()
 				return MuscleGearLimbs.knee(t.body, t.rest, t.joints :: any, side, kind)
-			end, palette, side .. "UpperLeg")
+			end, palette, side .. "UpperLeg", nil, "Knees")
 		end
 	end
 	local wrists = want.wrists
@@ -456,7 +516,7 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		for _, side in ipairs({ "Left", "Right" }) do
 			limb(side .. "WristWrap", "wrist" .. side, function()
 				return MuscleGearLimbs.wrist(t.body, t.rest, t.joints :: any, side)
-			end, palette, side .. "LowerArm")
+			end, palette, side .. "LowerArm", nil, "Wrists")
 		end
 	end
 	-- The bench shirt (2026-12-12): its body fitted like the singlet (MuscleGearFit.benchShirt), its sleeves like the
@@ -549,6 +609,75 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			end
 		end
 	end
+	-- (what the props are laid on: the garment itself, a shirt over it, the belt, the coat)
+	local surfaces: WornProps.Points = { lower.points }
+	if fittedTop and fittedTop.singlet then
+		table.insert(surfaces, fittedTop.singlet.points)
+	end
+	if belt then
+		table.insert(surfaces, belt.points)
+	end
+	-- The coat (MuscleCoat): over all of it, from the loose long-sleeved shirt's own fit.
+	local coat = want.coat
+	if coat then
+		local coatSkin = MuscleSkin.of(coat.skin)
+		local fittedCoat: MuscleCoat.Coat? = fitOnce(string.format("%s|coat%s%s%s%s", body, cut, if belt then "belt" else "",
+			if singletSkin then "thick" else "", coat.cut or ""), function(): any
+			local shell = MuscleGearFit.top(t.body, t.rest, jointAt, width, "LongSleeve", "loose", nil)
+			local sleeves: { [string]: any } = {}
+			local arms: { [string]: { Vector3 } } = {}
+			for _, side in ipairs({ "Left", "Right" }) do
+				sleeves[side] = MuscleGearLimbs.sleeve(t.body, t.rest, t.joints :: any, side, "LongSleeve")
+				local places = {}
+				for k, pair in ipairs({ { "Shoulder", "UpperArm" }, { "Elbow", "LowerArm" }, { "Wrist", "Hand" } }) do
+					local rest, info = t.rest[side .. pair[2]], (t.joints :: any)[side .. pair[1]]
+					if rest and info then
+						places[k] = rest.Position + info.inChild
+					end
+				end
+				arms[side] = places
+			end
+			if shell == nil or sleeves.Left == nil or sleeves.Right == nil or #arms.Left < 3 or #arms.Right < 3 then
+				return nil
+			end
+			local under = { { points = lower.points, past = if singletSkin then 0.09 else 0.01 } }
+			if belt then
+				table.insert(under, { points = belt.points, past = if MuscleSkin.of(skins.Belt) then 0.09 else 0.01 })
+			end
+			return MuscleCoat.fit({ piece = shell.singlet, joints = shell.joints, helpers = shell.helpers }, sleeves :: any, jointAt, arms,
+				under, MuscleCoat.skin(t.body, t.rest, { "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }), coat.cut)
+		end)
+		if fittedCoat and alive() then
+			local fc = fittedCoat
+			local palette = { Main = coat.main, Lining = coat.lining, Rope = coat.rope }
+			local part, coatCentre = copyOf(string.format("%s|coat%s|%s%s%s%s", body, cut .. (if belt then "belt" else ""), hex(coat.main),
+				hex(coat.lining), hex(coat.rope), (if coatSkin then coat.skin :: string else "") .. (coat.cut or "")), function()
+				local binds = MuscleGear.bindPlaces(fc.joints, t.rest, fc.helpers)
+				if coatSkin and coatSkin.coat then
+					return MuscleSkin.cloth(fc.piece, coatSkin, coatSkin.coat, palette, 2, fc.joints, binds)
+				end
+				return MuscleGear.build(fc.piece, palette, fc.joints, binds)
+			end)
+			if part then
+				part.Name = "MuscleCoat"
+				part.Material = COTTON
+				part.DoubleSided = true
+				part:SetAttribute("Tuck", true)
+				table.insert(surfaces, fc.piece.points)
+				if attach(part, coatCentre, "LowerTorso", fc.joints, fc.helpers) then
+					part.Parent = folder
+				else
+					part:Destroy()
+				end
+			end
+		end
+	end
+	if character then
+		WornProps.ownHead(character, want.props)
+	end
+	if character and want.props and #want.props > 0 then
+		WornProps.dress(character, folder, want.props, surfaces, t.rest, jointAt.Waist.Y, jointAt.Neck.Y)
+	end
 	if not alive() then
 		folder:Destroy()
 		return nil, nil, nil
@@ -575,6 +704,48 @@ function MuscleWear.warm(character: Model, t: MuscleBody.Templates, classKg: num
 	elseif not ok then
 		warn("[MuscleWear] warm failed: " .. tostring(folder))
 	end
+end
+
+--[[
+	A player's game says that `names`, pieces of `character`'s outfit, never reached it (MuscleWearGate). A mesh made while
+	the game runs is sent once, and very rarely it is lost on the way: the piece is there but nothing is drawn, a lifter with
+	no singlet for as long as they wear it (Studio 2026-12-25, one time in about twenty just after joining). Copies of it
+	are lost with it, so those pieces are made anew and the outfit is put on again.
+	A body is redressed at most once in AGAIN_EVERY seconds, whoever asks. Returns whether it was.
+]]
+local AGAIN_EVERY = 6
+local lastAgain: { [Model]: number } = {}
+function MuscleWear.again(character: Model, names: { string }): boolean
+	local want = lastWant[character]
+	local folder = character:FindFirstChild(ClothesConfig.FolderName)
+	if want == nil or folder == nil then
+		return false
+	end
+	local now = os.clock()
+	if now - (lastAgain[character] or -math.huge) < AGAIN_EVERY then
+		return false
+	end
+	local any = false
+	for _, name in ipairs(names) do
+		local piece = folder:FindFirstChild(name)
+		local made = piece and piece:GetAttribute(MADE)
+		local key = if typeof(made) == "number" then madeKeys[made] else nil
+		if key then
+			any = true
+			built.forget(key)
+		end
+	end
+	if not any then
+		return false
+	end
+	if lastAgain[character] == nil then
+		character.Destroying:Once(function()
+			lastAgain[character] = nil
+		end)
+	end
+	lastAgain[character] = now
+	task.spawn(MuscleWear.dress, character, want)
+	return true
 end
 
 function MuscleWear.dress(character: Model, want: Want): boolean

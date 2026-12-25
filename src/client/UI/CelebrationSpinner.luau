@@ -18,7 +18,8 @@
 		                  rarity, and what happens in it
 		bottom            YOUR COINS bar, a big glossy SPIN button (a green SKIP while the reel runs: the name, colour and
 		                  glow flip through the celebrations, slowing down, and land on what the server rolled), the spin
-		                  price, the odds
+		                  price, the odds. Above the coins, on the three kinds with characters' moves: how many spins until a
+		                  Legendary is certain (CelebrationConfig.Spin.sureWithin), saved per kind
 		corners           SEE ALL (everything the open tab's spin could land on, CelebrationViewer, then back here), close X
 		                  (walking away closes it too)
 		tabs              CELEBRATIONS | WALK-OUTS (user 2026-11-11: "Walk-outs at Hype Man", same rules): on WALK-OUTS
@@ -49,6 +50,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local CelebrationConfig = require(ConfigFolder:WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(ConfigFolder:WaitForChild("EntranceConfig"))
+local GymPeopleConfig = require(ConfigFolder:WaitForChild("GymPeopleConfig"))
+local GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local StationAnimationConfig = require(ConfigFolder:WaitForChild("StationAnimationConfig"))
 local EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig"))
@@ -67,7 +70,7 @@ local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"
 local CelebrationSpinner = {}
 
 local SPIN = CelebrationConfig.Spin
-local W, H = 520, 740
+local W, H = 520, 784
 -- The figure: seen from a little below and to its right, close enough that it fills the card from the head down.
 local CAMERA_FROM = Vector3.new(3.4, 2.2, -15.5)
 local CAMERA_AT = Vector3.new(0, 3.1, 0)
@@ -120,10 +123,13 @@ type Screen = {
 	tabs: { [string]: { fill: UIGradient, label: TextLabel } },
 	seeAll: TextButton,
 	odds: TextLabel,
+	sure: Frame,
+	sureFill: Frame,
+	sureText: TextLabel,
 }
 
 -- One thing a spin can land on, whichever kind: what the card shows.
-type Item = { id: string, name: string, rarity: string, description: string }
+type Item = { id: string, name: string, rarity: string, description: string, from: string?, picture: string? }
 
 local screen: Screen? = nil
 local remotes: CelebrationRemotes.SpinRemotes? = nil
@@ -138,7 +144,7 @@ local emotesOwned: { string } = { "Wave", "ChalkClap" }
 local collected: { [string]: number } = { Celebration = 1, Entrance = 1, Fail = 1 }
 local totals: { [string]: number } = {}
 for _, slotted in ipairs(LoadoutConfig.Kinds) do
-	totals[slotted] = #LoadoutConfig.items(slotted)
+	totals[slotted] = 1 + #LoadoutConfig.spinPool(slotted) -- (the Default, and what a spin can win)
 end
 local coins = 0
 local spinning = false
@@ -170,7 +176,7 @@ end
 -- The card's view of a celebration, a walk-out, a fail style or an emote.
 local function itemOf(of: string, id: string): Item?
 	if of == "Fail" then
-		local style = if id == "Default" then StationAnimationConfig.DefaultFailStyle else StationAnimationConfig.FailStyles[id]
+		local style = StationAnimationConfig.failStyle(id)
 		return if style then { id = id, name = style.name, rarity = style.rarity, description = style.description } else nil
 	elseif of == "Emote" then
 		local emote = EmoteConfig.byId[id]
@@ -189,37 +195,47 @@ end
 
 -- What a spin of each kind can land on (never a Default), for the reel.
 local POOLS: { [string]: { Item } } = { Celebration = {}, Entrance = {}, Fail = {}, Emote = {} }
-for _, id in ipairs(StationAnimationConfig.FailStyleOrder) do
-	if id ~= "Default" then
-		table.insert(POOLS.Fail, itemOf("Fail", id) :: Item)
-	end
-end
 for _, emote in ipairs(EmoteConfig.List) do
 	if emote.rarity ~= "Free" then
 		table.insert(POOLS.Emote, itemOf("Emote", emote.id) :: Item)
 	end
 end
-for _, celebration in ipairs(CelebrationConfig.List) do
-	if celebration.rarity ~= "Default" then
-		table.insert(POOLS.Celebration, itemOf("Celebration", celebration.id) :: Item)
-	end
-end
-for _, id in ipairs(EntranceConfig.Order) do
-	if EntranceConfig.Entrances[id].rarity ~= "Default" then
-		table.insert(POOLS.Entrance, itemOf("Entrance", id) :: Item)
-	end
+-- (the characters' own moves among them, LoadoutConfig.spinPool: the list the server rolls from)
+for _, of in ipairs(LoadoutConfig.Kinds) do
+	POOLS[of] = LoadoutConfig.spinPool(of) :: any
 end
 local HEADINGS = { Celebration = "CELEBRATION", Entrance = "WALK-OUT", Fail = "FAIL STYLE", Emote = "EMOTE" }
 local PLURALS = { Celebration = "CELEBRATIONS", Entrance = "WALK-OUTS", Fail = "FAIL STYLES" }
 
+-- What they own of each kind (the server's view).
+local ownedIds: { [string]: { string } } = {}
+
+local sinceLegendary: { [string]: number } = {}
+
+-- How many more spins of a tab until a Legendary is certain (1 = the next), nil with none to win there.
+local function sureIn(of: string): number?
+	return if of == "Emote" then nil else LoadoutConfig.sureIn(of, sinceLegendary[of], function(id: string): boolean
+		return table.find(ownedIds[of] or {}, id) ~= nil
+	end)
+end
+
 -- Each rarity's real chance on a tab (CelebrationConfig.landingRarity), as rich text in the rarities' colours.
 local function oddsText(of: string): string
-	local has, order = {}, {}
-	for _, item in ipairs(POOLS[of]) do
-		has[item.rarity] = true
+	local has: { [string]: boolean }, order = {}, {}
+	if of == "Emote" then
+		for _, item in ipairs(POOLS[of]) do
+			has[item.rarity] = true
+		end
+	else
+		has = LoadoutConfig.spinHas(of, function(id: string): boolean
+			return table.find(ownedIds[of] or {}, id) ~= nil
+		end)
 	end
 	for _, entry in ipairs(GearStatsConfig.Rarities) do
 		table.insert(order, entry.id)
+	end
+	if sureIn(of) == 1 then
+		has = { Legendary = true }
 	end
 	-- (with this player's luck from the cow's wheel applied: the odds shown are the odds rolled)
 	local lucky = LuckConfig.rarityOdds(GearStatsConfig.Rarities, LuckConfig.ofPlayer(Players.LocalPlayer, Workspace:GetServerTimeNow()))
@@ -437,6 +453,22 @@ local function showCoins()
 	end
 end
 
+-- The open tab's odds and its count to the sure Legendary (never while the reel runs: it would give the landing away).
+local function showOdds()
+	local s = screen
+	if s == nil then
+		return
+	end
+	s.odds.Text = oddsText(kind)
+	local left = sureIn(kind)
+	s.sure.Visible = left ~= nil
+	if left then
+		local most = SPIN.sureWithin
+		s.sureFill.Size = UDim2.fromScale((most - left) / (most - 1), 1)
+		s.sureText.Text = if left == 1 then "NEXT SPIN IS LEGENDARY FOR SURE" else string.format("LEGENDARY FOR SURE WITHIN %d SPINS", left)
+	end
+end
+
 local function setSpinButton()
 	local s = screen
 	if s == nil then
@@ -453,6 +485,14 @@ end
 
 -- Their avatar doing it: a celebration over and over, or a walk-out (walk up, then the hype move).
 local function perform(s: Screen, id: string)
+	-- (a character's own move is a scene in code: its picture)
+	local still = if kind == "Emote" then nil else LoadoutConfig.pictureOf(kind, id)
+	s.still.Visible = still ~= nil
+	if still then
+		CelebrationStage.stop(s.stage)
+		s.still.Image = still
+		return
+	end
 	if kind == "Fail" then
 		local fails = cardFails(id)
 		if #fails > 0 then
@@ -494,6 +534,30 @@ local function pop(s: Screen, size: number, seconds: number)
 	TweenService:Create(s.nameScale, TweenInfo.new(seconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
+-- For a character's own move: "RYO'S SET: 2 OF 3 MOVES", or that their quests are open. Nil for any other.
+local function setLine(of: string, id: string): string?
+	for _, item in ipairs(POOLS[of]) do
+		local line = if item.id == id and item.from then GymQuestConfig.Lines[item.from] else nil
+		if line then
+			local first = item.from
+			for _, person in ipairs(GymPeopleConfig.People) do
+				if person.id == item.from then
+					first = string.match(person.name, "^%S+") or person.name
+				end
+			end
+			local won = 0
+			for _, move in ipairs(line.rolls) do
+				if (move.kind == of and move.id == id) or table.find(ownedIds[move.kind] or {}, move.id) then
+					won += 1
+				end
+			end
+			return string.upper(if won >= #line.rolls then string.format("All %d won. %s's quests are open!", won, first)
+				else string.format("%s's set: %d of %d moves", first, won, #line.rolls))
+		end
+	end
+	return nil
+end
+
 -- The reel: flips through the celebrations, slowing down, and lands on `resultId` (at once after SKIP).
 local function runReel(resultId: string, refund: number)
 	local s = screen
@@ -508,6 +572,7 @@ local function runReel(resultId: string, refund: number)
 	spinning, skip = true, false
 	setSpinButton()
 	CelebrationStage.stop(s.stage)
+	s.still.Visible = false
 	s.heading.Text = "SPINNING..."
 	s.status.Text = ""
 	raySpeed = 40
@@ -542,6 +607,7 @@ local function runReel(resultId: string, refund: number)
 		collected[kind] = (collected[kind] or 1) + 1
 	end
 	s.heading.Text = "NEW " .. HEADINGS[kind] .. ":"
+	showOdds()
 	showName(result, true, 0)
 	local rank = rarityRank(result.rarity)
 	local big = rank >= BIG_FROM
@@ -563,8 +629,10 @@ local function runReel(resultId: string, refund: number)
 		s.status.Text = string.format("You already had it: +%s %s back", CoinConfig.format(refund), CoinConfig.Name)
 	else
 		s.status.TextColor3 = colour:Lerp(WHITE, 0.3)
-		s.status.Text = if kind == "Emote" then "Yours to keep: press B for the emote wheel"
-			else "Yours to keep: pick your attempts on the wheel (B, then the arrows)"
+		local set = setLine(kind, resultId)
+		s.status.Text = if set then set
+			elseif kind == "Emote" then "Yours to keep! It is on the EMOTES wheel"
+			else "Yours to keep! Choose it on the EMOTES wheel"
 	end
 	showCoins()
 	perform(s, resultId)
@@ -592,6 +660,8 @@ local function askSpin()
 	end)
 	if ok and typeof(view) == "table" then
 		coins = view.coins
+		ownedIds = if typeof(view.owned) == "table" then view.owned else ownedIds
+		sinceLegendary = if typeof(view.sinceLegendary) == "table" then view.sinceLegendary else sinceLegendary
 	end
 	if not ok or not done or typeof(resultId) ~= "string" then
 		spinning = false
@@ -689,6 +759,14 @@ local function build(): Screen
 		shard(SHARDS[i], i, scene)
 	end
 
+	-- A character's own move is shown as a picture (perform).
+	local still = make("ImageLabel", {
+		Name = "Still", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 355), Size = UDim2.fromOffset(W - 44, (W - 44) * 0.56),
+		BackgroundColor3 = INK, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Crop, Visible = false, Parent = scene,
+	})
+	corner(still, UDim.new(0, 14))
+	outline(still, 3)
+
 	-- Darker at the top and bottom so the words read (the kit's Decor.vignette).
 	for _, atBottom in ipairs({ false, true }) do
 		local band = make("Frame", {
@@ -716,8 +794,18 @@ local function build(): Screen
 	local about = words(scene, "About", UDim2.fromOffset(28, 152), UDim2.new(1, -56, 0, 72), 19, BODY_FONT, 2)
 	about.TextYAlignment = Enum.TextYAlignment.Top
 
-	-- The bottom: status, coins bar, SPIN, price, odds.
-	local status = words(scene, "Status", UDim2.fromOffset(20, H - 246), UDim2.new(1, -40, 0, 28), 21, TITLE_FONT, 2.5)
+	-- The bottom: status, how far the sure Legendary is, coins bar, SPIN, price, odds.
+	local status = words(scene, "Status", UDim2.fromOffset(20, H - 290), UDim2.new(1, -40, 0, 28), 21, TITLE_FONT, 2.5)
+	local sure = make("Frame", {
+		Name = "Sure", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, H - 254),
+		Size = UDim2.fromOffset(400, 32), BackgroundColor3 = INK, BorderSizePixel = 0, ClipsDescendants = true, Visible = false, Parent = scene,
+	})
+	corner(sure, UDim.new(0, 10))
+	outline(sure, 3)
+	local sureFill = make("Frame", { Name = "Fill", BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = sure })
+	corner(sureFill, UDim.new(0, 10))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(GOLD_TOP, GOLD_BOTTOM), Parent = sureFill })
+	local sureText = words(sure, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 18, TITLE_FONT, 2.5)
 	local bar = make("Frame", {
 		Name = "CoinsBar", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, H - 210),
 		Size = UDim2.fromOffset(400, 42), BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = scene,
@@ -805,9 +893,9 @@ local function build(): Screen
 	end)
 	return {
 		gui = gui, holder = holder, scene = scene, glow = glow, core = core, rays = rays, shards = shards, flash = flash,
-		stage = stage, heading = heading, name = name, nameGlow = nameGlow, nameGradient = nameGradient, nameScale = nameScale,
+		stage = stage, still = still, heading = heading, name = name, nameGlow = nameGlow, nameGradient = nameGradient, nameScale = nameScale,
 		rarity = rarity, about = about, status = status, coins = coinsText, spinFill = spinFill, spinLabel = spinLabel,
-		tabs = tabs, seeAll = seeAll, odds = odds,
+		tabs = tabs, seeAll = seeAll, odds = odds, sure = sure, sureFill = sureFill, sureText = sureText,
 	}
 end
 
@@ -858,7 +946,7 @@ function CelebrationSpinner.showTab(tabKind: string)
 		tab.fill.Color = ColorSequence.new(colours[1], colours[2])
 		tab.label.TextTransparency = if on then 0 else 0.25
 	end
-	s.odds.Text = oddsText(tabKind)
+	showOdds()
 	s.status.TextColor3 = WHITE
 	s.status.Text = string.format("Land on one you have: %s %s back", CoinConfig.format(SPIN.duplicateRefund), CoinConfig.Name)
 	showCurrent()
@@ -905,6 +993,12 @@ function CelebrationSpinner.open(back: boolean?)
 		current.Celebration = if CelebrationConfig.byId[view.current] then view.current else CelebrationConfig.Default
 		current.Entrance = if EntranceConfig.get(view.entrance) then view.entrance else EntranceConfig.DefaultId
 		current.Fail = if typeof(view.failStyle) == "string" and itemOf("Fail", view.failStyle) then view.failStyle else "Default"
+		if typeof(view.owned) == "table" then
+			ownedIds = view.owned
+		end
+		if typeof(view.sinceLegendary) == "table" then
+			sinceLegendary = view.sinceLegendary
+		end
 		if typeof(view.collected) == "table" then
 			for _, slotted in ipairs(LoadoutConfig.Kinds) do
 				local count = view.collected[slotted]

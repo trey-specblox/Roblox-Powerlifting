@@ -38,6 +38,7 @@ local VoiceChatService = game:GetService("VoiceChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheerConfig = require(Shared:WaitForChild("Config"):WaitForChild("CheerConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local MeetPlacing = require(Shared:WaitForChild("Meet"):WaitForChild("MeetPlacing"))
 local GearStats = require(Shared:WaitForChild("Economy"):WaitForChild("GearStats"))
@@ -173,7 +174,7 @@ local function gearTechnique(player: Player, lift: string): number
 	if data == nil then
 		return 0
 	end
-	return GearStats.techniqueBonus(GearStats.wornRarities((data :: any).inventory), lift)
+	return GearStats.wornTechnique((data :: any).inventory, lift)
 end
 
 local function fillUp(turn: Turn)
@@ -323,7 +324,7 @@ function MeetCheering.result(lifter: Player, good: boolean, weightKg: number)
 	if not (good and turn.full and turn.rewards) then
 		return
 	end
-	local coins = math.floor((MeetPlacing.points(turn.bodyweightKg, weightKg) or 0) + 0.5)
+	local coins = math.floor((MeetPlacing.points(turn.bodyweightKg, weightKg) or 0) + 0.5) * CoinConfig.Scale
 	if coins <= 0 then
 		return
 	end

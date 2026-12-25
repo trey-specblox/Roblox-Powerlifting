@@ -33,6 +33,7 @@ local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
 local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
+local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
@@ -290,6 +291,8 @@ local function scrapPiece(player: Player, pieceId: any): (boolean, string, GearR
 	local rarity = if piece then GearStats.rarity(piece.rarity) else nil
 	if piece == nil or rarity == nil then
 		return false, "You don't have that any more.", viewFor(player)
+	elseif not GearStats.canScrap(piece) then
+		return false, "That was a gift. It stays yours.", viewFor(player)
 	end
 	local outcome = PlayerDataService.scrapPiece(player, pieceId, rarity.scrap)
 	if outcome == "IsWorn" then
@@ -297,7 +300,7 @@ local function scrapPiece(player: Player, pieceId: any): (boolean, string, GearR
 	elseif outcome ~= "Scrapped" then
 		return false, "That didn't go through. Try again.", viewFor(player)
 	end
-	return true, string.format("Scrapped for %d coins.", rarity.scrap), viewFor(player)
+	return true, string.format("Scrapped for %s coins.", CoinConfig.format(rarity.scrap)), viewFor(player)
 end
 
 --[[
@@ -315,6 +318,20 @@ function GearService.giveSuit(player: Player, suitId: string, announce: boolean)
 		remotesSet.suitDropped:FireAllClients(news)
 	end
 	return id
+end
+
+-- One quiet line to everyone else: this player unboxed a Legendary (GAME_DESIGN §40.3). SERVER-ONLY, after it was saved.
+function GearService.announceLegendary(player: Player, piece: GearStats.Piece)
+	local item = ShopConfig.find(piece.look)
+	if remotesSet == nil or item == nil then
+		return
+	end
+	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = string.upper(item.name), crate = true }
+	for _, other in ipairs(Players:GetPlayers()) do
+		if other ~= player then
+			remotesSet.suitDropped:FireClient(other, news)
+		end
+	end
 end
 
 --[[

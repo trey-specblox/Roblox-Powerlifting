@@ -768,6 +768,22 @@ local function update(dt: number)
 	end
 end
 
+-- Where a spotter is now, for whoever stands in for them (SenpuKit): their root, their soles' height, how far they crouch, and
+-- whether they are on their way somewhere.
+function MeetSpotterAnimator.standing(model: Model): (CFrame?, number, number, boolean)
+	local state = states[model]
+	if state == nil or state.root == nil then
+		return nil, 0, 0, false
+	end
+	local drop = dropFor(state.rig, state.crouch)
+	return state.root, state.root.Position.Y - state.rig.standHeight + drop, drop, state.route ~= nil
+end
+
+-- Whether they are making way (an entrance, a celebration).
+function MeetSpotterAnimator.isAside(model: Model): boolean
+	return asideSpot(model) ~= nil
+end
+
 function MeetSpotterAnimator.start()
 	if started then
 		return

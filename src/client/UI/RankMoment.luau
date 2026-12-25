@@ -32,6 +32,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RankConfig = require(Shared:WaitForChild("Config"):WaitForChild("RankConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -142,7 +143,7 @@ local function rewardText(paid: RankRemotes.RankRewards?): string
 	end
 	local parts = { string.format("+%d FREE CRATE%s", paid.crates, if paid.crates == 1 then "" else "S") }
 	if paid.coins > 0 then
-		table.insert(parts, string.format("+%d COINS", paid.coins))
+		table.insert(parts, string.format("+%s COINS", CoinConfig.format(paid.coins)))
 	end
 	if paid.luckBoost then
 		table.insert(parts, "LUCK x2 · 24H")
@@ -253,7 +254,7 @@ local function ceremony(rankBefore: number, rankAfter: number, ranksGained: numb
 		coins += rank.coins
 		luck = luck or rank.newName
 	end
-	rewards.Text = string.format("+%d FREE CRATE%s  ·  +%d COINS%s", crates, if crates == 1 then "" else "S", coins,
+	rewards.Text = string.format("+%d FREE CRATE%s  ·  +%s COINS%s", crates, if crates == 1 then "" else "S", CoinConfig.format(coins),
 		if luck then "  ·  LUCK x2 · 24H" else "")
 	fit(stage)
 

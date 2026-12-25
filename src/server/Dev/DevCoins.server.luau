@@ -18,8 +18,8 @@
 
 local ENABLED = false
 
-local TOP_UP_BELOW = 100000
-local TOP_UP_TO = 1000000
+local TOP_UP_BELOW = 1000000
+local TOP_UP_TO = 10000000
 
 local RunService = game:GetService("RunService")
 if not ENABLED or not RunService:IsStudio() then

@@ -36,6 +36,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig"))
+local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
+local TechniqueCurve = require(Shared:WaitForChild("Difficulty"):WaitForChild("TechniqueCurve"))
 
 local ProgressionFolder = Shared:WaitForChild("Progression")
 local TechniqueTraining = require(ProgressionFolder:WaitForChild("TechniqueTraining"))
@@ -378,16 +380,21 @@ local function todayText(state: TrainingRemotes.MenuState): string
 	)
 end
 
+-- A technique stat's raw points as every screen writes them: its effective value in the gear's unit (a new lifter 100,
+-- the top just under 1,000).
+local function techniqueShown(raw: number): number
+	return TechniqueCurve.toEffective(math.max(raw, 0)) * GearStatsConfig.ShownPerPoint
+end
+
 local function isTrainingTechnique(state: TrainingRemotes.MenuState): boolean
 	return state.sessionState == "Training" and state.mode == "Technique"
 end
 
 --[[
-	The technique panel: rate, split, current raw and effective values, and this
-	session's gains, for the lift being trained (or, if none, the lift chosen in
+	The technique panel: each stat as the STATS page writes it (its effective value in the gear's unit,
+	GearStatsConfig.ShownPerPoint), how fast it grows, and this session's gains, for the lift being trained (or, if none, the lift chosen in
 	the menu). Deliberately NO "today", "remaining" or countdown: technique has
-	no earning cap. Raw values show four decimals so a 10 s tick's gain is
-	visible.
+	no earning cap. Two decimals, so a 10 s tick's gain is visible.
 ]]
 local function techniqueText(state: TrainingRemotes.MenuState): string
 	local training = isTrainingTechnique(state)
@@ -397,8 +404,7 @@ local function techniqueText(state: TrainingRemotes.MenuState): string
 	local lines: { string } = {}
 
 	table.insert(lines, string.format(
-		"Technique: %.2f raw/h total, no limit%s",
-		state.techniqueRawPerHour,
+		"Technique has no daily limit%s",
 		if training then string.format("  \u{2014}  %s INCREASING NOW", lift) else ""
 	))
 
@@ -415,19 +421,17 @@ local function techniqueText(state: TrainingRemotes.MenuState): string
 
 	for _, stat in ipairs(techniqueStatsFor(lift)) do
 		local view = state.techniqueStats[stat]
-		local raw = if view then string.format("%.4f", view.raw) else "?"
-		local effective = if view and view.effective then string.format("%.2f", view.effective) else "?"
 		local gained = state.sessionGains[stat] or 0
 		local share = shares[stat]
 
 		table.insert(lines, string.format(
-			"%s%s: raw %s (effective %s)  |  %s  |  this session +%.4f",
+			"%s%s: %s  |  %s  |  this session +%.2f",
 			statName(stat),
 			if share then string.format(" %d%%", math.floor(share * 100 + 0.5)) else "",
-			raw,
-			effective,
-			if rates[stat] then string.format("+%.2f/h", rates[stat]) else "pick a primary",
-			gained
+			if view then string.format("%.2f", techniqueShown(view.raw)) else "?",
+			if view and rates[stat] then string.format("+%.1f an hour", techniqueShown(view.raw + rates[stat]) - techniqueShown(view.raw))
+				else "pick a primary",
+			if view then techniqueShown(view.raw) - techniqueShown(math.max(view.raw - gained, 0)) else 0
 		))
 	end
 
@@ -438,7 +442,9 @@ end
 local function sessionGainsText(state: TrainingRemotes.MenuState): string
 	local parts: { string } = {}
 	for _, stat in ipairs(techniqueStatsFor(state.lift or chosenLift)) do
-		table.insert(parts, string.format("+%.4f %s", state.sessionGains[stat] or 0, statName(stat)))
+		local view = state.techniqueStats[stat]
+		local gained = if view then techniqueShown(view.raw) - techniqueShown(math.max(view.raw - (state.sessionGains[stat] or 0), 0)) else 0
+		table.insert(parts, string.format("+%.2f %s", gained, statName(stat)))
 	end
 	return table.concat(parts, ", ") .. " this session"
 end

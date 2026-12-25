@@ -21,9 +21,12 @@
 	referees' too), the women's, a light and a heavy member's. An outfit is one mesh of at most 20,000 triangles.
 ]]
 
-export type Hold = { hand: string, item: string, colourway: number, at: CFrame, shape: string?, size: Vector3? }
+-- `item`: a room prop, or (with `scale`) one of WornPropConfig's.
+export type Hold = { hand: string, item: string, colourway: number, at: CFrame, shape: string?, size: Vector3?, scale: number?,
+	part: string? } -- (`part`: carried by this part of the body, not a hand)
 export type Person = {
 	id: string,
+	away: boolean?, -- not in the gym for now (kept, not built)
 	name: string, -- on their prompt and the talk's name bar
 	room: string,
 	a: number,
@@ -35,9 +38,11 @@ export type Person = {
 	activity: string?, -- GymPeopleMoves
 	work: { a: number, d: number, y: number }?, -- what the hands work on
 	holds: { Hold }?,
+	float: number?, -- in the air, this much higher than standing (his cloud)
 	step: number?, -- a low wooden step they stand on, this high (short people behind a tall desk)
-	lays: { item: string, colourway: number, a: number, d: number, y: number, facing: string }?, -- a thing on the table
-	staff: { outfit: string, colours: { [string]: Color3 }? }?, -- a staff outfit, else `wears` on `body`
+	-- a thing on the table (or, with `scale`, one of WornPropConfig's standing in the room)
+	lays: { item: string, colourway: number, a: number, d: number, y: number, facing: string, scale: number? }?,
+	staff: { outfit: string, colours: { [string]: Color3 }?, props: { string }? }?, -- a staff outfit, else `wears` on `body`
 	body: { classKg: number, level: number }?,
 	wears: any?, -- MuscleWear.Want
 	skin: Color3,
@@ -68,8 +73,12 @@ GymPeopleConfig.OutfitBody = {
 -- (art/scripts/add_arm_skin.py), so no shoulder comes through the polo when an arm reaches out.
 GymPeopleConfig.StaffHides = { "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg",
 	"LeftFoot", "RightFoot" }
+-- Sleeveless ones leave the body's own arms and chest on show (nothing is cut out where the arm goes in).
+GymPeopleConfig.BareArms = {
+	KingJacket = { "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftFoot", "RightFoot" },
+} :: { [string]: { string } }
 -- Outfits with sleeves down to the wrist cover the lower arms too (a bent elbow would show skin through the cloth).
-GymPeopleConfig.LongSleeves = { TrackJacket = true, Hoodie = true, Varsity = true } :: { [string]: boolean }
+GymPeopleConfig.LongSleeves = { Shinobi = true, TrackJacket = true, Hoodie = true, Varsity = true } :: { [string]: boolean }
 
 local rgb = Color3.fromRGB
 local LIGHT, HEAVY = { classKg = 66, level = 0.25 }, { classKg = 105, level = 0.75 }
@@ -79,13 +88,13 @@ local FACES = { Woman = "rbxassetid://83022608", Man = "rbxassetid://83017053", 
 	Yawn = "rbxassetid://161124757", Skeptic = "rbxassetid://31117192", Glee = "rbxassetid://7074712",
 	Freckles = "rbxassetid://12145059", Smile = "rbxassetid://144080495", Hmm = "rbxassetid://7076053" }
 
-local function clothes(cut: string, bottom: Color3, top: { style: string, main: Color3 }, shoe: Color3?): any
+local function clothes(cut: string, bottom: Color3, top: { style: string, main: Color3 }?, shoe: Color3?): any
 	local function shade(c: Color3): Color3
 		return c:Lerp(if c.R + c.G + c.B > 1.5 then Color3.new() else Color3.new(1, 1, 1), 0.18)
 	end
 	return {
 		cut = cut, main = bottom, panel = bottom, piping = shade(bottom),
-		top = { style = top.style, main = top.main, trim = shade(top.main) },
+		top = if top then { style = top.style, main = top.main, trim = shade(top.main) } else nil,
 		shoes = if shoe then { Upper = shoe, Trim = shade(shoe), Sole = rgb(236, 234, 228) } else nil,
 	}
 end
@@ -251,6 +260,102 @@ GymPeopleConfig.People = {
 		asks = {
 			{ ask = "What's in here?", answer = "The sauna, the cold plunge and the massage room, all down this hallway." },
 			{ ask = "Which one first?", answer = "Hot, then cold, then massage. You'll sleep like a baby." },
+		},
+	},
+	{
+		-- The first anime set's own person: RYO TACHI (Ichigo). Orange spiky hair, black robe, white sash, his mask and blade.
+		id = "Ryo", name = "Ryo Tachi", room = "Lounge", a = 11.6, d = 11.5, facing = "-a", activity = "Oath",
+		body = { classKg = 83, level = 0.6 }, wears = geared(clothes("joggers", rgb(16, 16, 19)), {
+			shoes = { Upper = rgb(238, 236, 230), Trim = rgb(214, 212, 206), Sole = rgb(196, 160, 104) },
+			coat = { main = rgb(34, 34, 40), lining = rgb(58, 56, 64), rope = rgb(238, 236, 230), cut = "Robe" },
+			props = { "SpikyHair", "HalfMask", "GreatBlade" },
+		}),
+		skin = rgb(240, 200, 165), looks = { face = "rbxassetid://91487707182065" },
+		hello = "You lift like someone's watching. Good. I am.",
+		asks = {
+			{ ask = "Why the mask?", answer = "It only comes out when a weight won't move the normal way." },
+			{ ask = "Is that sword real?", answer = "Heavier than your warm-up. Don't touch it." },
+		},
+	},
+	{
+		-- The Gold Gale set's own person: HARUKI SENPU (Naruto). Messy golden hair, a headband with a steel plate, orange and
+		-- black. He trains with two copies of himself, and one of them always overdoes it (References/Haruki Senpu (Naruto) Study.md).
+		id = "Senpu", name = "Haruki Senpu", room = "WarmUp", a = 14, d = 23.5, facing = "-d", activity = "Copies",
+		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
+		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
+		hello = "Hey! You're the one everybody's talking about! I'm Haruki! The guy next to me is also Haruki!",
+		asks = {
+			{ ask = "Are those your brothers?", answer = "Nope! All me! The left one's lazy and the right one eats my lunch!" },
+			{ ask = "How do you get stronger?", answer = "I miss a lift. Then I do it again. And again. That's it, that's the whole secret!" },
+		},
+	},
+	{
+		id = "SenpuCopyA", name = "Haruki", room = "WarmUp", a = 9.2, d = 24.6, facing = "-d", activity = "CopyLazy",
+		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
+		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
+	},
+	{
+		id = "SenpuCopyB", name = "Haruki", room = "WarmUp", a = 18.8, d = 24.6, facing = "-d", activity = "CopyKeen",
+		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
+		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
+	},
+	{
+		-- The King's set's own person: SUN WUKONG (Goku). Silver mane, gold circlet, a monkey's tail, crimson and jade. He
+		-- lies on his cloud in the middle of the cafe and eats (References/Sun Wukong Study.md).
+		id = "Wukong", name = "Sun Wukong", room = "Cafe", a = 0.5, d = 18.2, facing = "-d", float = 1.0, activity = "CloudFeast",
+		work = { a = 0.5, d = 15.0, y = 4.6 },
+		holds = {
+			{ hand = "Right", item = "KingPeach", scale = 1.1, at = CFrame.new(-0.40, -0.14, -0.04) * CFrame.Angles(0, 0, math.rad(90)) },
+			{ hand = "", part = "LowerTorso", item = "KingCloud", scale = 1.35,
+				at = CFrame.new(0, 0.55, -1.02) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.pi, 0) },
+		},
+		lays = { item = "BowlTower", colourway = 1, a = 4.1, d = 16.4, y = 0.02, facing = "-d", scale = 1.5 },
+		staff = { outfit = "KingJacket", props = { "MonkeyHair", "GoldCirclet", "MonkeyTail" } },
+		skin = rgb(228, 178, 136), looks = { face = "rbxassetid://103395922411097" },
+		hello = "Ha! You smell like chalk! Sit, sit! You gonna finish that? ...Kidding. I already ate yours.",
+		asks = {
+			{ ask = "Is that a real cloud?", answer = "Best seat in the house! She only carries people who aren't scared of heavy things." },
+			{ ask = "Who's the strongest here?", answer = "Me! Then you, maybe. That's why I came. I get so bored when nobody can keep up!" },
+		},
+	},
+	{
+		-- The Last Ferry set's own person (References/Last Ferry Set Design.md): his four steps pay the whole set
+		-- (GymQuestConfig.Lines). His oar, lantern and mask are the set's own models.
+		id = "Halden", away = true, name = "Halden Reed", room = "Lounge", a = 11.6, d = 11.5, facing = "-a", activity = "Lantern",
+		holds = { { hand = "Left", item = "Lantern", colourway = 1, scale = 0.72,
+			at = CFrame.new(0.16, -0.17, 0) * CFrame.Angles(0, 0, math.rad(90)), shape = "Grip" } },
+		body = HEAVY, wears = geared(clothes("joggers", rgb(58, 46, 38), { style = "LongSleeve", main = rgb(222, 210, 182) }, rgb(52, 38, 28)), {
+			belt = { Outer = rgb(66, 48, 36), Lining = rgb(255, 186, 84), Stitch = rgb(66, 48, 36), Lever = rgb(150, 152, 158) },
+			wrists = { Body = rgb(110, 84, 56), Stripes = rgb(110, 84, 56), Tail = rgb(110, 84, 56) },
+			coat = { main = rgb(38, 86, 78), lining = rgb(206, 184, 138), rope = rgb(110, 84, 56), skin = "Ferry" },
+			props = { "BoundOar", "OtterMask", "FerryToken" }, skins = { Belt = "Ferry", Wrists = "Ferry" },
+		}),
+		skin = rgb(86, 56, 38), looks = { hair = "15930274084", onFace = "137676723163609", face = FACES.Chill },
+		hello = "Last boat goes when you're finished. So finish.",
+		asks = {
+			{ ask = "What boat?", answer = "The last one. It crosses at night, whatever the weather. I have never left anybody on the bank." },
+			{ ask = "Why the oar?", answer = "I rowed for thirty years. A barbell is only an oar that stays still." },
+		},
+	},
+	{
+		-- The Full Volume set's own person (References/Full Volume Set Design.md): a drummer who beats time for the riders.
+		id = "Rorik", name = "Rorik Drumm", room = "Cardio", a = 4.2, d = 9.0, facing = "-a", activity = "Drum",
+		lays = { item = "RopeDrum", colourway = 1, a = 1.35, d = 9.0, y = 0, facing = "-a", scale = 1.2 },
+		holds = {
+			{ hand = "Right", item = "DrumStick", colourway = 1, scale = 0.85, at = CFrame.new(-0.16, -0.17, 0) * CFrame.Angles(math.rad(-127), 0, 0), shape = "Grip" },
+			{ hand = "Left", item = "DrumStick", colourway = 1, scale = 0.85, at = CFrame.new(0.16, -0.17, 0) * CFrame.Angles(math.rad(-127), 0, 0), shape = "Grip" },
+		},
+		body = HEAVY, wears = geared(clothes("joggers", rgb(44, 34, 50), { style = "Tank", main = rgb(232, 214, 178) }, rgb(206, 150, 58)), {
+			belt = { Outer = rgb(196, 40, 118), Lining = rgb(232, 214, 178), Stitch = rgb(196, 40, 118), Lever = rgb(206, 150, 58) },
+			wrists = { Body = rgb(206, 150, 58), Stripes = rgb(206, 150, 58), Tail = rgb(206, 150, 58) },
+			coat = { main = rgb(74, 32, 82), lining = rgb(232, 214, 178), rope = rgb(206, 150, 58), skin = "Drum", cut = "Major" },
+			props = { "BigBeater", "EarCup", "DrumKey" }, skins = { Belt = "Drum", Wrists = "Drum" },
+		}),
+		skin = rgb(212, 158, 116), looks = { hair = "295453051", face = FACES.Glee },
+		hello = "You pedal like a dripping tap! Sit! I'll count, you suffer!",
+		asks = {
+			{ ask = "Do you ever stop?", answer = "I stopped once. For a whole afternoon. Terrible afternoon." },
+			{ ask = "Why the ear defenders?", answer = "Have you HEARD me?" },
 		},
 	},
 } :: { Person }

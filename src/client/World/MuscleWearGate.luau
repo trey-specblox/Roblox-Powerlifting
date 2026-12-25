@@ -14,6 +14,8 @@
 	    ClothesConfig.OldFolderName) is taken out of sight in that same frame;
 	  * a body with no outfit on show (ClothesConfig.BareAttribute = true while its first clothes are being made, or
 	    its clothes have arrived but cannot be drawn yet) is kept out of sight until they are.
+	  * a piece whose mesh is lost on the way (rare; it then never comes, and a lifter stood with no singlet on, Studio
+	    2026-12-25) is asked for again: the server makes it anew and puts the outfit on again.
 	Nothing waits for ever: an outfit that still cannot be read after READY_MAX seconds is shown anyway, and a bare
 	body after BARE_MAX.
 
@@ -28,17 +30,31 @@
 
 local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local ClothesRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
 
 local SHOWN = "MuscleWearShown" -- (on an outfit this screen has shown: a copy of it is shown at once)
 local WAS = ClothesConfig.HiddenWasAttribute -- (on a piece kept out of sight: its own Transparency)
-local READY_MAX = 1.5 -- seconds an outfit is waited for before it is shown anyway
+-- Seconds an outfit is waited for before it is shown anyway: long while the old clothes are still on (the server leaves
+-- them there 8 seconds, MuscleWear OLD_KEEP), shorter for a body kept out of sight meanwhile. It was 1.5 for both until
+-- 2026-12-24: a long coat's cloth took longer in a busy moment, and a body stood there bare but for its props.
+local READY_MAX_OVER_OLD = 7
+local READY_MAX = 7 -- (3 until 2026-12-25: a piece asked for again needs the time; the body waits out of sight)
+local ASK_AFTER = 2.5 -- seconds without a piece before it is asked for again...
+local ASK_EVERY = 7 -- ...and again, at most ASK_MOST times for one outfit
+local ASK_MOST = 3
 local READY_MARGIN = 0.08 -- ...and this long after its last piece could be read
 local FALLBACK_WAIT = 0.6 -- the fixed wait, where reading a mesh never works
+-- A themed set's cloth is white until its pictures arrive (a coat stood white for 0.7 s, Studio 2026-12-24): an outfit
+-- waits for them too, once each, and never longer than this.
+local PICTURES_MAX = 12 -- (the old clothes stay on meanwhile: a slow first download is no reason to show white ones)
+local PICTURES_MAX_BARE = 2.5 -- (nothing on yet: the body itself waits out of sight, so not for long; the pieces' plain colours show till then)
+local WARM_SECONDS = 2.0
 local BARE_MAX = 20 -- seconds a body with no clothes is kept out of sight at most
 
 local MuscleWearGate = {}
@@ -157,28 +173,106 @@ local function readable(part: MeshPart): boolean
 end
 
 -- One try at every piece, all at once: whether they can all be drawn, and whether any could be read.
-local function allReadable(folder: Instance): (boolean, boolean)
+local function allReadable(folder: Instance): (boolean, boolean, { string })
 	local left, good, some = 0, true, false
+	local missing: { string } = {}
 	for _, p in ipairs(folder:GetChildren()) do
-		if p:IsA("MeshPart") then
+		-- (a mask or an oar is an uploaded model, never readable here and never cloth: it is not waited for)
+		if p:IsA("MeshPart") and p:GetAttribute("Solid") ~= true then
 			left += 1
 			task.spawn(function()
 				if readable(p) then
 					some = true
 				else
 					good = false
+					table.insert(missing, p.Name)
 				end
 				left -= 1
 			end)
 		end
 	end
 	if left == 0 and good and not some then
-		return false, false -- (its pieces have not come yet)
+		return false, false, missing -- (its pieces have not come yet)
 	end
 	while left > 0 do
 		task.wait()
 	end
-	return good, some
+	return good, some, missing
+end
+
+local missingRemote: RemoteEvent? = nil
+-- (only when other pieces of the outfit could be read: where none can, it is this device and not the sending)
+local function askAgain(folder: Instance, names: { string })
+	local figure = folder.Parent
+	if missingRemote and figure and #names > 0 and folder.Name == ClothesConfig.FolderName then
+		missingRemote:FireServer(figure, names)
+	end
+end
+
+local pictures: { [string]: boolean } = {} -- (each set's look seen so far: whether it can be drawn)
+--[[
+	Loading a picture is not enough: it is only made ready for drawing once something wearing it is in view, and clothes kept
+	out of sight are not. So a speck of 0.006 studs wears the set's look in a corner of the view for a moment first.
+]]
+local function warm(look: SurfaceAppearance, id: string)
+	pictures[id] = false
+	task.spawn(function()
+		local loaded = look:Clone()
+		pcall(function()
+			ContentProvider:PreloadAsync({ loaded })
+		end)
+		local props = ReplicatedStorage:FindFirstChild("SetSceneProps")
+		local from = props and props:FindFirstChildWhichIsA("MeshPart", true)
+		if from and from:IsA("MeshPart") then
+			local speck = from:Clone()
+			speck:ClearAllChildren()
+			loaded.Parent = speck
+			speck.Size = Vector3.one * 0.006
+			speck.Anchored, speck.CanCollide, speck.CanQuery, speck.CanTouch, speck.CastShadow = true, false, false, false, false
+			speck.Transparency, speck.LocalTransparencyModifier = 0, 0
+			speck.Parent = workspace
+			local step = RunService.PreRender:Connect(function()
+				local camera = workspace.CurrentCamera
+				if camera then
+					local high = math.tan(math.rad(camera.FieldOfView / 2)) * 1.5
+					speck.CFrame = camera.CFrame * CFrame.new(high * 0.9, -high * 0.93, -1.5)
+				end
+			end)
+			task.wait(WARM_SECONDS)
+			pictures[id] = true
+			task.wait(1)
+			step:Disconnect()
+			speck:Destroy()
+		else
+			loaded:Destroy()
+		end
+		pictures[id] = true
+	end)
+end
+local function waitForPictures(folder: Instance, most: number)
+	local mine: { string } = {}
+	for _, d in ipairs(folder:GetDescendants()) do
+		if d:IsA("SurfaceAppearance") then
+			local id = d:GetAttribute("Look")
+			if typeof(id) == "string" and id ~= "" and pictures[id] ~= true and not table.find(mine, id) then
+				table.insert(mine, id)
+				if pictures[id] == nil then
+					warm(d, id)
+				end
+			end
+		end
+	end
+	local from = os.clock()
+	while #mine > 0 and os.clock() - from < most do
+		local all = true
+		for _, id in ipairs(mine) do
+			all = all and pictures[id]
+		end
+		if all or folder.Parent == nil then
+			return
+		end
+		task.wait()
+	end
 end
 
 local function reveal(o: Outfit)
@@ -259,12 +353,24 @@ local function onOutfit(folder: Instance)
 		--  them, the body itself being kept out of sight until its clothes are ready. 2026-12-23)
 		keepOut()
 		local from = os.clock()
+		local asked = 0
 		local good, some = allReadable(folder)
 		if not good then
-			while not good and folder.Parent ~= nil and os.clock() - from < READY_MAX do
+			local over = false
+			for other, was in pairs(outfits) do
+				if was ~= o and was.shown and other.Parent == folder.Parent then
+					over = true
+				end
+			end
+			local most = if over then READY_MAX_OVER_OLD else READY_MAX
+			while not good and folder.Parent ~= nil and os.clock() - from < most do
 				task.wait()
-				local now, any = allReadable(folder)
+				local now, any, missing = allReadable(folder)
 				good, some = now, some or any
+				if not good and some and os.clock() - from > ASK_AFTER + asked * ASK_EVERY and asked < ASK_MOST then
+					asked += 1
+					askAgain(folder, missing)
+				end
 			end
 			if some then
 				everRead = true
@@ -275,7 +381,22 @@ local function onOutfit(folder: Instance)
 		elseif some then
 			everRead = true
 		end
+		local dressed = false
+		for other, was in pairs(outfits) do
+			dressed = dressed or (was ~= o and was.shown and other.Parent == folder.Parent)
+		end
+		waitForPictures(folder, if dressed then PICTURES_MAX else PICTURES_MAX_BARE)
 		reveal(o)
+		-- (shown without a piece all the same: it is still asked for)
+		while not good and some and asked < ASK_MOST and outfits[folder] == o do
+			task.wait(ASK_EVERY)
+			local now, _, missing = allReadable(folder)
+			good = now
+			if not good then
+				asked += 1
+				askAgain(folder, missing)
+			end
+		end
 	end)
 end
 
@@ -322,6 +443,9 @@ function MuscleWearGate.start()
 		return
 	end
 	started = true
+	task.spawn(function()
+		missingRemote = ClothesRemotes.waitForClient(ReplicatedStorage).missing
+	end)
 	CollectionService:GetInstanceAddedSignal(ClothesConfig.OutfitTag):Connect(onOutfit)
 	CollectionService:GetInstanceRemovedSignal(ClothesConfig.OutfitTag):Connect(onOutfitGone)
 	CollectionService:GetInstanceAddedSignal(ClothesConfig.FigureTag):Connect(onFigure)

@@ -14,8 +14,8 @@
 		  tier once a day
 		- NEVER Competition Number (strength): GAME_DESIGN §34.2 (FINAL) forbids it from login rewards
 
-	The amounts are [PROVISIONAL] (Claude's draft 2026-12-19, sized from the economy: a finished meet pays 500-1,000
-	coins, a gear crate costs 500, a small 10-minute Stat Gain Booster 750).
+	The amounts are [PROVISIONAL] (Claude's draft 2026-12-19, sized from the economy: a finished meet pays 5,000-10,000
+	coins, a gear crate costs 5,000, a small 10-minute Stat Gain Booster 7,500).
 
 	A reward is a list of one or two grants:
 		{ kind = "Coins", amount = n }
@@ -80,13 +80,13 @@ DailyRewardConfig.MaxBoostMeets = 20
 ]]
 DailyRewardConfig.MysteryPools = {
 	Small = {
-		{ weight = 40, grant = { kind = "Coins", amount = 75, max = 150 } },
+		{ weight = 40, grant = { kind = "Coins", amount = 750, max = 1500 } },
 		{ weight = 25, grant = spins(1) },
 		{ weight = 20, grant = luckBoost(15) },
 		{ weight = 15, grant = booster("Small", 10) },
 	},
 	Big = {
-		{ weight = 30, grant = { kind = "Coins", amount = 300, max = 600 } },
+		{ weight = 30, grant = { kind = "Coins", amount = 3000, max = 6000 } },
 		{ weight = 20, grant = spins(2) },
 		{ weight = 20, grant = luckBoost(30) },
 		{ weight = 20, grant = crate("Random") },
@@ -114,37 +114,37 @@ DailyRewardConfig.Season = "LAUNCH MONTH"
 	[PROVISIONAL] amounts.
 ]]
 DailyRewardConfig.Calendar = {
-	{ grants = { coins(150) } },
+	{ grants = { coins(1500) } },
 	{ grants = { spins(1) } },
-	{ grants = { coins(250), booster("Small", 10) } },
+	{ grants = { coins(2500), booster("Small", 10) } },
 	{ grants = { crate("Belt") } },
-	{ grants = { coins(400) } },
+	{ grants = { coins(4000) } },
 	{ grants = { booster("Big", 10), spins(1) } },
 	-- Day 7: the release singlet, TTT (see ReleaseSinglet), and coins.
-	{ grants = { item("ttt_singlet"), coins(500) }, big = true },
-	{ grants = { coins(300) } },
+	{ grants = { item("ttt_singlet"), coins(5000) }, big = true },
+	{ grants = { coins(3000) } },
 	{ grants = { spins(1) } },
 	{ grants = { crate("WristWraps") } },
-	{ grants = { coins(450) } },
+	{ grants = { coins(4500) } },
 	{ grants = { booster("Small", 20) } },
 	{ grants = { spins(2) } },
-	{ grants = { crate("KneeSleeves"), coins(600) }, big = true },
-	{ grants = { coins(500) } },
+	{ grants = { crate("KneeSleeves"), coins(6000) }, big = true },
+	{ grants = { coins(5000) } },
 	{ grants = { booster("Big", 20) } },
 	{ grants = { spins(2) } },
 	{ grants = { crate("KneeWraps") } },
-	{ grants = { coins(700) } },
+	{ grants = { coins(7000) } },
 	{ grants = { booster("Huge", 10) } },
 	{ grants = { crate("Singlet"), spins(2) }, big = true },
-	{ grants = { coins(800) } },
+	{ grants = { coins(8000) } },
 	{ grants = { spins(2) } },
 	{ grants = { crate("Belt") } },
 	{ grants = { booster("Big", 30) } },
-	{ grants = { coins(1000) } },
+	{ grants = { coins(10000) } },
 	{ grants = { spins(3) } },
-	{ grants = { crate("WristWraps"), coins(1000) }, big = true },
+	{ grants = { crate("WristWraps"), coins(10000) }, big = true },
 	{ grants = { booster("Huge", 20) } },
-	{ grants = { booster("Huge", 30), coins(2000) }, big = true },
+	{ grants = { booster("Huge", 30), coins(20000) }, big = true },
 } :: { Day }
 
 DailyRewardConfig.Days = #DailyRewardConfig.Calendar
@@ -154,7 +154,7 @@ DailyRewardConfig.Days = #DailyRewardConfig.Calendar
 	user's own Tung Tung Sahur picture printed on the chest, no text or branding on it. NOT BUILT yet. Once it exists as an
 	item, Day 7's first grant becomes it, and a player who already owns it gets `FallbackCoins` instead.
 ]]
-DailyRewardConfig.ReleaseSinglet = { day = 7, itemId = "ttt_singlet", FallbackCoins = 1000 }
+DailyRewardConfig.ReleaseSinglet = { day = 7, itemId = "ttt_singlet", FallbackCoins = 10000 }
 
 -- Playtime tiers: minutes connected today (UTC day): coin boosts by meets and mystery rewards (user 2026-12-19).
 -- [PROVISIONAL] sizes.

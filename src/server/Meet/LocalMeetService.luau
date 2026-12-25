@@ -144,6 +144,7 @@ local Once = {
 	CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig")),
 	EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig")),
 	QuestService = require(PlayerDataFolder:WaitForChild("QuestService")),
+	GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig")),
 }
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
@@ -1054,6 +1055,8 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 			-- saves nothing), after the meet's own strength raise.
 			if totalKg then
 				local goodByLift: { [string]: number } = {}
+				-- (Ryo's quests: every attempt good, with real weights)
+				local cleanByLift: { [string]: boolean } = {}
 				for _, lift in ipairs(MeetConfig.LiftOrder) do
 					local good = 0
 					for _, attempt in ipairs(lifter.lifts[lift].history) do
@@ -1062,8 +1065,10 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 						end
 					end
 					goodByLift[lift] = good
+					cleanByLift[lift] = good >= MeetConfig.AttemptsPerLift and Once.GymQuestConfig.stillClean(
+						lifter.competitionNumber[lift], lifter.lifts[lift].history, LocalMeetConfig.WeightStepKg)
 				end
-				questProgress = ProfileOperations.addQuestGoodLifts(data, lifter.classLabel, goodByLift, nowUnix)
+				questProgress = ProfileOperations.addQuestGoodLifts(data, lifter.classLabel, goodByLift, nowUnix, cleanByLift)
 			end
 		end
 		if current.rewards then
@@ -1072,6 +1077,9 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 			end
 			if titleId then
 				titleCount = ProfileOperations.addTitle(data, titleId)
+				if place == 1 then -- (a set quest's last step: win a meet that gives titles, Regional or better)
+					ProfileOperations.addGymJobProgress(data, "WinMeet", nil, 1, nowUnix)
+				end
 			end
 			if championSeason then
 				-- Its number comes from the game-wide counter just after this save (ChampionBadges.numberPending).
@@ -1986,8 +1994,15 @@ local function finishLift(lifter: Lifter, lift: string, good: boolean, failedPar
 	lifter.livePhase = nil
 	-- (a sumo lifter's miss is the sumo version of the same fail, 2026-11-28: MeetLiftAnimation.failFor; no new locals)
 	local fail = if good then nil else MeetLiftAnimation.failFor(lifter.liftAnim, failAnimationFor(lifter, lift, failedPart, attemptNumber))
+	-- (a set's crush, StationAnimationConfig.Crush: the scene has to know where they will stand when it lets them out)
+	local crush = StationAnimationConfig.crushOf(fail)
+	local crushed = characterOf(lifter)
+	if crushed then
+		crushed:SetAttribute("ActedOut", if crush then lifter.platform.liftSpot else nil)
+	end
 	local seconds = MeetLiftAnimation.finish(lifter.liftAnim, good, fail)
-	lifter.failSeconds = if fail then fail.length else nil
+	-- (after a crush the exit follows at once, with no beat between: it is one scene)
+	lifter.failSeconds = if crush then crush.length - MISS_WALK_BEAT_SECONDS elseif fail then fail.length else nil
 	local commands = LocalMeetConfig.RefereeCommands[lift]
 	local handle = lifter.liftAnim
 	local barCue = MeetSoundConfig.endOfLiftCue(lift, good, failedPart, weightKg)
@@ -2009,6 +2024,18 @@ local function finishLift(lifter: Lifter, lift: string, good: boolean, failedPar
 		end)
 	else
 		LocalMeetVenue.refereeSays(lifter.platform, nil)
+		if crush then
+			task.delay(crush.movesAt, function()
+				if handle and lifter.liftAnim == handle and stillLifting(lifter) then
+					endLift(lifter)
+					if lifter.player then
+						standAt(lifter.player, lifter.platform.liftSpot, true)
+					else
+						ComputerLifters.moveBody(lifter.body, lifter.platform.liftSpot)
+					end
+				end
+			end)
+		end
 		if fail then
 			task.delay(barLandsIn, function()
 				if handle and lifter.liftAnim == handle then
@@ -2044,7 +2071,12 @@ local function walkBack(lifter: Lifter, celebrate: (() -> number)?, overWalk: ((
 	local good = lifter.lastResult == "GoodLift"
 	local racked, clear = 0, 0
 	if good then
-		racked, clear = MeetLiftAnimation.rerack(lifter.liftAnim)
+		local body = characterOf(lifter)
+		local quickName = MeetEntrance.quickRerackOf(body)
+		racked, clear = MeetLiftAnimation.rerack(lifter.liftAnim, if quickName and body then { name = quickName,
+			to = lifter.platform.liftSpot, begin = function(lift: string)
+				MeetEntrance.rackScene(body, lift)
+			end } else nil)
 		if lifter.currentLift ~= "Deadlift" then
 			task.delay(racked + MeetSoundConfig.RackGlideSeconds, soundCue, lifter, "BarRack")
 		end
@@ -2081,6 +2113,61 @@ local function walkBack(lifter: Lifter, celebrate: (() -> number)?, overWalk: ((
 		-- A computer lifter cheers a good lift before walking off, as players emote (§37.2), unless it has a celebration
 		-- (State and up: CelebrationService).
 		local pause = celebrate
+		-- A set's own way off the platform (EntranceConfig.Leaves): after the celebration, or after a miss a few steps clear
+		-- of the bar. Gone through the floor and back at their waiting spot, no walk.
+		local leaveId = MeetEntrance.leaveOf(character, good)
+		if leaveId and character and lifter.outOnPlatform then
+			local thePause = if good then pause else nil
+			-- (after a crush the spotters are flat on the floor where they stood, and stay to be stamped up again)
+			local flat = not good and character:GetAttribute("ActedOut") ~= nil
+			character:SetAttribute("ActedOut", nil)
+			if not flat then
+				LocalMeetVenue.clearSpotters(lifter.platform, SPOTTERS_CLEAR_TO_SPOT_SECONDS + 6)
+			end
+			walkLifter(lifter, {}, spot, true, function()
+				local seconds = if thePause then thePause() else 0
+				if not flat then
+					LocalMeetVenue.clearSpotters(lifter.platform, seconds + EntranceConfig.Leaves[leaveId].seconds)
+				end
+				local token = lifter.walkToken
+				local function current(): boolean
+					return lifter.walkToken == token and stillLifting(lifter)
+				end
+				task.delay(seconds, function()
+					if not current() then
+						return
+					end
+					lifter.walking = true
+					if EntranceConfig.Leaves[leaveId].carried then
+						MeetEntrance.carry(character, leaveId, lifter.platform.walkOut[1], function(over)
+							if not current() then
+								over()
+								return
+							end
+							coachFollowBack(lifter)
+							walkLifter(lifter, back, lifter.platform.waitSpot, true, function()
+								home()
+								over()
+							end)
+						end)
+						return
+					end
+					coachFollowBack(lifter)
+					local back = MeetEntrance.leave(character, leaveId, lifter.platform.waitSpot, function(at)
+						if lifter.player then
+							standAt(lifter.player, at, true)
+						else
+							ComputerLifters.moveBody(lifter.body, at)
+						end
+					end, current)
+					if back then
+						lifter.walking = false
+						home()
+					end
+				end)
+			end)
+			return
+		end
 		if pause == nil and lifter.player == nil and good and lifter.body then
 			pause = function(): number
 				local cheerSeconds = LocalMeetConfig.ComputerLifters.GoodLiftCheerSeconds
@@ -3278,10 +3365,11 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				-- The crowd starts as they step out (user 2026-11-05), with its own lines until the lift starts.
 				crowdBehind(lifter, MeetSoundConfig.walkOutShouts(current.level))
 				local approach = lifter.platform.rack and MeetLiftAnimation.approachFor(lifter.platform.rack, lift)
-				local final = approach or lifter.platform.liftSpot
 				-- Their entrance (§36.4): their walk style out to the bar, then at State and up their hype move there; at
 				-- Local and Regional the quick clap and belt tap over the last steps instead (user 2026-11-08), no longer.
 				local entrance = entranceOf(lifter, attemptNumber)
+				local final = MeetEntrance.walkEnd(entrance, approach or lifter.platform.liftSpot,
+					lifter.platform.walkOut[#lifter.platform.walkOut])
 				local walkId, walkSpeed = MeetEntrance.walkOf(entrance, characterOf(lifter))
 				local hype = if EntranceConfig.HypeMeetLevels[current.level] then entrance else nil
 				local touch = if hype == nil then EntranceConfig.QuickTouch else nil
@@ -3299,6 +3387,39 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				-- in the way of entrances"), out of the walk-out's shots, until the lifter is set up at the bar.
 				LocalMeetVenue.clearSpotters(lifter.platform, lifter.walkOutSeconds,
 					if current.hall.state then "StateWalkOut" else nil)
+				local scene = MeetEntrance.actedWalk(character, entrance)
+				MeetEntrance.wears(character, entrance)
+				MeetEntrance.keepTheme(character, entrance, function()
+					return lifter.outOnPlatform and stillLifting(lifter) and characterOf(lifter) == character
+				end)
+				-- A set's own scene instead of a walk (EntranceConfig `rise`; not at Nationals, whose curtain they step through).
+				if entrance and entrance.rise and character and current.level ~= "Nationals" then
+					local token = (lifter.walkToken or 0) + 1
+					lifter.walkToken, lifter.walking = token, true
+					lifter.walkOutSeconds = math.max(WALK_OUT_TIMEOUT_SECONDS, entrance.rise.seconds + 4)
+					LocalMeetVenue.clearSpotters(lifter.platform, lifter.walkOutSeconds, if current.hall.state then "StateWalkOut" else nil)
+					task.spawn(function()
+						local came = MeetEntrance.rise(character, entrance, approach or lifter.platform.liftSpot,
+							lifter.platform.walkOut[#lifter.platform.walkOut], function(spot)
+								if lifter.player then
+									standAt(lifter.player, spot, true)
+								else
+									ComputerLifters.moveBody(lifter.body, spot)
+								end
+							end, function()
+								return lifter.walkToken == token and stillLifting(lifter)
+							end)
+						if lifter.walkToken == token then
+							if came and lifter.liftAnim == nil then
+								setUpLift(lifter, lift)
+							end
+							lifter.walking = false
+						end
+					end)
+				else
+				if character then
+					character:SetAttribute("ActedRise", nil)
+				end
 				walkLifter(lifter, lifter.platform.walkOut, final, true, function()
 					local token = lifter.walkToken
 					MeetEntrance.playHype(characterOf(lifter), hype)
@@ -3310,6 +3431,8 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 					animationId = walkId,
 					speed = walkSpeed,
 					styleStuds = styleStuds,
+					onStyle = scene.start,
+					onStopped = scene.stop,
 					touchAnimationId = if touch and touch.animationId ~= "" then touch.animationId else nil,
 					touchSeconds = if touch then touch.seconds else nil,
 					onTouch = if touch then function()
@@ -3318,6 +3441,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 						end
 					end else nil,
 				})
+				end
 				boardFor(lifter, { string.format("%s  ·  ATTEMPT %d", string.upper(lift), attemptNumber),
 					string.format("BAR LOADED  ·  %s KG", kgText(weightKg)) })
 				sendState(lifter, "Ready", { lift = lift, attemptNumber = attemptNumber, declaredKg = weightKg,
@@ -4065,6 +4189,7 @@ local function finishMeet(current: Meet)
 	for _, lifter in ipairs(current.lifters) do
 		lifter.walkToken = (lifter.walkToken or 0) + 1
 		lifter.walking = false
+		MeetEntrance.endTheme(characterOf(lifter))
 		endLift(lifter)
 	end
 	local entries: { MeetPlacing.Entry } = {}

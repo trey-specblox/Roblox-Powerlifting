@@ -9,6 +9,7 @@
 	gives nobody anything.
 
 		an ADMIN tab on the left edge, above MEETS, usable by touch
+		GO TO A PERSON and SETS AND MOVES pages (user 2026-12-24): client AdminSetsPages
 		MY TOOLS page (the admin's own account):
 			GIVE COINS      +1,000  +10,000  +100,000
 			CRATES GIVE     NORMAL ODDS, or one rarity every time
@@ -55,6 +56,7 @@ local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRem
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
+local AdminSetsPages = require(script.Parent:WaitForChild("AdminSetsPages"))
 local AdminFolder = script.Parent.Parent:WaitForChild("Admin")
 local AdminFreecam = require(AdminFolder:WaitForChild("AdminFreecam"))
 local AdminFly = require(AdminFolder:WaitForChild("AdminFly"))
@@ -65,6 +67,13 @@ local AdminPanel = {}
 
 -- (760 tall until 2026-11-24: too tall for a phone; the pages scroll instead)
 local PANEL_WIDTH, PANEL_HEIGHT = 640, 640
+-- On a phone the panel is lower and so drawn bigger (user 2026-12-24: tested on a phone; the pages scroll).
+local PHONE_HEIGHT = 470
+local PHONE_SCALE = 1.4
+-- (and wider: a phone lies on its side, and the page buttons' words get room)
+local PHONE_WIDTH = 900
+-- The page buttons take two rows.
+local TAB_ROW = 48
 local MARGIN = 24
 local GAP = 10
 local BUTTON_HEIGHT = 50
@@ -119,9 +128,27 @@ function AdminPanel.start()
 	local tabText = UIStyle.text(tab, "Text", UDim2.fromOffset(10, 0), UDim2.new(1, -20, 1, 0), SIZES.body, C.white, UIStyle.heading())
 	tabText.Text = "ADMIN"
 
-	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
+	-- On a phone everything in the panel is drawn bigger, for thumbs: it sits in a clear frame that is what fitToScreen sizes.
+	local room: Instance = gui
+	if UIStyle.isTouchOnly() then
+		local wrap = Instance.new("Frame")
+		wrap.Name = "PhoneRoom"
+		wrap.BackgroundTransparency = 1
+		wrap.AnchorPoint = Vector2.new(0.5, 0.5)
+		wrap.Position = UDim2.fromScale(0.5, 0.5)
+		wrap.Size = UDim2.fromOffset(PHONE_WIDTH * PHONE_SCALE, (PHONE_HEIGHT + 40) * PHONE_SCALE)
+		wrap.Parent = gui
+		room = wrap
+	end
+	local holder, body = UIStyle.panel(room, "Panel", UDim2.fromScale(0.5, 0.5), if UIStyle.isTouchOnly() then UDim2.fromOffset(PHONE_WIDTH, PHONE_HEIGHT) else UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
+	if room ~= gui then
+		local bigger = Instance.new("UIScale")
+		bigger.Name = "PhoneScale"
+		bigger.Scale = PHONE_SCALE
+		bigger.Parent = holder
+	end
 	UIStyle.titleTag(holder, "Tag", "ADMIN", UDim2.fromOffset(-18, -30), UDim2.fromOffset(220, 52), nil, "star")
 
 	UIStyle.coin(body, UDim2.new(1, -236, 0, 22), 26)
@@ -147,8 +174,8 @@ function AdminPanel.start()
 		clip.Name = name .. "Clip"
 		clip.BackgroundTransparency = 1
 		clip.ClipsDescendants = true
-		clip.Position = UDim2.fromOffset(0, top)
-		clip.Size = UDim2.new(1, 0, 1, -top - 52)
+		clip.Position = UDim2.fromOffset(0, top + TAB_ROW)
+		clip.Size = UDim2.new(1, 0, 1, -top - TAB_ROW - 52)
 		clip.Parent = body
 		local frame = Instance.new("ScrollingFrame")
 		frame.Name = name
@@ -168,6 +195,8 @@ function AdminPanel.start()
 	local statsPage = page("StatsPage")
 	local devPage = page("DevPage")
 	local bodyPage = page("BodyPage")
+	local goToPage = page("GoToPage")
+	local setsPage = page("SetsPage")
 
 	local rarityButtons: { [string]: TextButton } = {}
 	-- START A MEET NOW: each meet's button, by its number, made when the meets list first arrives (a server just started may
@@ -256,7 +285,8 @@ function AdminPanel.start()
 	end
 
 	local busy = false
-	local function ask(action: string, value: any)
+	-- `watch`: something to see in the world, so the panel steps aside once it is done.
+	local function ask(action: string, value: any, watch: boolean?)
 		if busy then
 			return
 		end
@@ -270,6 +300,17 @@ function AdminPanel.start()
 			status.TextColor3 = if done then C.yellow else C.red
 			status.Text = if typeof(message) == "string" then message else ""
 			apply(view)
+			if done and watch then
+				holder.Visible = false
+				-- (the camera behind them, looking where they were turned)
+				task.delay(0.1, function()
+					local camera, character = Workspace.CurrentCamera, localPlayer.Character
+					if camera and character and camera.CameraType == Enum.CameraType.Custom then
+						local at = character:GetPivot()
+						camera.CFrame = CFrame.lookAt(at.Position - at.LookVector * 11 + Vector3.new(0, 5, 0), at.Position + Vector3.new(0, 1.5, 0))
+					end
+				end)
+			end
 		else
 			status.TextColor3, status.Text = C.red, "The server didn't answer."
 		end
@@ -290,35 +331,48 @@ function AdminPanel.start()
 		statsPage.Visible = name == "Stats"
 		devPage.Visible = name == "Dev"
 		bodyPage.Visible = name == "Body"
+		goToPage.Visible = name == "GoTo"
+		setsPage.Visible = name == "Sets"
 		highlight(pageButtons, name)
 		status.Text = ""
 	end
 	do
-		local position, size = cell(1, 5, 52, 42)
+		local position, size = cell(1, 5, 52 + TAB_ROW, 42)
 		pageButtons.Tools = UIStyle.button(body, "ToolsPageButton", "MY TOOLS", position, size, "outline", function()
 			showPage("Tools")
 		end)
-		position, size = cell(2, 5, 52, 42)
+		position, size = cell(2, 5, 52 + TAB_ROW, 42)
 		pageButtons.Stats = UIStyle.button(body, "StatsPageButton", "PLAYER STATS", position, size, "outline", function()
 			showPage("Stats")
 			refresh()
 		end)
-		position, size = cell(3, 5, 52, 42)
+		position, size = cell(3, 5, 52 + TAB_ROW, 42)
 		pageButtons.Dev = UIStyle.button(body, "DevPageButton", "DEV TOOLS", position, size, "outline", function()
 			showPage("Dev")
 		end)
-		position, size = cell(4, 5, 52, 42)
+		position, size = cell(4, 5, 52 + TAB_ROW, 42)
 		pageButtons.Body = UIStyle.button(body, "BodyPageButton", "BODY", position, size, "outline", function()
 			showPage("Body")
 			refresh()
 		end)
 		-- CELEBRATIONS (user 2026-11-11): the celebration viewer, over the panel (which steps aside).
-		position, size = cell(5, 5, 52, 42)
+		position, size = cell(5, 5, 52 + TAB_ROW, 42)
 		UIStyle.button(body, "CelebrationsButton", "CELEBRATIONS", position, size, "outline", function()
 			holder.Visible = false
 			CelebrationViewer.open()
 		end)
+		-- GO TO and SETS (user 2026-12-24): on their own row, first.
+		position, size = cell(1, 2, 52, 42)
+		pageButtons.GoTo = UIStyle.button(body, "GoToPageButton", "GO TO A PERSON", position, size, "outline", function()
+			showPage("GoTo")
+		end)
+		position, size = cell(2, 2, 52, 42)
+		pageButtons.Sets = UIStyle.button(body, "SetsPageButton", "SETS AND MOVES", position, size, "outline", function()
+			showPage("Sets")
+		end)
 	end
+	AdminSetsPages.goTo(goToPage, PAGE_TOP, cell, ask)
+	AdminSetsPages.sets(setsPage, PAGE_TOP, cell, ask)
 
 	-- ------------------------------------------------------------ MY TOOLS
 	local note = UIStyle.text(toolsPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 24), SIZES.small, C.muted)
@@ -688,7 +742,7 @@ function AdminPanel.start()
 		-- Two to a row in the right half.
 		local column = (index - 1) % 2
 		local row = math.floor((index - 1) / 2)
-		local half = (PANEL_WIDTH - 2 * MARGIN - GAP) / 2
+		local half = ((if UIStyle.isTouchOnly() then PHONE_WIDTH else PANEL_WIDTH) - 2 * MARGIN - GAP) / 2
 		local chip = (half - GAP) / 2
 		flySpeedButtons[tostring(value)] = UIStyle.button(devPage, "FlySpeed_" .. index, string.format("%d STUDS/S", value),
 			UDim2.fromOffset(MARGIN + half + GAP + column * (chip + GAP), 396 + row * 27), UDim2.fromOffset(chip, 23), "outline", function()
@@ -979,7 +1033,7 @@ function AdminPanel.start()
 		holder.Visible = false
 	end)
 
-	showPage("Tools")
+	showPage("GoTo")
 	apply(firstView)
 	local function toggle()
 		if holder.Visible then

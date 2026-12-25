@@ -60,6 +60,9 @@ export type WalkOptions = {
 	touchAnimationId: string?,
 	touchSeconds: number?,
 	onTouch: (() -> ())?,
+	-- The walk style begins (a gear set's walk out starts its scene then), and a walk that never arrives ends.
+	onStyle: (() -> ())?,
+	onStopped: (() -> ())?,
 }
 
 -- The walks under way. Mid-walk the server leaves the body where it started and each client draws the walk
@@ -240,9 +243,12 @@ ComputerLifters.EmotesAttribute = "ComputerEmotes"
 local function randomCelebration(random: Random): string
 	local has: { [string]: { string } } = {}
 	for _, celebration in ipairs(CelebrationConfig.List) do
-		local list = has[celebration.rarity] or {}
-		has[celebration.rarity] = list
-		table.insert(list, celebration.id)
+		-- (the ones with their own cinematic, and a character's, are only ever a player's)
+		if celebration.cinematic == nil and celebration.from == nil then
+			local list = has[celebration.rarity] or {}
+			has[celebration.rarity] = list
+			table.insert(list, celebration.id)
+		end
 	end
 	local rarity = weighted(random, CONFIG.CelebrationRarityWeights, function(key)
 		return has[key] ~= nil
@@ -665,6 +671,9 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 	-- The speed the playing walk is made for: its steps keep pace with the body as it speeds up and slows down.
 	local madeFor = if styled then styleSpeed or CONFIG.WalkSpeed else CONFIG.WalkSpeed
 	local rate = math.huge
+	if styled and style.onStyle then
+		style.onStyle()
+	end
 	local touch: AnimationTrack? = nil
 	local arrived = false
 	while true do
@@ -685,6 +694,9 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 		local along, speed = MeetWalkPath.progress(path, t)
 		if not styled and styleId and along >= path.styleFrom then
 			styled = true
+			if style.onStyle then
+				style.onStyle()
+			end
 			if track then
 				track:Stop(0.4)
 			end
@@ -732,6 +744,9 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 	end
 	if touch then
 		touch:Stop(0.3)
+	end
+	if not arrived and style.onStopped then
+		style.onStopped()
 	end
 	if arrived then
 		endWalk(body, final * CFrame.new(0, height, 0))

@@ -223,15 +223,16 @@ local function showCard(state: MockMeetRemotes.MeetState)
 		{ Position = CARD_SHOWN }):Play()
 end
 
-local function hideCard()
+-- `quick`: the lift's own panel is coming up where it stands (they crossed for a moment on the bench, Studio 2026-12-25).
+local function hideCard(quick: boolean?)
 	local built = card
 	if built == nil or not built.panel.Visible then
 		return
 	end
 	built.token += 1
 	local token = built.token
-	local tween = TweenService:Create(built.panel, TweenInfo.new(SETTINGS.CardSlideSeconds, Enum.EasingStyle.Quart,
-		Enum.EasingDirection.In), { Position = CARD_HIDDEN })
+	local tween = TweenService:Create(built.panel, if quick then TweenInfo.new(0.1, Enum.EasingStyle.Linear)
+		else TweenInfo.new(SETTINGS.CardSlideSeconds, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = CARD_HIDDEN })
 	tween.Completed:Once(function()
 		if built.token == token then
 			built.panel.Visible = false
@@ -311,7 +312,7 @@ local function walkersNear(root: BasePart): { Model }
 	walkersAt = os.clock()
 	table.clear(walkers)
 	local mine = root.Parent
-	for _, humanoid in ipairs(Workspace:GetDescendants()) do
+	for _, humanoid in ipairs(Workspace:QueryDescendants("Humanoid")) do
 		if humanoid:IsA("Humanoid") then
 			local body = humanoid.Parent
 			local head = body and body:FindFirstChild("Head")
@@ -1351,7 +1352,7 @@ function MeetLiftMoment.onState(state: MockMeetRemotes.MeetState)
 		current.chooseAt = root and root.Position + Vector3.new(0, SETTINGS.Track.LookUp, 0)
 	end
 	if state.phase == "Lifting" then
-		hideCard()
+		hideCard(true)
 	elseif state.phase == "Result" then
 		hideCard()
 		MeetSoundController.expectRoar()

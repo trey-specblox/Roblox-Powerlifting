@@ -29,6 +29,7 @@ local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Gear
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
@@ -688,7 +689,7 @@ function CoachDialogue.start()
 						CoachingConfig.Trial1.Lifts, plural, cnPercent)
 					-- The takes say the numbers as words: a line is only said out loud while the config still matches
 					-- them (change a price or a trial and remake those lines: art/sounds/coach_voices.json).
-					local priceSpoken = CoachingConfig.Price == 28000
+					local priceSpoken = CoachingConfig.Price == 28000 -- (the takes say "twenty-eight thousand": silent since 2026-12-24)
 					local trial1Spoken = CoachingConfig.Trial1.Lifts == 10 and cnPercent == 100
 					local trial2Spoken = thirdPercent == 105 and CoachingConfig.Trial2.TopPlacesWithPlayers == 3
 					local function goToTrial(): boolean
@@ -706,9 +707,9 @@ function CoachDialogue.start()
 						say("Give me a second... ask me again.")
 					elseif record.stage == "none" then
 						say(string.format("It's gonna cost you... %s coins. Then you prove yourself to me.",
-							string.format("%d,%03d", CoachingConfig.Price // 1000, CoachingConfig.Price % 1000)), if priceSpoken then { "D2" } else nil)
+							CoinConfig.format(CoachingConfig.Price)), if priceSpoken then { "D2" } else nil)
 						local pay = ask({
-							{ text = string.format("Pay %d,%03d coins", CoachingConfig.Price // 1000, CoachingConfig.Price % 1000), value = "Pay" },
+							{ text = string.format("Pay %s coins", CoinConfig.format(CoachingConfig.Price)), value = "Pay" },
 							{ text = "Not now.", value = "No" },
 						})
 						if pay == nil then

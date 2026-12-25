@@ -169,7 +169,9 @@ function CelebrationStage.setFigure(stage: Stage): boolean
 		return false
 	end
 	for _, item in ipairs(copy:GetDescendants()) do
-		if item:IsA("BaseScript") or item:IsA("Sound") or item:IsA("ForceField") or item:IsA("BillboardGui") then
+		-- (a long coat, an oar or a giant beater is put away for moves here as it is at a meet: OutfitTuck. The clothes under
+		--  it are always on.)
+		if item:GetAttribute("Tuck") == true or item:IsA("BaseScript") or item:IsA("Sound") or item:IsA("ForceField") or item:IsA("BillboardGui") then
 			item:Destroy()
 		elseif item:IsA("BasePart") then
 			item.Anchored = false

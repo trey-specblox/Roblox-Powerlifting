@@ -37,6 +37,9 @@ task.spawn(QuestTracker.start)
 -- The Daily Rewards button (left, under the coins) and screen: the login calendar and playtime rewards (GAME_DESIGN §47).
 local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
 task.spawn(DailyRewardsMenu.start)
+
+local QuestsMenu = require(UIFolder:WaitForChild("QuestsMenu"))
+task.spawn(QuestsMenu.start)
 -- Smooth camera in every cutscene (user 2026-12-20: no sharp camera cuts or turns): runs after every scene's camera.
 local CinemaSmoother = require(script:WaitForChild("World"):WaitForChild("CinemaSmoother"))
 task.spawn(CinemaSmoother.start)
@@ -113,6 +116,9 @@ AutoDoorAnimator.start()
 local MirrorController = require(WorldFolder:WaitForChild("MirrorController"))
 MirrorController.start()
 
+-- Legendary gear breathes and gives off embers, on every lifter near you.
+require(WorldFolder:WaitForChild("GearGlow")).start()
+
 -- Riders on the Cardio room's machines run, cycle, row and ski; Jump hops you off. Visual only.
 local CardioMachineAnimator = require(WorldFolder:WaitForChild("CardioMachineAnimator"))
 CardioMachineAnimator.start()
@@ -130,6 +136,7 @@ task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
 task.spawn(require(WorldFolder:WaitForChild("NearOnlyDecor")).start)
 -- What the coaches are doing in their upstairs rooms (user 2026-12-23).
 task.spawn(require(WorldFolder:WaitForChild("CoachActivities")).start)
+task.spawn(require(WorldFolder:WaitForChild("TailSway")).start)
 
 -- While the game holds you in place (meets, Mock Meets, practice), you stand instead of hanging in a fall. Visual only.
 require(WorldFolder:WaitForChild("LockedStance")).start()
@@ -241,6 +248,10 @@ task.spawn(AdminPanel.start)
 -- Worn gear on muscle bodies: turns the half-turn hip joints the cloth rides on. Looks only; idle until a body wears
 -- such gear (src/server/Economy/MuscleGear.luau).
 task.spawn(require(script:WaitForChild("World"):WaitForChild("MuscleGearJoints")).start)
+-- ...and the skirts of long coats swing (server MuscleCoat).
+task.spawn(require(script:WaitForChild("World"):WaitForChild("CoatSway")).start)
+-- ...and are out of sight while their wearer lifts.
+task.spawn(require(script:WaitForChild("World"):WaitForChild("OutfitTuck")).start)
 
 -- A muscle body is never seen half dressed: a new outfit shows only once all of it can be drawn, the one it replaces
 -- stays on until then, and a body with no clothes yet stays out of sight (src/server/Economy/MuscleWear.luau).

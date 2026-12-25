@@ -1,0 +1,41 @@
+{
+ "about": "The Golden Hive set (our own character's; References/Golden Hive Set Design.md): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Hive_Colour": {
+   "file": "art/ui/hive/hive_colour.png",
+   "replaced": [
+    "rbxassetid://77906156437814 (the floor looked like wood)",
+    "rbxassetid://73331127420661 (honey too pale)"
+   ],
+   "ids": {
+    "image": "rbxassetid://121717232973951"
+   }
+  },
+  "Hive_Glow": {
+   "file": "art/ui/hive/hive_glow.png",
+   "replaced": [
+    "rbxassetid://117361977140381 (old rows)"
+   ],
+   "ids": {
+    "image": "rbxassetid://86809898370270"
+   }
+  },
+  "Hive_Rough": {
+   "file": "art/ui/hive/hive_rough.png",
+   "replaced": [
+    "rbxassetid://123886337151223 (old rows)"
+   ],
+   "ids": {
+    "image": "rbxassetid://108748122073841"
+   }
+  }
+ },
+ "models": {
+  "HiveProps_01": {
+   "file": "art/exports/HiveProps_01.glb",
+   "ids": {
+    "model": "rbxassetid://104762738718896"
+   }
+  }
+ }
+}

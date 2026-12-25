@@ -268,11 +268,12 @@ function BattlePassMenu.start()
 		local view = camera.ViewportSize
 		contentScale.Scale = math.clamp(math.min(view.X / (DESIGN_W + 40), view.Y / (DESIGN_H + 90)), 0.3, 1.25)
 		tabScale.Scale = UIStyle.screenScale()
-		-- The screen's middle is under the top bar, half the bar lower than the view's: on a phone the BACK button hung off
-		-- the bottom (Studio 2026-12-23). The page goes up by just what is missing.
-		local bar = game:GetService("GuiService"):GetGuiInset().Y
-		local spare = (view.Y - bar) / 2 - (DESIGN_H / 2 + 45) * contentScale.Scale
-		content.Position = UDim2.new(0.5, 0, 0.5, math.clamp(spare, -bar / 2, 0))
+		-- BACK hangs a little under the page: on a short screen the page goes up by just what is missing for it, and never past
+		-- the top (measured from where this ScreenGui really is; Studio 2026-12-25: the top row was cut on a phone).
+		local top = gui.AbsolutePosition.Y + game:GetService("GuiService"):GetGuiInset().Y
+		local middle, half = top + gui.AbsoluteSize.Y / 2, DESIGN_H / 2 * contentScale.Scale
+		local missing = middle + half + 45 * contentScale.Scale + 6 - view.Y
+		content.Position = UDim2.new(0.5, 0, 0.5, -math.clamp(missing, 0, math.max(0, middle - half)))
 	end
 
 	-- ---------------------------------------------------------------- state (placeholders; Studio preview attributes)
@@ -330,7 +331,7 @@ function BattlePassMenu.start()
 	seasonEnds.Text = string.format("ENDS IN %d DAYS", BattlePassConfig.Season.days)
 	local offerTitle = label(season, "Offer", UDim2.fromOffset(0, 148), UDim2.new(1, -224, 0, 36), 32, WHITE, HEADING, 2)
 	offerTitle.TextXAlignment = Enum.TextXAlignment.Right
-	local offerNote = label(season, "OfferNote", UDim2.fromOffset(0, 184), UDim2.new(1, -224, 0, 26), 20, Color3.fromRGB(200, 204, 220), BOLD)
+	local offerNote = label(season, "OfferNote", UDim2.fromOffset(-60, 184), UDim2.new(1, -164, 0, 26), 20, Color3.fromRGB(200, 204, 220), BOLD)
 	offerNote.TextXAlignment = Enum.TextXAlignment.Right
 	if PHONE then
 		seasonTag.Visible = false
@@ -339,6 +340,7 @@ function BattlePassMenu.start()
 		seasonEnds.Position = UDim2.fromOffset(0, 46)
 		seasonEnds.Text = string.format("SEASON %d  ·  ENDS IN %d DAYS", BattlePassConfig.Season.number, BattlePassConfig.Season.days)
 		offerTitle.Position, offerNote.Position = UDim2.fromOffset(0, 88), UDim2.fromOffset(0, 124)
+		offerNote.Size = offerTitle.Size
 		for _, text in ipairs({ seasonName, seasonEnds, offerTitle, offerNote }) do
 			text.TextXAlignment = Enum.TextXAlignment.Center
 		end
@@ -733,7 +735,7 @@ function BattlePassMenu.start()
 			barFill.Size = UDim2.fromScale(amount, 1)
 		end
 		offerTitle.Text = if premiumOwned then "PREMIUM OWNED" else "GET PREMIUM"
-		offerNote.Text = if premiumOwned then "Every premium reward is yours" else "Unlocks every premium reward"
+		offerNote.Text = if premiumOwned then "Every premium reward is yours" else "Every premium reward"
 		offerButton.Visible = not premiumOwned
 		lockedTag.Visible = not premiumOwned
 		-- (with no button the words take the whole width: "...is yours" was cut off, Studio 2026-11-28)
@@ -816,6 +818,8 @@ function BattlePassMenu.start()
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScreen)
 	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScreen)
+	gui:GetPropertyChangedSignal("AbsolutePosition"):Connect(fitScreen)
 	fitScreen()
 	-- If something hides the screen (MenuKeys on a lifter's turn), the blur goes too.
 	gui:GetPropertyChangedSignal("Enabled"):Connect(function()

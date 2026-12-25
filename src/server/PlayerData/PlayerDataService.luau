@@ -670,6 +670,24 @@ function PlayerDataService.payGymJob(player: Player, personId: string): (string?
 	return outcome, grants
 end
 
+-- Pays a set quest's finished step (ProfileOperations.paySetQuest). Returns the outcome and what was paid.
+function PlayerDataService.paySetQuest(player: Player, personId: string): (string?, any?)
+	local data = activeData(player, "paySetQuest")
+	if data == nil then
+		return nil, nil
+	end
+	local outcome, job = ProfileOperations.paySetQuest(data, personId, os.time())
+	if outcome == "Paid" and job then
+		print(string.format("[PlayerDataService] %s was paid by %s: %s", player.Name, personId, job.task))
+		for _, grant in ipairs(job.pays) do
+			if grant.kind == "Coins" and grant.amount then
+				coinsChanged(player, grant.amount, ProfileOperations.getCoins(data), "Set quest")
+			end
+		end
+	end
+	return outcome, job
+end
+
 -- Eats whatever is cooked (steaks or meet meals). Returns the outcome, the boost's percent and the kind.
 function PlayerDataService.eatSteak(player: Player): (ProfileOperations.EatOutcome?, number?, string?)
 	local data = activeData(player, "eatSteak")

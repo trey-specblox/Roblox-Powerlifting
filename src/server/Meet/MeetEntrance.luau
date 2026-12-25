@@ -15,12 +15,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EntranceConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("EntranceConfig"))
+local SetThemeConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("SetThemeConfig"))
 local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local MeetWalkPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("MeetWalkPath"))
 local CelebrationRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 local Workspace = game:GetService("Workspace")
 
 local FADE_SECONDS = 0.2
+-- (client Meet/ActedMoves, Meet/FerryWalk)
+local MOVE, ARRIVED = "ActedMove", "ActedArrived"
+local THEME, THEME_SINCE = "SetTheme", "SetThemeSince"
+local keepingTheme: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local random = Random.new()
 
@@ -44,7 +49,10 @@ end
 
 -- How long the hype move lasts, or 0 when there is none to play (not uploaded yet).
 function MeetEntrance.hypeSeconds(entrance: EntranceConfig.Entrance?): number
-	if entrance and entrance.hypeAnimationId ~= "" then
+	if entrance and entrance.quickSetup then
+		return 0 -- (no move at the bar: straight into the lift, MeetLiftAnimation.begin)
+	end
+	if entrance and (entrance.acted or entrance.hypeAnimationId ~= "") then
 		return entrance.hypeSeconds
 	end
 	return 0
@@ -110,11 +118,223 @@ function MeetEntrance.walkOutSeconds(route: { Vector3 }, styleSpeed: number?, us
 end
 
 --[[
+	A gear set's walk out (EntranceConfig `acted`): every player near draws its scene over the walk (client Meet/ActedMoves)
+	from `start` until the attribute ActedMove is cleared: at the end of playHype, or by `stop` when the walk never arrives.
+	Does nothing for the other walks.
+]]
+function MeetEntrance.actedWalk(character: Model?, entrance: EntranceConfig.Entrance?): { start: () -> (), stop: () -> () }
+	local acted = entrance and entrance.acted
+	local id = nil
+	for known, found in pairs(EntranceConfig.Entrances) do
+		if found == entrance then
+			id = known
+		end
+	end
+	local function stop()
+		if character and acted and character:GetAttribute(MOVE) == acted then
+			character:SetAttribute(MOVE, nil)
+		end
+	end
+	return {
+		start = function()
+			if character and acted and id then
+				local startedAt = Workspace:GetServerTimeNow()
+				character:SetAttribute(ARRIVED, nil)
+				if (entrance :: EntranceConfig.Entrance).rise == nil then
+					character:SetAttribute("ActedRise", nil)
+				end
+				character:SetAttribute("MeetQuickSetup", (entrance :: EntranceConfig.Entrance).quickSetup)
+				if SetThemeConfig.Themes[(entrance :: EntranceConfig.Entrance).from or ""] then
+					character:SetAttribute(THEME_SINCE, startedAt)
+					character:SetAttribute(THEME, (entrance :: EntranceConfig.Entrance).from)
+				end
+				character:SetAttribute(MOVE, acted)
+				CelebrationRemotes.createHypeOnServer(ReplicatedStorage):FireAllClients(id, startedAt, character)
+				character:SetAttribute("ActedSince", startedAt)
+				-- (whatever happens to the lifter meanwhile; only this walk, never the next attempt's)
+				task.delay(EntranceConfig.ActedMostSeconds, function()
+					if character:GetAttribute("ActedSince") == startedAt and character:GetAttribute(ARRIVED) == nil then
+						stop()
+					end
+				end)
+			end
+		end,
+		stop = stop,
+	}
+end
+
+--[[
+	THE SET'S THEME (SetThemeConfig; user 2026-12-25: one song, never off and on): marked on the lifter by the walk-out above and
+	played by every player's game until the mark goes (client Meet/SetTheme). `current`: whether this attempt is still going;
+	it is over when the lifter is back at their waiting spot, however they got there.
+]]
+local THEME_MOST_SECONDS = 240
+function MeetEntrance.endTheme(character: Model?)
+	if character then
+		character:SetAttribute(THEME, nil)
+	end
+end
+function MeetEntrance.keepTheme(character: Model?, entrance: EntranceConfig.Entrance?, current: () -> boolean)
+	if character == nil or entrance == nil or SetThemeConfig.Themes[entrance.from or ""] == nil then
+		return
+	end
+	local mine = os.clock()
+	keepingTheme[character] = mine
+	task.spawn(function()
+		while keepingTheme[character] == mine and character.Parent and current() and os.clock() - mine < THEME_MOST_SECONDS do
+			task.wait(0.25)
+		end
+		if keepingTheme[character] == mine then
+			keepingTheme[character] = nil
+			MeetEntrance.endTheme(character)
+		end
+	end)
+end
+
+--[[
+	No walk out (EntranceConfig `rise`): the lifter is gone from where they wait, is put on the platform `short` studs from
+	`final` (coming from `from`) while nobody sees them, and the scene brings them on. Yields until it is over; false when it
+	was called off. `place` puts the body somewhere; `current` says whether it is still their turn.
+]]
+function MeetEntrance.rise(character: Model?, entrance: EntranceConfig.Entrance, final: CFrame, from: Vector3?,
+	place: (CFrame) -> (), current: () -> boolean): boolean
+	local how = entrance.rise
+	if character == nil or how == nil then
+		return true
+	end
+	local way = if from then Vector3.new(from.X - final.Position.X, 0, from.Z - final.Position.Z) else -final.LookVector
+	way = if way.Magnitude > 1 then way.Unit else -final.LookVector
+	local at = final.Position + way * how.short
+	local spot = CFrame.lookAt(at, if how.turned then at + way else at - way)
+	-- (its floor: the platform's, wherever the way comes from)
+	character:SetAttribute("ActedRise", true)
+	-- (which bar is theirs, for a scene that loads it: client Meet/SenpuWalk)
+	character:SetAttribute("ActedBar", final)
+	character:SetAttribute("ActedSpot", spot)
+	local began = os.clock()
+	MeetEntrance.actedWalk(character, entrance).start()
+	task.wait(how.movesAt)
+	if not current() then
+		return false
+	end
+	place(spot)
+	task.wait(math.max(0, began + how.seconds - os.clock()))
+	return current()
+end
+
+-- What this lifter leaves the platform with (EntranceConfig.Leaves), or nil to walk back.
+local leaving: { [Model]: EntranceConfig.Entrance } = setmetatable({}, { __mode = "k" }) :: any
+function MeetEntrance.wears(character: Model?, entrance: EntranceConfig.Entrance?)
+	if character then
+		leaving[character] = entrance :: any
+	end
+end
+function MeetEntrance.leaveOf(character: Model?, good: boolean): string?
+	local entrance = character and leaving[character]
+	return if entrance then (if good then entrance.leaveGood else entrance.leaveMiss) else nil
+end
+
+-- A set entrance with its own set-up takes the bar back its own way too: its name (StationAnimationConfig.QuickReracks).
+function MeetEntrance.quickRerackOf(character: Model?): string?
+	local entrance = character and leaving[character]
+	return if entrance then (entrance :: any).quickSetup else nil
+end
+
+-- The scene over a quick re-rack, on every screen.
+function MeetEntrance.rackScene(character: Model, lift: string)
+	local id = EntranceConfig.RackScenes[MeetEntrance.quickRerackOf(character) or "ShadowStep"] or "ShadowRack"
+	local scene = EntranceConfig.Leaves[id]
+	character:SetAttribute(ARRIVED, nil)
+	character:SetAttribute("ActedRack", lift)
+	character:SetAttribute(MOVE, scene.acted)
+	CelebrationRemotes.createHypeOnServer(ReplicatedStorage):FireAllClients(id, Workspace:GetServerTimeNow(), character)
+	task.delay(scene.seconds, function()
+		if character:GetAttribute(MOVE) == scene.acted then
+			character:SetAttribute(MOVE, nil)
+		end
+	end)
+end
+
+--[[
+	Leaves the platform with `id` (EntranceConfig.Leaves): acted, then the body is put at `home` out of sight. Yields until it
+	is over; false when it was called off.
+]]
+function MeetEntrance.leave(character: Model, id: string, home: CFrame, place: (CFrame) -> (), current: () -> boolean): boolean
+	local leave = EntranceConfig.Leaves[id]
+	character:SetAttribute(ARRIVED, nil)
+	character:SetAttribute(MOVE, leave.acted)
+	local began = os.clock()
+	CelebrationRemotes.createHypeOnServer(ReplicatedStorage):FireAllClients(id, Workspace:GetServerTimeNow(), character)
+	task.wait(leave.movesAt)
+	if current() then
+		place(home)
+		task.wait(math.max(0, began + leave.seconds - os.clock()))
+	end
+	if character:GetAttribute(MOVE) == leave.acted then
+		character:SetAttribute(MOVE, nil)
+	end
+	return current()
+end
+
+--[[
+	Carried off the platform (EntranceConfig.Leaves `carried`): the scene begins, and once they are up `walk` takes the body to
+	where it waits; the scene ends when `walk` says it is there. `door`: where the carriers put them down (a floor point).
+]]
+function MeetEntrance.carry(character: Model, id: string, door: Vector3?, walk: (() -> ()) -> ())
+	local leave = EntranceConfig.Leaves[id]
+	character:SetAttribute(ARRIVED, nil)
+	character:SetAttribute("ActedDoor", door)
+	character:SetAttribute(MOVE, leave.acted)
+	CelebrationRemotes.createHypeOnServer(ReplicatedStorage):FireAllClients(id, Workspace:GetServerTimeNow(), character)
+	local ended = false
+	local function over()
+		if not ended then
+			ended = true
+			if character:GetAttribute(MOVE) == leave.acted then
+				character:SetAttribute(MOVE, nil)
+			end
+		end
+	end
+	task.delay(leave.seconds, over)
+	task.wait(leave.movesAt)
+	walk(over)
+end
+
+-- Where the walk out ends for `entrance`: at `final`, or a few steps short of it (coming from `from`) when a quick set-up
+-- takes the lifter the rest of the way.
+local QUICK_SHORT_STUDS = 3.4
+function MeetEntrance.walkEnd(entrance: EntranceConfig.Entrance?, final: CFrame, from: Vector3?): CFrame
+	if entrance == nil or entrance.quickSetup == nil or from == nil then
+		return final
+	end
+	local way = Vector3.new(from.X - final.Position.X, 0, from.Z - final.Position.Z)
+	if way.Magnitude < 1 then
+		return final
+	end
+	return final + way.Unit * math.min(QUICK_SHORT_STUDS, way.Magnitude * 0.6)
+end
+
+--[[
 	Plays the hype move on `character` and yields until it is over (its length in EntranceConfig). Returns at once when
 	there is none, or the character can't play it (not R15).
 ]]
 function MeetEntrance.playHype(character: Model?, entrance: EntranceConfig.Entrance?)
 	local seconds = MeetEntrance.hypeSeconds(entrance)
+	if entrance and entrance.quickSetup then
+		return
+	end
+	if entrance and entrance.acted and character then
+		-- (a gear set's: its scene has been going since the walk, and now sees the lifter arrive)
+		if character:GetAttribute(MOVE) ~= entrance.acted then
+			MeetEntrance.actedWalk(character, entrance).start()
+		end
+		character:SetAttribute(ARRIVED, Workspace:GetServerTimeNow())
+		task.wait(seconds)
+		if character:GetAttribute(MOVE) == entrance.acted then
+			character:SetAttribute(MOVE, nil)
+		end
+		return
+	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if seconds <= 0 or entrance == nil or humanoid == nil or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
 		return

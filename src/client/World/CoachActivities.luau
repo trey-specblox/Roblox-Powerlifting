@@ -241,6 +241,8 @@ local function add(model: Instance)
 		work = model:GetAttribute(CoachRoomsConfig.WorkAttribute) :: Vector3? }
 end
 
+local CLOSE_STUDS, HALF_RATE_STUDS = 22, 70
+local frame = 0
 function CoachActivities.start()
 	for _, model in ipairs(CollectionService:GetTagged(CoachRoomsConfig.ActivityTag)) do
 		task.spawn(add, model)
@@ -255,8 +257,12 @@ function CoachActivities.start()
 			return
 		end
 		local eye, now = camera.CFrame.Position, os.clock()
+		frame += 1
 		for _, figure in pairs(figures) do
-			if (figure.root.Position - eye).Magnitude < NEAR_STUDS then
+			-- (their routine runs on the clock, so one that is behind the camera can rest and is right again when seen; from
+			--  far off every second frame is enough)
+			local away = (figure.root.Position - eye).Magnitude
+			if away < NEAR_STUDS and (away < CLOSE_STUDS or (select(2, camera:WorldToViewportPoint(figure.root.Position)) and (away < HALF_RATE_STUDS or frame % 2 == 0))) then
 				step(figure, now)
 			end
 		end

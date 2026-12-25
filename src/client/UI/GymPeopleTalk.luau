@@ -29,7 +29,9 @@ local started = false
 
 -- What there is to say about work with `personId` now: a delivery for them, their job done, doing or on offer, or nil.
 local WORK_WORDS = { Delivery = "I brought you something.", Ready = "Job's done!", Active = "About that job...",
-	Offer = "Need a hand?" }
+	Offer = "Need a hand?", Locked = "Teach me." }
+-- The same with someone who gives a whole set.
+local SET_WORDS = { Ready = "It's done.", Active = "What was it again?", Offer = "What do I have to do?" }
 local function workWith(personId: string): string?
 	local view = GymJobs.view()
 	if view == nil then
@@ -62,7 +64,7 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 		local from, job = GymJobs.deliveryFor(personId)
 		if from and job then
 			local outcome = GymJobs.finish(from)
-			say(if outcome == "Paid" then string.format("%s You got %s.", job.received or "Thank you!", GymQuestConfig.payText(job.pays))
+			say(if outcome == "Paid" then string.format("%s You got %s.", job.received or "Thank you!", GymQuestConfig.payOf(job))
 				else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 		end
 		return
@@ -72,26 +74,58 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 	if job == nil then
 		return
 	end
+	local line = GymQuestConfig.Lines[personId]
+	if work == "Locked" and line then
+		-- (their own moves come first: what they say, then which are still missing)
+		say(line.locked)
+		local missing = {}
+		for _, move in ipairs(line.rolls) do
+			if not (entry.has and entry.has[move.id]) then
+				table.insert(missing, move.name)
+			end
+		end
+		say(string.format("You have %d of %d. Still missing: %s.", #line.rolls - #missing, #line.rolls, table.concat(missing, ", ")))
+		return
+	end
 	if work == "Ready" then
 		local outcome = GymJobs.finish(personId)
-		say(if outcome == "Paid" then string.format("%s You got %s.", job.done, GymQuestConfig.payText(job.pays))
+		-- (a set quest: this is the first time it is called by its name)
+		say(if outcome == "Paid" then string.format(if job.title then "%s It's yours: %s." else "%s You got %s.", job.done, GymQuestConfig.payOf(job))
 			else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 	elseif work == "Active" then
-		say(if job.need > 1 then string.format("%s. You're at %d of %d.", job.task, math.floor(entry.progress), job.need)
-			else job.task .. ".")
+		local task_ = string.gsub(job.task, "^%w+: ", "") -- (a set quest's task starts with their name, for the list)
+		task_ = string.upper(string.sub(task_, 1, 1)) .. string.sub(task_, 2)
+		say(if (job.kind == "Train" or job.kind == "Room" or job.kind == "Cardio") and job.need >= 120 then string.format("%s. You're at %d of %d minutes.", task_,
+				entry.progress // 60, job.need // 60)
+			elseif job.need > 1 then string.format("%s. You're at %d of %d.", task_, math.floor(entry.progress), job.need)
+			else task_ .. ".")
 	else
-		local open = GymJobs.room()
+		-- (a set quest's step waits for no day and takes no job's place)
+		local open = if GymQuestConfig.Lines[personId] then "Yes" else GymJobs.room()
 		if open ~= "Yes" then
 			say((REFUSED :: any)[open])
 			return
 		end
-		say(string.format("%s I'll give you %s.", job.ask, GymQuestConfig.payText(job.pays)))
-		if ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } }) ~= "Yes" then
-			say("No problem. You know where I am.")
+		local set = GymQuestConfig.Lines[personId]
+		local answer: string?
+		if job.tease then
+			-- (a set quest never says what it gives, only a clue)
+			say(job.ask)
+			answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "What will I get?", value = "What" }, { text = "Not now.", value = "No" } })
+			if answer == "What" then
+				say(job.tease)
+				answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } })
+			end
+		else
+			say(string.format("%s I'll give you %s.", job.ask, GymQuestConfig.payOf(job)))
+			answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } })
+		end
+		if answer ~= "Yes" then
+			say(if set then set.no else "No problem. You know where I am.")
 			return
 		end
 		local outcome = GymJobs.take(personId)
-		say(if outcome == "Taken" then "You're the best. It's on your quest list."
+		say(if outcome == "Taken" then (if set then set.yes else "You're the best. It's on your quest list.")
 			else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 	end
 end
@@ -106,14 +140,17 @@ local function talkTo(prompt: ProximityPrompt)
 	for _, person in ipairs(GymPeopleConfig.People) do
 		if person.id == id and person.hello then
 			converse(figure, person.name, function(say, ask)
-				say(person.hello :: string)
+				local line = GymQuestConfig.Lines[id]
+				local seen = GymJobs.view()
+				local mine = seen and seen.jobs[id]
+				say(if line and mine and mine.state == "Paid" then line.after else person.hello :: string)
 				local asks = person.asks or {}
 				while true do
 					-- The first answer is about work, when there is some (GymQuestConfig); then their questions, as many as fit.
 					local choices = {}
 					local work = workWith(id)
 					if work then
-						table.insert(choices, { text = WORK_WORDS[work], value = "Work" })
+						table.insert(choices, { text = (if line then SET_WORDS[work] else nil) or WORK_WORDS[work], value = "Work" })
 					end
 					for i, one in ipairs(asks) do
 						if #choices < 2 then

@@ -141,6 +141,11 @@ WornGearConfig.Slots = {
 	} },
 	{ id = "WristWraps", category = "WRIST WRAPS", label = "WRIST WRAPS", worn = "WornWristWrap",
 		parts = { [""] = { part = "LowerArm", joint = "Wrist" } } },
+	-- (2026-12-24) One worn accessory (a mask, a token: WornPropConfig), with one small boost of its own (ShopConfig
+	-- `boost`), and one outfit (a long coat and what is carried with it): looks only, out of sight while its wearer
+	-- lifts and at meets. Made on the live muscle body only, so there is no worn model here.
+	{ id = "Accessory", category = "ACCESSORIES", label = "ACCESSORY", worn = "WornNoModel", parts = {} },
+	{ id = "Outfit", category = "OUTFITS", label = "OUTFIT", worn = "WornNoModel", parts = {} },
 } :: { Slot }
 
 --[[

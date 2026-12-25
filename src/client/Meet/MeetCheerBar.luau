@@ -30,6 +30,8 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheerConfig = require(Shared:WaitForChild("Config"):WaitForChild("CheerConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
+local GearStats = require(Shared:WaitForChild("Economy"):WaitForChild("GearStats"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
@@ -263,15 +265,12 @@ function MeetCheerBar.start()
 			return
 		end
 		if incoming.role == "lifter" then
-			-- "+12.75", "+5" (no trailing zeros).
-			local bonus = string.format("%.2f", incoming.bonus or 0)
-			bonus = string.gsub(bonus, "0+$", "")
-			bonus = string.gsub(bonus, "%.$", "")
+			local bonus = GearStats.shown(incoming.bonus or 0) -- ("+128", the same unit as the gear's own)
 			showNote(string.format("THE CROWD IS BEHIND YOU!  +%s TECHNIQUE%s", bonus,
 				if incoming.secondPart then " ON YOUR NEXT PART" else ""), C.yellow, CheerConfig.LifterNoteSeconds)
 			return
 		elseif incoming.role == "coins" then
-			showNote(string.format("+%d COINS FOR CHEERING %s", incoming.coins or 0, string.upper(incoming.name or "")), C.yellow, 4)
+			showNote(string.format("+%s COINS FOR CHEERING %s", CoinConfig.format(incoming.coins or 0), string.upper(incoming.name or "")), C.yellow, 4)
 			return
 		end
 		view = incoming

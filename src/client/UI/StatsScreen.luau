@@ -21,7 +21,7 @@
 		        Scale) per lift, or UNPROVEN, and the BEST TOTAL; all for the
 		        build of the current weight class
 		right   TECHNIQUE: a five-cornered radar of the five trainable stats
-		        (effective values, the outer edge = 100) with each stat's name
+		        (effective values, the outer edge = 100, written in the gear's unit: x GearStatsConfig.ShownPerPoint) with each stat's name
 		        and value at its corner; under it the STATE LADDER and the
 		        NATIONALS placings (GAME_DESIGN §36.4) of the current class
 		PHONE   (UIPhone, user 2026-12-23) the left column, and the rest behind two big tabs: NUMBERS and TECHNIQUE
@@ -34,6 +34,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProgressionConfig = require(Shared:WaitForChild("Config"):WaitForChild("ProgressionConfig"))
 local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
+local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local StatsRemotes = require(Shared:WaitForChild("Stats"):WaitForChild("StatsRemotes"))
 local BodyweightConfig = require(Shared:WaitForChild("Config"):WaitForChild("BodyweightConfig"))
 local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
@@ -301,11 +302,11 @@ function StatsScreen.start()
 			goalList.Visible = false
 		end)
 	goalClose.ZIndex = 22
-	local goalNote = UIStyle.text(goalList, "Note", UDim2.fromOffset(12, 362), UDim2.new(1, -24, 0, 62), SIZES.small, C.muted)
+	local goalNote = UIStyle.text(goalList, "Note", UDim2.fromOffset(12, 332), UDim2.new(1, -24, 0, 92), SIZES.small - 1, C.muted)
 	goalNote.ZIndex = 21
 	goalNote.TextWrapped = true
 	local GOAL_HINT = string.format("About %d kg per full day of rack training. Stops at the class limit, then MAINTAIN. "
-		.. "120+ has no limit: it goes on until you pick MAINTAIN.", BodyweightConfig.KgPerFullTrainingDay)
+		.. "120+ has no limit.", BodyweightConfig.KgPerFullTrainingDay)
 	local pendingGoal: string? = nil
 	local confirmButton: TextButton
 	local sending = false
@@ -358,12 +359,13 @@ function StatsScreen.start()
 		goalClose.Position, goalClose.Size = UDim2.new(1, -74, 0, 6), UDim2.fromOffset(64, 56)
 		goalHead.TextSize = 32
 		goalNote.Position, goalNote.TextSize = UDim2.fromOffset(16, 450), UIPhone.TEXT
+		goalNote.Size = UDim2.new(1, -24, 0, 62)
 		confirmButton.Position, confirmButton.Size = UDim2.fromOffset(12, 500), UDim2.new(1, -24, 0, 52)
 	end
 	for index, goal in ipairs(choices) do
 		local text = if goal == BodyweightConfig.Maintain then "MAINTAIN" else string.upper(goal) .. " CLASS"
-		local row = UIStyle.button(goalList, "Goal_" .. goal, text, UDim2.fromOffset(12, 44 + (index - 1) * 35),
-			UDim2.new(1, -24, 0, 31), "outline", function()
+		local row = UIStyle.button(goalList, "Goal_" .. goal, text, UDim2.fromOffset(12, 44 + (index - 1) * 32),
+			UDim2.new(1, -24, 0, 28), "outline", function()
 				pendingGoal = nil
 				confirmButton.Visible = false
 				sendGoal(goal, false)
@@ -656,7 +658,7 @@ function StatsScreen.start()
 			end
 			-- Name in white, value in yellow under it (rich text keeps it one label).
 			label.RichText = true
-			label.Text = string.format('%s\n<font color="#FACE24">%.1f</font>', string.upper(view.name), view.effective)
+			label.Text = string.format('%s\n<font color="#FACE24">%s</font>', string.upper(view.name), CoinConfig.format(view.effective * GearStatsConfig.ShownPerPoint + 0.5))
 			table.insert(radarLabels, label)
 		end
 	end

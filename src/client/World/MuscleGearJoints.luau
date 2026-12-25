@@ -29,7 +29,9 @@ local MuscleGearJoints = {}
 -- (`at`: the helper's place in its piece. The turn is written into the Bone's own CFrame about that place: the
 --  Bone's Transform, the property meant for this, is cleared every frame by the body's animator, even for a Bone
 --  no animation names: set in PreRender it read back as no turn at all, Studio 2026-12-09)
-type Helper = { home: BasePart, of: BasePart, at: Vector3 }
+-- (its attributes are read once and when they change, and a joint that has not turned since is left alone: read anew every
+--  frame for every body they were the client's most expensive script, measured 2026-12-24)
+type Helper = { home: BasePart, of: BasePart, at: Vector3, share: number, push: Vector3?, range: Vector2?, last: CFrame? }
 local helpers: { [Bone]: Helper } = {}
 -- (a helper whose body pieces or attribute have not arrived yet: the tag can reach a client before them. Tried again
 --  each frame until it resolves; found in Studio 2026-12-09, where the helpers stayed unturned)
@@ -42,7 +44,17 @@ local function resolve(bone: Bone): boolean
 	local name = bone:GetAttribute(HALF_OF)
 	local of = if body and typeof(name) == "string" then body:FindFirstChild(name) else nil
 	if home and home:IsA("BasePart") and of and of:IsA("BasePart") then
-		helpers[bone] = { home = home, of = of, at = bone.CFrame.Position }
+		local helper: Helper = { home = home, of = of, at = bone.CFrame.Position, share = 0.5, push = nil, range = nil, last = nil }
+		local function read()
+			local share, push, range = bone:GetAttribute(SHARE), bone:GetAttribute(PUSH), bone:GetAttribute(PUSH_RANGE)
+			helper.share = if typeof(share) == "number" then share else 0.5
+			local pushes = typeof(push) == "Vector3" and typeof(range) == "Vector2" and range.Y > range.X
+			helper.push, helper.range = if pushes then push else nil, if pushes then range else nil
+			helper.last = nil
+		end
+		read()
+		bone.AttributeChanged:Connect(read)
+		helpers[bone] = helper
 		return true
 	end
 	return false
@@ -81,11 +93,13 @@ function MuscleGearJoints.start()
 				helpers[bone] = nil
 			elseif (home.Position - eye).Magnitude < FAR then
 				local turn = home.CFrame:ToObjectSpace(of.CFrame).Rotation
-				local share = bone:GetAttribute(SHARE)
-				local half = CFrame.identity:Lerp(turn, if typeof(share) == "number" then share else 0.5)
-				local push = bone:GetAttribute(PUSH)
-				local range = bone:GetAttribute(PUSH_RANGE)
-				if typeof(push) == "Vector3" and typeof(range) == "Vector2" and range.Y > range.X then
+				if helper.last and turn:FuzzyEq(helper.last, 5e-4) then
+					continue
+				end
+				helper.last = turn
+				local half = CFrame.identity:Lerp(turn, helper.share)
+				local push, range = helper.push, helper.range
+				if push and range then
 					local _, angle = turn:ToAxisAngle()
 					local out = math.clamp((math.abs(angle) - range.X) / (range.Y - range.X), 0, 1)
 					bone.CFrame = CFrame.new(helper.at) * half * CFrame.new(push * out)

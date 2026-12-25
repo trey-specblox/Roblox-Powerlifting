@@ -1,0 +1,59 @@
+{
+ "about": "The Lava set (GAME_DESIGN 40.3): upload with art/scripts/upload_group_images.py",
+ "models": {
+  "LavaForge_01": {
+   "file": "art/exports/LavaForge_01.glb",
+   "ids": {
+    "model": "rbxassetid://126679602560890"
+   },
+   "replaced": [
+    "rbxassetid://81763160164548 (arrived facing backwards)",
+    "rbxassetid://81466991188866 (colours too dark)"
+   ]
+  },
+  "LavaWorld_01": {
+   "file": "art/exports/LavaWorld_01.glb",
+   "ids": {
+    "model": "rbxassetid://122721355961538"
+   },
+   "replaced": [
+    "rbxassetid://136007511721435 (arrived facing backwards)",
+    "rbxassetid://109412061618073 (colours too dark)"
+   ]
+  }
+ },
+ "images": {
+  "Lava_Colour": {
+   "file": "art/ui/lava/lava_colour.png",
+   "ids": {
+    "image": "rbxassetid://135341356412851"
+   }
+  },
+  "Lava_Glow": {
+   "file": "art/ui/lava/lava_glow.png",
+   "ids": {
+    "image": "rbxassetid://72491142624823"
+   }
+  }
+ },
+ "sounds": {
+  "LavaForge_Crate": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LavaForge/Crate.wav",
+   "ids": {
+    "audio": "rbxassetid://93860181164055"
+   }
+  },
+  "LavaForge_Scene": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LavaForge/Scene.wav",
+   "ids": {
+    "audio": "rbxassetid://103444104926534"
+   }
+  },
+  "LavaForge_Out": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LavaForge/Out.wav",
+   "ids": {
+    "audio": "rbxassetid://101142038764645"
+   }
+  }
+ }
+}

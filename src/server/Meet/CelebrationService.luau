@@ -41,6 +41,9 @@ local looping: { [Model]: boolean } = {}
 local LOOP_LIMIT_SECONDS = 45
 -- The take each sound last played, so the next is a different one.
 local lastTake: { [string]: string } = {}
+-- The figures acting a set's own move (no track: every player's game acts it, client Meet/ActedMoves), and which time it is.
+local ACTED = "ActedMove"
+local acting: { [Model]: number } = {}
 
 function CelebrationService.start()
 	if started then
@@ -70,6 +73,9 @@ end
 
 -- Whether a celebration or miss reaction is playing on `figure` now.
 function CelebrationService.isPlaying(figure: Model?): boolean
+	if figure and acting[figure] then
+		return true
+	end
 	local track = figure and playing[figure]
 	return track ~= nil and track.IsPlaying
 end
@@ -148,6 +154,25 @@ function CelebrationService.play(figure: Model?, id: string, _owner: Player?, ci
 	if old then
 		old:Stop(0.1)
 	end
+	if celebration.acted then
+		playing[figure] = nil
+		local mine = (acting[figure] or 0) + 1
+		acting[figure] = mine
+		figure:SetAttribute(ACTED, celebration.acted)
+		task.delay(celebration.seconds, function()
+			if acting[figure] == mine then
+				acting[figure] = nil
+				-- (never another move's mark: a walk out may have begun meanwhile)
+				if figure:GetAttribute(ACTED) == celebration.acted then
+					figure:SetAttribute(ACTED, nil)
+				end
+			end
+		end)
+		if startedRemote then
+			startedRemote:FireAllClients(id, Workspace:GetServerTimeNow(), figure, cinematic == true)
+		end
+		return if celebration.kind == "Walk" then 0 else celebration.seconds
+	end
 	local animation = Instance.new("Animation")
 	animation.Name = "Celebration"
 	-- (a muscle body plays its own version of the move, solved for its build: MuscleMoveAnimations; anyone else, and
@@ -208,6 +233,10 @@ end
 
 -- Ends any celebration on this figure now (the lifter was called up, left...).
 function CelebrationService.stop(figure: Model?)
+	if figure and acting[figure] then
+		acting[figure] = nil
+		figure:SetAttribute(ACTED, nil)
+	end
 	local track = figure and playing[figure]
 	if figure and track then
 		playing[figure] = nil

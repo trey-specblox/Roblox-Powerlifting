@@ -7,7 +7,7 @@
 	walk style, then, at State meets and up, stops for a short hype move before setting up. Every player owns the
 	Default entrance; the others are saved per player (ProfileOperations.grantEntrance) and will come from crates
 	(§35.9). They are won at the celebration NPC's spin (user 2026-11-11, "Walk-outs at Hype Man"): the same rules as
-	celebrations (CelebrationConfig.Spin): a reroll, 500 coins, the gear crates' odds by `rarity`, 250 back on a duplicate.
+	celebrations (CelebrationConfig.Spin): a reroll, 5,000 coins, the gear crates' odds by `rarity`, 2,500 back on a duplicate.
 	The admin panel can still hand any out, for testing.
 
 	The animations are made in Blender by art/scripts/entrance_animations.py and published by
@@ -34,6 +34,21 @@ export type Entrance = {
 	-- The hype move's own sound track (ElevenLabs, lined up with the move, art/scripts/make_celebration_tracks.py);
 	-- nil until made.
 	hypeSoundtrack: string?,
+	-- A gear set's own walk out: its scene (client Meet/SetMoves) is drawn over the walk, and goes on at the bar for
+	-- `hypeSeconds` instead of a hype move. `from`: who gives it (never won at the spin).
+	acted: string?,
+	-- Goes straight into the lift with this set-up instead of a move at the bar (StationAnimationConfig.QuickSetups).
+	quickSetup: string?,
+	-- No walk out: the lifter is gone from their waiting spot, put on the platform `short` studs from the bar after
+	-- `movesAt` seconds, and the scene brings them on until `seconds`.
+	-- (`turned`: they come down with their back to the bar, facing the hall)
+	rise: { seconds: number, movesAt: number, short: number, turned: boolean?, aside: number? }?,
+	-- How they leave after a good lift and after a miss (EntranceConfig.Leaves), instead of walking back.
+	leaveGood: string?,
+	leaveMiss: string?,
+	walkSoundtrack: string?,
+	from: string?,
+	picture: string?, -- a still of it, for the menus
 }
 
 local EntranceConfig = {}
@@ -41,6 +56,94 @@ local EntranceConfig = {}
 EntranceConfig.DefaultId = "Default"
 
 EntranceConfig.Entrances = {
+	-- The Last Ferry set's (References/Last Ferry Set Design.md): the walk under it is Stomp's, slow and heavy.
+	ThroughTheMist = {
+		name = "THROUGH THE MIST",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 3.3,
+		rarity = "Legendary",
+		description = "The oar on the shoulder, river mist rolling ahead. Three times it closes; only the lantern shows. At the bar: the oar down, the lantern blown out.",
+		acted = "MistWalk",
+		walkSoundtrack = "rbxassetid://92032128234140",
+		hypeSoundtrack = "rbxassetid://87311022603294",
+		from = "Halden",
+		picture = "rbxassetid://106927384232391",
+	},
+	-- The Full Volume set's (References/Full Volume Set Design.md): over the same walk, a step every half second.
+	OnTheBeat = {
+		name = "ON THE BEAT",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 3.1,
+		rarity = "Legendary",
+		description = "Every step sends a hoop out along the floor, and the hall claps when you do. At the bar: a roll on nothing, until you stand in a drum made of hoops. Then you hit it.",
+		acted = "BeatWalk",
+		picture = "rbxassetid://89170284346925",
+		walkSoundtrack = "rbxassetid://75175454010745",
+		hypeSoundtrack = "rbxassetid://129216069903730",
+		from = "Rorik",
+	},
+	-- The Golden King set's (References/Sun Wukong Study.md): in on a cloud, and the staff grows into the bar (client Meet/WukongWalk).
+	OneLeap = {
+		name = "ONE LEAP",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 2.4,
+		quickSetup = "LeapIn",
+		rise = { seconds = 9.4, movesAt = 2.45, short = 6.4, turned = true, aside = 13 },
+		leaveGood = "CloudLeave",
+		leaveMiss = "KingRage",
+		rarity = "Legendary",
+		description = "A cloud drops out of the lights with you riding it. You jump, your staff grows until it is as wide as the platform, and where it lands is the bar. Then one more leap, and you are already under it.",
+		acted = "OneLeap",
+		picture = "rbxassetid://100617695897475",
+		walkSoundtrack = "rbxassetid://102957837396742",
+		hypeSoundtrack = "rbxassetid://129847098554631",
+		from = "Wukong",
+	},
+	-- The Gold Gale set's (References/Haruki Senpu (Naruto) Study.md): no walk either. The loaders go up in smoke and copies of
+	-- the lifter load the bar (client Meet/SenpuWalk).
+	ManyHands = {
+		name = "MANY HANDS",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 2.4,
+		quickSetup = "PuffIn",
+		rise = { seconds = 9.2, movesAt = 6.05, short = 6.4, turned = true, aside = 13 },
+		leaveGood = "GaleLeave",
+		leaveMiss = "GaleRage",
+		rarity = "Legendary",
+		description = "Three quick signs and the loaders go up in smoke. Copies of you run the plates in and slam them on, then you drop out of a puff in front of them. They spot you too. After a good lift they carry you off.",
+		acted = "ManyHands",
+		picture = "rbxassetid://121798184404908",
+		walkSoundtrack = "rbxassetid://71059527301510",
+		hypeSoundtrack = "rbxassetid://113181600695467",
+		from = "Senpu",
+	},
+	-- The Last Eclipse set's (References/Ryo Tachi (Ichigo) Study.md), over the same slow walk.
+	TheLongDark = {
+		name = "THE LONG DARK",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 2.4,
+		quickSetup = "ShadowStep",
+		rise = { seconds = 7.25, movesAt = 0.80, short = 8.2 },
+		leaveGood = "ShadowLeave",
+		leaveMiss = "ShadowRage",
+		rarity = "Legendary",
+		description = "You drop through your own shadow and rise out of the platform on one knee. Three stomps that shake the hall, then through the shadow again and under the bar. Good lift or miss, you leave the same way.",
+		acted = "DarkWalk",
+		walkSoundtrack = "rbxassetid://107380297011640",
+		hypeSoundtrack = "rbxassetid://133383363106179",
+		picture = "rbxassetid://127128009216599",
+		from = "Ryo",
+	},
 	Default = {
 		name = "STANDARD",
 		walkAnimationId = nil,
@@ -139,12 +242,49 @@ EntranceConfig.Entrances = {
 		hypeAnimationId = "rbxassetid://86505939583381",
 		hypeSeconds = 3.6,
 		hypeSoundtrack = "rbxassetid://112103457438818",
-		rarity = "Legendary",
+		rarity = "Epic",
 		description = "A low prowl, arms swung back. At the bar: a trembling war crouch, then up roaring, arms out.",
 	},
 } :: { [string]: Entrance }
 
 -- The order they are listed in (the admin panel).
+-- The gear sets' own (won at Hype Man's spin, all Legendary: LoadoutConfig.spinPool; not in Order, so never on a computer lifter).
+EntranceConfig.SetOrder = { "ThroughTheMist", "OnTheBeat", "TheLongDark", "ManyHands", "OneLeap" }
+-- A scene that never hears of its lifter arriving ends itself after this long.
+EntranceConfig.ActedMostSeconds = 45
+
+-- LEAVING THE PLATFORM in a scene of its own (user 2026-12-24: "when the lift is over cant just have it where they do their
+-- celebration then js normally walk out ... implement another teleport"; client Meet/ShadowLeaves). The body is put back at the
+-- waiting spot after `movesAt` seconds, out of sight.
+-- (`from`: whose set it is, as above: its theme plays on over it, SetThemeConfig)
+-- (`carried`: nothing out of sight: from `movesAt` on the server walks the body back to the waiting spot under the scene, which lasts
+--  as long as the walk does, `seconds` at the most)
+export type Leave = { acted: string, seconds: number, movesAt: number, soundtrack: string?, from: string?, carried: boolean? }
+EntranceConfig.Leaves = {
+	-- (not off the platform: the bar back in the rack and out from under it, StationAnimationConfig.QuickReracks)
+	ShadowRack = { acted = "DarkRack", seconds = 2.4, movesAt = 0, soundtrack = "rbxassetid://118257382698987" },
+	-- a fist up, and down through the floor, the fist last
+	ShadowLeave = { acted = "DarkLeave", from = "Ryo", seconds = 3.5, movesAt = 2.25, soundtrack = "rbxassetid://100317321320971" },
+	-- a fist into the floor, the roar, and the floor gives way
+	ShadowRage = { acted = "DarkRage", from = "Ryo", seconds = 5.3, movesAt = 4.0, soundtrack = "rbxassetid://130012947154986" },
+	-- THE GOLD GALE SET'S (client Meet/SenpuLeaves). The bar back in the rack in two puffs of smoke
+	PuffRack = { acted = "PuffRack", seconds = 2.4, movesAt = 0 },
+	-- two copies hoist them on their shoulders and carry them back to the door, a third runs behind (user 2026-12-25: "just have it
+	-- where he walks back to the door on the shoulders of the clones"); there they burst, and the last steps are their own
+	GaleLeave = { acted = "GaleLeave", from = "Senpu", seconds = 24, movesAt = 1.0, carried = true, soundtrack = "rbxassetid://78937958208597" },
+	-- on the knees; the scream, the fist; the headband tied again; a smoke bomb
+	-- THE GOLDEN KING SET'S (client Meet/WukongLeaves). The bar back in the rack in two snaps of cloud
+	CloudRack = { acted = "CloudRack", seconds = 2.4, movesAt = 0 },
+	-- two fingers to the brow, and gone (user 2026-12-25: "his final yell, then instant transmissions out")
+	CloudLeave = { acted = "CloudLeave", from = "Wukong", seconds = 2.3, movesAt = 0.80, soundtrack = "rbxassetid://80336056587365" },
+	-- the last rock kicked away, and off with the tail lashing
+	KingRage = { acted = "KingRage", from = "Wukong", seconds = 3.9, movesAt = 2.2, soundtrack = "rbxassetid://84062833605234" },
+	GaleRage = { acted = "GaleRage", from = "Senpu", seconds = 5.0, movesAt = 3.35, soundtrack = "rbxassetid://132132016007101" },
+} :: { [string]: Leave }
+
+-- The scene over a quick re-rack (above), by the set-up's name (StationAnimationConfig.QuickReracks).
+EntranceConfig.RackScenes = { ShadowStep = "ShadowRack", PuffIn = "PuffRack", LeapIn = "CloudRack" } :: { [string]: string }
+
 EntranceConfig.Order = {
 	"Default", "Swagger", "ArmUp", "Hype", "Airplane", "Stomp", "RaiseRoof", "CrowdLift", "SuperHeavy", "WarCry",
 }

@@ -34,7 +34,10 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 
+local ActedMoves = require(script.Parent:WaitForChild("ActedMoves"))
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
+
+local StageClear = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("StageClear"))
 
 local CelebrationCinema = {}
 
@@ -55,7 +58,13 @@ type Run = {
 	atmosphere: Atmosphere?,
 	density: number?,
 	token: number,
+	putBack: (() -> ())?, -- (a set's own move: shows the rack again)
+	lastShot: { eye: Vector3, look: Vector3, lens: number }?, -- (a set's own move: its last picture, see HAND_OVER)
 }
+-- After a set's own celebration its last picture stays this long, for the set's own exit to take over (CelebrationFx stops it
+-- then): the exit starts on the server's word, a moment later, and the ordinary view flashed up in between (State meet in
+-- Studio, 2026-12-25).
+local HAND_OVER = 0.6
 local run: Run? = nil
 local token = 0
 
@@ -69,6 +78,12 @@ local function flat(vector: Vector3): Vector3
 	return if level.Magnitude > 0.01 then level.Unit else Vector3.new(0, 0, -1)
 end
 
+--[[
+	A set's own move is a scene of its own, played where the lifter stands: after a squat that is behind the rack, which put
+	the bar across their face (a State meet in Studio, 2026-12-24). So the rack, its bar and its spotters are out of the picture on this
+	screen only, from the cut to the scene's camera until the cut back. Returns what puts them back.
+]]
+local hideRack = StageClear.rack
 -- As far from `subject` toward `eye` as the camera can go without passing through something solid and visible.
 local function clearOf(subject: Vector3, eye: Vector3, params: RaycastParams): Vector3
 	local ignored = table.clone(params.FilterDescendantsInstances)
@@ -148,6 +163,9 @@ local function finish()
 		return
 	end
 	run = nil
+	if current.putBack then
+		current.putBack()
+	end
 	RunService:UnbindFromRenderStep(RENDER_NAME)
 	MeetCinema.close()
 	for _, item in ipairs(current.lights) do
@@ -221,13 +239,30 @@ local function step()
 		eye = at + forward * 7.5 - right * 1.2 + up * 0.7
 		look = chest.Position + up * 0.2
 	end
-	-- A slow push in through each shot.
-	local shotTime = os.clock() - current.shotStart
-	eye = eye:Lerp(look, 0.08 * math.min(1, shotTime / 3))
+	-- (a set's own move has its own camera: one long move)
+	local ownEye: Vector3?, ownLook: Vector3?, ownLens: number? = nil, nil, nil
+	if current.celebration.acted and character then
+		ownEye, ownLook, ownLens = ActedMoves.view(character)
+	end
+	local lastShot = current.lastShot
+	if ownEye == nil and lastShot and elapsed >= current.celebration.seconds - 0.2 then
+		ownEye, ownLook, ownLens = lastShot.eye, lastShot.look, lastShot.lens
+	end
+	if ownEye and ownLook then
+		eye, look = ownEye, ownLook
+		current.lastShot = { eye = eye, look = look, lens = ownLens or camera.FieldOfView }
+		if ownLens then
+			camera.FieldOfView = ownLens -- (MeetCinema gives the old one back when it closes)
+		end
+	else
+		-- A slow push in through each shot.
+		local shotTime = os.clock() - current.shotStart
+		eye = eye:Lerp(look, 0.08 * math.min(1, shotTime / 3))
+	end
 	eye = clearOf(look, eye, current.params)
 	MeetCinema.focus((eye - look).Magnitude)
 	camera.CFrame = CFrame.lookAt(eye, look) * MeetCinema.handheld(os.clock())
-	if elapsed >= current.celebration.seconds then
+	if elapsed >= current.celebration.seconds + (if current.lastShot then HAND_OVER else 0) then
 		finish()
 	end
 end
@@ -255,10 +290,12 @@ function CelebrationCinema.play(id: string, startedAt: number)
 
 	-- The look: a key light from the front in the cinematic's colour, a white rim light from behind, a tint, more haze.
 	local look = cinematic.look
+	-- (a set's own move brings its own light: full lamps washed its colours out in the State arena)
+	local power = if celebration.acted then 0.42 else 1
 	local lights: { Instance } = {
-		light(base.Position + base.LookVector * 9 + Vector3.new(0, 12, 0), base.Position, look.key, 2.6, true),
+		light(base.Position + base.LookVector * 9 + Vector3.new(0, 12, 0), base.Position, look.key, 2.6 * power, true),
 		light(base.Position - base.LookVector * 7 + Vector3.new(0, 10, 0), base.Position + Vector3.new(0, 1.5, 0),
-			Color3.new(1, 1, 1), 2.4, false),
+			Color3.new(1, 1, 1), 2.4 * power, false),
 	}
 	local tint = Instance.new("ColorCorrectionEffect")
 	tint.Name = "CelebrationLook"
@@ -286,6 +323,7 @@ function CelebrationCinema.play(id: string, startedAt: number)
 		atmosphere = atmosphere,
 		density = density,
 		token = token,
+		putBack = if celebration.acted then hideRack(root, params) else nil,
 	}
 	MeetCinema.open()
 	MeetCinema.caption(string.upper(celebration.rarity), string.upper(celebration.name))

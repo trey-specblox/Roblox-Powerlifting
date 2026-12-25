@@ -8008,7 +8008,7 @@ longevity. These are the user's decisions; the numbers are **[TBD]** until each 
   picking one is a real choice; the coach you hire is the one who walks out with you at meets (§29.10's watching
   coach).
 
-### 40.3 Unboxing: the user's design (user, 2026-11-19; NOT BUILT, design study in References/Unboxing Study.md)
+### 40.3 Unboxing: the user's design (user, 2026-11-19; the LAVA SET is BUILT 2026-12-23, in the project and tested in Studio, not published; design study in References/Unboxing Study.md)
 
 The user's decisions after reading the first unboxing study. Numbers and details are **[TBD]** until it is designed.
 
@@ -8034,7 +8034,25 @@ doesn't cover it. To settle while designing:
   (Lava Belt, sleeves...), a player would see only the first one in full; Claude recommends also playing each
   *new* cinematic in full once, for the user to decide.
 - ~~Which rarities get a cinematic~~: settled above (Legendary big, Epic small).
-- **LEGENDARY SETS (user, 2026-12-23; NOT BUILT, comes after the gym people):** "for the lava belt idea, let's have it in
+- **THE LAVA SET, AS BUILT (2026-12-23; the user has not approved the final look yet):**
+  - **Four pieces:** belt, knee sleeves, wrist wraps, singlet. Wearing all four gives **+2 technique on every lift [PROVISIONAL]**,
+    worked out by the server from what is worn. The new piece is put on at the end of its scene.
+  - **The gear IS lava** (user: "i want players to wear lava in the shape as a singlet"): 3D rock plates over molten cracks, no
+    piping, stitching or stripes.
+  - **The user turned down the first scene** ("super poorly made ... why would a tsunami of lava come out of no where? and its
+    just one camera angle", "not smooth at all"), then the first land ("just one volcano and a floor"). Now: eight shots, each
+    one long smooth move, every cut with a reason; the lava can be seen coming all the way from the crater; a land with storm
+    clouds, lightning, lava falls, an arch, chained islands and giant plates and bars. The giant is **buff, not big-headed**.
+  - **The player's lifter acts** (user: "show the user that its a scary place or add more emotion"): lands wincing, looks about
+    worried, ducks at lightning, freezes at the eruption, backs away, trips and crawls (a shot of their face), shields it with
+    an arm, gets up in awe, grins and punches the air when the piece lands on them. Faces move on heads that can (FaceControls).
+  - **The crate:** it jolts three times, bursts, drags the lifter in hands first; afterwards it throws them out and they land on
+    their feet beside it. Same scene for every piece. REPLAY SCENE is on the piece in the inventory.
+  - **The giant's voice (user, 2026-12-23: "Loud and Proud"):** he shouts "Stay safe, kid." loud and proud; it is in the scene's own sound track.
+  - **Music (user, 2026-12-23: "there needs to be a music that fits the theme instead of just noises"):** the scene has its own theme (heavy guitars, drums, choir), one piece from the crate to the card, cut dead with the two silences.
+  - **Open:** the skip pass; Epic's small cinematic.
+- **MUSIC IN THE WHOLE GAME (user, 2026-12-23: "same for the game in general like there is no music and it makes the game feel empty"). WANTED, NOT BUILT.** The user has a list of songs. Roblox only allows songs from its own free music store (Creator Store, Audio) or audio the uploader owns the rights to; a famous song not in the store cannot be used. Roblox's music terms also ban charging players to pick a specific store song, so the pasted-music-id gamepass idea (§36.1) cannot be sold that way. To decide: which songs, and where each plays.
+- **LEGENDARY SETS (user, 2026-12-23; the user's words; built as above):** "for the lava belt idea, let's have it in
   sets as in same animation for knee sleeves singlets etc but your getting a different item". So one Legendary cinematic
   per SET: the **Lava set** (belt, knee sleeves, singlet, and the other gear kinds) shares one forge scene, and only the
   item being made changes. **A set buff:** "if a lifter has a full lava set they get technique additions or something".
@@ -8043,8 +8061,28 @@ doesn't cover it. To settle while designing:
 - **AFTER THAT, ANIME SETS (user, 2026-12-23; idea):** a themed set brings its own celebration, walk-out and so on; owning
   the full set opens a quest from a new NPC that pays the set's singlet or a whole outfit to lift in. The user named a real
   anime as the example ("bleach", "bankai", "ichigo outfit"; "we can use the same technique anime games do to avoid
-  copyright"). **This is not the same as §44.4 (original names and designs only), which stays as written until the user
-  decides between them.**
+  copyright"). **DECIDED BY THE USER, 2026-12-23 (after Claude's warning about takedowns):**
+  - **The sets are based on real anime characters** (ten franchises, 66 characters: the user's two prompts), recognisable by
+    look, ability and personality. The design catalogue is **ANIME_COSMETIC_DESIGN_BIBLE.md** (design only, nothing built).
+  - **Every name is our own:** "for the names of these things, make sure not to use names that can be copyrighted obviously".
+    No character, technique, group or catchphrase names on any item, title, set, coach or NPC.
+  - **A quest NPC per set:** "if there is a Naruto set thing, add a npc that happens to look exactly like Naruto somewhere and
+    he can have quest lines and stuff where players can get their accessories from him". An NPC goes in when its set does.
+  - **Accessories have stats:** "even those accessories can have their own stats technique boost coin boost whatever". Claude's
+    numbers, [PROVISIONAL]: one small boost each, only one worn accessory's boost counts, never strength or CN, never sold for
+    Robux (§34.2).
+  - **Players customize their barbell and plates:** "remember we gotta make sure players can also customize their barbell and
+    weight plates". Claude's design, [PROVISIONAL]: bar, plates and collars are three slots that mix freely. The rules and
+    the timing in §35.2 and §35.3 stand (plate designs need not keep the weight colours; built last). NOT BUILT.
+  - The risk stays: a look-alike can still be taken down by Roblox even with its own name.
+  - **The model is the big anime tower defense games** (user: "like anime vanguard": look exactly like the anime, changed name).
+    Studied in `References/Anime Games Study.md`: they do get model takedowns. Claude's rules from it, [PROVISIONAL]: every set can be
+    swapped (the save keeps our own item id, players keep item, stats and quest progress); no anime in the game's icon, title or
+    adverts; My Hero Academia, Jujutsu Kaisen and Demon Slayer come late (reported claims against Roblox games).
+  - **A set's entrance is one unique scene, seat to seat** (user 2026-12-24: "the whole walk out needs to be unique, specially when
+    the lift is over", "no unique scream audio for failing", "more vfx camera shake"): own way to the platform, own way under the
+    bar, own exit after a good lift and after a miss, own sounds. Built for Ryo Tachi; not yet for the Ferry and Drum sets. At
+    Nationals the lifter still walks.
 - With no pass, the basic opening should stay short: Blade Ball's 5-10 s unskippable spin is the reason its players buy
   a skip, and it annoys everyone who doesn't.
 
@@ -9019,7 +9057,8 @@ user's ideas (2026-12-01).
 ### 44.4 Monetization: original anime-style "DLC packs"
 - Bundles named **DLC packs**: an accessory, an entrance, a walk-out animation, a fail animation and a celebration in
   one pack, bought with Robux, and free players can roll for them (user, 2026-12-01).
-- **Every pack is original** (Claude's condition, agreed): anime-genre power fantasies (transformations, auras,
+- **[CHANGED BY THE USER, 2026-12-23, §40.3 "After that, anime sets": names stay our own, but looks and abilities may be
+  recognisably based on real characters.]** Before that: every pack is original (Claude's condition, agreed): anime-genre power fantasies (transformations, auras,
   lightning, speed lines, ground cracks, slow-motion impacts) with **our own names and designs**, never a real anime
   character, their outfit, signature moves or name (another studio's characters get Roblox takedowns and can freeze the
   game's earnings). Examples to design later: "Overdrive", "Titan Awakening", "Thunder God".
@@ -9319,3 +9358,64 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 - **The Index:** the Gym Owner's "Ask about the Index" in his office. "Show me the Index." opens it, "Where do I start?" opens its first page. Ten pages (START HERE, the lifts, strength, meets, ranks, gear, coaches, food and luck, inside the gym, outside the gym); each entry says what a thing is, its numbers and where to find it. **Only things that are live are in it**, and the numbers come from the game's own settings. When a feature goes live or changes, `IndexConfig` changes with it. It opens only from the Gym Owner: no button of its own on the screen.
 
 **Open:** voices for these people (ask the user how they should talk first; no whispering); the emote guy's new design; quests that belong to a set of gear (the user's idea for the anime sets, §40.3).
+
+## 49. The QUESTS button, and how a character's set is earned (user, 2026-12-24; BUILT, live in version 2355)
+
+**The user's words:** "I want to add a quest button to the left to store all of the quest for players"; "I want it where you need the whole set for that character in order to get the anime accessories"; "Whole set I mean everything rollable like, we made the anime set and everything should be rollable like the walk out entrance all of that, once a player unlocks everything then he gets the quest line to unlock stuff like knee sleeves belt wrist wraps singlet"; "Anything that has sets will be classified as legendary, so all of our current legendaries will become epics and legendaries will be the stuff that can give you a part of a quest".
+
+**Decided:**
+1. **A character's walk-out, celebration and fail are won at Hype Man's spin.** Quests no longer give moves.
+2. **Own all three and that character's quest line opens.** It gives the knee sleeves, wrist wraps, belt, singlet, accessories and outfit. Before that they tell you what is missing. Quests already taken stay taken.
+3. **Legendary means "part of a set", nothing else.** All nine character moves are Legendary. The seven Legendary celebrations and the walk-out WAR CRY are Epic now (they keep their cinematics). The Lava set in the crates is a set, so it stays Legendary (it has no quest). Player titles keep their colours: they are not rolled.
+4. **Ryo's quests are hard and take time.** The user's amounts, 2026-12-24 ("knee sleeves quest go 3/3 on squat 5 times at a meet, same thing for bench for wrist wraps same thing for belt on deadlift, for singlet go 9/9 at a meet 3 times"). BUILT, live in version 2362:
+   1. 3 for 3 on squat in 5 meets: knee sleeves.
+   2. 3 for 3 on bench in 5 meets: wrist wraps.
+   3. 3 for 3 on deadlift in 5 meets: belt.
+   4. 9 for 9 in 3 meets: singlet.
+   5. After the gear, away from the meets (the user: "you can make up a quest maby something outside meets ... something simple"): 10 minutes in the sauna, all at once or not: the Last Eclipse outfit, the Bound Face Wrap and the Oath Badge. The sauna and the 10 minutes are Claude's choice [PROVISIONAL].
+   **Lowest weight (the user: "the 2nd attempt has to be 100%, 3rd can be 105%"):** for quests 1 to 4 the second attempt must be at least 100% of the Competition Number the lifter came in with and the third at least 105%, rounded down to the weight step like the game's own buttons. The first may be anything. While choosing a weight, the meet screen says so if the weight is too light for the quest.
+   One quest at a time, so at least 18 meets, not in a row. A meet counts when it is over with a total, against people or computer lifters; a Mock Meet doesn't count.
+5. **A character's gear is the second best in the game** (the user: "the anime quest gear should be like a second best gear under the equipped suits and shirts"). Each piece of the four characters' sets gives +5 technique and +12% training (a crate's Legendary, the Lava set too: +4 and +10%). A suit or bench shirt stays +15 on its own lift. All four pieces with the set's +2: +17 on every lift (Lava +14); a suit with a set's belt and sleeves: +25 on its lift. The +5 is Claude's number [PROVISIONAL].
+6. **The rewards are a mystery until earned (user, 2026-12-24: "make the anime gear set stuff more mysterious like add substance to the quest where it makes players curious on what this quest is going to give, let them know its worth it"). [BUILT, live in version 2365]** Each quest of a set has a name of its own and a clue. The board shows only a dark shape with "?" and one line on why it is worth it (no crate is this strong). Asked "What will I get?", the person answers with a clue, never the item. Its real name and picture show the moment it is earned. The Index gives nothing away either. What to DO, the counts and the weight rule are always plain.
+7. **The Gold Gale set, Haruki Senpu (Naruto) (user, 2026-12-24). [BUILT, NOT PUBLISHED]** The user asked for the ninja in Naruto's colours, with copies of the lifter that load the bar and go up in smoke, and approved the plan in `References/Haruki Senpu (Naruto) Study.md`. His gear is **the chakra cloak**: "do the Naruto 9tail chakra cloak instead, it's like an orange aura" and "I want it to be its own thing just happen to be shaped like a singlet, so it's like a cloak singlet". So: a glowing orange layer with flames for edges, black wind lines of our own, an orange aura round the whole lifter, and no bands, stripes or hems. His quests follow Ryo's (points 2, 4, 5 and 6).
+
+**One theme song per set, and short celebrations (user, 2026-12-25, after testing Sun Wukong). [BUILT, NOT PUBLISHED]** "If a set has a theme song, lets just keep the theme song playing because it going off and on is weird and annoying." The theme starts with the walk-out and plays without a break through the lift, the celebration or the miss, and the way off; it is only a little quieter while the bar is lifted [PROVISIONAL] so the commands are heard. Sun Wukong's celebration: "just have it where he does his final yell, then instant transmissions out": one shout, about 5 seconds, then gone in a blink (it was 15 seconds with three shouts, and a ride round the hall on his cloud).
+
+**Auras, misses and exits of the sets (user, 2026-12-25). [BUILT, NOT PUBLISHED]**
+- "If a character has aura, lets make it more visible": every set's aura goes round the whole outline, from the feet to over the head, taller and nearly solid. Sun Wukong's is gold going crimson [PROVISIONAL colours], so it is not Haruki's orange.
+- **Sun Wukong's miss:** "just have it where the basic fail animation does not play, and the big rock just falls on him ... less camera cuts ... it would also be funny if the spotters are smushed." The bar stops, the mountain comes down on him, the bar and the spotters, it bursts on one scream, and the spotters are flat. His stamps on the way off make them spring up again (Claude's detail). One shot, no walk.
+- **Haruki Senpu (Naruto)'s cloak:** "it's not like a aura or a cloak, its just still the color orange, have it like an actual animated chakra cloak". The black lines and paper-like points are gone; gold light runs over the gear and a cloak of streaming flame hangs from the shoulders and hips and swings as he moves. Only the ring on the belly and the gust on the back are left of the marks. This replaces "black wind lines" and "flames for edges" in point 7 above.
+- **His miss:** "he does a awkward walk back then does his failure animation, lets not have any awkward moments". As the bar wins he goes up in smoke and comes out in front, going down on his knees at once: no walk.
+- **His celebration** is 4.9 seconds (was 9.4). **His exit after a good lift:** "just have it where he walks back to the door on the shoulders of the clones": carried the real way back to the door, no smoke and no cut; there the copies burst and the last steps are his own.
+
+**Three men, three women (user, 2026-12-25):** "Let's do a female anime characters let's do 3 of them, so we have 3 boy bundles 3 girl bundles". The men: Ryo Tachi (Ichigo), Haruki Senpu (Naruto), Sun Wukong. The women are not picked yet. After them the user wants a loading screen, a tutorial, the battle pass finished and the plate weight skins.
+
+**Claude's details [PROVISIONAL]:** a character's move is never won twice; once every one of a kind is owned, a Legendary roll lands on the next rarity down, and the card's odds say so. Characters who are not in the gym (Halden) are not in the spin. Replaces the 2026-12-24 morning rule that the jobs gave the moves (§40.3 notes, `References/Anime Sets Work Order.md`).
+
+**The sure Legendary (user, 2026-12-24: "Yea add pity at 250 spins"; BUILT):** the 250th spin of one kind without a Legendary is one for certain. Walk-outs, celebrations and fails each have their own count (Claude's choice), saved with the player (save version 44, `spinPity`); a Legendary sets it back to 250; a refused spin doesn't count; it stops when there is none left to win. The card shows the count, and the odds line says 100% on the sure spin. Emotes have no Legendary, so no count.
+
+**The numbers:** Legendary is 1% a spin, three kinds, two characters in each kind. About **410 spins** on average for all three of Ryo's, up to about 205,000 coins before the coins back for doubles (a Local meet pays 500 to 1,000). At the very worst 1,500 spins: two waits of 250 for each move, because the first Legendary can be the other character's.
+
+**The screen:** a blue QUESTS button under REWARDS, a green number on it when something is ready to hand in. A clipboard with three pages: MY QUESTS (taken now, how far, where to go), TODAY (the coaches' and the gym people's quests, reward and room), GEAR SETS (each character: the three moves, then the quest line, each reward a dark shape until it is earned). It hides during lifts, meets and talks. It only shows; quests are still taken and paid by talking to the person.
+
+## 50. Bigger numbers, the same pace (user, 2026-12-24) [LIVE since version 2373]
+
+The user: "I just wanted the numbers to look more important but keep the progress map the same", and "Yea let's just do that" to Claude's plan: every coin number times ten. (It replaced a coin buff, never published, that would have made gear come about twice as fast.)
+
+| Coins | Before | Now |
+|---|---|---|
+| Finishing a Local meet (x2 / x3 / x5 as before) | 500 | 5,000 |
+| 9/9; place 1 / 2 / 3; gym record | 200; 200 / 130 / 70; 100 | 2,000; 2,000 / 1,300 / 700; 1,000 |
+| A good lift over the limit | 50, +25 a step | 500, +250 a step |
+| A crate or a spin; a duplicate back | 500; 250 | 5,000; 2,500 |
+| A lift coach | 28,000 | 280,000 |
+| A steak; a meet meal | 25; 50 | 250; 500 |
+| Gym jobs that pay coins | 100 to 200 | 1,000 to 2,000 |
+| Daily rewards, day 1 / day 30 | 150 / 2,000 | 1,500 / 20,000 |
+| Reaching a rank | 50, +10 a rank | 500, +100 a rank |
+
+The strongman's boosters, scrap, mystery gifts and cheering are times ten too, and so are the **coins players already have** (once, save version 46). Every coin amount written earlier in this document is the old one: read it times ten. **The rule: never change a payout without its prices, or the other way round.**
+
+**Technique is shown in one bigger unit everywhere** (ten times the real number): gear (Common +10, a character's gear +50, a suit +150), the Stats page and the racks (a new lifter 100, the top just under 1,000). The real strength of everything is unchanged; the tables in §35.12 and §49 give the real numbers. Competition Numbers stay in real kilograms.
+
+**The pace it keeps** (the user's own targets: a dedicated player breaks records in about 2 months, §40.1; a daily player reaches the top rank in about 3 months, §41.2). Checked 2026-12-24 with the live formulas, 59 and 83 kg: record-level strength on about day 60 training fully, meets every day, a coach and a 30% food boost; day 84 without the boosts; day 125 meets only; day 250 training only.

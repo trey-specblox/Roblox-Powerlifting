@@ -223,7 +223,7 @@ function MeetChoiceMath.rows(state: State, me: string): { Row }
 	if cn > 0 and big >= minKg - EPS and big <= maxKg + EPS then
 		local coins = if state.level then CoinConfig.overLimitCoins(big / cn) else 0
 		add({ tag = "BIG", who = me, title = "GO OVER THE LIMIT",
-			line = if coins > 0 then string.format("+%d COINS  ·  NO RECORDS", coins) else "TOTAL ONLY, NO RECORDS", kg = big })
+			line = if coins > 0 then string.format("+%s COINS  ·  NO RECORDS", CoinConfig.format(coins)) else "TOTAL ONLY, NO RECORDS", kg = big })
 	end
 	return rows
 end
@@ -270,7 +270,7 @@ function MeetChoiceMath.outcome(state: State, kg: number): Outcome
 		end
 	end
 	return {
-		tag = if over then (if coins > 0 then string.format("+%d COINS", coins) else "OVER THE LIMIT")
+		tag = if over then (if coins > 0 then string.format("+%s COINS", CoinConfig.format(coins)) else "OVER THE LIMIT")
 			elseif cn > 0 and kg > cn + EPS then "NEW BEST" else nil,
 		overLimit = over,
 		placeFrom = if race then race.place else nil,

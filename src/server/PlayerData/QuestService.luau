@@ -75,6 +75,7 @@ local function placeCoach(spot: BasePart, who: string)
 		return
 	end
 	figure.Name = if coach then "QuestCoach_" .. who else "GymOwner"
+	figure:SetAttribute("Room", spot:GetAttribute("Room")) -- (the quest board says where they are)
 	-- (MeetFigures.build seats the name tag just above the head, at every distance.)
 	local tag = figure:FindFirstChild("CoachTag")
 	if tag and tag:IsA("BillboardGui") then

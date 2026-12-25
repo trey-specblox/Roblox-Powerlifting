@@ -310,7 +310,7 @@ local function refreshBystanders(character: Model)
 	end
 	bystandersAt = os.clock() + 2
 	table.clear(bystanders)
-	for _, humanoid in ipairs(Workspace:GetDescendants()) do
+	for _, humanoid in ipairs(Workspace:QueryDescendants("Humanoid")) do
 		if humanoid:IsA("Humanoid") then
 			local body = humanoid.Parent
 			local bodyRoot = body and body:FindFirstChild("HumanoidRootPart")

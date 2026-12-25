@@ -131,17 +131,24 @@ function GearMenu.start()
 		end
 		-- What the worn pieces give on each lift, or how to get some.
 		local worn: { [string]: string } = {}
+		local looks: { [string]: string } = {}
 		for slot, pieceId in pairs(if view then view.wearingPieces else {}) do
 			local piece = view and view.pieces[pieceId]
 			if piece then
 				worn[slot] = piece.rarity
+				looks[slot] = piece.look
 			end
 		end
 		if next(worn) == nil then
 			return "Wear one item per slot. Gear from crates at the Shop has stats."
 		end
-		return string.format("TECHNIQUE FROM GEAR:  SQUAT +%s  ·  BENCH +%s  ·  DEADLIFT +%s", tostring(GearStats.techniqueBonus(worn, "Squat")),
-			tostring(GearStats.techniqueBonus(worn, "Bench")), tostring(GearStats.techniqueBonus(worn, "Deadlift")))
+		local set = GearStats.fullSet(looks)
+		local function of(lift: string): number
+			return GearStats.techniqueBonus(worn, lift, looks) + (if set then set.technique else 0) + GearStats.accessoryTechnique(looks, lift)
+		end
+		return string.format("TECHNIQUE FROM GEAR:  SQUAT +%s  ·  BENCH +%s  ·  DEADLIFT +%s%s", GearStats.shown(of("Squat")),
+			GearStats.shown(of("Bench")), GearStats.shown(of("Deadlift")),
+			if set then "  (FULL " .. set.name .. ")" else "")
 	end
 
 	local refresh: () -> ()
@@ -293,7 +300,7 @@ function GearMenu.start()
 					name.TextScaled = true
 					local stats = UIStyle.text(card, "Stats", UDim2.fromOffset(6, PREVIEW_HEIGHT + 25), UDim2.new(1, -12, 0, 14),
 						SIZES.small, C.white)
-					stats.Text = GearStats.statText(piece.rarity)
+					stats.Text = (GearStats.pieceText(piece))
 					stats.TextScaled = true
 					local wear = Instance.new("TextButton")
 					wear.Name = "Wear"

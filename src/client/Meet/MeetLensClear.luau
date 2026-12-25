@@ -210,7 +210,7 @@ end
 -- Where everybody but the lifter stands now, near `from`.
 local function peopleNear(from: Vector3, mine: Model): { Vector3 }
 	local found: { Vector3 } = {}
-	for _, d in ipairs(Workspace:GetDescendants()) do
+	for _, d in ipairs(Workspace:QueryDescendants("#HumanoidRootPart")) do
 		if d.Name == "HumanoidRootPart" and d:IsA("BasePart") and d.Parent ~= mine and (d.Position - from).Magnitude < 26 then
 			table.insert(found, d.Position)
 		end
@@ -316,8 +316,75 @@ local function holdBubbles()
 	end
 end
 
+-- A referee's name tag makes way for the coach's words and name. The side referees sit nearer the camera than the coach, so
+-- their tags were drawn over the end of his bubble all through the lift on a small screen (Studio 2026-12-25). Both live in
+-- the lifter's own PlayerGui, with their bottom edge on a point over the head (server MeetFigures.seatTag).
+local TAG_ROOM, TAG_SECONDS, TAG_CLEAR_SECONDS = 6, 0.1, 0.6
+type Box = { left: number, right: number, top: number, bottom: number }
+local function tagPoint(tag: BillboardGui): Vector2?
+	local on = tag.Adornee
+	if not tag.Enabled or on == nil or not on:IsA("BasePart") then
+		return nil
+	end
+	local camera = Workspace.CurrentCamera
+	local point = camera:WorldToViewportPoint(on.Position + camera.CFrame:VectorToWorldSpace(tag.StudsOffset))
+	return if point.Z > 0 then Vector2.new(point.X, point.Y) else nil
+end
+
+local function refereesMakeWay()
+	local clearSince: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	while true do
+		task.wait(TAG_SECONDS)
+		local taken: { Box } = {}
+		local referees: { BillboardGui } = {}
+		for _, tag in ipairs(playerGui:GetChildren()) do
+			if not tag:IsA("BillboardGui") then
+				continue
+			end
+			if tag.Name == "RefereeTag" then
+				table.insert(referees, tag)
+			elseif tag.Name == "CoachTag" then
+				local point, bubble, name = tagPoint(tag), tag:FindFirstChild("Bubble"), tag:FindFirstChild("Name")
+				if point and bubble and bubble:IsA("GuiObject") and name and name:IsA("GuiObject") then
+					local wide, tall = tag.Size.X.Offset, tag.Size.Y.Offset
+					local share = tall / math.max(1, bubble.Size.Y.Offset + 34) -- (a phone's is made smaller)
+					local half = name.Size.X.Offset * share / 2
+					table.insert(taken, { left = point.X - half, right = point.X + half, top = point.Y - name.Size.Y.Offset * share, bottom = point.Y })
+					if bubble.Visible then
+						table.insert(taken, { left = point.X - wide / 2, right = point.X + wide / 2, top = point.Y - tall,
+							bottom = point.Y - tall + bubble.Size.Y.Offset * share })
+					end
+				end
+			end
+		end
+		for _, tag in ipairs(referees) do
+			local name, point = tag:FindFirstChild("Name"), tagPoint(tag)
+			if name and name:IsA("GuiObject") and point then
+				local half, tall = name.Size.X.Offset / 2 + TAG_ROOM, name.Size.Y.Offset + TAG_ROOM
+				local covers = false
+				for _, box in ipairs(taken) do
+					covers = covers or (point.X - half < box.right and point.X + half > box.left
+						and point.Y - tall < box.bottom and point.Y + TAG_ROOM > box.top)
+				end
+				if covers then
+					clearSince[name] = nil
+					name.Visible = false
+				elseif not name.Visible then
+					-- (a moment later, so it doesn't blink while the camera moves)
+					clearSince[name] = clearSince[name] or os.clock()
+					if os.clock() - clearSince[name] > TAG_CLEAR_SECONDS then
+						name.Visible = true
+					end
+				end
+			end
+		end
+	end
+end
+
 function MeetLensClear.start()
 	task.spawn(holdBubbles)
+	task.spawn(refereesMakeWay)
 end
 
 -- The phase of the meet the player is lifting in (nil: in none).

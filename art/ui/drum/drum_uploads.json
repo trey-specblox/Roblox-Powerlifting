@@ -1,0 +1,108 @@
+{
+ "about": "The Full Volume set (our own character's; References/Full Volume Set Design.md): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Drum_Colour": {
+   "file": "art/ui/drum/drum_colour.png",
+   "replaced": [
+    "rbxassetid://110328832110307 (brass looked like rope)"
+   ],
+   "ids": {
+    "image": "rbxassetid://87434382235103"
+   }
+  },
+  "Drum_Glow": {
+   "file": "art/ui/drum/drum_glow.png",
+   "ids": {
+    "image": "rbxassetid://140192958977731"
+   }
+  },
+  "Drum_Metal": {
+   "file": "art/ui/drum/drum_metal.png",
+   "ids": {
+    "image": "rbxassetid://88623545054973"
+   }
+  },
+  "Drum_Rough": {
+   "file": "art/ui/drum/drum_rough.png",
+   "ids": {
+    "image": "rbxassetid://109529046346884"
+   }
+  },
+  "Move_TheWholeKit": {
+   "file": "art/ui/drum/move_the_whole_kit.png",
+   "ids": {
+    "image": "rbxassetid://109118656613945"
+   }
+  },
+  "Move_OnTheBeat": {
+   "file": "art/ui/drum/move_on_the_beat.png",
+   "ids": {
+    "image": "rbxassetid://89170284346925"
+   }
+  },
+  "Move_DroppedTheBeat": {
+   "file": "art/ui/drum/move_dropped_the_beat.png",
+   "ids": {
+    "image": "rbxassetid://73281819273507"
+   }
+  }
+ },
+ "models": {
+  "DrumProps_01": {
+   "file": "art/exports/DrumProps_01.glb",
+   "ids": {
+    "model": "rbxassetid://118723465132730"
+   }
+  },
+  "DrumProps_02": {
+   "file": "art/exports/DrumProps_02.glb",
+   "ids": {
+    "model": "rbxassetid://84310446025536"
+   }
+  }
+ },
+ "sounds": {
+  "Drum_TheWholeKit": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/TheWholeKit.ogg",
+   "ids": {
+    "audio": "rbxassetid://102283134758387"
+   }
+  },
+  "Drum_BeatWalk": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/BeatWalk.ogg",
+   "ids": {
+    "audio": "rbxassetid://75175454010745"
+   }
+  },
+  "Drum_BeatArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/BeatArrive.ogg",
+   "ids": {
+    "audio": "rbxassetid://129216069903730"
+   }
+  },
+  "Drum_DroppedBeat": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/DroppedBeat.ogg",
+   "ids": {
+    "audio": "rbxassetid://103553494366500"
+   }
+  },
+  "Drum_SlapWrong": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/SlapWrong.ogg",
+   "ids": {
+    "audio": "rbxassetid://106612928747347"
+   }
+  },
+  "Drum_SlapRight": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/SlapRight.ogg",
+   "ids": {
+    "audio": "rbxassetid://95718612138525"
+   }
+  },
+  "Drum_RoomTap": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/FullVolume/RoomTap.ogg",
+   "ids": {
+    "audio": "rbxassetid://102740225229162"
+   }
+  }
+ }
+}

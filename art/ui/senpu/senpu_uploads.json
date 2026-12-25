@@ -1,0 +1,245 @@
+{
+ "about": "Haruki Senpu (Naruto), the second anime set: upload with art/scripts/upload_group_images.py",
+ "models": {
+  "SenpuProps_01": {
+   "file": "art/exports/SenpuProps_01.glb",
+   "ids": {
+    "model": "rbxassetid://106369331092548"
+   }
+  }
+ },
+ "images": {
+  "Senpu_Face": {
+   "file": "art/images/SenpuFace01.png",
+   "ids": {
+    "image": "rbxassetid://87875270747730"
+   }
+  },
+  "Senpu_Colour": {
+   "file": "art/ui/senpu/senpu_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://94026456331258"
+    },
+    {
+     "image": "rbxassetid://72223450145581"
+    },
+    {
+     "image": "rbxassetid://130427525056817"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://83123137399050"
+   }
+  },
+  "Senpu_Glow": {
+   "file": "art/ui/senpu/senpu_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://133389802237796"
+    },
+    {
+     "image": "rbxassetid://119009672381658"
+    },
+    {
+     "image": "rbxassetid://79739343480117"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://102933900629676"
+   }
+  },
+  "Senpu_Rough": {
+   "file": "art/ui/senpu/senpu_rough.png",
+   "ids": {
+    "image": "rbxassetid://126328067788584"
+   }
+  },
+  "Senpu_Puff": {
+   "file": "art/ui/senpu/senpu_puff.png",
+   "ids": {
+    "image": "rbxassetid://133926878646404"
+   }
+  },
+  "Senpu_Flame": {
+   "file": "art/ui/senpu/senpu_flame.png",
+   "ids": {
+    "image": "rbxassetid://129918537976953"
+   }
+  },
+  "Move_ManyHands": {
+   "file": "art/ui/senpu/move_many_hands.png",
+   "ids": {
+    "image": "rbxassetid://121798184404908"
+   }
+  },
+  "Move_TheWholeGale": {
+   "file": "art/ui/senpu/move_the_whole_gale.png",
+   "ids": {
+    "image": "rbxassetid://107620539993921"
+   }
+  },
+  "Move_OneMoreTime": {
+   "file": "art/ui/senpu/move_one_more_time.png",
+   "ids": {
+    "image": "rbxassetid://122339862630416"
+   }
+  },
+  "Cloak_stream": {
+   "file": "D:/Powerlifting Roblox/art/ui/senpu/senpu_stream.png",
+   "replacedIds": [
+    {
+     "image": "rbxassetid://138681068609101"
+    },
+    {
+     "image": "rbxassetid://107817855856886"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://102405182667053"
+   }
+  },
+  "Cloak_flow": {
+   "file": "D:/Powerlifting Roblox/art/ui/senpu/senpu_flow.png",
+   "ids": {
+    "image": "rbxassetid://91778156302846"
+   }
+  }
+ },
+ "replaced": [
+  {
+   "Senpu_Colour": "rbxassetid://133517536918211"
+  },
+  {
+   "Senpu_Glow": "rbxassetid://90683796168421"
+  },
+  {
+   "Senpu_Colour": "rbxassetid://83603942846750"
+  },
+  {
+   "Senpu_Glow": "rbxassetid://92005170635592"
+  },
+  {
+   "SenpuProps_01": "rbxassetid://90863516596468"
+  },
+  {
+   "Senpu_Face": "rbxassetid://85675419107227"
+  },
+  {
+   "SenpuProps_01": "rbxassetid://85123898938963"
+  }
+ ],
+ "sounds": {
+  "Senpu_ManyHands": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/ManyHands.ogg",
+   "ids": {
+    "audio": "rbxassetid://122660246848961"
+   }
+  },
+  "Senpu_GaleArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleArrive.ogg",
+   "ids": {
+    "audio": "rbxassetid://134260439232525"
+   }
+  },
+  "Senpu_TheWholeGale": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/TheWholeGale.ogg",
+   "ids": {
+    "audio": "rbxassetid://98115094449031"
+   }
+  },
+  "Senpu_GaleLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleLeave.ogg",
+   "ids": {
+    "audio": "rbxassetid://76252237162077"
+   }
+  },
+  "Senpu_GaleRage": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleRage.ogg",
+   "ids": {
+    "audio": "rbxassetid://75488469745779"
+   }
+  },
+  "Senpu_GaleFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleFail.ogg",
+   "ids": {
+    "audio": "rbxassetid://96982475333270"
+   }
+  },
+  "Senpu_Puff_1": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/Puff_1.ogg",
+   "ids": {
+    "audio": "rbxassetid://110326670907239"
+   }
+  },
+  "Senpu_Puff_2": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/Puff_2.ogg",
+   "ids": {
+    "audio": "rbxassetid://75537694196789"
+   }
+  },
+  "Senpu_Puff_3": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/Puff_3.ogg",
+   "ids": {
+    "audio": "rbxassetid://107395274353086"
+   }
+  },
+  "Fx_ManyHands": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/ManyHands_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://71059527301510"
+   }
+  },
+  "Fx_GaleArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleArrive_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://113181600695467"
+   }
+  },
+  "Fx_TheWholeGale": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/TheWholeGale_fx.ogg",
+   "replaced": [
+    {
+     "audio": "rbxassetid://77311849844141"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://82923814780716"
+   }
+  },
+  "Fx_GaleLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleLeave_fx.ogg",
+   "replaced": [
+    {
+     "audio": "rbxassetid://82314313536845"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://78937958208597"
+   }
+  },
+  "Fx_GaleRage": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleRage_fx.ogg",
+   "replaced": [
+    {
+     "audio": "rbxassetid://138414021231372"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://132132016007101"
+   }
+  },
+  "Fx_GaleFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/GaleFail_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://78569248465108"
+   }
+  },
+  "Theme": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GoldGale/Theme.ogg",
+   "ids": {
+    "audio": "rbxassetid://108707215716225"
+   }
+  }
+ }
+}

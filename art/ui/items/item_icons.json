@@ -158,6 +158,252 @@
    "ids": {
     "image": "rbxassetid://82546455616282"
    }
+  },
+  "Item_lava_belt": {
+   "file": "art/ui/items/item_lava_belt.png",
+   "ids": {
+    "image": "rbxassetid://118229773205797"
+   }
+  },
+  "Item_lava_singlet": {
+   "file": "art/ui/items/item_lava_singlet.png",
+   "ids": {
+    "image": "rbxassetid://127981196265101"
+   }
+  },
+  "Item_lava_sleeves": {
+   "file": "art/ui/items/item_lava_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://111691818644992"
+   }
+  },
+  "Item_lava_wrist_wraps": {
+   "file": "art/ui/items/item_lava_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://101708158507700"
+   }
+  },
+  "Item_lava_knee_wraps": {
+   "file": "art/ui/items/item_lava_knee_wraps.png",
+   "ids": {
+    "image": "rbxassetid://138486502358853"
+   }
+  },
+  "Item_ferry_belt": {
+   "file": "art/ui/items/item_ferry_belt.png",
+   "ids": {
+    "image": "rbxassetid://118769225294689"
+   }
+  },
+  "Item_ferry_singlet": {
+   "file": "art/ui/items/item_ferry_singlet.png",
+   "ids": {
+    "image": "rbxassetid://124506477120262"
+   }
+  },
+  "Item_ferry_sleeves": {
+   "file": "art/ui/items/item_ferry_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://109179421525321"
+   }
+  },
+  "Item_ferry_wrist_wraps": {
+   "file": "art/ui/items/item_ferry_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://133549616932079"
+   }
+  },
+  "Item_ferry_coat": {
+   "file": "art/ui/items/item_ferry_coat.png",
+   "ids": {
+    "image": "rbxassetid://126169151316069"
+   }
+  },
+  "Item_ferry_mask": {
+   "file": "art/ui/items/item_ferry_mask.png",
+   "ids": {
+    "image": "rbxassetid://138060757730620"
+   }
+  },
+  "Item_ferry_token": {
+   "file": "art/ui/items/item_ferry_token.png",
+   "ids": {
+    "image": "rbxassetid://74054377694658"
+   }
+  },
+  "Item_drum_belt": {
+   "file": "art/ui/items/item_drum_belt.png",
+   "ids": {
+    "image": "rbxassetid://120971022332501"
+   }
+  },
+  "Item_drum_singlet": {
+   "file": "art/ui/items/item_drum_singlet.png",
+   "ids": {
+    "image": "rbxassetid://115807489294681"
+   }
+  },
+  "Item_drum_sleeves": {
+   "file": "art/ui/items/item_drum_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://83288547788064"
+   }
+  },
+  "Item_drum_wrist_wraps": {
+   "file": "art/ui/items/item_drum_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://137329040063053"
+   }
+  },
+  "Item_drum_coat": {
+   "file": "art/ui/items/item_drum_coat.png",
+   "ids": {
+    "image": "rbxassetid://80731486787881"
+   }
+  },
+  "Item_drum_ears": {
+   "file": "art/ui/items/item_drum_ears.png",
+   "ids": {
+    "image": "rbxassetid://77635593477830"
+   }
+  },
+  "Item_drum_key": {
+   "file": "art/ui/items/item_drum_key.png",
+   "ids": {
+    "image": "rbxassetid://120697523435782"
+   }
+  },
+  "Item_ryo_belt": {
+   "file": "art/ui/items/item_ryo_belt.png",
+   "ids": {
+    "image": "rbxassetid://93079934181149"
+   },
+   "replaced": [
+    "rbxassetid://124701531508211 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_singlet": {
+   "file": "art/ui/items/item_ryo_singlet.png",
+   "ids": {
+    "image": "rbxassetid://97527230616145"
+   },
+   "replaced": [
+    "rbxassetid://83084356244647 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_sleeves": {
+   "file": "art/ui/items/item_ryo_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://134473978357928"
+   },
+   "replaced": [
+    "rbxassetid://115875552709652 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_wrist_wraps": {
+   "file": "art/ui/items/item_ryo_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://114291188851861"
+   },
+   "replaced": [
+    "rbxassetid://131171422120729 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_robe": {
+   "file": "art/ui/items/item_ryo_robe.png",
+   "ids": {
+    "image": "rbxassetid://133593560835157"
+   },
+   "replaced": [
+    "rbxassetid://114864674585651 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_mask": {
+   "file": "art/ui/items/item_ryo_mask.png",
+   "ids": {
+    "image": "rbxassetid://110449425808788"
+   },
+   "replaced": [
+    "rbxassetid://91710450649472 (black on a dark tile, could not be seen)"
+   ]
+  },
+  "Item_ryo_badge": {
+   "file": "art/ui/items/item_ryo_badge.png",
+   "ids": {
+    "image": "rbxassetid://111702351737936"
+   }
+  },
+  "Item_senpu_belt": {
+   "file": "art/ui/items/item_senpu_belt.png",
+   "ids": {
+    "image": "rbxassetid://80501666481890"
+   }
+  },
+  "Item_senpu_singlet": {
+   "file": "art/ui/items/item_senpu_singlet.png",
+   "ids": {
+    "image": "rbxassetid://88422000896599"
+   }
+  },
+  "Item_senpu_sleeves": {
+   "file": "art/ui/items/item_senpu_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://106059748472285"
+   }
+  },
+  "Item_senpu_wrist_wraps": {
+   "file": "art/ui/items/item_senpu_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://93437222365751"
+   }
+  },
+  "Item_senpu_form": {
+   "file": "art/ui/items/item_senpu_form.png",
+   "ids": {
+    "image": "rbxassetid://121957050920180"
+   }
+  },
+  "Item_senpu_headband": {
+   "file": "art/ui/items/item_senpu_headband.png",
+   "ids": {
+    "image": "rbxassetid://105805208568732"
+   }
+  },
+  "Item_wukong_belt": {
+   "file": "art/ui/items/item_wukong_belt.png",
+   "ids": {
+    "image": "rbxassetid://73915934929843"
+   }
+  },
+  "Item_wukong_singlet": {
+   "file": "art/ui/items/item_wukong_singlet.png",
+   "ids": {
+    "image": "rbxassetid://110305367293296"
+   }
+  },
+  "Item_wukong_sleeves": {
+   "file": "art/ui/items/item_wukong_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://75160227789742"
+   }
+  },
+  "Item_wukong_wrist_wraps": {
+   "file": "art/ui/items/item_wukong_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://137445152080073"
+   }
+  },
+  "Item_wukong_form": {
+   "file": "art/ui/items/item_wukong_form.png",
+   "ids": {
+    "image": "rbxassetid://125188386559911"
+   }
+  },
+  "Item_wukong_circlet": {
+   "file": "art/ui/items/item_wukong_circlet.png",
+   "ids": {
+    "image": "rbxassetid://138495473349304"
+   }
   }
  }
 }

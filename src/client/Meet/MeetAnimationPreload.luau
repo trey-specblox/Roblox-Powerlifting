@@ -87,6 +87,7 @@ local function allIds(): { string }
 	add(NationalsConfig.FlowAnimationId)
 	add(NationalsConfig.CurtainPartAnimationId)
 	add(NationalsConfig.Opening.AnnounceAnimationId)
+	-- (the sets' own have none: they are acted)
 	for _, celebration in ipairs(CelebrationConfig.List) do
 		add(celebration.animationId)
 	end

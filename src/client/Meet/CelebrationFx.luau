@@ -28,16 +28,20 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(Shared:WaitForChild("Config"):WaitForChild("EntranceConfig"))
+local StationAnimationConfig = require(Shared:WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
 local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local CelebrationCinema = require(script.Parent:WaitForChild("CelebrationCinema"))
+local ActedMoves = require(script.Parent:WaitForChild("ActedMoves"))
 local CelebrationCheer = require(script.Parent:WaitForChild("CelebrationCheer"))
+local SetTheme = require(script.Parent:WaitForChild("SetTheme"))
 
 local CelebrationFx = {}
 
@@ -353,7 +357,7 @@ end
 	again once it plays and nudged back if it drifted. Removed when it ends or another celebration replaces it.
 ]]
 local function playSoundtrack(root: BasePart, id: string?, seconds: number, clock: () -> number,
-	track: AnimationTrack?, alive: () -> boolean)
+	track: AnimationTrack?, alive: () -> boolean, follow: boolean?)
 	if id == nil then
 		return
 	end
@@ -381,7 +385,16 @@ local function playSoundtrack(root: BasePart, id: string?, seconds: number, cloc
 			sound.TimePosition = track.TimePosition
 		end
 		while sound.Parent and sound.IsPlaying and alive() do
-			task.wait(0.25)
+			-- (`follow`: the clock is an animation's, which can fall behind; only a step anyone would notice is put right)
+			if follow and math.abs(sound.TimePosition - clock()) > 0.22 and clock() < seconds then
+				sound.TimePosition = math.max(0, clock())
+			end
+			task.wait(0.1)
+		end
+		-- (cut short, as a walk's is by the arrival: a short fade, never a click)
+		if sound.Parent and sound.IsPlaying then
+			TweenService:Create(sound, TweenInfo.new(0.35), { Volume = 0 }):Play()
+			task.wait(0.36)
 		end
 		sound:Destroy()
 	end)
@@ -401,6 +414,23 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 	running[figure] = token
 	local function alive(): boolean
 		return running[figure] == token and figure.Parent ~= nil
+	end
+	if celebration.acted then
+		-- (a gear set's own: acted live, its sound track in step with the server's clock)
+		local quiet = if CelebrationConfig.byId[id] then CelebrationCheer.begin(figure) else function() end
+		SetTheme.keep(figure, celebration.from, startedAt, celebration.seconds)
+		ActedMoves.play(celebration.acted, startedAt, celebration.seconds, figure, function()
+			quiet()
+			if running[figure] == token then
+				running[figure] = nil
+			end
+		end)
+		task.spawn(playSoundtrack, root, celebration.soundtrack, celebration.seconds, function(): number
+			return Workspace:GetServerTimeNow() - startedAt
+		end, nil, function(): boolean
+			return (running[figure] == nil or running[figure] == token) and figure.Parent ~= nil
+		end)
+		return
 	end
 	local kit = prepare(figure)
 	-- The hall cheers until it ends (not a miss reaction).
@@ -495,12 +525,101 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 	end)
 end
 
+-- A gear set's walk out (EntranceConfig `acted`): its scene from the first step to the bar, with the walk's sound, then the
+-- arrival's from the moment the server says the lifter is there.
+local function playActedEntrance(entrance: EntranceConfig.Entrance, startedAt: number, figure: Model)
+	local root = part(figure, "HumanoidRootPart")
+	if root == nil or entrance.acted == nil then
+		return
+	end
+	local over = false
+	-- (the set's theme starts with the walk; the server's mark on the lifter keeps it going from here)
+	SetTheme.keep(figure, entrance.from, startedAt, 2, true)
+	local function clock(from: number): () -> number
+		return function()
+			return Workspace:GetServerTimeNow() - from
+		end
+	end
+	if not ActedMoves.play(entrance.acted, startedAt, EntranceConfig.ActedMostSeconds + entrance.hypeSeconds, figure, function()
+		over = true
+	end) then
+		return
+	end
+	playSoundtrack(root, entrance.walkSoundtrack, EntranceConfig.ActedMostSeconds, clock(startedAt), nil, function()
+		return not over and figure:GetAttribute("ActedArrived") == nil
+	end)
+	task.spawn(function()
+		while not over do
+			local arrived = figure:GetAttribute("ActedArrived")
+			if typeof(arrived) == "number" then
+				playSoundtrack(root, entrance.hypeSoundtrack, entrance.hypeSeconds + 1.5, clock(arrived), nil, function()
+					return figure.Parent ~= nil
+				end)
+				return
+			end
+			task.wait()
+		end
+	end)
+end
+
 --[[
 	A walk-out's hype move (EntranceConfig, user 2026-11-11): its own sound track from the lifter, locked to the move as it
 	shows on this screen, like a celebration's. Nothing else to draw.
 ]]
 function CelebrationFx.playHype(entranceId: string, startedAt: number, figure: Model)
+	-- (a gear set's own miss comes the same way: its scene over the fail animation, with its sound)
+	local setFail = StationAnimationConfig.SetFails[entranceId]
+	if setFail then
+		local releaseText, lengthText, animationId = string.match(tostring(figure:GetAttribute("ActedFail")), "([%d%.]+),([%d%.]+),(%d*)$")
+		local length = tonumber(lengthText) or 5
+		-- (one track for every lift: it starts partway in, so that its big moment falls as the bar leaves the hands)
+		local ahead = if setFail.soundOut then setFail.soundOut - (tonumber(releaseText) or 1.4) else 0
+		local root = part(figure, "HumanoidRootPart")
+		-- (the scene and its sound follow the fail animation as it shows here: it can start late while it loads)
+		local track = if root and animationId and animationId ~= "" then trackOf(figure, "rbxassetid://" .. animationId, 1.2) else nil
+		-- (all the way through: an animation also falls behind the clock when frames are slow)
+		local at, moved = 0, os.clock()
+		local function timer(): number
+			if track == nil then
+				return Workspace:GetServerTimeNow() - startedAt
+			end
+			if track.IsPlaying and track.TimePosition > at then
+				at, moved = track.TimePosition, os.clock()
+			end
+			return at + math.min(os.clock() - moved, if track.IsPlaying then 0.1 else 10)
+		end
+		SetTheme.keep(figure, setFail.from, startedAt, length)
+		if root and ActedMoves.play(setFail.acted, startedAt, length, figure, nil, timer) then
+			playSoundtrack(root, setFail.soundtrack, length + ahead + 1, function(): number
+				return timer() + ahead
+			end, nil, function()
+				return figure.Parent ~= nil
+			end, true)
+		end
+		return
+	end
+	-- (a set's own way off the platform)
+	local leave = EntranceConfig.Leaves[entranceId]
+	if leave then
+		local root = part(figure, "HumanoidRootPart")
+		if figure == Players.LocalPlayer.Character then
+			CelebrationCinema.stop() -- (it held its last picture for this)
+		end
+		SetTheme.keep(figure, leave.from, startedAt, leave.seconds)
+		if root and ActedMoves.play(leave.acted, startedAt, leave.seconds, figure) then
+			playSoundtrack(root, leave.soundtrack, leave.seconds + 1, function(): number
+				return Workspace:GetServerTimeNow() - startedAt
+			end, nil, function()
+				return figure.Parent ~= nil
+			end)
+		end
+		return
+	end
 	local entrance = EntranceConfig.get(entranceId)
+	if entrance and entrance.acted then
+		playActedEntrance(entrance, startedAt, figure)
+		return
+	end
 	if entrance and entrance.hypeSoundtrack then
 		CelebrationFx.playLockedSound(figure, entrance.hypeAnimationId, entrance.hypeSoundtrack, entrance.hypeSeconds, startedAt)
 	end
@@ -539,6 +658,7 @@ end
 
 function CelebrationFx.start()
 	CelebrationCinema.start()
+	task.spawn(SetTheme.load)
 	task.spawn(function()
 		local hype = CelebrationRemotes.waitForHypeClient(ReplicatedStorage)
 		hype.OnClientEvent:Connect(function(id: any, startedAt: any, figure: any)

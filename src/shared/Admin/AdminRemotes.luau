@@ -23,6 +23,11 @@
 			"StartNationals" (no value) starts the next Nationals in NationalsConfig.ForceLeadSeconds, in every server.
 			"SkipMeetToEnd" with a place (1-3, 4 = off the podium) ends the admin's own meet now in that place (saves
 			nothing). "ForceLiftResult" with "Pass", "Fail" or nil (Studio only) forces every lift's result.
+			GO TO and SETS (the admin's own): "GoTo" with an AdminPlacesConfig place id; "WearSet" with a GearStatsConfig set
+			id; "WearLook" with a ShopConfig id; "UseMoves" with { Entrance?, Celebration?, Fail? = LoadoutConfig ids };
+			"PlayMove" with { kind = "Entrance" | "Celebration" | "Leave", id }; "FinishSetQuest" and "StartSetOver" with a set
+			person's id (GymQuestConfig.Lines): the step taken is done; their moves and quests as if never begun.
+			"SureSpins" (no value): the next spin of each kind at Hype Man is the sure Legendary.
 			DEV TOOLS (the admin's own): "SetFly" with true/false; "Spawn" with { id = a spawnables id, origin = the
 			camera's Vector3, direction = its look Vector3 }; "UndoSpawn"; "ClearSpawned".
 			BODY page (the admin's own look, never saved): "SetBodyPreview" with { classKg = an AdminConfig.BodyPreviewClasses

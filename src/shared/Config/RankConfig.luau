@@ -65,9 +65,9 @@ export type Rank = {
 	newName: boolean, -- the first rank of a name (level I, from rank 6 up): it also pays the luck boost
 }
 
--- Coins for reaching rank `index` (user: "crates + growing coins"): 50 for rank 1, +10 a rank.
+-- Coins for reaching rank `index` (user: "crates + growing coins"): 500 for rank 1, +100 a rank.
 function RankConfig.coinsFor(index: number): number
-	return 50 + 10 * (index - 1)
+	return 500 + 100 * (index - 1)
 end
 
 -- A free crate on every rank-up (user: "Let's have a player earn a crate every level").
@@ -171,11 +171,11 @@ for _, coach in ipairs({ { id = "Owner", name = "The Gym Owner", short = "The Gy
 	{ id = "Deadlift", name = "Coach Sumo", short = "Sumo" } }) do
 	local owner = coach.id == "Owner"
 	title("Bond" .. coach.id .. "20", if owner then "The Owner's Student" else coach.short .. "'s Student",
-		"Reach bond level 20 with " .. coach.name, 1, "Coaches")
+		"Bond level 20 with " .. coach.name, 1, "Coaches")
 	title("Bond" .. coach.id .. "70", if owner then "The Owner's Protege" else coach.short .. "'s Protege",
-		"Reach bond level 70 with " .. coach.name, 2, "Coaches")
+		"Bond level 70 with " .. coach.name, 2, "Coaches")
 	title("Bond" .. coach.id .. "100", if owner then "The Owner's Right Hand" else coach.short .. "'s Right Hand",
-		"Reach bond level 100 with " .. coach.name, 3, "Coaches")
+		"Bond level 100 with " .. coach.name, 3, "Coaches")
 end
 
 RankConfig.Titles = titles

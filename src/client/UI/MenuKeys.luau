@@ -51,8 +51,9 @@ local MenuKeys = {}
 
 -- The side menus' screens (their ScreenGui names): ADMIN, MEETS, COINS, STATS, TELEPORT, GEAR, EMOTES, and the shop.
 -- Also the boost and luck chips (BoostBar, "Boosts"), the cow's luck screen ("Luck") and the quest tracker.
+local apply: () -> ()
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
-	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue", "DailyRewards", "Index" }
+	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue", "DailyRewards", "Quests", "Index" }
 
 -- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the screen being on
 -- with anything in it showing) or the name of the frame in it that is the panel (a screen that stays on all game and
@@ -67,7 +68,7 @@ local BAR_SCREENS = { "HudBar", "Boosts" }
 
 -- Off the screen for the whole of a meet, not only the turn (user 2026-12-20, the meet's screen was too crowded; coins
 -- earned meanwhile show beside the meet's own strip, MeetStrip).
-local HIDDEN_IN_MEET = { "Coins", "DailyRewards" }
+local HIDDEN_IN_MEET = { "Coins", "DailyRewards", "Quests" }
 
 local onTurn = false
 -- The meet screens (by ScreenGui name) that have the player in a meet now.
@@ -106,7 +107,11 @@ end
 
 -- The weight chooser opened (`on`), or closed / was folded away.
 function MenuKeys.setChoosing(on: boolean)
+	if on == choosing then
+		return
+	end
 	choosing = on
+	apply()
 end
 
 -- A menu says how it closes, so a meet can close it (closeMenus).
@@ -123,7 +128,7 @@ end
 
 -- Holds off what should be off now (every HIDDEN_ON_TURN screen on the turn, while lifting or talking; the bar and the
 -- chips while a bottom panel is up) and gives back, as they were, the screens nothing holds off any more.
-local function apply()
+function apply()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui == nil then
 		return
@@ -138,6 +143,10 @@ local function apply()
 				off[own] = nil
 			end
 		end
+	end
+	-- (the quest list lay over the chooser's clock on a phone, Studio 2026-12-24)
+	if choosing then
+		off.QuestTracker = true
 	end
 	if barBlocked then
 		for _, name in ipairs(BAR_SCREENS) do

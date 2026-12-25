@@ -23,9 +23,9 @@ export type CoinButton = {
 }
 
 AdminConfig.CoinButtons = {
-	{ id = "Coins1000", label = "+1,000", amount = 1000 },
-	{ id = "Coins10000", label = "+10,000", amount = 10000 },
-	{ id = "Coins100000", label = "+100,000", amount = 100000 },
+	{ id = "Coins1000", label = "+10,000", amount = 10000 },
+	{ id = "Coins10000", label = "+100,000", amount = 100000 },
+	{ id = "Coins100000", label = "+1,000,000", amount = 1000000 },
 } :: { CoinButton }
 
 -- The ADMIN tab on the left edge, from the middle of the screen: above the MEETS tab.

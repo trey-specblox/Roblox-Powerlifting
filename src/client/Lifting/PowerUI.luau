@@ -250,7 +250,7 @@ local function panelLine(parent: Instance, name: string, y: number, height: numb
 	label.TextScaled = true
 	local fit = Instance.new("UITextSizeConstraint")
 	fit.MaxTextSize = textSize
-	fit.MinTextSize = if TOUCH then 9 else math.min(textSize, TEXT.small)
+	fit.MinTextSize = 9 -- (in real pixels, not scaled with the panel: at the design size a small window cut the line off)
 	fit.Parent = label
 	return label
 end

@@ -50,6 +50,20 @@ export type Item = {
 	print: { [string]: any }?,
 	-- Never in a crate or the Shop: given another way (the TTT singlet: Day 7 of the daily rewards).
 	rewardOnly: boolean?,
+	-- A Legendary set's look (GearStatsConfig.Sets, user 2026-12-23): the set's id, the only rarity it comes out in (every
+	-- crate piece of that rarity has one of these looks, no other rarity ever does), and its glowing skin (GearSkinConfig).
+	set: string?,
+	onlyRarity: string?,
+	skin: string?,
+	-- A gift that can only be earned once: never scrapped (GearService refuses, the menu shows no button).
+	keep: boolean?,
+	-- An accessory's one small boost: `technique` more on `lift` (nil = every lift), or `jobCoins` more coins (0.03 = 3%)
+	-- from the gym people's jobs; `text` says it on the menus. Only the worn accessory's counts (there is one slot).
+	boost: { text: string, technique: number?, lift: string?, jobCoins: number? }?,
+	-- Solid things it puts on the body (WornPropConfig), and an outfit's long coat (server MuscleCoat).
+	props: { string }?,
+	under: Color3?, -- (an outfit that is a glow, not a coat: the shirt and shoes under it go this colour)
+	coat: { main: Color3, lining: Color3, rope: Color3, cut: string? }?, -- (`cut`: MuscleCoat, nil = a torn hem)
 }
 
 -- The invisible point at the Shop's counter (RoomProps), where the "Browse the shop" prompt sits.
@@ -66,6 +80,14 @@ local rgb = Color3.fromRGB
 local BLACK, WHITE, STEEL = rgb(22, 22, 24), rgb(238, 238, 238), rgb(150, 152, 158)
 local GOLD, NAVY, YELLOW = rgb(214, 170, 52), rgb(20, 30, 74), rgb(250, 206, 36)
 local DARK, THREAD = rgb(46, 46, 52), rgb(226, 196, 110)
+local ROCK, EMBER, MOLTEN = rgb(30, 26, 24), rgb(150, 28, 12), rgb(255, 118, 22) -- the Lava set
+local SHADOW, BANDAGE, SHADOWRIM = rgb(14, 14, 20), rgb(96, 110, 122), rgb(120, 100, 255) -- Ryo Tachi's set
+local LACQUER, DRUMSKIN, DRUMBRASS, PLUM = rgb(168, 24, 104), rgb(224, 208, 174), rgb(196, 148, 68), rgb(66, 28, 74) -- the Full Volume set
+local NIGHT, GALE, FLAME = rgb(22, 22, 26), rgb(255, 184, 40), rgb(236, 104, 16) -- Haruki Senpu's set
+local KINGGOLD, CRIMSON = rgb(214, 146, 40), rgb(168, 12, 20) -- Sun Wukong's set
+local WAX, HONEY, LINEN, MEADOW = rgb(232, 180, 88), rgb(246, 158, 24), rgb(228, 214, 182), rgb(84, 134, 66) -- the Golden Hive set
+local OILCLOTH, SAILCLOTH = rgb(38, 86, 78), rgb(226, 216, 192) -- the Last Ferry set
+local PLANK, ROPE, LANTERN = rgb(66, 48, 36), rgb(110, 84, 56), rgb(255, 186, 84)
 local SEAM = rgb(88, 88, 98) -- the suits' seam lines: a shade off the dark panels (gear v15)
 
 ShopConfig.Items = {
@@ -152,6 +174,162 @@ ShopConfig.Items = {
 	{ id = "wraps_knee_green", name = "Green Knee Wraps", category = "KNEE WRAPS", model = "PreviewKneeWrap", price = 0,
 		slot = "KneeSleeves", worn = "WornKneeWrap", rough = true,
 		colours = { Body = rgb(30, 110, 60), Stripes = rgb(232, 224, 200), Accent = rgb(250, 206, 36) } },
+
+	-- THE LAVA SET (user 2026-12-23: "let's have it in sets"): cracked black rock with lava glowing in the cracks. Legendary
+	-- only. Its colours here are what the menus' 3D previews show.
+	{ id = "lava_belt", name = "Lava Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Lava",
+		onlyRarity = "Legendary", skin = "Lava",
+		colours = { Outer = ROCK, Lining = EMBER, Stitch = rgb(176, 84, 34), Lever = rgb(74, 70, 70), Text = MOLTEN } },
+	{ id = "lava_sleeves", name = "Lava Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Lava",
+		onlyRarity = "Legendary", skin = "Lava", colours = { Body = ROCK, Stripes = MOLTEN, Patch = MOLTEN } },
+	{ id = "lava_wrist_wraps", name = "Lava Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Lava",
+		onlyRarity = "Legendary", skin = "Lava", colours = { Body = ROCK, Tail = ROCK, Stripes = MOLTEN, Text = MOLTEN } },
+	{ id = "lava_singlet", name = "Lava Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Lava",
+		onlyRarity = "Legendary", skin = "Lava",
+		colours = { Black = ROCK, Red = ROCK, Trim = MOLTEN, Patch = MOLTEN, Shorts = ROCK, ShortsRed = ROCK } },
+	{ id = "lava_knee_wraps", name = "Lava Knee Wraps", category = "KNEE WRAPS", model = "PreviewKneeWrap", price = 0, set = "Lava",
+		onlyRarity = "Legendary", skin = "Lava", slot = "KneeSleeves", worn = "WornKneeWrap", rough = true,
+		colours = { Body = ROCK, Stripes = MOLTEN, Accent = EMBER } },
+
+	-- THE FULL VOLUME SET (References/Full Volume Set Design.md): our own character's gear, a drum in the shape of each
+	-- piece. Never in a crate: Rorik Drumm's quest line pays it.
+	{ id = "drum_belt", name = "Snare Strap", category = "BELTS", model = "LeverBelt", price = 0, set = "Drum",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Drum",
+		colours = { Outer = LACQUER, Lining = PLUM, Stitch = LACQUER, Lever = STEEL, Text = DRUMSKIN } },
+	{ id = "drum_sleeves", name = "Kick Drum Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Drum",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Drum", colours = { Body = DRUMSKIN, Stripes = DRUMBRASS, Patch = DRUMSKIN } },
+	{ id = "drum_wrist_wraps", name = "Hoop Stack Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Drum",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Drum", colours = { Body = DRUMBRASS, Tail = DRUMBRASS, Stripes = LACQUER, Text = DRUMSKIN } },
+	{ id = "drum_singlet", name = "Loudest Drum Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Drum",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Drum",
+		colours = { Black = LACQUER, Red = LACQUER, Trim = LACQUER, Patch = LACQUER, Shorts = LACQUER, ShortsRed = LACQUER } },
+	{ id = "drum_key", name = "Drum Key", category = "ACCESSORIES", model = "DrumKey", price = 0, set = "Drum",
+		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "DrumKey" },
+		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		colours = { Disc = DRUMBRASS, Marks = LACQUER } },
+	{ id = "drum_ears", name = "Ear Defenders", category = "ACCESSORIES", model = "EarCup", price = 0, set = "Drum",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "EarCup" },
+		boost = { text = "+15 technique on the deadlift", technique = 1.5, lift = "Deadlift" },
+		colours = { Shell = LACQUER, Nose = DRUMBRASS } },
+	{ id = "drum_coat", name = "Drum Major's Coat & Beater", category = "OUTFITS", model = "BigBeater", price = 0, set = "Drum",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Drum", props = { "BigBeater" },
+		coat = { main = PLUM, lining = DRUMSKIN, rope = DRUMBRASS, cut = "Major" },
+		colours = { Shaft = DRUMSKIN, Cloth = LACQUER, Coat = PLUM } },
+	-- THE LAST ECLIPSE SET (References/Ryo Tachi (Ichigo) Study.md, second study): Ryo Tachi's FINAL form: the body wrapped in
+	-- slate bandages, black aura from the waist down. Paid by his quest line, never sold.
+	{ id = "ryo_belt", name = "Shadow Ring Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Ryo",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ryo",
+		colours = { Outer = SHADOW, Lining = SHADOW, Stitch = SHADOW, Lever = STEEL, Text = SHADOWRIM } },
+	{ id = "ryo_sleeves", name = "Shadow-Bound Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Ryo",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ryo", colours = { Body = BANDAGE, Stripes = SHADOW, Patch = BANDAGE } },
+	{ id = "ryo_wrist_wraps", name = "Shadow-Bound Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Ryo",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ryo", colours = { Body = BANDAGE, Tail = SHADOW, Stripes = SHADOW, Text = SHADOW } },
+	{ id = "ryo_singlet", name = "Bound Shadow Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Ryo",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ryo",
+		colours = { Black = BANDAGE, Red = SHADOW, Trim = SHADOW, Patch = BANDAGE, Shorts = SHADOW, ShortsRed = SHADOW } },
+	{ id = "ryo_badge", name = "Oath Badge", category = "ACCESSORIES", model = "OathBadge", price = 0, set = "Ryo",
+		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "OathBadge" },
+		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		colours = { Disc = rgb(120, 68, 30), Marks = SHADOW } },
+	{ id = "ryo_mask", name = "Bound Face Wrap", category = "ACCESSORIES", model = "HalfMask", price = 0, set = "Ryo",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "FaceWrap" },
+		boost = { text = "+15 technique on the squat", technique = 1.5, lift = "Squat" },
+		colours = { Shell = BANDAGE, Nose = SHADOW } },
+	{ id = "ryo_robe", name = "Last Eclipse", category = "OUTFITS", model = "GreatBlade", price = 0, set = "Ryo",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Ryo", props = { "DarkHair", "DarkMane" },
+		coat = { main = SHADOW, lining = SHADOW, rope = SHADOW, cut = "Aura" },
+		colours = { Shaft = SHADOW, Cloth = SHADOW, Coat = SHADOW } },
+	-- THE GOLD GALE SET (References/Haruki Senpu (Naruto) Study.md): a cloak of orange light, worn in the shape of each piece, with
+	-- flames for edges and an aura off the whole outline (user 2026-12-24: "like a cloak singlet"; the first version, bands of
+	-- gold wound over black, was rejected). Paid by Haruki Senpu's quest line, never sold.
+	{ id = "senpu_belt", name = "Gale Ring Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Senpu",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Senpu",
+		colours = { Outer = NIGHT, Lining = NIGHT, Stitch = GALE, Lever = STEEL, Text = GALE } },
+	{ id = "senpu_sleeves", name = "Gold Gale Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Senpu",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Senpu", colours = { Body = GALE, Stripes = NIGHT, Patch = GALE } },
+	{ id = "senpu_wrist_wraps", name = "Gold Gale Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Senpu",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Senpu", colours = { Body = GALE, Tail = NIGHT, Stripes = NIGHT, Text = NIGHT } },
+	{ id = "senpu_singlet", name = "Gale Cloak", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Senpu",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Senpu",
+		colours = { Black = NIGHT, Red = GALE, Trim = FLAME, Patch = NIGHT, Shorts = NIGHT, ShortsRed = GALE } },
+	{ id = "senpu_headband", name = "Whirl Headband", category = "ACCESSORIES", model = "WhirlBand", price = 0, set = "Senpu",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "WhirlBand" },
+		boost = { text = "+15 technique on the bench", technique = 1.5, lift = "Bench" },
+		colours = { Shell = NIGHT, Nose = STEEL } },
+	{ id = "senpu_form", name = "Gold Gale", category = "OUTFITS", model = "GaleHair", price = 0, set = "Senpu",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Senpu", props = { "GaleHair" },
+		under = NIGHT,
+		colours = { Shaft = NIGHT, Cloth = GALE, Coat = GALE } },
+	-- THE GOLDEN KING SET (References/Sun Wukong Study.md): king's armour in the shape of gear. Paid by his quest line, never sold.
+	{ id = "wukong_belt", name = "Golden King Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Wukong",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour",
+		colours = { Outer = NIGHT, Lining = NIGHT, Stitch = NIGHT, Lever = STEEL, Text = CRIMSON } },
+	{ id = "wukong_sleeves", name = "Golden King Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Wukong",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour", colours = { Body = KINGGOLD, Stripes = CRIMSON, Patch = CRIMSON } },
+	{ id = "wukong_wrist_wraps", name = "Golden King Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Wukong",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour", colours = { Body = KINGGOLD, Tail = KINGGOLD, Stripes = CRIMSON, Text = CRIMSON } },
+	{ id = "wukong_singlet", name = "Golden King Armour", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Wukong",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour",
+		colours = { Black = KINGGOLD, Red = KINGGOLD, Trim = CRIMSON, Patch = KINGGOLD, Shorts = KINGGOLD, ShortsRed = KINGGOLD } },
+	{ id = "wukong_circlet", name = "Cloud King's Circlet", category = "ACCESSORIES", model = "GoldCirclet", price = 0, set = "Wukong",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "GoldCirclet" },
+		boost = { text = "+15 technique on the deadlift", technique = 1.5, lift = "Deadlift" },
+		colours = { Shell = KINGGOLD, Nose = KINGGOLD } },
+	-- (his form awake: the mane burning white, and the tail)
+	{ id = "wukong_form", name = "The White Mane", category = "OUTFITS", model = "MonkeyFire", price = 0, set = "Wukong",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "KingArmour", props = { "MonkeyFire", "MonkeyTail" },
+		colours = { Shaft = KINGGOLD, Cloth = KINGGOLD, Coat = KINGGOLD } },
+	-- THE GOLDEN HIVE SET (References/Golden Hive Set Design.md): our own character's gear, honeycomb in the shape of each
+	-- piece. Never in a crate: Posy Hexham's quest line pays it.
+	{ id = "hive_belt", name = "Hive Box Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Hive",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Hive",
+		colours = { Outer = WAX, Lining = MEADOW, Stitch = WAX, Lever = STEEL, Text = LINEN } },
+	{ id = "hive_sleeves", name = "Brood Comb Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Hive",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Hive", colours = { Body = WAX, Stripes = HONEY, Patch = WAX } },
+	{ id = "hive_wrist_wraps", name = "Wax Turn Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Hive",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Hive", colours = { Body = WAX, Tail = WAX, Stripes = HONEY, Text = LINEN } },
+	{ id = "hive_singlet", name = "Honeycomb Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Hive",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Hive",
+		colours = { Black = WAX, Red = WAX, Trim = WAX, Patch = WAX, Shorts = WAX, ShortsRed = WAX } },
+	{ id = "hive_charm", name = "Bee Charm", category = "ACCESSORIES", model = "BeeCharm", price = 0, set = "Hive",
+		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "BeeCharm" },
+		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		colours = { Disc = HONEY, Marks = LINEN } },
+	{ id = "hive_hat", name = "Keeper's Veil Hat", category = "ACCESSORIES", model = "KeeperHat", price = 0, set = "Hive",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "KeeperHat" },
+		boost = { text = "+15 technique on the bench", technique = 1.5, lift = "Bench" },
+		colours = { Shell = LINEN, Nose = MEADOW } },
+	{ id = "hive_coat", name = "Keeper's Coat & Great Dipper", category = "OUTFITS", model = "GreatDipper", price = 0, set = "Hive",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Hive", props = { "GreatDipper" },
+		coat = { main = LINEN, lining = MEADOW, rope = MEADOW, cut = "Major" },
+		colours = { Shaft = WAX, Cloth = HONEY, Coat = LINEN } },
+	-- THE LAST FERRY SET (References/Last Ferry Set Design.md): our own character's gear, made of ferry planks, sailcloth,
+	-- tarred rope and oilcloth. Never in a crate: Halden Reed's quest line pays it.
+	{ id = "ferry_belt", name = "Clinker Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Ferry",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ferry",
+		colours = { Outer = PLANK, Lining = LANTERN, Stitch = PLANK, Lever = STEEL, Text = SAILCLOTH } },
+	{ id = "ferry_sleeves", name = "Sailbound Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Ferry",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ferry", colours = { Body = SAILCLOTH, Stripes = ROPE, Patch = SAILCLOTH } },
+	{ id = "ferry_wrist_wraps", name = "Mooring Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Ferry",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ferry", colours = { Body = ROPE, Tail = ROPE, Stripes = PLANK, Text = SAILCLOTH } },
+	{ id = "ferry_singlet", name = "Oilskin Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Ferry",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ferry",
+		colours = { Black = OILCLOTH, Red = OILCLOTH, Trim = OILCLOTH, Patch = OILCLOTH, Shorts = OILCLOTH, ShortsRed = OILCLOTH } },
+	{ id = "ferry_knee_wraps", name = "Torn Sail Knee Wraps", category = "KNEE WRAPS", model = "PreviewKneeWrap", price = 0, set = "Ferry",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "Ferry", slot = "KneeSleeves", worn = "WornKneeWrap", rough = true,
+		colours = { Body = SAILCLOTH, Stripes = ROPE, Accent = PLANK } },
+	{ id = "ferry_token", name = "Ferry Token", category = "ACCESSORIES", model = "FerryToken", price = 0, set = "Ferry",
+		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "FerryToken" },
+		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		colours = { Disc = LANTERN, Marks = OILCLOTH } },
+	{ id = "ferry_mask", name = "Otter Half Mask", category = "ACCESSORIES", model = "OtterMask", price = 0, set = "Ferry",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "OtterMask" },
+		boost = { text = "+15 technique on the squat", technique = 1.5, lift = "Squat" },
+		colours = { Shell = SAILCLOTH, Nose = OILCLOTH } },
+	{ id = "ferry_coat", name = "Ferryman's Coat & Oar", category = "OUTFITS", model = "BoundOar", price = 0, set = "Ferry",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Ferry", props = { "BoundOar", "Lantern" },
+		coat = { main = OILCLOTH, lining = rgb(206, 184, 138), rope = ROPE },
+		colours = { Shaft = PLANK, Cloth = SAILCLOTH, Coat = OILCLOTH } },
 } :: { Item }
 
 -- The item with this id, or nil.

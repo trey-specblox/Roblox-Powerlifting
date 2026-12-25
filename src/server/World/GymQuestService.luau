@@ -57,14 +57,28 @@ local function viewOf(player: Player): GymQuestRemotes.View?
 			jobs[id] = { job = GymQuestConfig.offer(id, player.UserId, now // DAY), progress = 0, state = "Offer" }
 		end
 	end
+	-- (the set quests stand among them; they do not count against the day)
+	for id, entry in pairs(ProfileOperations.getSetQuests(data)) do
+		jobs[id] = entry
+	end
 	return { jobs = jobs, active = active, paid = paid, resetIn = DAY - now % DAY }
 end
 
--- The states in one line: when it changes, the client hears at once.
+-- The states in one line: when it changes, the client hears at once. What is counted in seconds (BY_SECONDS) is left out,
+-- it goes every NEWS_SECONDS; a count that moves a whole one at a time (good lifts, a meet) is in it.
+local BY_SECONDS = { Train = true, Cardio = true, Room = true }
 local function statesOf(view: GymQuestRemotes.View): string
 	local parts = {}
 	for id, job in pairs(view.jobs) do
-		table.insert(parts, id .. job.job .. job.state)
+		local what = GymQuestConfig.job(id, job.job)
+		local count = if what and not BY_SECONDS[what.kind] then string.format(" %d", job.progress) else ""
+		table.insert(parts, id .. job.job .. job.state .. count)
+		-- (a character's move won at the spin)
+		for move, mine in pairs(job.has or {}) do
+			if mine then
+				table.insert(parts, move)
+			end
+		end
 	end
 	table.sort(parts)
 	return table.concat(parts, " ")
@@ -125,6 +139,12 @@ local function countSecond(player: Player, rooms: Instance?, names: { string })
 		return
 	end
 	local jobs, active = ProfileOperations.getGymJobs(data, os.time())
+	for id, entry in pairs(ProfileOperations.getSetQuests(data)) do
+		jobs[id] = entry
+		if entry.state == "Active" or entry.state == "Ready" then
+			active += 1
+		end
+	end
 	if active > 0 then
 		local wants: { [string]: boolean } = {}
 		for id, entry in pairs(jobs) do
@@ -188,7 +208,7 @@ function GymQuestService.start()
 		if not mayAsk(player) then
 			return { outcome = "Busy" }
 		end
-		if typeof(personId) ~= "string" or GymQuestConfig.Jobs[personId] == nil then
+		if typeof(personId) ~= "string" or (GymQuestConfig.Jobs[personId] == nil and GymQuestConfig.Lines[personId] == nil) then
 			return { outcome = "Rejected" }
 		elseif not near(player, personId) then
 			return { outcome = "TooFar" }
@@ -196,6 +216,10 @@ function GymQuestService.start()
 		local outcome = "Rejected"
 		PlayerDataService.update(player, function(data)
 			local now = os.time()
+			if GymQuestConfig.Lines[personId] then
+				outcome = ProfileOperations.takeSetQuest(data, personId)
+				return
+			end
 			outcome = ProfileOperations.takeGymJob(data, personId, GymQuestConfig.offer(personId, player.UserId, now // DAY), now)
 		end)
 		local view = viewOf(player)
@@ -210,6 +234,15 @@ function GymQuestService.start()
 		local data = PlayerDataService.getData(player)
 		if data == nil or typeof(personId) ~= "string" then
 			return { outcome = "Rejected" }
+		end
+		if GymQuestConfig.Lines[personId] then
+			if not near(player, personId) then
+				return { outcome = "TooFar" }
+			end
+			local result = PlayerDataService.paySetQuest(player, personId)
+			local fresh = viewOf(player)
+			tell(player, fresh)
+			return { outcome = result or "Rejected", view = fresh }
 		end
 		local entry = ProfileOperations.getGymJobs(data, os.time())[personId]
 		local job = if entry then GymQuestConfig.job(personId, entry.job) else nil

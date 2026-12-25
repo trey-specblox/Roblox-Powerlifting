@@ -267,7 +267,7 @@ local function build(instructionText: string): Visuals
 		UIStyle.heading(), Enum.TextXAlignment.Center)
 	local verdictLimit = Instance.new("UITextSizeConstraint")
 	verdictLimit.MaxTextSize = SIZES.big
-	verdictLimit.MinTextSize = SIZES.small
+	verdictLimit.MinTextSize = 9
 	verdictLimit.Parent = verdict
 	verdict:GetPropertyChangedSignal("Text"):Connect(function()
 		verdictSlab.Visible = verdict.Text ~= ""

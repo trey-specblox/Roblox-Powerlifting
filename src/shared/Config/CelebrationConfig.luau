@@ -30,6 +30,8 @@
 		events             { at, sound }: the body's sounds one by one (this file's Sounds, or MeetSoundConfig.Cues): only
 		                   for a celebration without a soundtrack
 		fx                 { at, kind, seconds? }: its visual effects (Fx below), drawn by every nearby player's game
+		acted              (a gear set's own) no animation: the character acts this scene live, props in its hands
+		                   (client Meet/ActedMoves, SetMoves); `showsOutfit` = the set's coat appears in it
 		cinematic          (Legendary) the lifter's own camera cuts through these shots, with the arena lit for it
 
 	Display and timing only: who may do which is decided on the server (CelebrationService).
@@ -58,6 +60,10 @@ export type Celebration = {
 	events: { Event },
 	fx: { Fx },
 	cinematic: Cinematic?,
+	acted: string?,
+	showsOutfit: boolean?,
+	from: string?, -- whose it is (a set's own; GymPeopleConfig id)
+	picture: string?, -- a still of it, for the menus (a set's own is code, which a menu's little figure can't play)
 }
 
 -- Where a good lift gets a celebration: every meet (user 2026-11-12: "i want local and regionals to have these
@@ -116,6 +122,7 @@ local function fx(at: number, kind: string, seconds: number?): Fx
 end
 
 -- Rarity order, for the viewer's list.
+-- LEGENDARY is only ever part of a character's set (user 2026-12-24): their walk-out, celebration, fail and gear.
 CelebrationConfig.RarityOrder = { "Default", "Common", "Uncommon", "Rare", "Epic", "Legendary" }
 
 CelebrationConfig.List = {
@@ -228,7 +235,7 @@ CelebrationConfig.List = {
 		fx = { fx(0.8, "Swoosh", 0.4), fx(1.05, "Shout", 1.15), fx(2.3, "Swoosh", 0.6), fx(2.85, "Shout", 0.6) },
 	},
 	{
-		id = "DisbeliefPrayer", name = "Disbelief", rarity = "Legendary", seconds = 9.6, kind = "Standing",
+		id = "DisbeliefPrayer", name = "Disbelief", rarity = "Epic", seconds = 9.6, kind = "Standing",
 		animationId = "rbxassetid://117449701756272", source = "CEL-02",
 		soundtrack = "rbxassetid://115588207298207",
 		description = "A title-winning last attempt: frozen shock, hands on the head, a roar, a full deep squat, 'can you believe it', arms to the sky, hands over the face.",
@@ -242,7 +249,7 @@ CelebrationConfig.List = {
 		},
 	},
 	{
-		id = "WingspanBiceps", name = "World Record Wingspan", rarity = "Legendary", seconds = 6.2, kind = "Standing",
+		id = "WingspanBiceps", name = "World Record Wingspan", rarity = "Epic", seconds = 6.2, kind = "Standing",
 		animationId = "rbxassetid://106344233838305", source = "CEL-03",
 		soundtrack = "rbxassetid://87589154566724",
 		description = "A world record: a crouched scream, a hop back with the arms flung up and wide, leaning back, then a double biceps.",
@@ -256,7 +263,7 @@ CelebrationConfig.List = {
 		},
 	},
 	{
-		id = "BowAndRise", name = "Bow, Then Rise Roaring", rarity = "Legendary", seconds = 6.6, kind = "Standing",
+		id = "BowAndRise", name = "Bow, Then Rise Roaring", rarity = "Epic", seconds = 6.6, kind = "Standing",
 		animationId = "rbxassetid://137915016316855", source = "CEL-05",
 		soundtrack = "rbxassetid://103458950942006",
 		description = "Stunned, the knees buckle into a face-down bow... then up on the knees, fists driven down, head thrown back: the roar. Hand on the heart.",
@@ -269,7 +276,7 @@ CelebrationConfig.List = {
 		},
 	},
 	{
-		id = "RecordJumpRoar", name = "Record Jump & Chalk Burst", rarity = "Legendary", seconds = 9.2, kind = "Standing",
+		id = "RecordJumpRoar", name = "Record Jump & Chalk Burst", rarity = "Epic", seconds = 9.2, kind = "Standing",
 		animationId = "rbxassetid://99930838223185", source = "CEL-01",
 		soundtrack = "rbxassetid://75363847444209",
 		description = "A meet-winning record: arms wide in disbelief, a look up at the screen, hands on the head, a skip, a tucked jump punching forward, a clap that bursts chalk, a fist to the sky out of the cloud.",
@@ -286,7 +293,7 @@ CelebrationConfig.List = {
 	-- From the FULL Meet Study (user 2026-11-14: "study EVERYTHING ... the male celebrations"; References/Meet Study/Meet
 	-- Celebration Catalogue.md: `source` is its MC number). No sound tracks yet: their body sounds play one by one.
 	{
-		id = "HeadClampRoar", name = "Head Clamp Roar", rarity = "Legendary", seconds = 7.0, kind = "Standing",
+		id = "HeadClampRoar", name = "Head Clamp Roar", rarity = "Epic", seconds = 7.0, kind = "Standing",
 		animationId = "rbxassetid://83917301171358", source = "MC-010",
 		description = "A heavyweight world-record deadlift: up out of the bend into a double-biceps roar, arms to the sky, both hands clamped on the head screaming, a crouched gorilla roar.",
 		events = {},
@@ -341,7 +348,7 @@ CelebrationConfig.List = {
 		fx = { fx(0.85, "Dust"), fx(1.35, "Dust"), fx(2.35, "Dust"), fx(2.85, "Dust") },
 	},
 	{
-		id = "ChalkClapRightHere", name = "Right Here", rarity = "Legendary", seconds = 5.8, kind = "Standing",
+		id = "ChalkClapRightHere", name = "Right Here", rarity = "Epic", seconds = 5.8, kind = "Standing",
 		animationId = "rbxassetid://108334306481725", source = "MC-004",
 		description = "A meet-winning deadlift: an arm flung up screaming, arms thrown wide at the crowd, a chalk-cloud clap, a crouched roar, then a step in roaring 'right here' at the floor.",
 		events = { ev(2.15, "ChalkClap"), ev(3.75, "CelebStomp") },
@@ -361,7 +368,7 @@ CelebrationConfig.List = {
 		fx = { fx(0.25, "Swoosh", 0.4), fx(1.85, "Shout", 0.45), fx(3.0, "Shout", 0.35), fx(4.35, "Swoosh", 0.3) },
 	},
 	{
-		id = "BackRollLegsUp", name = "Back Roll, Legs Up", rarity = "Legendary", seconds = 8.4, kind = "Standing",
+		id = "BackRollLegsUp", name = "Back Roll, Legs Up", rarity = "Epic", seconds = 8.4, kind = "Standing",
 		animationId = "rbxassetid://132710771867516", source = "MC-013",
 		description = "A European-record deadlift: sits back, rolls onto his back with both legs in the air, then up onto his knees screaming at the ceiling.",
 		events = { ev(1.15, "CelebSit"), ev(1.75, "CelebSit"), ev(4.8, "CelebKnees"), ev(7.2, "Clap"), ev(7.6, "Clap") },
@@ -455,8 +462,55 @@ CelebrationConfig.List = {
 	},
 } :: { Celebration }
 
+--[[
+	THE GEAR SETS' OWN (2026-12-24, GAME_DESIGN §40.3): paid by the set's person as the last steps of the set quest
+	(GymQuestConfig.Lines), never in the spin, never a computer lifter's. No uploaded animation: `acted`.
+]]
+CelebrationConfig.SetList = {
+	-- The Golden King set (References/Sun Wukong Study.md): one shout, and the giant (client Meet/WukongMoves; 15 s and three shouts
+	-- until 2026-12-25, user: "just too long why did he yell three times").
+	{
+		id = "TheKingWakes", name = "The King Wakes", rarity = "Legendary", seconds = 5.2, kind = "Standing",
+		animationId = "", acted = "TheKingWakes", showsOutfit = true, soundtrack = "rbxassetid://109378069007151", picture = "rbxassetid://130504843205918", source = "The Golden King set", from = "Wukong",
+		description = "You cross your arms and the floor hums. Then one shout: the platform cracks, your mane burns white, and a giant stands up behind you with his fist in the air. Walk out with ONE LEAP and you vanish straight after it.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 250, 238), key = Color3.fromRGB(255, 232, 190), haze = 0.08 } },
+	},
+	{
+		id = "TheWholeGale", name = "The Whole Gale", rarity = "Legendary", seconds = 4.9, kind = "Standing",
+		animationId = "", acted = "TheWholeGale", showsOutfit = true, soundtrack = "rbxassetid://82923814780716", picture = "rbxassetid://107620539993921", source = "The Gold Gale set", from = "Senpu",
+		description = "An open palm, and copies of you wind the air over it into a ball of blue light. It grows until it is bigger than you are, the hall turns gold, and you bring the whole thing down.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 244, 226), key = Color3.fromRGB(255, 220, 160), haze = 0.08 } },
+	},
+	{
+		id = "TheLastEclipse", name = "The Last Eclipse", rarity = "Legendary", seconds = 9.4, kind = "Standing",
+		animationId = "", acted = "TheLastEclipse", showsOutfit = true, soundtrack = "rbxassetid://76842926412028", picture = "rbxassetid://112834506975732", source = "The Last Eclipse set", from = "Ryo",
+		description = "One blue light, and the dark goes up where it was. A final form, a blade out of the hand, one cut, and the whole picture goes black. Then it breaks off you, flake by flake.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(224, 226, 255), key = Color3.fromRGB(206, 214, 255), haze = 0.10 } },
+	},
+	{
+		id = "TheWholeKit", name = "The Whole Kit", rarity = "Legendary", seconds = 9.4, kind = "Standing",
+		animationId = "", acted = "TheWholeKit", showsOutfit = true, soundtrack = "rbxassetid://102283134758387", picture = "rbxassetid://109118656613945", source = "The Full Volume set", from = "Rorik",
+		description = "Two stamps and the drums jump up. Play them, spin, fold the whole kit into one giant drumhead, and land on it with the big beater.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 232, 244), key = Color3.fromRGB(255, 214, 170), haze = 0.08 } },
+	},
+	{
+		id = "NightCrossing", name = "Night Crossing", rarity = "Legendary", seconds = 9.4, kind = "Standing",
+		animationId = "", acted = "NightCrossing", showsOutfit = true, soundtrack = "rbxassetid://127682023118290", source = "The Last Ferry set", from = "Halden", picture = "rbxassetid://82496671930823",
+		description = "The oar knocks once and the river comes. Wrapped in the sail to the chin, one long stroke, and a wave of reeds and fireflies crosses the platform.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(214, 236, 232), key = Color3.fromRGB(255, 226, 182), haze = 0.10 } },
+	},
+} :: { Celebration }
+
 CelebrationConfig.byId = {} :: { [string]: Celebration }
 for _, celebration in ipairs(CelebrationConfig.List) do
+	CelebrationConfig.byId[celebration.id] = celebration
+end
+for _, celebration in ipairs(CelebrationConfig.SetList) do
 	CelebrationConfig.byId[celebration.id] = celebration
 end
 
@@ -525,8 +579,11 @@ end
 	the screen (client CelebrationSpinner) only shows it.
 ]]
 CelebrationConfig.Spin = {
-	price = 500,
-	duplicateRefund = 250,
+	price = 5000,
+	duplicateRefund = 2500,
+	-- A Legendary for sure by this many spins of one kind without one (user 2026-12-24: "add pity at 250 spins"). Walk-outs,
+	-- celebrations and fails each have their own count, saved with the player.
+	sureWithin = 250,
 	-- RoomProps tags the NPC's spot with this; CelebrationSpinService stands the NPC there.
 	spotTag = "CelebrationSpinnerSpot",
 	-- The placeholder NPC (user: "our first npc as a placeholder for now").

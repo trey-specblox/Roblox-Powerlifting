@@ -47,6 +47,8 @@ local FADE_SECONDS = 0.6
 local COUNT_SECONDS = 0.5
 -- A training row pops a floating number each time its total passes another step.
 local POP_STEP = 0.1
+-- Technique counts in the gear's bigger unit (GearStatsConfig.ShownPerPoint), so its step is as much bigger.
+local TECHNIQUE_POP_STEP = POP_STEP * GearStatsConfig.ShownPerPoint
 local POP_SECONDS = 1.7
 local POP_RISE = 60
 local POP_HEIGHT = 66
@@ -338,19 +340,20 @@ function GainDisplay.start()
 			row.amount.TextColor3 = C.white
 			TweenService:Create(row.amount, TweenInfo.new(0.5), { TextColor3 = GREEN }):Play()
 			local colour = UIStyle.LiftColours[gain.lift] or C.yellow
+			local step = if gain.kind == "Technique" then TECHNIQUE_POP_STEP else POP_STEP
 			if training then
 				-- Each step passed: "+0.1 kg" (several at once if a big tick passed more than one).
-				local steps = math.floor(row.total / POP_STEP + 1e-9)
+				local steps = math.floor(row.total / step + 1e-9)
 				if steps > row.popped then
 					local passed = steps - row.popped
 					row.popped = steps
 					task.spawn(queuePop, function()
-						pop(amountText(passed * POP_STEP, gain.unit), gain.label, colour)
+						pop(amountText(passed * step, gain.unit), gain.label, colour)
 						tickSound:Play()
 					end)
 				end
 			else
-				row.popped = math.floor(row.total / POP_STEP + 1e-9)
+				row.popped = math.floor(row.total / step + 1e-9)
 				task.spawn(queuePop, function()
 					pop(amountText(gain.amount, gain.unit), gain.label, colour)
 				end)

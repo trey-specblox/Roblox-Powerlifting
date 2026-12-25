@@ -6,6 +6,10 @@
 #   Jersey       the cyclist (woman): a zipped cycling jersey in two colours, tights with side panels.
 #   Hoodie       the cafe guest: a hoodie with its hood down, joggers.
 #   Varsity      the shop: a varsity jacket with pale sleeves and striped ribs, jeans.
+#   Shinobi      Haruki Senpu (Naruto): a tight black under-layer, an orange wrap vest with black sides and the whirl on
+#                its back, slim orange trousers, wrapped forearms and shins, a lever belt (References/Haruki Senpu (Naruto) Study.md).
+#   KingJacket   Sun Wukong (Goku): a slim sleeveless crimson jacket with jade edges, a stand-up collar and jade knots, a jade
+#                sash with one long end, slim black trousers, white wraps on forearms and shins (References/Sun Wukong Study.md).
 # The women's are fitted on the game's own 53 kg body, the men's on the 83 kg one; no body is reshaped. The 53 kg body has
 # the same proportions, 0.811 the size, so it is fitted at the big one's size (every tool here works in its studs) and
 # export_outfit_data.py takes it back down (the rig's "fit_scale").
@@ -14,6 +18,10 @@
 #   LOOK=Scrubs blender -b --gpu-backend opengl --python art/scripts/build_gym_looks_01.py
 # writes LOOK_OUT (default art/blender/GymLook_<LOOK>_01.blend). REF_COARSE=1.8 for a quick look.
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import senpu_mark  # noqa: E402
 
 LOOK = os.environ["LOOK"]
 WOMAN = LOOK in ("TrackJacket", "Scrubs", "SpaWrap", "Jersey")
@@ -587,7 +595,221 @@ def varsity():
     print_on(cloth, "BackPrint", "CENTRAL", SH - 0.62, 1.15, back=True, rgb=SLEEVE)
 
 
-BUILD = {"TrackJacket": track_jacket, "Scrubs": scrubs, "SpaWrap": spa_wrap, "Jersey": jersey, "Hoodie": hoodie, "Varsity": varsity}
+def shinobi():
+    ORANGE, DEEP, BLACK, WRAP, STEEL = (240, 112, 18), (176, 66, 8), (22, 22, 26), (40, 39, 45), (196, 200, 208)
+    hem = HJ + 0.22
+    segs = dict(LONG, segs=[("UpperArm", 0.12, 1.04, None, 0.032), ("LowerArm", -0.04, 1.12, None, 0.035)])
+    o, T, S = top(NAME, SK, "UnderLayer", BLACK, hem, 0.045, (0.03, 0.05, 0.03), sleeves=segs, hang_z=SH - 0.45, slope=0.0,
+                  drape=0.20, sides=0.0, close=0.40, budget=5400, smooth=3.5)
+    even_out(o, SH - 0.42 * (SH - E) - 0.12)
+    J = lambda P: T.outer(P, cut=False)
+    arm = {g.index for g in o.vertex_groups if "Arm" in g.name}
+    share_ = np.array([sum(g.weight for g in v.groups if g.group in arm) for v in o.data.vertices])
+    ends = np.array([e.vertices[:] for e in o.data.edges])
+    for _ in range(16):
+        total, n = share_.copy(), np.ones(len(share_))
+        for a, b in ((0, 1), (1, 0)):
+            np.add.at(total, ends[:, a], share_[ends[:, b]])
+            np.add.at(n, ends[:, a], 1.0)
+        share_ = total / n
+    zV, vw = W + 0.86, 0.30
+    size = neck_size(NAME, N)
+    hole = lambda P: v_neck(zV, vw)(P, N, 0.03, 0.05, 0.03, size=size, ease=0.05)
+    # THE VEST: the body's cloth in orange, but for the V, the arms and a black panel down each side
+    C = np.array([v.co[:] for v in o.data.vertices], np.float32)
+    at, tall, y = np.abs(C[:, 0]), C[:, 2], C[:, 1]
+    strap = 0.74 + 0.30 * np.clip((SH - 0.10 - tall) / 0.7, 0, 1)          # (narrow over the shoulders, wider at the chest)
+    side = np.where(tall < SH - 0.35, np.abs(y - 0.02) - 0.20, 1.0)         # (the sides)
+    vest = paint(o, "Vest", ORANGE, np.min([hole(C) - 0.03, strap - at, (0.42 - share_) * 0.6, np.where(at > 0.55, side, 1.0)], axis=0))
+    bpy.context.view_layer.update()
+    on = on_cloth(J, -0.03, 0.026)
+    piece(NAME, "VestEdge", "UpperTorso", lambda P: smax(smax(on(P), np.abs(hole(P) - 0.055) - 0.048, 0.01), smax(front(P) + 0.12, P[:, 2] - (N - 0.03), 0.02), 0.01),
+          (-1.0, -1.5, zV - 0.25), (1.0, 1.2, N + 0.3), DEEP, UT, 2000, 0.009)
+    line = lambda P: P[:, 0] * 0.86 + (P[:, 2] - zV) * 0.50
+    piece(NAME, "VestOverlap", "UpperTorso",
+          lambda P: smax(smax(on(P), np.abs(line(P)) - 0.045, 0.01), smax(smax(P[:, 2] - zV - 0.03, (W + 0.22) - P[:, 2], 0.01), front(P) + 0.02, 0.01), 0.01),
+          (-0.2, -1.6, W + 0.1), (1.3, 0.2, zV + 0.1), DEEP, [["UpperTorso", "LowerTorso"]], 500, 0.008)
+
+    # THE MARK on his back: the headband's three gusts of wind (senpu_mark.py), read from behind
+    zc, big = SH - 0.72, 0.40
+
+    def whirl(P):
+        x, z = -P[:, 0] / big, (P[:, 2] - zc) / big
+        d = np.full(len(P), 0.5)
+        near = np.flatnonzero((np.abs(x) < 1.7) & (np.abs(z) < 1.3) & (P[:, 1] > 0))   # (only the back's own points: quick)
+        x, z, e = x[near], z[near], np.full(len(near), 9.0)
+        for pts, wide in senpu_mark.strokes():
+            pts, wide = pts[::2] + pts[-1:], wide[::2] + wide[-1:]
+            for (xa, ya), (xb, yb), wa, wb in zip(pts, pts[1:], wide, wide[1:]):
+                u = np.clip(((x - xa) * (xb - xa) + (z - ya) * (yb - ya)) / max(1e-9, (xb - xa) ** 2 + (yb - ya) ** 2), 0, 1)
+                e = np.minimum(e, np.hypot(x - xa - u * (xb - xa), z - ya - u * (yb - ya)) - (wa + (wb - wa) * u))
+        d[near] = e
+        return d * big
+    thin = on_cloth(J, -0.01, 0.014)
+    piece(NAME, "BackWhirl", "UpperTorso", lambda P: smax(smax(thin(P), whirl(P), 0.004), 0.1 - P[:, 1], 0.01),
+          (-0.6, 0.0, zc - 0.6), (0.6, 1.5, zc + 0.6), BLACK, UT, 1300, 0.007)
+
+    # THE BELT: ten millimetres thick, black, its steel lever in front
+    z0, z1 = W - 0.13, W + 0.27
+    cut = X["WR"] - 0.26
+    piece(NAME, "Belt", "LowerTorso", lambda P: smax(shell(smax(J(P) - 0.085, zband(P, z0, z1, 0.02), 0.025), J(P) + 0.03), np.abs(P[:, 0]) - cut, 0.01),
+          (-1.6, -1.6, z0 - 0.1), (1.6, 1.5, z1 + 0.1), (16, 16, 19), [["UpperTorso", "LowerTorso"]], 1900, 0.010)
+    lever = on_cloth(J, 0.07, 0.155)
+    flat_ = [(-0.17, z0 + 0.07), (0.17, z0 + 0.07), (0.17, z1 - 0.07), (-0.17, z1 - 0.07)]
+    piece(NAME, "Lever", "LowerTorso", lambda P: smax(smax(lever(P), poly(P, flat_), 0.02), front(P) + 0.05, 0.01),
+          (-0.4, -1.8, z0), (0.4, 0.0, z1), STEEL, [["UpperTorso", "LowerTorso"]], 420, 0.008)
+    arm_ = on_cloth(J, 0.14, 0.205)
+    handle = [(-0.10, z0 + 0.13), (0.26, z0 + 0.13), (0.30, z0 + 0.20), (0.26, z1 - 0.13), (-0.10, z1 - 0.13)]
+    piece(NAME, "LeverHandle", "LowerTorso", lambda P: smax(smax(arm_(P), poly(P, handle), 0.02), front(P) + 0.05, 0.01),
+          (-0.4, -1.9, z0), (0.5, 0.0, z1), (232, 234, 240), [["UpperTorso", "LowerTorso"]], 300, 0.007)
+
+    # FOREARMS wrapped: four turns, one over the other
+    for i in range(4):
+        cuffs("ArmWrap%s" % "ABCD"[i], WRAP if i % 2 else (54, 53, 60), S, "LowerArm", 0.55 + 0.12 * i, 0.69 + 0.12 * i, thick=0.020 + 0.006 * (i % 2), budget=460)
+    legs_, _, tubes = pants("Trousers", ORANGE, W, A + 0.04, 0.045, 0.06, False)
+    side_stripe(legs_, "LegPanel", BLACK, tubes, 0.075, HJ - 0.05, A)
+    # SHINS wrapped: six turns over the trousers' ends
+    low, high = A + 0.02, A + 0.92
+    paint(legs_, "TrouserEnds", BLACK, lambda C: (high - 0.05) - C[:, 2])
+    bpy.context.view_layer.update()
+    for side, tb in zip(("Left", "Right"), tubes):
+        for i in range(6):
+            a, b = low + (high - low) * i / 6 - 0.012, low + (high - low) * (i + 1) / 6 + 0.02
+            tilt = 0.07 * (1 if i % 2 else -1)
+            mid = 1.0 if side == "Left" else -1.0
+
+            def fn(P, tb=tb, a=a, b=b, tilt=tilt, i=i, mid=mid):
+                z = P[:, 2] + tilt * (P[:, 0] - mid * X["K"])
+                return shell(smax(tb.sdf(P, 0.020 + 0.007 * (i % 2)), smax(a - z, z - b, 0.006), 0.012), tb.sdf(P, -0.04))
+            s_ = 1 if side == "Left" else -1
+            piece(NAME, "ShinWrap%s" % "ABCDEF"[i], side + "LowerLeg", fn, np.array([min(0.02 * s_, 1.3 * s_), -1.0, a - 0.15]), np.array([max(0.02 * s_, 1.3 * s_), 1.0, b + 0.15]),
+                  WRAP if i % 2 else (54, 53, 60), [[side + "LowerLeg", side + "Foot"] if i == 0 else [side + "LowerLeg"]], 380, 0.010)
+    trainers((26, 26, 30), (240, 112, 18))
+
+
+def king_jacket():
+    CRIMSON, JADE, DARK, WHITE, WARM = (120, 20, 38), (34, 148, 104), (26, 26, 31), (240, 235, 222), (214, 205, 186)
+    hem = HJ - 0.10                                              # (the skirt's; the jacket itself ends under the sash)
+    arm_x = abs(float(G["bone"](NAME, "LeftUpperArm")[0][0]))
+    ax_, az, rx, rz = holes = (arm_x + 0.24, SH + 0.05, 0.36, 0.64)
+    o, T, _ = top(NAME, SK, "Jacket", CRIMSON, W + 0.02, 0.045, (0.03, 0.05, 0.03), armholes=holes, hang_z=SH - 0.45, slope=0.0,
+                  drape=0.4, sides=0.3, close=0.40, budget=3700, smooth=3.5)
+    J = lambda P: T.outer(P, cut=False)
+    # the edges in jade: round the arms and along the hem
+    round_arm = lambda C: np.minimum((np.sqrt(((np.abs(C[:, 0]) - ax_) / rx) ** 2 + ((C[:, 2] - az) / rz) ** 2) - 1.0) * rx,
+                                     np.where(C[:, 2] > az, (ax_ - rx) - np.abs(C[:, 0]), 1.0))
+    paint(o, "ArmEdge", JADE, lambda C: 0.075 - round_arm(C))
+    bpy.context.view_layer.update()
+    # THE COLLAR stands up round the neck on an even oval, open a finger wide in front, its top edge in jade
+    nx, nf, nb = neck_size(NAME, N)
+
+    def oval(P):
+        ox, oy = max(nx + 0.10, 0.655), np.where(P[:, 1] < 0, max(nf + 0.13, 0.63), max(nb + 0.10, 0.70))
+        return (np.sqrt((P[:, 0] / ox) ** 2 + (P[:, 1] / oy) ** 2) - 1.0) * np.minimum(ox, oy)
+    slit = lambda P: np.where(P[:, 1] < 0, 0.03 - np.abs(P[:, 0]), -1.0)
+    tall = 0.115                                                 # (above the cloth, all the way round: the cloth climbs at the sides)
+    above = lambda P: (N - 0.55) - P[:, 2]
+    for a in range(0, 181, 30):
+        q = np.array([[0.655 * math.sin(math.radians(a)), -0.63 * math.cos(math.radians(a)), z] for z in np.arange(N - 0.6, N + 0.4, 0.02)], np.float32)
+        log("collar at %d: cloth up to N%+.2f" % (a, float(q[J(q) < 0.03][-1, 2] - N) if (J(q) < 0.03).any() else -9))
+    piece(NAME, "Collar", "UpperTorso", lambda P: smax(smax(np.abs(oval(P)) - 0.032, smax(np.abs(J(P) - 0.03) - (tall - 0.03), above(P), 0.01), 0.012), slit(P), 0.01),
+          (-1.1, -1.4, N - 0.65), (1.1, 1.2, N + 0.55), CRIMSON, UT, 1500, 0.009, smooth=3)
+    piece(NAME, "CollarEdge", "UpperTorso", lambda P: smax(smax(np.sqrt(oval(P) ** 2 + (J(P) - tall) ** 2) - 0.040, above(P), 0.01), slit(P), 0.01),
+          (-1.1, -1.4, N - 0.65), (1.1, 1.2, N + 0.55), JADE, UT, 800, 0.009, smooth=2)
+    # where it closes, and three knots across it
+    on = on_cloth(J, -0.03, 0.016)
+    piece(NAME, "Closing", "UpperTorso", lambda P: smax(smax(on(P), np.abs(P[:, 0]) - 0.022, 0.006), smax(smax(P[:, 2] - (N - 0.02), (W + 0.25) - P[:, 2], 0.01), front(P) + 0.05, 0.01), 0.006),
+          (-0.15, -1.6, W + 0.15), (0.15, 0.0, N + 0.1), JADE, [["UpperTorso", "LowerTorso"]], 420, 0.008)
+    for i, z in enumerate((N - 0.20, N - 0.52, N - 0.84)):
+        def knot(P, z=z):
+            x = np.abs(P[:, 0])
+            lift = J(P) - 0.03
+            bar = np.sqrt(np.maximum(np.abs(P[:, 2] - z) - 0.006, 0) ** 2 + lift ** 2) - 0.026
+            bar = smax(bar, x - 0.23, 0.01)
+            loop = np.abs(np.sqrt((x - 0.245) ** 2 + (P[:, 2] - z) ** 2) - 0.038)
+            loop = np.sqrt(loop ** 2 + lift ** 2) - 0.022
+            ball = np.sqrt(P[:, 0] ** 2 + (P[:, 2] - z) ** 2 + (lift - 0.01) ** 2) - 0.050
+            return np.where(P[:, 1] < 0, smin(smin(bar, loop, 0.01), ball, 0.01), 1.0)
+        piece(NAME, "Knot%s" % "ABC"[i], "UpperTorso", knot, (-0.36, -1.7, z - 0.12), (0.36, 0.0, z + 0.12), JADE, UT, 420, 0.007)
+
+    # THE SASH: wound twice, knotted on his right, one long end hanging
+    z0, z1 = W - 0.05, W + 0.27
+    piece(NAME, "Sash", "LowerTorso", lambda P: smax(shell(smax(J(P) - 0.070, zband(P, z0, z1, 0.03), 0.02) + 0.010 * np.sin(P[:, 2] * 46.0 + P[:, 0] * 2), J(P) + 0.04), np.abs(P[:, 0]) - (X["WR"] - 0.26), 0.01),
+          (-1.6, -1.6, z0 - 0.1), (1.6, 1.5, z1 + 0.1), JADE, [["UpperTorso", "LowerTorso"]], 1900, 0.010)
+    bx, bz = -0.40, (z0 + z1) / 2
+    piece(NAME, "SashKnot", "LowerTorso", lambda P: np.where(P[:, 1] < 0, np.sqrt(((P[:, 0] - bx) / 1.1) ** 2 + (P[:, 2] - bz) ** 2 + ((J(P) - 0.11) / 0.8) ** 2) - 0.115, 1.0),
+          (bx - 0.3, -1.8, bz - 0.3), (bx + 0.3, 0.0, bz + 0.3), JADE, [["LowerTorso"]], 420, 0.008)
+
+    def end(P):
+        t = np.clip((bz - P[:, 2]) / 1.05, 0, 1)
+        width = 0.085 + 0.055 * t
+        wave = 0.018 * np.sin(P[:, 0] * 34.0) * t
+        d = smax(np.abs(P[:, 0] - (bx - 0.05 * t)) - width, np.abs(J(np.stack([P[:, 0], P[:, 1], np.maximum(P[:, 2], W + 0.04)], 1)) - 0.105 - 0.05 * t - wave) - 0.017, 0.01)
+        return np.where(P[:, 1] < 0, smax(d, smax((bz - 1.05 - (P[:, 0] - bx) * 0.35) - P[:, 2], P[:, 2] - bz, 0.01), 0.01), 1.0)
+    piece(NAME, "SashEnd", "LowerTorso", end, (bx - 0.4, -1.9, bz - 1.25), (bx + 0.35, 0.0, bz + 0.05), JADE, [["LowerTorso"]], 900, 0.009)
+
+    # FOREARMS in white cloth: five turns
+    S = []
+    for side in ("Left", "Right"):
+        tb = G["arm_tube"](NAME, side, "LowerArm", 0.0, 1.12)
+        tb.shape(0.020, close=0.3, smooth=3.0)
+        S.append((side, [(tb, "LowerArm", 0.0, 1.12)]))
+    for i in range(5):
+        cuffs("ArmWrap%s" % "ABCDE"[i], WARM if i % 2 else WHITE, S, "LowerArm", 0.36 + 0.13 * i, 0.51 + 0.13 * i, thick=0.012 + 0.008 * (i % 2), budget=420)
+    legs_, outer, tubes = pants("Trousers", DARK, W, A + 0.04, 0.055, 0.08, False, budget=3000)
+    # THE SKIRT of the jacket: over the trousers (cut from their own shape, so nothing dark comes through), split at each side
+    def flap(P):
+        near = J(np.stack([P[:, 0], P[:, 1], np.maximum(P[:, 2], W)], 1))
+        x = np.where(P[:, 0] < 0, -1, 1) * np.sqrt(P[:, 0] ** 2 + 0.24 ** 2)      # (straight across the cleft, as cloth hangs)
+        Q = np.stack([x, P[:, 1], np.maximum(P[:, 2], HJ + 0.10)], 1)
+        off = np.minimum(outer(Q), near + 0.02)
+        t = np.clip((W - P[:, 2]) / (W - hem), 0, 1)
+        side_ = np.abs(P[:, 1]) - 0.02
+        d = smax(np.abs(off - 0.035 - 0.02 * t) - 0.020, smax(hem - P[:, 2], P[:, 2] - (W - 0.01), 0.01), 0.01)
+        return smax(d, np.where(P[:, 2] < W - 0.06, -side_, -1.0), 0.01)
+    flap_ = piece(NAME, "Flap", "LowerTorso", flap, (-1.6, -1.5, hem - 0.1), (1.6, 1.5, W + 0.2), CRIMSON,
+                  [["LowerTorso"]], 2200, 0.011, smooth=3)
+    # (it moves exactly as the trousers under it do, whatever the legs do: each point takes the weights of the nearest one)
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(legs_.data.vertices))
+    for v in legs_.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    names = [g.name for g in legs_.vertex_groups]
+    for o_ in (flap_, bpy.data.objects["%s_SashEnd__LowerTorso" % NAME]):
+        o_.vertex_groups.clear()
+        groups = {n: o_.vertex_groups.new(name=n) for n in names}
+        for v in o_.data.vertices:
+            c = v.co.copy()
+            c.z = min(c.z, W - 0.02)
+            total = {}
+            for _, index, far in tree.find_n(c, 6):                       # (an even mean of the six nearest: no steps)
+                for g in legs_.data.vertices[index].groups:
+                    total[names[g.group]] = total.get(names[g.group], 0) + g.weight / (far + 0.02)
+            whole_ = sum(total.values())
+            for n, w in total.items():
+                groups[n].add([v.index], w / whole_, "REPLACE")
+    paint(flap_, "HemEdge", JADE, lambda C: (hem + 0.075) - C[:, 2])
+    bpy.context.view_layer.update()
+    low, high = A + 0.02, A + 0.82
+    paint(legs_, "TrouserEnds", WARM, lambda C: (high - 0.05) - C[:, 2])
+    bpy.context.view_layer.update()
+    for side, tb in zip(("Left", "Right"), tubes):
+        for i in range(6):
+            a, b = low + (high - low) * i / 6 - 0.012, low + (high - low) * (i + 1) / 6 + 0.02
+            tilt = 0.07 * (1 if i % 2 else -1)
+            mid = 1.0 if side == "Left" else -1.0
+
+            def fn(P, tb=tb, a=a, b=b, tilt=tilt, i=i, mid=mid):
+                z = P[:, 2] + tilt * (P[:, 0] - mid * X["K"])
+                return shell(smax(tb.sdf(P, 0.020 + 0.007 * (i % 2)), smax(a - z, z - b, 0.006), 0.012), tb.sdf(P, -0.04))
+            s_ = 1 if side == "Left" else -1
+            piece(NAME, "ShinWrap%s" % "ABCDEF"[i], side + "LowerLeg", fn, np.array([min(0.02 * s_, 1.3 * s_), -1.0, a - 0.15]), np.array([max(0.02 * s_, 1.3 * s_), 1.0, b + 0.15]),
+                  WARM if i % 2 else WHITE, [[side + "LowerLeg", side + "Foot"] if i == 0 else [side + "LowerLeg"]], 380, 0.010)
+    trainers((20, 20, 23), (214, 160, 58))
+
+
+BUILD = {"KingJacket": king_jacket, "Shinobi": shinobi, "TrackJacket": track_jacket, "Scrubs": scrubs, "SpaWrap": spa_wrap, "Jersey": jersey, "Hoodie": hoodie, "Varsity": varsity}
 body()
 bpy.data.objects[NAME + "Rig"]["fit_scale"] = 1.0 / UP
 BUILD[LOOK]()

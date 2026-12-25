@@ -2205,7 +2205,7 @@ function ProfileOperations.applyTechniqueTraining(
 	--------------------------------------------------------------------------
 
 	-- Worn gear speeds up technique training (§35.12), and only technique: the CN award above never reads it.
-	local gearSpeed = GearStats.trainingSpeed(GearStats.wornRarities((data :: any).inventory), lift)
+	local gearSpeed = GearStats.trainingSpeed(GearStats.wornRarities((data :: any).inventory), lift, GearStats.wornLooks((data :: any).inventory))
 	-- Gain boosts (§40.7, steaks) add to it (boosts add together). `nowUnix` is the server clock, only for whether a
 	-- boost is still running; without it no boost applies.
 	local boost = if nowUnix ~= nil then GainBoosts.trainingBonus((data :: any).boosts, nowUnix) else 0
@@ -2518,9 +2518,10 @@ end
 	finishes: strength into the `classKey` build (the meet's weigh-in class). SERVER-ONLY: the only caller is a meet's
 	save, with good lifts the server judged. Returns one entry per lift with progress (empty when nothing counted).
 	A class with no Progression Reference (120+) finishes the quest but gains no strength, as training gives none.
+	`cleanByLift`: the lifts with every attempt good and heavy enough (GymQuestConfig.stillClean); left out, none are.
 ]]
 function ProfileOperations.addQuestGoodLifts(data: ProfileData, classKey: string, goodByLift: { [string]: number },
-	nowUnix: number): { QuestProgress }
+	nowUnix: number, cleanByLift: { [string]: boolean }?): { QuestProgress }
 	local progress: { QuestProgress } = {}
 	-- (the gym people's jobs count the same good lifts: GymQuestConfig)
 	if typeof(goodByLift) == "table" then
@@ -2529,6 +2530,18 @@ function ProfileOperations.addQuestGoodLifts(data: ProfileData, classKey: string
 			all += if isFiniteNumber(goodByLift[lift]) then math.max(0, math.floor(goodByLift[lift])) else 0
 		end
 		ProfileOperations.addGymJobProgress(data, "GoodLifts", nil, all, nowUnix)
+		-- (Ryo's: a lift with every attempt good, a meet with every attempt good; one step at a time, so a meet counts for
+		-- the step they were on when it ended)
+		local clean = 0
+		for _, lift in ipairs(QUEST_LIFTS) do
+			if cleanByLift and cleanByLift[lift] == true then
+				clean += 1
+				ProfileOperations.addGymJobProgress(data, "CleanLift", lift, 1, nowUnix)
+			end
+		end
+		if clean == #QUEST_LIFTS then
+			ProfileOperations.addGymJobProgress(data, "PerfectMeet", nil, 1, nowUnix)
+		end
 	end
 	local quests = usableQuests(data)
 	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or typeof(goodByLift) ~= "table" then
@@ -3326,6 +3339,47 @@ local function charge(wallet: any, price: number, given: number)
 	wallet.spentTotal += price - given
 end
 
+-- Spins of a kind since its last Legendary (CelebrationConfig.Spin.sureWithin).
+function ProfileOperations.spinsSinceLegendary(data: ProfileData, kind: string): number
+	local counts = (data :: any).spinPity
+	local count = if typeof(counts) == "table" then counts[kind] else nil
+	return if typeof(count) == "number" and count == count then math.clamp(math.floor(count), 0, CelebrationConfig.Spin.sureWithin - 1) else 0
+end
+
+-- How many more spins until a Legendary is certain (1 = the next one); nil with none left to win.
+function ProfileOperations.sureIn(data: ProfileData, kind: string): number?
+	return LoadoutConfig.sureIn(kind, ProfileOperations.spinsSinceLegendary(data, kind), function(id: string): boolean
+		return ProfileOperations.ownsLoadoutItem(data, kind, id)
+	end)
+end
+
+-- Counts a paid spin, before what it won is added: back to 0 on a Legendary, one more otherwise, still with none to win.
+local function countSpin(data: ProfileData, kind: string, resultId: string)
+	if ProfileOperations.sureIn(data, kind) == nil then
+		return
+	end
+	if typeof((data :: any).spinPity) ~= "table" then
+		(data :: any).spinPity = {}
+	end
+	local count = ProfileOperations.spinsSinceLegendary(data, kind) + 1
+	for _, item in ipairs(LoadoutConfig.spinPool(kind)) do
+		if item.id == resultId and item.rarity == "Legendary" then
+			count = 0
+		end
+	end
+	(data :: any).spinPity[kind] = count
+end
+
+-- The admin panel, testing: the next spin of every kind is the sure one.
+function ProfileOperations.adminSureSpins(data: ProfileData): (boolean, string)
+	local counts: { [string]: number } = {}
+	for _, kind in ipairs(LoadoutConfig.Kinds) do
+		counts[kind] = CelebrationConfig.Spin.sureWithin - 1
+	end
+	(data :: any).spinPity = counts
+	return true, "Your next walk-out, celebration and fail spins are Legendary (it still costs coins)."
+end
+
 --[[
 	One spin of a kind with slots: takes `price` coins and adds `resultId` to their collection; when they already had it
 	(the Default included) gives `refund` back (user 2026-11-11: a duplicate gives coins back). A new one goes in the
@@ -3346,6 +3400,7 @@ local function spinLoadout(data: ProfileData, kind: string, price: number, resul
 	local had = ProfileOperations.ownsLoadoutItem(data, kind, resultId)
 	local given = if had then refund else 0
 	charge(wallet, price, given)
+	countSpin(data, kind, resultId)
 	if not had then
 		ProfileOperations.grantLoadoutItem(data, kind, resultId)
 		fillFirstDefaultSlot(data, kind, resultId)
@@ -4659,7 +4714,9 @@ end
 	person offers, what counts and what it pays all come from the server; GymQuestService checks where the player stands.
 	Never pays Competition Number or technique.
 ]]
-export type GymJobView = { job: number, progress: number, state: string }
+-- `has` (set quests only): which of the character's own moves the player owns, by id.
+export type GymJobView = { job: number, progress: number, state: string, has: { [string]: boolean }? }
+local addSetQuestProgress: (data: ProfileData, kind: string, what: string?, amount: number) -> (boolean, boolean)
 
 local function usableGymQuests(data: ProfileData): any?
 	local quests = (data :: any).gymQuests
@@ -4715,6 +4772,156 @@ function ProfileOperations.getGymJobs(data: ProfileData, nowUnix: number): ({ [s
 	return jobs, active, if sameDay then quests.paid else 0
 end
 
+--[[
+	THE SET QUESTS (schema 43; GymQuestConfig.Lines): the same jobs, but each step is kept for good and pays gear once.
+	SECURITY BOUNDARY as above: the steps, what counts and what is paid are the server's.
+]]
+local function setQuestOf(data: ProfileData, personId: string): (GymQuestConfig.Line?, any?)
+	local line = GymQuestConfig.Lines[personId]
+	local all = (data :: any).setQuests
+	if line == nil or typeof(all) ~= "table" then
+		return nil, nil
+	end
+	local entry = all[personId]
+	if typeof(entry) ~= "table" or not isFiniteNumber(entry.step) or entry.step < 1 or entry.step ~= math.floor(entry.step)
+		or not isFiniteNumber(entry.progress) or typeof(entry.state) ~= "string" then
+		return line, nil
+	end
+	return line, entry
+end
+
+-- Which of a line's moves (GymQuestConfig `rolls`) they own, and whether that is all of them: the line's next step can only
+-- be taken then (user 2026-12-24: "once a player unlocks everything then he gets the quest line").
+local function rollsOwned(data: ProfileData, line: GymQuestConfig.Line): ({ [string]: boolean }, boolean)
+	local has, all = {}, true
+	for _, move in ipairs(line.rolls) do
+		has[move.id] = ProfileOperations.ownsLoadoutItem(data, move.kind, move.id)
+		all = all and has[move.id]
+	end
+	return has, all
+end
+
+-- Every set quest as it stands, like getGymJobs' entries (state "Paid" = the whole line is done, "Locked" = not every one
+-- of the character's moves is theirs yet). Reads only.
+function ProfileOperations.getSetQuests(data: ProfileData): { [string]: GymJobView }
+	local out: { [string]: GymJobView } = {}
+	for id, line in pairs(GymQuestConfig.Lines) do
+		local _, entry = setQuestOf(data, id)
+		local has, all = rollsOwned(data, line)
+		local open = if all then "Offer" else "Locked"
+		if entry == nil then
+			out[id] = { job = 1, progress = 0, state = open, has = has }
+		elseif entry.step > #line.steps then
+			out[id] = { job = #line.steps, progress = line.steps[#line.steps].need, state = "Paid", has = has }
+		else
+			out[id] = { job = entry.step, progress = entry.progress, state = if entry.state == "Offer" then open else entry.state,
+				has = has }
+		end
+	end
+	return out
+end
+
+function ProfileOperations.takeSetQuest(data: ProfileData, personId: string): string
+	local line, entry = setQuestOf(data, personId)
+	if line == nil then
+		return "Rejected"
+	elseif entry and entry.step > #line.steps then
+		return "DoneToday"
+	elseif entry and entry.state ~= "Offer" then
+		return "Already"
+	end
+	local _, all = rollsOwned(data, line)
+	if not all then
+		return "Locked"
+	end
+	(data :: any).setQuests[personId] = { step = if entry then entry.step else 1, progress = 0, state = "Active" }
+	return "Taken"
+end
+
+function addSetQuestProgress(data: ProfileData, kind: string, what: string?, amount: number): (boolean, boolean)
+	local moved, ready = false, false
+	for id, line in pairs(GymQuestConfig.Lines) do
+		local _, entry = setQuestOf(data, id)
+		local job = if entry and entry.state == "Active" then line.steps[entry.step] else nil
+		if entry == nil or job == nil or job.kind ~= kind or (job.lift ~= nil and job.lift ~= what)
+			or (job.machine ~= nil and job.machine ~= what) or (job.room ~= nil and job.room ~= what) then
+			continue
+		end
+		entry.progress = math.min(entry.progress + amount, job.need)
+		moved = true
+		if entry.progress >= job.need then
+			entry.state = "Ready"
+			ready = true
+		end
+	end
+	return moved, ready
+end
+
+-- The admin panel, testing: the step they have taken is done (they still go back to be paid).
+function ProfileOperations.adminFinishSetStep(data: ProfileData, personId: string): (boolean, string)
+	local line, entry = setQuestOf(data, personId)
+	local job = if line and entry then line.steps[entry.step] else nil
+	if entry == nil or job == nil or entry.state ~= "Active" then
+		return false, if entry and entry.state == "Ready" then "Already done: go back to them." else "Take their next quest first."
+	end
+	entry.progress, entry.state = job.need, "Ready"
+	return true, "Quest done. Go back to them to be paid."
+end
+
+-- The admin panel, testing: a character's moves and quests as if never won or begun (gear already given is kept).
+function ProfileOperations.adminResetSet(data: ProfileData, personId: string): (boolean, string)
+	local line = setQuestOf(data, personId)
+	if line == nil then
+		return false, "That isn't a set."
+	end
+	for _, move in ipairs(line.rolls) do
+		local owned = ownedOf(data, move.kind)
+		if owned then
+			owned[move.id] = nil
+		end
+	end
+	(data :: any).setQuests[personId] = nil
+	return true, "Started over: their moves are gone and their quests are locked again."
+end
+
+-- Pays the step they finished, once, and moves on to the next. Returns "Paid" and that step, or why not.
+function ProfileOperations.paySetQuest(data: ProfileData, personId: string, nowUnix: number): (string, GymQuestConfig.Job?)
+	local line, entry = setQuestOf(data, personId)
+	local job = if line and entry then line.steps[entry.step] else nil
+	if entry == nil or job == nil or entry.state ~= "Ready" then
+		return "NotReady", nil
+	elseif #job.pays > 0 and (not grantsUsable(job.pays) or usableDailyRewards(data) == nil or walletOf(data) == nil) then
+		return "Rejected", nil
+	elseif #job.pays > 0 and not roomForItems(data, itemGrantsIn(job.pays :: any)) then
+		return "Full", nil
+	end
+	-- (every piece is checked before anything is written: a step is never half paid)
+	if piecesOf(data) == nil then
+		return "Rejected", nil
+	end
+	entry.step += 1
+	entry.progress = 0
+	entry.state = "Offer"
+	-- (each once: a line whose rewards were moved to a later step doesn't give one again)
+	local have: { [string]: boolean } = {}
+	local _, owned = piecesOf(data)
+	for _, piece in pairs(owned) do
+		if typeof(piece) == "table" and typeof(piece.look) == "string" then
+			have[piece.look] = true
+		end
+	end
+	for _, piece in ipairs(job.pieces or {}) do
+		if have[piece.look] then
+			continue
+		end
+		ProfileOperations.grantPiece(data, { slot = piece.slot, rarity = piece.rarity, look = piece.look } :: any)
+	end
+	if #job.pays > 0 then
+		giveGrants(data, job.pays :: any, nowUnix)
+	end
+	return "Paid", job
+end
+
 -- Takes job number `index` of `personId`. Returns "Taken", or why not: "Already", "TooMany", "DoneToday", "Rejected".
 function ProfileOperations.takeGymJob(data: ProfileData, personId: string, index: number, nowUnix: number): string
 	local quests = usableGymQuests(data)
@@ -4747,7 +4954,7 @@ function ProfileOperations.addGymJobProgress(data: ProfileData, kind: string, wh
 	if quests == nil or not isFiniteNumber(amount) or amount <= 0 or not isFiniteNumber(nowUnix) or nowUnix < 0 then
 		return false, false
 	end
-	local moved, ready = false, false
+	local moved, ready = addSetQuestProgress(data, kind, what, amount)
 	for id, entry in pairs(quests.jobs) do
 		local job = if typeof(entry) == "table" and entry.state == "Active" then GymQuestConfig.job(id, entry.job) else nil
 		if job == nil or job.kind ~= kind then
@@ -4780,6 +4987,19 @@ function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUni
 		return "NotReady", nil
 	end
 	local grants = job.pays :: any
+	-- (the worn accessory's own boost: the Ferry Token's 3% more coins)
+	local more = GearStats.jobCoins((data :: any).inventory)
+	if more > 0 then
+		local list = {}
+		for index, grant in ipairs(grants) do
+			local copy = table.clone(grant)
+			if copy.kind == "Coins" and typeof(copy.amount) == "number" then
+				copy.amount = math.ceil(copy.amount * (1 + more))
+			end
+			list[index] = copy
+		end
+		grants = list
+	end
 	if not grantsUsable(grants) or usableDailyRewards(data) == nil then
 		return "Rejected", nil
 	end
@@ -4789,6 +5009,9 @@ function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUni
 	giveGrants(data, grants, nowUnix)
 	entry.state = "Paid"
 	quests.paid += 1
+	if job.kind == "Deliver" then
+		ProfileOperations.addGymJobProgress(data, "Carry", nil, 1, nowUnix)
+	end
 	return "Paid", grants
 end
 

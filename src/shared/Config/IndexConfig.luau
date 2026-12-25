@@ -32,6 +32,7 @@ local EmoteConfig = config("EmoteConfig")
 local GearStatsConfig = config("GearStatsConfig")
 local HerculesHoldConfig = config("HerculesHoldConfig")
 local ItemIconConfig = config("ItemIconConfig")
+local GymPeopleConfig = config("GymPeopleConfig")
 local GymQuestConfig = config("GymQuestConfig")
 local KitchenConfig = config("KitchenConfig")
 local LiftAttemptConfig = config("LiftAttemptConfig")
@@ -84,6 +85,11 @@ local function short(value: number): string
 	return if value == math.floor(value) then string.format("%d", value) else string.format("%.1f", value)
 end
 
+-- Gear's technique in the unit the screens show (as GearStats.shown).
+local function shown(technique: number): string
+	return string.format("%d", math.floor(technique * GearStatsConfig.ShownPerPoint + 0.5))
+end
+
 -- What a meet of this level pays for finishing with a total.
 local function finishPay(level: string): string
 	return coins(CoinConfig.LocalMeet.FinishBonus * MeetLevelConfig.Levels[level].potMultiplier)
@@ -105,6 +111,12 @@ local RARITIES = GearStatsConfig.Rarities
 local LOWEST = RARITIES[1]
 local HIGHEST = RARITIES[#RARITIES]
 local SUIT = GearStatsConfig.Suits[1]
+local LAVA_SET = GearStatsConfig.Sets[1]
+local FERRY_SET = GearStatsConfig.Sets[2]
+local DRUM_SET = GearStatsConfig.Sets[3]
+local ECLIPSE_SET = GearStatsConfig.Sets[4]
+local GALE_SET = GearStatsConfig.Sets[5]
+local KING_SET = GearStatsConfig.Sets[6]
 local TEST = GearStatsConfig.SuitTest
 local BOOSTERS = RareStrongmanConfig.Boosters
 local CLASSES = WeightClassConfig.Classes
@@ -370,8 +382,8 @@ local MEETS: Page = {
 			text = "Finish with a total and you get coins, win or lose. You get more for a top 3 place, for nine good lifts out of nine, and for breaking a gym record. Bigger meets pay more.",
 			facts = {
 				fact("1ST, 2ND, 3RD", string.format("+%d, +%d, +%d", PLACE_PAY[1], PLACE_PAY[2], PLACE_PAY[3])),
-				fact("NINE OUT OF NINE", string.format("+%d", CoinConfig.LocalMeet.PerfectBonus)),
-				fact("GYM RECORD", string.format("+%d", CoinConfig.LocalMeet.GymRecordBonus)),
+				fact("NINE OUT OF NINE", "+" .. coins(CoinConfig.LocalMeet.PerfectBonus)),
+				fact("GYM RECORD", "+" .. coins(CoinConfig.LocalMeet.GymRecordBonus)),
 				fact("STATE, NATIONALS", string.format("Pay x%d and x%d", MeetLevelConfig.Levels.State.potMultiplier,
 					MeetLevelConfig.Levels.Nationals.potMultiplier)),
 			},
@@ -532,9 +544,94 @@ local GEAR: Page = {
 			text = "Every piece from a crate has a rarity. Rarer gear gives more technique and trains your technique faster. Wear one piece in each place and the bonuses add up.",
 			facts = {
 				fact("KINDS", string.format("%d, %s to %s", #RARITIES, LOWEST.id, HIGHEST.id)),
-				fact("TECHNIQUE", string.format("+%s to +%s", short(LOWEST.technique), short(HIGHEST.technique))),
+				fact("TECHNIQUE", string.format("+%s to +%s", shown(LOWEST.technique), shown(HIGHEST.technique))),
 				fact("TRAINING SPEED", string.format("+%s to +%s", percent(LOWEST.trainingSpeed), percent(HIGHEST.trainingSpeed))),
 			},
+		},
+		{
+			name = "LEGENDARY SETS",
+			text = "Everything Legendary is part of a set. The Lava set comes out of crates, each piece made for you in its own scene. The people below have sets of their own: win their three Legendary moves and their quests open.",
+			facts = {
+				fact("FIRST SET", LAVA_SET.name),
+				fact("PIECES", string.format("%d", #LAVA_SET.slots)),
+				fact("WEAR THEM ALL", string.format("+%s technique on every lift", shown(LAVA_SET.technique))),
+			},
+			where = "Gear crates, at the Shop",
+			icon = ICONS.lava_belt,
+		},
+		{
+			name = FERRY_SET.name,
+			text = "Halden Reed rows the ferry at night, and he is looking for somebody to hand it on to. He won't say what comes with it. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			facts = {
+				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Halden.steps)),
+				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
+				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(FERRY_SET.technique))),
+				fact("NEEDS", "A Regional win for the last quest"),
+			},
+			where = "Halden Reed, in the upstairs lounge",
+			icon = CelebrationConfig.byId.NightCrossing.picture, -- (not the gear: that is a secret)
+		},
+		{
+			name = DRUM_SET.name,
+			text = "Rorik Drumm says a quiet lift is a wasted lift. He keeps a case nobody has seen inside, and it opens one lock at a time. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			facts = {
+				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Rorik.steps)),
+				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
+				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(DRUM_SET.technique))),
+				fact("NEEDS", "A Regional win for the last quest"),
+			},
+			where = "Rorik Drumm, in the cardio room",
+			icon = CelebrationConfig.byId.TheWholeKit.picture, -- (not the gear: that is a secret)
+		},
+		{
+			name = ECLIPSE_SET.name,
+			text = "Ryo Tachi gave up everything he had for one perfect swing. He won't say what was left of him after. Win his walk-out, celebration and fail at Hype Man, then ask him. It is the hardest line of quests in the gym.",
+			facts = {
+				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Ryo.steps)),
+				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
+				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(ECLIPSE_SET.technique))),
+				fact("NEEDS", "3 for 3 on each lift in 5 meets, then 9 for 9 in 3"),
+				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+			},
+			where = "Ryo Tachi, in the upstairs lounge",
+			icon = CelebrationConfig.byId.TheLastEclipse.picture, -- (not the gear: that is a secret)
+		},
+		{
+			name = GALE_SET.name,
+			text = "Haruki Senpu trains with two copies of himself, and one of them keeps quitting. He says anybody can learn it if they don't stop. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			facts = {
+				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Senpu.steps)),
+				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
+				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(GALE_SET.technique))),
+				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
+				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+			},
+			where = "Haruki Senpu, in the warm-up room",
+			icon = CelebrationConfig.byId.TheWholeGale.picture, -- (not the gear: that is a secret)
+		},
+		{
+			name = KING_SET.name,
+			text = "Sun Wukong eats on a cloud in the cafe and gets bored easily. He says he once stole a king's things for a joke and they fit him. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			facts = {
+				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Wukong.steps)),
+				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
+				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(KING_SET.technique))),
+				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
+				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+			},
+			where = "Sun Wukong, in the cafe",
+			icon = CelebrationConfig.byId.TheKingWakes.picture, -- (not the gear: that is a secret)
+		},
+		{
+			name = "ACCESSORIES AND OUTFITS",
+			text = "One accessory and one outfit go over your gear. An accessory has one small boost while you wear it. Outfits are for looks. You earn them from people in the gym, they are never sold.",
+			facts = {
+				fact("ACCESSORIES", "One at a time"),
+				fact("LEGENDARY ONES", "+15 technique on one lift"),
+				fact("RARE ONES", "Extra coins from every gym job (+3%)"),
+			},
+			where = "Inventory (" .. INVENTORY_KEY .. ")",
+			icon = BattlePassConfig.Icons.GearCrate,
 		},
 		{
 			name = "SCRAP",
@@ -578,7 +675,7 @@ local GEAR: Page = {
 			name = "RARE SUITS",
 			text = "The Squat Suit, Bench Shirt and Deadlift Suit are the rarest gear. They never come from crates. They only drop at meets with another real player, and each one helps one lift a lot.",
 			facts = {
-				fact("TECHNIQUE", string.format("+%s on its lift", short(SUIT.technique))),
+				fact("TECHNIQUE", string.format("+%s on its lift", shown(SUIT.technique))),
 				fact("SCRAP", coins(SUIT.scrap)),
 			},
 			where = "Finish meets with other players",
@@ -719,7 +816,7 @@ local FOOD: Page = {
 			name = "STEAKS",
 			text = "Eat steaks to get more from training at the racks: more strength and more technique. More steaks make a bigger boost.",
 			facts = {
-				fact("PRICE", string.format("%d coins each for %d hours", KitchenConfig.PricePerSteak, KitchenConfig.BoostHours)),
+				fact("PRICE", string.format("%s each for %d hours", coins(KitchenConfig.PricePerSteak), KitchenConfig.BoostHours)),
 				fact("10 STEAKS", KitchenConfig.percentText(KitchenConfig.boostPercent(10)) .. " training gains"),
 				fact(string.format("%d STEAKS", KitchenConfig.MaxSteaksPerCook),
 					KitchenConfig.percentText(KitchenConfig.boostPercent(KitchenConfig.MaxSteaksPerCook)) .. ", the most"),
@@ -730,7 +827,7 @@ local FOOD: Page = {
 			name = "MEET MEALS",
 			text = "Chicken, rice and broccoli. Eat them before you compete and every meet you finish makes you stronger than normal. They cost more than steaks.",
 			facts = {
-				fact("PRICE", string.format("%d coins each for %d hours", KitchenConfig.PricePerMeal, KitchenConfig.BoostHours)),
+				fact("PRICE", string.format("%s each for %d hours", coins(KitchenConfig.PricePerMeal), KitchenConfig.BoostHours)),
 				fact("10 MEALS", KitchenConfig.percentText(KitchenConfig.boostPercent(10, "Meal")) .. " meet strength"),
 			},
 			where = "Talk to the Chef at W Chews",
@@ -844,9 +941,10 @@ local GYM: Page = {
 		},
 		{
 			name = "HYPE MAN",
-			text = "Pay him to spin for new moves: walk-outs, celebrations, fails and emotes. You keep what you win. Land on one you already have and you get some coins back.",
+			text = "Pay him to spin for new moves: walk-outs, celebrations, fails and emotes. You keep what you win. Land on one you already have and you get some coins back. The Legendary ones belong to people in the gym: win all three of someone's and their quests open.",
 			facts = {
 				fact("ONE SPIN", coins(CelebrationConfig.Spin.price)),
+				fact("LEGENDARY FOR SURE", string.format("Within %d spins of one kind", CelebrationConfig.Spin.sureWithin)),
 				fact("ALREADY HAVE IT", coins(CelebrationConfig.Spin.duplicateRefund) .. " back"),
 			},
 			where = "The dumbbell corner, ground floor",
@@ -943,6 +1041,17 @@ local CAMPUS: Page = {
 }
 
 local IndexConfig = {}
+
+-- A set whose person isn't in the gym (GymPeopleConfig `away`) stays out of the Index too: nobody can win its moves yet.
+for _, person in ipairs(GymPeopleConfig.People) do
+	if person.id == "Halden" and person.away then
+		for index = #GEAR.entries, 1, -1 do
+			if GEAR.entries[index].name == FERRY_SET.name then
+				table.remove(GEAR.entries, index)
+			end
+		end
+	end
+end
 
 -- In the order the Index shows them.
 IndexConfig.Pages = { START, LIFTS, STRENGTH, MEETS, RANKS, GEAR, COACH_PAGE, FOOD, GYM, CAMPUS } :: { Page }

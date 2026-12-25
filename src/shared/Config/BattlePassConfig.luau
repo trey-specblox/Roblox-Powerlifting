@@ -57,7 +57,7 @@ for tier = 1, BattlePassConfig.Tiers do
 	elseif tier % 3 == 0 then
 		premium = crate("Gear", 1)
 	else
-		premium = coins(250 * (1 + math.floor(tier / 6)))
+		premium = coins(2500 * (1 + math.floor(tier / 6)))
 	end
 	local free: Reward? = nil
 	if tier % 2 == 0 then
@@ -68,7 +68,7 @@ for tier = 1, BattlePassConfig.Tiers do
 		elseif tier == 14 or tier == 26 then
 			free = cookSkip(1)
 		else
-			free = coins(150 * (1 + math.floor(tier / 6)))
+			free = coins(1500 * (1 + math.floor(tier / 6)))
 		end
 	end
 	BattlePassConfig.Track[tier] = { free = free, premium = premium }

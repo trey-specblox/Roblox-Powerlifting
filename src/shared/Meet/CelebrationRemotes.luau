@@ -89,6 +89,10 @@ export type SpinView = {
 	emotes: { string },
 	-- How many of each slotted kind they own, the Default included ("Celebration", "Entrance", "Fail").
 	collected: { [string]: number },
+	-- Their ids (the card's odds: a character's move is never won twice).
+	owned: { [string]: { string } },
+	-- Spins since the last Legendary of each kind (LoadoutConfig.sureIn).
+	sinceLegendary: { [string]: number },
 }
 
 -- What the wheel's pages show (server PlayerDataService.getLoadout).

@@ -21,12 +21,14 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
+local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 
 local ServerRoot = script.Parent.Parent
 local MeetFigures = require(ServerRoot:WaitForChild("Meet"):WaitForChild("MeetFigures"))
 local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local MuscleBody = require(ServerRoot:WaitForChild("Economy"):WaitForChild("MuscleBody"))
+local WornProps = require(ServerRoot:WaitForChild("Economy"):WaitForChild("WornProps"))
 local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterBuild"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
 local CardioMachineService = require(script.Parent:WaitForChild("CardioMachineService"))
@@ -66,7 +68,19 @@ end
 
 -- A thing in a hand: welded to it, the hand closed round it when it has a shape for that.
 local function hold(figure: Model, held: GymPeopleConfig.Hold)
-	local hand = figure:FindFirstChild(held.hand .. "Hand")
+	local hand = figure:FindFirstChild(held.part or (held.hand .. "Hand"))
+	if held.scale and hand and hand:IsA("BasePart") then
+		-- (one of the worn things: a lantern)
+		local made = WornProps.make(held.item, held.scale, hand, held.at, figure)
+		for _, part in pairs(made) do
+			part.CollisionGroup = hand.CollisionGroup
+			part:SetAttribute("Tuck", nil)
+		end
+		if held.shape and next(made) ~= nil then
+			figure:SetAttribute((HandShapeConfig.HeldAttributes :: any)[held.hand], held.shape)
+		end
+		return
+	end
 	local copy = RoomProps.propCopy(held.item, held.colourway, held.size)
 	if copy == nil or hand == nil or not hand:IsA("BasePart") then
 		return
@@ -115,14 +129,14 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 		warn("[GymPeople] no room for " .. person.id)
 		return
 	end
-	local at, forward = place(room, person.a, person.d, person.step or 0), toward(room, person.facing)
+	local at, forward = place(room, person.a, person.d, person.step or person.float or 0), toward(room, person.facing)
 	local buildName = LifterBuild.BuildRules.Spotter
 	local figure = MeetFigures.person(folder, person.id, person.skin, person.looks, at, forward,
 		if person.seat then at.Y + person.seat else nil, function(made)
 			if person.staff then
 				local colours = table.clone(person.staff.colours or {})
 				colours.ArmSkin = person.skin
-				local hides = table.clone(GymPeopleConfig.StaffHides)
+				local hides = table.clone(GymPeopleConfig.BareArms[person.staff.outfit] or GymPeopleConfig.StaffHides)
 				if GymPeopleConfig.LongSleeves[person.staff.outfit] then
 					table.insert(hides, "LeftLowerArm")
 					table.insert(hides, "RightLowerArm")
@@ -138,6 +152,18 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 	if figure == nil then
 		warn("[GymPeople] " .. person.id .. " could not be made (their body or outfit)")
 		return
+	end
+	local outfit = figure:FindFirstChild(ClothesConfig.FolderName)
+	if outfit then
+		if person.staff and person.staff.props then
+			WornProps.wearHead(figure, outfit, person.staff.props)
+		end
+		WornProps.refitHead(figure, outfit)
+		for _, piece in ipairs(outfit:GetChildren()) do
+			if piece:IsA("BasePart") then
+				piece.CollisionGroup = (figure:FindFirstChild("Head") :: BasePart).CollisionGroup
+			end
+		end
 	end
 	if person.lie then
 		lieDown(figure, at, person.lie, forward)
@@ -166,7 +192,16 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 		end
 	end
 	local lays = person.lays
-	if lays then
+	local own = figure:FindFirstChild("HumanoidRootPart")
+	if lays and lays.scale and own and own:IsA("BasePart") then
+		-- (one of the sets' own props, standing in the room: carried by the still figure's own root)
+		local spot = place(room, lays.a, lays.d, lays.y)
+		for _, part in pairs(WornProps.make(lays.item, lays.scale, own,
+			own.CFrame:ToObjectSpace(CFrame.lookAt(spot, spot + toward(room, lays.facing))), folder)) do
+			part:SetAttribute("Tuck", nil)
+			part.CastShadow = part.Size.Magnitude > 3
+		end
+	elseif lays then
 		local copy = RoomProps.propCopy(lays.item, lays.colourway)
 		if copy then
 			local spot = place(room, lays.a, lays.d, lays.y)
@@ -217,6 +252,9 @@ function GymPeople.start()
 	folder.Name = "GymPeople"
 	folder.Parent = gym
 	for _, person in ipairs(GymPeopleConfig.People) do
+		if person.away then
+			continue
+		end
 		MuscleBody.letPlayersFirst()
 		local ok, problem = pcall(build, folder, rooms, person)
 		if not ok then

@@ -1,0 +1,94 @@
+{
+ "about": "The Last Ferry set (our own character's; References/Last Ferry Set Design.md): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Ferry_Colour": {
+   "file": "art/ui/ferry/ferry_colour.png",
+   "replaced": [
+    "rbxassetid://135715079465068 (oilcloth looked like marble)",
+    "rbxassetid://117230094043058 (sailcloth looked white)"
+   ],
+   "ids": {
+    "image": "rbxassetid://108336898888388"
+   }
+  },
+  "Ferry_Glow": {
+   "file": "art/ui/ferry/ferry_glow.png",
+   "ids": {
+    "image": "rbxassetid://111033805441276"
+   }
+  },
+  "Move_NightCrossing": {
+   "file": "art/ui/ferry/move_night_crossing.png",
+   "ids": {
+    "image": "rbxassetid://82496671930823"
+   }
+  },
+  "Move_ThroughTheMist": {
+   "file": "art/ui/ferry/move_through_the_mist.png",
+   "ids": {
+    "image": "rbxassetid://106927384232391"
+   }
+  },
+  "Move_LampGoesOut": {
+   "file": "art/ui/ferry/move_lamp_goes_out.png",
+   "ids": {
+    "image": "rbxassetid://70903195188414"
+   }
+  }
+ },
+ "models": {
+  "FerryProps_01": {
+   "file": "art/exports/FerryProps_01.glb",
+   "replaced": [
+    "rbxassetid://124609089272708 (the mask was lost against light skin)"
+   ],
+   "ids": {
+    "model": "rbxassetid://107183240674066"
+   }
+  },
+  "FerryReeds_01": {
+   "file": "art/exports/FerryReeds_01.glb",
+   "ids": {
+    "model": "rbxassetid://70473421605533"
+   }
+  }
+ },
+ "sounds": {
+  "Ferry_NightCrossing": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/NightCrossing.ogg",
+   "ids": {
+    "audio": "rbxassetid://127682023118290"
+   }
+  },
+  "Ferry_MistWalk": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/MistWalk.ogg",
+   "ids": {
+    "audio": "rbxassetid://92032128234140"
+   }
+  },
+  "Ferry_MistArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/MistArrive.ogg",
+   "ids": {
+    "audio": "rbxassetid://87311022603294"
+   }
+  },
+  "Ferry_LampFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/LampFail.ogg",
+   "ids": {
+    "audio": "rbxassetid://130535068767299"
+   }
+  },
+  "Ferry_LampMask": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/LampMask.ogg",
+   "ids": {
+    "audio": "rbxassetid://84517739888415"
+   }
+  },
+  "Ferry_LampLaugh": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/LastFerry/LampLaugh.ogg",
+   "ids": {
+    "audio": "rbxassetid://99339627475011"
+   }
+  }
+ }
+}

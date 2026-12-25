@@ -51,6 +51,7 @@ local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local CrateOpening = require(script.Parent:WaitForChild("CrateOpening"))
+local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
@@ -170,8 +171,9 @@ function InventoryMenu.start()
 		UIStyle.stroke(button, C.ink, 2, 0)
 		-- the picked tab's slash mark, at its right end (inside it: outside, it ran onto the item grid)
 		local picked = make("Frame", { Name = "Picked", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(22, 30), Visible = false, Parent = button })
-		UIStyle.cue(picked, "slashes", UDim2.fromOffset(0, 0), 30, C.ink)
+			Position = UDim2.new(1, -5, 0.5, 0), Size = UDim2.fromOffset(11, 16), Visible = false, Parent = button })
+		-- (small: at 30 high it covered the last letter of TROPHIES)
+		UIStyle.cue(picked, "slashes", UDim2.fromOffset(0, 0), 16, C.ink)
 		categoryButtons[name] = button
 	end
 	local gearToggle = make("TextButton", {
@@ -233,6 +235,8 @@ function InventoryMenu.start()
 		WristWraps = { centre = Vector2.new(24, 172), labelAbove = true }, -- the left wrist
 		Belt = { centre = Vector2.new(100, 172), labelAbove = false }, -- the waist
 		KneeSleeves = { centre = Vector2.new(100, 268), labelAbove = false }, -- the knees
+		Accessory = { centre = Vector2.new(24, 62), labelAbove = true }, -- beside the head
+		Outfit = { centre = Vector2.new(176, 214), labelAbove = false }, -- over the hip
 	}
 	local slotBoxes: { [string]: Frame } = {}
 	for _, slot in ipairs(WornGearConfig.Slots) do
@@ -272,6 +276,7 @@ function InventoryMenu.start()
 	local descSub = UIStyle.text(desc, "Sub", UDim2.fromOffset(170, 46), UDim2.fromOffset(440, 22), SIZES.small, C.yellow, UIStyle.heading())
 	local descBody = UIStyle.text(desc, "Body", UDim2.fromOffset(170, 70), UDim2.fromOffset(440, 54), SIZES.small, C.white)
 	descBody.TextWrapped = true
+	descBody.RichText = true
 	descBody.TextYAlignment = Enum.TextYAlignment.Top
 	local status = UIStyle.text(desc, "Status", UDim2.fromOffset(170, 128), UDim2.fromOffset(440, 28), SIZES.small, C.muted)
 	local primary = make("TextButton", { Name = "Primary", Position = UDim2.new(1, -196, 0, 10), Size = UDim2.fromOffset(180, 46),
@@ -288,6 +293,13 @@ function InventoryMenu.start()
 		TextColor3 = C.white, Text = "HOLD", Visible = false, Parent = desc })
 	UIFancy.corner(holdButton, UDim.new(0, 10))
 	UIStyle.stroke(holdButton, C.yellow, 1.5, 0.2)
+	-- REPLAY, on a Legendary's picture: its cutscene again (GAME_DESIGN §40.3).
+	local replayButton = make("TextButton", { Name = "Replay", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0, 83, 0, 152),
+		Size = UDim2.fromOffset(130, 34), BackgroundColor3 = C.ink, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(),
+		TextSize = SIZES.small, TextColor3 = C.white, Text = "REPLAY SCENE", ZIndex = 5, Visible = false, Parent = desc })
+	UIFancy.corner(replayButton, UDim.new(0, 8))
+	UIStyle.stroke(replayButton, C.yellow, 1.5, 0.2)
+	local replayPiece: GearStats.Piece? = nil
 	local holdKey: string? = nil
 	local primaryAction: (() -> ())? = nil
 	local secondaryAction: (() -> ())? = nil
@@ -595,6 +607,8 @@ function InventoryMenu.start()
 		end
 		primary.Visible, secondary.Visible = false, false
 		primaryAction, secondaryAction = nil, nil
+		replayPiece = if entry then entry.piece else nil
+		replayButton.Visible = replayPiece ~= nil and LegendaryReveal.canReplay(replayPiece)
 		holdButton.Visible = entry ~= nil and not (entry.item and (entry.item.type == "Crate" or entry.item.type == "Booster"))
 		holdKey = if entry then entry.key else nil
 		if entry then
@@ -624,7 +638,22 @@ function InventoryMenu.start()
 				end
 			end
 			descSub.Text = string.format("%s  ·  %s", string.upper(piece.rarity), slotLabel)
-			descBody.Text = GearStats.statText(piece.rarity) .. "\n" .. GearStats.liftsText(piece.slot)
+			-- What it gives, big and gold; what that means under it, small.
+			local gives, means = GearStats.pieceText(piece)
+			descBody.Text = string.format('<font size="20" color="#%s"><b>%s</b></font>\n%s', C.yellow:ToHex(), string.upper(gives), means)
+			-- (a set's piece: how much of the set is on, and what all of it gives)
+			local set = GearStats.setOf(piece.look)
+			if set then
+				local looks: { [string]: string } = {}
+				for slotId, id in pairs(gear.wearingPieces) do
+					local one = gear.pieces[id]
+					if one then
+						looks[slotId] = one.look
+					end
+				end
+				descBody.Text ..= string.format("\n%s %d / %d worn. All %d: +%s technique on every lift.", set.name, GearStats.setCount(set, looks),
+					#set.slots, #set.slots, GearStats.shown(set.technique))
+			end
 			local isWorn = gear.wearingPieces[piece.slot] == entry.pieceId
 			local test = gear.suitTests[piece.rarity]
 			local locked = GearStats.suit(piece.rarity) ~= nil and not (test and test.passed)
@@ -645,7 +674,13 @@ function InventoryMenu.start()
 					askGear(gearRemotes.setPiece, entry.pieceId)
 				end
 			end
-			if not isWorn and rarity then
+			if isWorn then
+				secondary.Visible = true
+				secondary.Text = "TAKE OFF"
+				secondaryAction = function()
+					askGear(gearRemotes.set, piece.slot, false)
+				end
+			elseif rarity and GearStats.canScrap(piece) then
 				secondary.Visible = true
 				secondary.Text = "SCRAP +" .. rarity.scrap
 				local sureUntil = 0
@@ -879,7 +914,7 @@ function InventoryMenu.start()
 					or (entry.shop ~= nil and entry.slot ~= nil and gear.wearing[entry.slot :: string] == entry.shop.id
 						and gear.wearingPieces[entry.slot :: string] == nil))
 				if worn then
-					local badge = UIStyle.text(tile, "Worn", UDim2.fromOffset(6, 2), UDim2.fromOffset(60, 18), SIZES.small, C.yellow, UIStyle.heading())
+					local badge = UIStyle.text(tile, "Worn", UDim2.fromOffset(6, 2), UDim2.new(1, -10, 0, 20), SIZES.small, C.yellow, UIStyle.heading())
 					badge.Text = "WORN"
 				end
 				tile.Activated:Connect(function()
@@ -946,6 +981,14 @@ function InventoryMenu.start()
 	end
 	gearToggle.Activated:Connect(function()
 		task.spawn(askClothes, clothesRemotes.gear, not (clothesView and clothesView.gearOn))
+	end)
+
+	replayButton.Activated:Connect(function()
+		local piece = replayPiece
+		if piece and not asking and not CrateOpening.isBusy() then
+			holder.Visible = false
+			CrateOpening.replay(piece)
+		end
 	end)
 
 	-- (connected down here, not next to the button: it calls `say`, which is defined after the button is made)

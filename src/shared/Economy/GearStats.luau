@@ -77,6 +77,12 @@ local function helps(slot: string, rarity: GearStatsConfig.Rarity, lift: string)
 	return lifts ~= nil and lifts[lift] == true
 end
 
+-- What a piece of this rarity and look gives: its rarity's numbers, or a character's own gear's (GearStatsConfig.QuestGear).
+local function numbersOf(rarity: GearStatsConfig.Rarity, look: string?): { technique: number, trainingSpeed: number }
+	local set = if look and rarity.id == "Legendary" then GearStats.setOf(look) else nil
+	return if set and set.questGear then GearStatsConfig.QuestGear else rarity
+end
+
 -- The crate with this id, or nil. Safe with anything a client sends.
 function GearStats.crate(id: any): GearStatsConfig.Crate?
 	for _, crate in ipairs(GearStatsConfig.Crates) do
@@ -88,8 +94,9 @@ function GearStats.crate(id: any): GearStatsConfig.Crate?
 end
 
 -- What this crate gives: its rarity by the odds (with the opener's `luck` applied, LuckConfig.rarityOdds: the server
--- passes the player's; 1 or nil = the plain odds), with one of its item's looks.
-function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: number?): Piece
+-- passes the player's; 1 or nil = the plain odds), with one of its item's looks. `forced` = this rarity whatever the odds
+-- (the admin panel and Studio tests).
+function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: number?, forced: string?): Piece
 	local slotId = crate.slot
 	local category: string? = crate.category
 	if category == nil then
@@ -97,13 +104,6 @@ function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: numb
 			if slot.id == slotId then
 				category = slot.category
 			end
-		end
-	end
-	local looks: { string } = {}
-	for _, item in ipairs(ShopConfig.Items) do
-		-- (a reward-only look, the TTT singlet, never comes out of a crate)
-		if item.category == category and not item.rewardOnly then
-			table.insert(looks, item.id)
 		end
 	end
 	local pick = random:NextNumber()
@@ -117,7 +117,24 @@ function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: numb
 			break
 		end
 	end
-	return { slot = slotId, rarity = rarity, look = looks[random:NextInteger(1, #looks)] }
+	if forced and GearStats.rarity(forced) then
+		rarity = forced
+	end
+	-- Its look: one kept for this rarity (a Legendary is always a set's piece), else any ordinary one.
+	local own: { string } = {}
+	local looks: { string } = {}
+	for _, item in ipairs(ShopConfig.Items) do
+		-- (a reward-only look, the TTT singlet, never comes out of a crate)
+		if item.category == category and not item.rewardOnly then
+			if item.onlyRarity == rarity then
+				table.insert(own, item.id)
+			elseif item.onlyRarity == nil then
+				table.insert(looks, item.id)
+			end
+		end
+	end
+	local from = if #own > 0 then own else looks
+	return { slot = slotId, rarity = rarity, look = from[random:NextInteger(1, #from)] }
 end
 
 -- Whether a saved inventory has passed the coach's test for this suit (GAME_DESIGN §35.12).
@@ -170,25 +187,103 @@ function GearStats.wornRarities(inventory: any): { [string]: string }
 	return worn
 end
 
--- What pieces of these rarities (slot -> rarity) add to effective technique on `lift`.
-function GearStats.techniqueBonus(worn: { [string]: string }, lift: string): number
+-- What pieces of these rarities (slot -> rarity) and `looks` (slot -> look) add to effective technique on `lift`.
+function GearStats.techniqueBonus(worn: { [string]: string }, lift: string, looks: { [string]: string }): number
 	local total = 0
 	for slot, rarityId in pairs(worn) do
 		local rarity = GearStats.rarity(rarityId)
 		if rarity and helps(slot, rarity, lift) then
-			total += rarity.technique
+			total += numbersOf(rarity, looks[slot]).technique
 		end
 	end
 	return total
 end
 
+-- slot -> look (ShopConfig id) for the same worn pieces as wornRarities.
+function GearStats.wornLooks(inventory: any): { [string]: string }
+	local looks: { [string]: string } = {}
+	for slot in pairs(GearStats.wornRarities(inventory)) do
+		local look = inventory.pieces[inventory.wearingPieces[slot]].look
+		if typeof(look) == "string" then
+			looks[slot] = look
+		end
+	end
+	return looks
+end
+
+-- How many of a set's slots these looks (slot -> ShopConfig id) fill.
+function GearStats.setCount(set: GearStatsConfig.Set, looks: { [string]: string }): number
+	local count = 0
+	for _, slot in ipairs(set.slots) do
+		local item = if looks[slot] then ShopConfig.find(looks[slot]) else nil
+		if item and item.set == set.id then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- The set worn in full, or nil.
+function GearStats.fullSet(looks: { [string]: string }): GearStatsConfig.Set?
+	for _, set in ipairs(GearStatsConfig.Sets) do
+		if GearStats.setCount(set, looks) == #set.slots then
+			return set
+		end
+	end
+	return nil
+end
+
+-- The set a look belongs to, or nil.
+function GearStats.setOf(look: string): GearStatsConfig.Set?
+	local item = ShopConfig.find(look)
+	for _, set in ipairs(GearStatsConfig.Sets) do
+		if item and item.set == set.id then
+			return set
+		end
+	end
+	return nil
+end
+
+-- A look's own small boost (an accessory, ShopConfig `boost`), or nil.
+local function boostOf(look: string?): { text: string, technique: number?, lift: string?, jobCoins: number? }?
+	local item = if look then ShopConfig.find(look) else nil
+	return if item then item.boost else nil
+end
+
+-- What the worn accessory adds to effective technique on `lift`, from these looks (slot -> ShopConfig id).
+function GearStats.accessoryTechnique(looks: { [string]: string }, lift: string): number
+	local boost = boostOf(looks.Accessory)
+	return if boost and boost.technique and (boost.lift == nil or boost.lift == lift) then boost.technique else 0
+end
+
+-- What the worn accessory adds to the coins of the gym people's jobs (0.03 = 3% more).
+function GearStats.jobCoins(inventory: any): number
+	local boost = boostOf(GearStats.wornLooks(inventory).Accessory)
+	return if boost and boost.jobCoins then boost.jobCoins else 0
+end
+
+-- Whether a piece may be scrapped: not one that is earned only once (ShopConfig `keep`).
+function GearStats.canScrap(piece: Piece): boolean
+	local item = ShopConfig.find(piece.look)
+	return not (item ~= nil and item.keep == true)
+end
+
+-- Everything a saved inventory's worn gear adds to effective technique on `lift`: its pieces, a full set's bonus and the
+-- worn accessory's own boost.
+function GearStats.wornTechnique(inventory: any, lift: string): number
+	local looks = GearStats.wornLooks(inventory)
+	local set = GearStats.fullSet(looks)
+	return GearStats.techniqueBonus(GearStats.wornRarities(inventory), lift, looks) + (if set then set.technique else 0)
+		+ GearStats.accessoryTechnique(looks, lift)
+end
+
 -- What they add to technique training speed on `lift` (0.1 = +10%), up to the cap.
-function GearStats.trainingSpeed(worn: { [string]: string }, lift: string): number
+function GearStats.trainingSpeed(worn: { [string]: string }, lift: string, looks: { [string]: string }): number
 	local total = 0
 	for slot, rarityId in pairs(worn) do
 		local rarity = GearStats.rarity(rarityId)
 		if rarity and helps(slot, rarity, lift) then
-			total += rarity.trainingSpeed
+			total += numbersOf(rarity, looks[slot]).trainingSpeed
 		end
 	end
 	return math.min(total, GearStatsConfig.MaxTrainingSpeed)
@@ -204,16 +299,22 @@ function GearStats.pieceName(piece: Piece): string
 	return string.upper(piece.rarity .. " " .. (if item then item.name else "gear"))
 end
 
--- "+2 TECHNIQUE  ·  +5% TRAINING".
-function GearStats.statText(rarityId: string): string
+-- A technique amount as screens show it: 1.5 -> "15" (GearStatsConfig.ShownPerPoint).
+function GearStats.shown(technique: number): string
+	return string.format("%d", math.floor(technique * GearStatsConfig.ShownPerPoint + 0.5))
+end
+
+-- "+20 TECHNIQUE  ·  +5% TRAINING".
+function GearStats.statText(rarityId: string, look: string?): string
 	local rarity = GearStats.rarity(rarityId)
 	if rarity == nil then
 		return ""
 	end
 	if rarity.onlyLift then
-		return string.format("+%s TECHNIQUE ON %s", tostring(rarity.technique), string.upper(rarity.onlyLift))
+		return string.format("+%s TECHNIQUE ON %s", GearStats.shown(rarity.technique), string.upper(rarity.onlyLift))
 	end
-	return string.format("+%s TECHNIQUE  ·  +%d%% TRAINING", tostring(rarity.technique), math.floor(rarity.trainingSpeed * 100 + 0.5))
+	local gives = numbersOf(rarity, look)
+	return string.format("+%s TECHNIQUE  ·  +%d%% TRAINING", GearStats.shown(gives.technique), math.floor(gives.trainingSpeed * 100 + 0.5))
 end
 
 -- "SQUAT AND BENCH": which lifts a slot's pieces help.
@@ -231,6 +332,17 @@ function GearStats.liftsText(slot: string): string
 	return table.concat(names, " AND ")
 end
 
+-- What a piece gives, in two lines: the numbers, and what they are for (an accessory's own boost; an outfit is looks only).
+function GearStats.pieceText(piece: Piece): (string, string)
+	if piece.slot == "Accessory" then
+		local boost = boostOf(piece.look)
+		return if boost then boost.text else "Looks only.", "One accessory counts at a time."
+	elseif piece.slot == "Outfit" then
+		return "Looks only.", "It goes out of sight by itself while you lift."
+	end
+	return GearStats.statText(piece.rarity, piece.look), "MAKES " .. GearStats.liftsText(piece.slot) .. " EASIER"
+end
+
 -- The lift's modifier source (ModifierRegistry.register): the worn pieces' technique, on every lift the player makes.
 function GearStats.producer(context: any): ModifierSet.ModifierSet
 	local set = ModifierSet.create()
@@ -239,7 +351,7 @@ function GearStats.producer(context: any): ModifierSet.ModifierSet
 	if typeof(profile) ~= "table" or typeof(lift) ~= "string" then
 		return set
 	end
-	local bonus = GearStats.techniqueBonus(GearStats.wornRarities(profile.inventory), lift)
+	local bonus = GearStats.wornTechnique(profile.inventory, lift)
 	if bonus > 0 then
 		ModifierSet.add(set, { channel = ModifierChannel.EffectiveTechnique, operation = "Add", value = bonus, source = GearStats.SourceName })
 	end

@@ -20,8 +20,8 @@ local WChewsLayout = require(script.Parent:WaitForChild("WChewsLayout"))
 
 local KitchenConfig = {}
 
--- Coins per steak for a 24-hour cook (user's pick).
-KitchenConfig.PricePerSteak = 25
+-- Coins per steak for a 24-hour cook (user's pick: 25; every coin number times 10 on 2026-12-24, CoinConfig).
+KitchenConfig.PricePerSteak = 250
 -- (Before the cook timer, each steak added this many seconds of cooking. Kept for reference; unused.)
 KitchenConfig.SecondsPerSteak = 10
 -- The longest cook, and so the longest boost (user 2026-11-23: "24 hours"). The boost bars drain over this.
@@ -40,7 +40,7 @@ KitchenConfig.MaxSteaksPerCook = 250
 	ONE cook at a time: the cooker holds steaks OR meals (the user's pick), so a cook has a kind. Since 2026-11-23 the
 	cook timer and the +150% cap apply to meals too (§41.5).
 ]]
-KitchenConfig.PricePerMeal = 50
+KitchenConfig.PricePerMeal = 500
 -- (Before the cook timer, each meal added this many seconds. Unused.)
 KitchenConfig.SecondsPerMeal = 20
 

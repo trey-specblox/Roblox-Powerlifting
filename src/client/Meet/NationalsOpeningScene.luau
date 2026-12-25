@@ -251,7 +251,7 @@ local function placeCoach(current: Scene)
 	-- The staff standing near (the caller, by the first seats): out of the picture on this screen while the coach
 	-- talks, as a film crew clears the background (Studio 2026-12-19: the caller, 4 studs behind the coach, put his bald
 	-- head on top of Squatavious's hair). Never another player.
-	for _, humanoid in ipairs(Workspace:GetDescendants()) do
+	for _, humanoid in ipairs(Workspace:QueryDescendants("Humanoid")) do
 		if humanoid:IsA("Humanoid") then
 			local body = humanoid.Parent
 			local bodyRoot = body and body:FindFirstChild("HumanoidRootPart")
@@ -322,7 +322,7 @@ end
 -- The bodies near `centre` other than `ignore` (looked up once per coach shot: the whole world is searched).
 local function bodiesNear(centre: Vector3, ignore: { Instance }): { Model }
 	local found: { Model } = {}
-	for _, humanoid in ipairs(Workspace:GetDescendants()) do
+	for _, humanoid in ipairs(Workspace:QueryDescendants("Humanoid")) do
 		if humanoid:IsA("Humanoid") then
 			local body = humanoid.Parent
 			local root = body and body:FindFirstChild("HumanoidRootPart")

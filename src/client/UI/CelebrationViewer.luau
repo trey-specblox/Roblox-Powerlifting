@@ -32,6 +32,7 @@ local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("Ce
 local EntranceConfig = require(Shared:WaitForChild("Config"):WaitForChild("EntranceConfig"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local StationAnimationConfig = require(Shared:WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
+local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local EmoteConfig = require(Shared:WaitForChild("Config"):WaitForChild("EmoteConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
@@ -60,6 +61,7 @@ type Screen = {
 	gui: ScreenGui,
 	title: TextLabel,
 	stage: CelebrationStage.Stage,
+	still: ImageLabel,
 	list: ScrollingFrame,
 	rows: { [string]: TextButton },
 	name: TextLabel,
@@ -105,7 +107,18 @@ type Item = {
 	entrance: EntranceConfig.Entrance?,
 	failStyle: string?,
 	emote: EmoteConfig.Emote?,
+	picture: string?, -- (a gear set's own move: a still in place of the figure)
 }
+
+-- "RYO TACHI'S, WON AT HYPE MAN" for a character's own move.
+local function whose(id: string?): string
+	for _, person in ipairs(GymPeopleConfig.People) do
+		if person.id == id then
+			return string.upper(person.name) .. "'S, " .. (if person.away then "NOT IN THE GYM YET" else "WON AT HYPE MAN")
+		end
+	end
+	return "WON AT HYPE MAN"
+end
 
 -- Each list in rarity order (the config's own order within each).
 local function ordered(): { [string]: { Item } }
@@ -130,7 +143,8 @@ local function ordered(): { [string]: { Item } }
 				table.insert(lists.Entrance, {
 					id = id, name = entrance.name, rarity = entrance.rarity, description = entrance.description,
 					entrance = entrance,
-					facts = string.format("The walk style at every meet  ·  then the %.1f s hype move at the bar", entrance.hypeSeconds),
+					facts = if entrance.quickSetup then "The walk style at every meet  ·  then straight into the lift, with its own set-up"
+						else string.format("The walk style at every meet  ·  then the %.1f s hype move at the bar", entrance.hypeSeconds),
 				})
 			end
 		end
@@ -153,6 +167,36 @@ local function ordered(): { [string]: { Item } }
 				})
 			end
 		end
+		-- (the gear sets' own, won at Hype Man like the rest: shown as a still)
+		for _, celebration in ipairs(CelebrationConfig.SetList) do
+			if celebration.rarity == rarity then
+				table.insert(lists.Celebration, {
+					id = celebration.id, name = celebration.name, rarity = rarity, description = celebration.description,
+					celebration = celebration, picture = celebration.picture or "",
+					facts = string.format("%.1f s  ·  %s  ·  %s", celebration.seconds, celebration.source, whose(celebration.from)),
+				})
+			end
+		end
+		for _, id in ipairs(EntranceConfig.SetOrder) do
+			local entrance = EntranceConfig.Entrances[id]
+			if entrance.rarity == rarity then
+				table.insert(lists.Entrance, {
+					id = id, name = entrance.name, rarity = rarity, description = entrance.description, entrance = entrance,
+					picture = entrance.picture or "",
+					facts = "The walk at every meet, then the hype move at the bar  ·  " .. whose(entrance.from),
+				})
+			end
+		end
+		for _, id in ipairs(StationAnimationConfig.SetFailOrder) do
+			local style = StationAnimationConfig.SetFails[id]
+			if style.rarity == rarity then
+				table.insert(lists.Fail, {
+					id = id, name = style.name, rarity = rarity, description = style.description, failStyle = id,
+					picture = style.picture or "",
+					facts = "Every missed lift at every meet  ·  " .. whose(style.from),
+				})
+			end
+		end
 	end
 	return lists
 end
@@ -164,6 +208,17 @@ local function playChosen()
 	local current = screen
 	local item = ORDER[index]
 	if current == nil or item == nil then
+		return
+	end
+	current.still.Visible = item.picture ~= nil
+	-- (a still has no other side and no speed)
+	for _, button in pairs(current.viewButtons) do
+		button.Visible = item.picture == nil
+	end
+	current.slow.Visible = item.picture == nil and (kind == "Celebration" or kind == "Emote")
+	if item.picture then
+		CelebrationStage.stop(current.stage)
+		current.still.Image = item.picture
 		return
 	end
 	if item.failStyle then
@@ -297,6 +352,17 @@ local function build(): Screen
 	-- The stage.
 	local stage = CelebrationStage.new(body, UDim2.fromOffset(MARGIN, 40), UDim2.fromOffset(VIEW_SIZE.X, VIEW_SIZE.Y))
 
+	local still = Instance.new("ImageLabel")
+	still.Name = "Still"
+	still.Position = UDim2.fromOffset(MARGIN, 40)
+	still.Size = UDim2.fromOffset(VIEW_SIZE.X, VIEW_SIZE.Y)
+	still.BackgroundColor3 = C.navyDeep
+	still.BorderSizePixel = 0
+	still.ScaleType = Enum.ScaleType.Crop
+	still.Visible = false
+	still.ZIndex = 5
+	still.Parent = body
+
 	-- Under the stage: the counter, the views, slow motion; then prev / replay / next.
 	local underY = 40 + VIEW_SIZE.Y + 10
 	local counter = UIStyle.text(body, "Counter", UDim2.fromOffset(MARGIN, underY), UDim2.fromOffset(90, 36), SIZES.body,
@@ -391,7 +457,7 @@ local function build(): Screen
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return {
-		gui = gui, title = title, stage = stage, list = list, rows = rows, name = name,
+		gui = gui, title = title, stage = stage, still = still, list = list, rows = rows, name = name,
 		rarity = rarity, facts = facts, about = about, counter = counter, status = status, slow = slow,
 		viewButtons = viewButtons, adminButtons = { playOnMe, makeMine },
 	}
@@ -434,7 +500,7 @@ function CelebrationViewer.open(admin: boolean?, whenClosed: (() -> ())?, listKi
 	placeCamera()
 	show()
 	if not asAdmin then
-		current.status.Text = "A spin can land on any of these but the Default."
+		current.status.Text = "A spin can land on any of these but the Default and the EARNED ones."
 	end
 	if not hasFigure then
 		current.status.Text = "No character to show yet: open it again once you've spawned."

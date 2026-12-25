@@ -342,7 +342,8 @@ local function sendState(player: Player, notice: string?)
 		liftHoursToday = liftHours,
 		-- With the gear they wear for this lift (§35.12).
 		techniqueRawPerHour = TechniqueTraining.baseRawPerHour() * (1 + (if selection and selection.lift and data
-			then GearStats.trainingSpeed(GearStats.wornRarities((data :: any).inventory), selection.lift) else 0)),
+			then GearStats.trainingSpeed(GearStats.wornRarities((data :: any).inventory), selection.lift,
+				GearStats.wornLooks((data :: any).inventory)) else 0)),
 		techniquePrimaryShare = ProgressionConfig.DailyTraining.TechniquePrimaryShare,
 		techniqueStats = techniqueStats,
 		sessionGains = if session then table.clone(session.techniqueGains) else {},

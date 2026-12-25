@@ -27,6 +27,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RankConfig = require(Shared:WaitForChild("Config"):WaitForChild("RankConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 local MeetPlacing = require(Shared:WaitForChild("Meet"):WaitForChild("MeetPlacing"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -240,8 +241,8 @@ function RanksMenu.start()
 						local paid = answer.paid
 						if typeof(paid) == "table" and #paid.ranks > 0 then
 							status.TextColor3 = C.yellow
-							status.Text = string.format("+%d free crate%s, +%d coins%s", paid.crates, if paid.crates == 1 then "" else "s",
-								paid.coins, if paid.luckBoost then ", luck x2 for 24 hours" else "")
+							status.Text = string.format("+%d free crate%s, +%s coins%s", paid.crates, if paid.crates == 1 then "" else "s",
+								CoinConfig.format(paid.coins), if paid.luckBoost then ", luck x2 for 24 hours" else "")
 						end
 						setView(answer.view)
 					end
@@ -323,9 +324,13 @@ function RanksMenu.start()
 					row.Position, row.Size, row.TextSize = UDim2.fromOffset(8, 168 + (level - 1) * 24), UDim2.new(1, -12, 0, 22), 17
 					row.TextWrapped = false
 					row:SetAttribute("KeepSmall", true)
+				else
+					-- (the longest, "V  124.5 GL · crate + 5.4K", is a little wider than the card: it shrinks to one line)
+					make("UITextSizeConstraint", { MaxTextSize = row.TextSize, Parent = row })
+					row.TextWrapped, row.TextScaled = false, true
 				end
-				row.Text = string.format("%s  %s GL · 1 crate + %d", RankConfig.Roman[level],
-					if entry.points <= 0 then "any" else kgText(entry.points), entry.coins)
+				row.Text = string.format("%s  %s GL · crate + %s", RankConfig.Roman[level],
+					if entry.points <= 0 then "any" else kgText(entry.points), CoinConfig.short(entry.coins))
 				if entry.index == rank then
 					row.FontFace = UIStyle.heading()
 				end
@@ -429,6 +434,11 @@ function RanksMenu.start()
 						tier.Size = UDim2.new(1, -20, 0, 20)
 						how.Position, how.Size, how.TextSize = UDim2.fromOffset(10, 54), UDim2.new(1, -20, 0, 36), 15
 						how:SetAttribute("KeepSmall", true)
+					elseif have or progressFor(entry.id, current) == nil then
+						-- (no bar below it: the whole line, on two)
+						how.Size, how.TextSize = UDim2.new(1, -20, 0, 38), 15
+					else
+						how.TextSize = 14
 					end
 					if not have then
 						local fraction, words = progressFor(entry.id, current)

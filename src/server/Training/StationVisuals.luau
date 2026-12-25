@@ -557,6 +557,26 @@ function StationVisuals.loadBar(rack: Instance, kg: number)
 	end
 end
 
+-- A loaded bar of its own, no rack: for a scene shown away from a platform (SetSceneProps' DemoBar, client Meet/SenpuWalk).
+-- Its middle is at the world's origin. Nil when the template is missing.
+function StationVisuals.demoBar(kg: number): Model?
+	local template = wantedTemplate()
+	local shaft = template and template:FindFirstChild("Bar_Shaft")
+	local sleeves = template and template:FindFirstChild("Bar_Sleeves")
+	if template == nil or shaft == nil or sleeves == nil or not shaft:IsA("BasePart") or not sleeves:IsA("BasePart") then
+		return nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "DemoBar"
+	local barbell: Barbell = { model = model, template = template, shaft = shaft, parts = {}, fixed = 2, kg = 0,
+		restRadius = BarLoad.FullPlateRadius, frame = CFrame.identity, floorZ = nil }
+	addToBar(barbell, shaft, CFrame.identity)
+	addToBar(barbell, sleeves, shaft.CFrame:ToObjectSpace(sleeves.CFrame))
+	setLoad(barbell, BarLoad.forKg(kg))
+	model.WorldPivot = CFrame.identity
+	return model
+end
+
 -- The game's bar is asked for as soon as the server starts, so it is there before the first rack is built.
 barbell02()
 

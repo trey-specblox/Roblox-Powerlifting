@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetConfig"))
+local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local MeetFolder = Shared:WaitForChild("Meet")
 local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
 local LocalMeetRemotes = require(MeetFolder:WaitForChild("LocalMeetRemotes"))
@@ -240,8 +241,8 @@ function MeetStrip.build(parent: Instance, name: string): Strip
 		return holder.Visible and gui ~= nil and gui.Enabled and not away
 	end
 	strip.coins = function(change: number, reason: string)
-		table.insert(waiting, string.format('%s%d COINS  <font color="#%s">%s</font>', if change >= 0 then "+" else "-",
-			math.abs(change), P.white:ToHex(), string.upper(reason)))
+		table.insert(waiting, string.format('%s%s COINS  <font color="#%s">%s</font>', if change >= 0 then "+" else "-",
+			CoinConfig.format(math.abs(change)), P.white:ToHex(), string.upper(reason)))
 		if telling then
 			return
 		end

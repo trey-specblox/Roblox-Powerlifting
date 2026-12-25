@@ -110,7 +110,7 @@ end
 print("4. most a Local meet pays = two crates")
 do
 	local live = CoinConfig.LocalMeet
-	check("500 + 200 + 200 + 100 = 1,000", live.FinishBonus + live.PerfectBonus + live.PlaceBonus[1] + live.GymRecordBonus == 1000)
+	check("5,000 + 2,000 + 2,000 + 1,000 = 10,000", live.FinishBonus + live.PerfectBonus + live.PlaceBonus[1] + live.GymRecordBonus == 10000)
 end
 
 print(string.format("=== %d passed, %d failed ===", passed, failed))

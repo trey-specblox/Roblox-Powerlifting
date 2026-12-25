@@ -1,4 +1,6 @@
 --!strict
+--!native
+--!optimize 2
 --[[
 	MuscleGearFit: fits worn gear to ONE muscle body at run time (GAME_DESIGN §38.2). The muscle body has no fixed
 	builds, so a garment is not a model per build: it is one DESIGN, drawn afresh on whatever body it is given, from
@@ -25,6 +27,7 @@
 
 local AssetService = game:GetService("AssetService")
 
+local OutlineMaths = require(script.Parent:WaitForChild("OutlineMaths"))
 local MuscleGearSkin = require(script.Parent:WaitForChild("MuscleGearSkin"))
 
 local MuscleGearFit = {}
@@ -197,47 +200,7 @@ end
 -- ---------------------------------------------------------------- outlines
 
 -- 2D convex hull (monotone chain), counter-clockwise; points as { x, y }.
-local function hull(pts: { { number } }): { { number } }
-	table.sort(pts, function(a, b)
-		if a[1] ~= b[1] then
-			return a[1] < b[1]
-		end
-		return a[2] < b[2]
-	end)
-	local uniq: { { number } } = {}
-	for _, p in ipairs(pts) do
-		local last = uniq[#uniq]
-		if not (last and last[1] == p[1] and last[2] == p[2]) then
-			table.insert(uniq, p)
-		end
-	end
-	if #uniq < 3 then
-		return uniq
-	end
-	local function cross(o, a, b)
-		return (a[1] - o[1]) * (b[2] - o[2]) - (a[2] - o[2]) * (b[1] - o[1])
-	end
-	local lower: { { number } }, upper: { { number } } = {}, {}
-	for _, p in ipairs(uniq) do
-		while #lower >= 2 and cross(lower[#lower - 1], lower[#lower], p) <= 0 do
-			table.remove(lower)
-		end
-		table.insert(lower, p)
-	end
-	for i = #uniq, 1, -1 do
-		local p = uniq[i]
-		while #upper >= 2 and cross(upper[#upper - 1], upper[#upper], p) <= 0 do
-			table.remove(upper)
-		end
-		table.insert(upper, p)
-	end
-	table.remove(lower)
-	table.remove(upper)
-	for _, p in ipairs(upper) do
-		table.insert(lower, p)
-	end
-	return lower
-end
+local hull = OutlineMaths.hull
 
 -- The polygon's radius from (cx, cy) along each of the KF angles.
 local function radial(poly: { { number } }, cx: number, cy: number): { number }
@@ -327,6 +290,7 @@ local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, 
 	local rows: { { number }? } = table.create(n)
 	local known: { number } = {}
 	for i = 1, n do
+		OutlineMaths.breathe()
 		if #buckets[i] >= 6 then
 			rows[i] = if star then starRow(buckets[i], cx, cy) else radial(hull(buckets[i]), cx, cy)
 			table.insert(known, i)
@@ -358,6 +322,7 @@ local function newOutline(pts: { Vector3 }, cx: number, cy: number, z0: number, 
 	local function window(src: { { number } }, pick: (number, number) -> number): { { number } }
 		local out: { { number } } = table.create(n)
 		for i = 1, n do
+			OutlineMaths.breathe()
 			local row = table.clone(src[math.clamp(i - w, 1, n)])
 			for j = i - w + 1, i + w do
 				local other = src[math.clamp(j, 1, n)]
@@ -3098,6 +3063,7 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 	-- the shorts under one ring of the shirt, by column: the furthest out near each column (the cloth between two columns
 	-- is a straight line), the same left and right, and eased round so the shorts' own steps do not show
 	local function seatRow(z: number, low: number, high: number): { number }
+		OutlineMaths.breathe()
 		local far = table.create(K, 0)
 		for k = 0, K - 1 do
 			local r = 0
@@ -3932,6 +3898,7 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 	-- skin on the front of each shoulder). Under the sleeve the cloth lies deeper (TOP_SUNK), and a trained chest came up
 	-- to 0.02 through it there: covered while the arms hang, bare once they turn back to hold a bar.
 	if seam then
+		OutlineMaths.breathe()
 		liftOffSkin(vPos, outFaces, pUpper, cy, zPit - 0.15 * tf, TOP_SKIN_CLEAR)
 	end
 	-- THE EDGES TURN IN TO THE SKIN: every open edge (the collar, a tank's armholes, the hem) gets a strip from the edge
@@ -4115,6 +4082,9 @@ function MuscleGearFit.top(body: Instance, rest: { [string]: CFrame }, jointAt: 
 		local got = rawShares[key]
 		if got == nil then
 			got = {}
+			if d % 60 == 0 then
+				OutlineMaths.breathe()
+			end
 			local _, tri, u, v = seatAt(TAU * (d % SEAT_DIRS) / SEAT_DIRS, h * seatStep)
 			if tri and bottoms then
 				for e, w in ipairs({ 1 - u - v, u, v }) do

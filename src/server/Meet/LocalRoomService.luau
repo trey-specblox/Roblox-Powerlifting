@@ -581,10 +581,10 @@ local function drawRewards(holder: Frame, levelId: string)
 		index += 1
 		rewardRow(holder, index, top, picture, what, get, colour, draw)
 	end
-	row(REWARD_PICTURES.coins, "FINISH", string.format("+%d coins", coins.FinishBonus * pot), GOLD)
-	row(REWARD_PICTURES.coins, "TOP 3", string.format("+%d / %d / %d coins", bonus[1] * pot, bonus[2] * pot, bonus[3] * pot),
-		GOLD)
-	row(REWARD_PICTURES.lights, "9 FOR 9", string.format("+%d coins", coins.PerfectBonus * pot), GOLD)
+	row(REWARD_PICTURES.coins, "FINISH", string.format("+%s coins", CoinConfig.format(coins.FinishBonus * pot)), GOLD)
+	row(REWARD_PICTURES.coins, "TOP 3", string.format("+%s / %s / %s coins", CoinConfig.short(bonus[1] * pot), CoinConfig.short(bonus[2] * pot),
+		CoinConfig.short(bonus[3] * pot)), GOLD) -- (short: three full numbers don't fit the row)
+	row(REWARD_PICTURES.lights, "9 FOR 9", string.format("+%s coins", CoinConfig.format(coins.PerfectBonus * pot)), GOLD)
 	if ladder > 0 then
 		row(nil, "LADDER: 1ST", string.format("%d pts", (places[1] + finish) * ladder), nil, drawLadder)
 	end

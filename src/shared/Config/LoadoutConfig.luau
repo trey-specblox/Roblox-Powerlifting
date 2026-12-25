@@ -20,6 +20,8 @@
 local ConfigFolder = script.Parent
 local CelebrationConfig = require(ConfigFolder:WaitForChild("CelebrationConfig"))
 local EntranceConfig = require(ConfigFolder:WaitForChild("EntranceConfig"))
+local GymPeopleConfig = require(ConfigFolder:WaitForChild("GymPeopleConfig"))
+local GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig"))
 local StationAnimationConfig = require(ConfigFolder:WaitForChild("StationAnimationConfig"))
 
 local LoadoutConfig = {}
@@ -73,7 +75,7 @@ function LoadoutConfig.isItem(kind: string, id: any): boolean
 	if kind == "Entrance" then
 		return EntranceConfig.get(id) ~= nil
 	elseif kind == "Fail" then
-		return id == "Default" or StationAnimationConfig.FailStyles[id] ~= nil
+		return StationAnimationConfig.failStyle(id) ~= nil
 	elseif kind == "Celebration" then
 		return CelebrationConfig.byId[id] ~= nil
 	end
@@ -82,11 +84,28 @@ end
 
 export type Item = { id: string, name: string, rarity: string, description: string }
 
+-- A still of a character's own move (their scenes are code, which a menu's little figure can't play), or nil.
+function LoadoutConfig.pictureOf(kind: string, id: string): string?
+	if kind == "Entrance" then
+		local entrance = EntranceConfig.get(id)
+		return if entrance then entrance.picture else nil
+	elseif kind == "Fail" then
+		local style = StationAnimationConfig.SetFails[id]
+		return if style then style.picture else nil
+	end
+	local celebration = CelebrationConfig.byId[id]
+	return if celebration then celebration.picture else nil
+end
+
 -- Everything of a kind, Default first then by rarity (each config's own order within a rarity).
 function LoadoutConfig.items(kind: string): { Item }
 	local all: { Item } = {}
 	if kind == "Entrance" then
 		for _, id in ipairs(EntranceConfig.Order) do
+			local entrance = EntranceConfig.Entrances[id]
+			table.insert(all, { id = id, name = entrance.name, rarity = entrance.rarity, description = entrance.description })
+		end
+		for _, id in ipairs(EntranceConfig.SetOrder) do
 			local entrance = EntranceConfig.Entrances[id]
 			table.insert(all, { id = id, name = entrance.name, rarity = entrance.rarity, description = entrance.description })
 		end
@@ -97,8 +116,17 @@ function LoadoutConfig.items(kind: string): { Item }
 				table.insert(all, { id = id, name = style.name, rarity = style.rarity, description = style.description })
 			end
 		end
+		for _, id in ipairs(StationAnimationConfig.SetFailOrder) do
+			local style = StationAnimationConfig.SetFails[id]
+			table.insert(all, { id = id, name = style.name, rarity = style.rarity, description = style.description })
+		end
 	elseif kind == "Celebration" then
 		for _, celebration in ipairs(CelebrationConfig.List) do
+			table.insert(all, {
+				id = celebration.id, name = celebration.name, rarity = celebration.rarity, description = celebration.description,
+			})
+		end
+		for _, celebration in ipairs(CelebrationConfig.SetList) do
 			table.insert(all, {
 				id = celebration.id, name = celebration.name, rarity = celebration.rarity, description = celebration.description,
 			})
@@ -120,6 +148,97 @@ function LoadoutConfig.items(kind: string): { Item }
 		return position[a] < position[b]
 	end)
 	return all
+end
+
+--[[
+	What a spin at Hype Man can land on. The characters' own moves (GymQuestConfig.Lines' `rolls`, user 2026-12-24:
+	"everything should be rollable") are in it, marked `from`; a character who is not in the gym (GymPeopleConfig `away`)
+	has theirs left out. The server's roll and the spin card both read this list, so they can't disagree.
+
+	LEGENDARY is only the characters' moves (user 2026-12-24: "legendaries will be the stuff that can give you a part of a
+	quest"). One is never won twice: once a player owns every one there is, a Legendary roll lands on the next rarity
+	down (spinHas, which the card's odds read too).
+]]
+export type SpinItem = { id: string, name: string, rarity: string, description: string, from: string?, picture: string? }
+
+local setMoves: { [string]: { [string]: { from: string, picture: string? } } } = { Entrance = {}, Celebration = {}, Fail = {} }
+for _, person in ipairs(GymPeopleConfig.People) do
+	local line = GymQuestConfig.Lines[person.id]
+	if line and not person.away then
+		for _, move in ipairs(line.rolls) do
+			setMoves[move.kind][move.id] = { from = person.id, picture = LoadoutConfig.pictureOf(move.kind, move.id) }
+		end
+	end
+end
+
+local spinPools: { [string]: { SpinItem } } = {}
+function LoadoutConfig.spinPool(kind: string): { SpinItem }
+	local known = spinPools[kind]
+	if known then
+		return known
+	end
+	local usual: { [string]: boolean } = {}
+	if kind == "Entrance" then
+		for _, id in ipairs(EntranceConfig.Order) do
+			usual[id] = true
+		end
+	elseif kind == "Fail" then
+		for _, id in ipairs(StationAnimationConfig.FailStyleOrder) do
+			usual[id] = true
+		end
+	else
+		for _, celebration in ipairs(CelebrationConfig.List) do
+			usual[celebration.id] = true
+		end
+	end
+	local out: { SpinItem } = {}
+	for _, item in ipairs(LoadoutConfig.items(kind)) do
+		local own = setMoves[kind] and setMoves[kind][item.id]
+		if item.rarity ~= "Default" and (own or usual[item.id]) then
+			table.insert(out, { id = item.id, name = item.name, rarity = item.rarity, description = item.description,
+				from = if own then own.from else nil, picture = if own then own.picture else nil })
+		end
+	end
+	spinPools[kind] = out
+	return out
+end
+
+-- The rarities a spin of `kind` can still land on: a character's move they own no longer counts.
+function LoadoutConfig.spinHas(kind: string, owns: (string) -> boolean): { [string]: boolean }
+	local has = {}
+	for _, item in ipairs(LoadoutConfig.spinPool(kind)) do
+		if item.from == nil or not owns(item.id) then
+			has[item.rarity] = true
+		end
+	end
+	return has
+end
+
+-- How many more spins of `kind` until a Legendary is certain (1 = the next one), from the spins since the last (`count`).
+-- Nil when there is none left to win.
+function LoadoutConfig.sureIn(kind: string, count: number?, owns: (string) -> boolean): number?
+	if not LoadoutConfig.isKind(kind) or not LoadoutConfig.spinHas(kind, owns).Legendary then
+		return nil
+	end
+	local most = CelebrationConfig.Spin.sureWithin
+	local since = if typeof(count) == "number" and count == count then math.clamp(math.floor(count), 0, most - 1) else 0
+	return most - since
+end
+
+-- One of a kind's things of `rarity`, or nil when it has none. `owns` says what the player has; `next` gives 0 to 1.
+function LoadoutConfig.spinPick(kind: string, rarity: string, owns: (string) -> boolean, next: () -> number): string?
+	local usual, set = {}, {}
+	for _, item in ipairs(LoadoutConfig.spinPool(kind)) do
+		if item.rarity == rarity then
+			if item.from == nil then
+				table.insert(usual, item.id)
+			elseif not owns(item.id) then
+				table.insert(set, item.id)
+			end
+		end
+	end
+	local from = if #set > 0 then set else usual
+	return if #from > 0 then from[math.min(#from, 1 + math.floor(next() * #from))] else nil
 end
 
 -- The slot used on an attempt (1, 2, 3; anything else is the nearest).

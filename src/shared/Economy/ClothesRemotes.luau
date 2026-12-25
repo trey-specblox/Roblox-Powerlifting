@@ -12,6 +12,9 @@
 			Puts on one piece; the server checks the kind, the item, that it's theirs and the colour, then redresses.
 		SetGearOn      client -> server  (on: boolean) -> (ok, message, ClothesView?)
 			The gear toggle; the server saves it and redresses.
+		ClothesMissing client -> server  (figure: Model, names: { string })   (a RemoteEvent)
+			Pieces of a body's outfit never arrived here (client MuscleWearGate): the server makes those anew. It
+			changes nothing anyone wears or owns.
 ]]
 
 local ClothesRemotes = {}
@@ -20,6 +23,7 @@ ClothesRemotes.FOLDER = "ClothesRemotes"
 ClothesRemotes.GET = "GetClothes"
 ClothesRemotes.SET = "SetClothing"
 ClothesRemotes.GEAR = "SetGearOn"
+ClothesRemotes.MISSING = "ClothesMissing"
 
 export type ClothesView = {
 	outfit: { [string]: { item: string, colour: string } },
@@ -34,6 +38,7 @@ export type RemoteSet = {
 	get: RemoteFunction,
 	set: RemoteFunction,
 	gear: RemoteFunction,
+	missing: RemoteEvent,
 }
 
 function ClothesRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
@@ -54,7 +59,13 @@ function ClothesRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
 		made.Parent = folder
 		return made
 	end
-	return { get = make(ClothesRemotes.GET), set = make(ClothesRemotes.SET), gear = make(ClothesRemotes.GEAR) }
+	local missing = (folder :: Instance):FindFirstChild(ClothesRemotes.MISSING)
+	if missing == nil then
+		missing = Instance.new("RemoteEvent")
+		;(missing :: Instance).Name = ClothesRemotes.MISSING
+		;(missing :: Instance).Parent = folder
+	end
+	return { get = make(ClothesRemotes.GET), set = make(ClothesRemotes.SET), gear = make(ClothesRemotes.GEAR), missing = missing :: RemoteEvent }
 end
 
 -- Waits for the remotes to replicate. Client only.
@@ -64,6 +75,7 @@ function ClothesRemotes.waitForClient(replicatedStorage: Instance): RemoteSet
 		get = folder:WaitForChild(ClothesRemotes.GET) :: RemoteFunction,
 		set = folder:WaitForChild(ClothesRemotes.SET) :: RemoteFunction,
 		gear = folder:WaitForChild(ClothesRemotes.GEAR) :: RemoteFunction,
+		missing = folder:WaitForChild(ClothesRemotes.MISSING) :: RemoteEvent,
 	}
 end
 

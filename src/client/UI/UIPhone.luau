@@ -10,7 +10,7 @@
 
 		PANEL    the size a full menu's panel gets on a phone (it then fills the screen between the top bar and BACK)
 		take     moves the pieces standing in a rectangle of the desktop layout into a box of their own, `scale` times as big
-		sides    hides the coin chip and the REWARDS button while the menu is open (half of them stuck out behind it)
+		sides    hides the coin chip the REWARDS and QUESTS buttons and the small quest list while the menu is open (half of them stuck out behind it)
 		tabs     a row of big tabs; returns the buttons and a function that marks one as picked
 ]]
 
@@ -61,13 +61,14 @@ function UIPhone.sides(gui: ScreenGui, holder: GuiObject)
 	local function sync()
 		if holder.Visible and gui.Enabled then
 			local screens = Players.LocalPlayer:WaitForChild("PlayerGui")
-			local coins, rewards = screens:FindFirstChild("Coins"), screens:FindFirstChild("DailyRewards")
+			local coins = screens:FindFirstChild("Coins")
 			if coins and coins:IsA("ScreenGui") and coins.Enabled then
 				coins.Enabled = false
 				hidden[coins] = "Enabled"
 			end
-			for _, name in ipairs({ "Tab", "BoostNote" }) do
-				local piece = rewards and rewards:FindFirstChild(name)
+			for _, at in ipairs({ { "DailyRewards", "Tab" }, { "DailyRewards", "BoostNote" }, { "Quests", "Tab" }, { "QuestTracker", "Box" } }) do
+				local screen = screens:FindFirstChild(at[1])
+				local piece = screen and screen:FindFirstChild(at[2], true)
 				if piece and piece:IsA("GuiObject") and piece.Visible then
 					piece.Visible = false
 					hidden[piece] = "Visible"

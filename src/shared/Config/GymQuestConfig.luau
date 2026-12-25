@@ -15,16 +15,34 @@
 		Deliver    take something to the person `to`, who pays (`received` is what they say)
 		GoodLifts  `need` good lifts in finished meets
 		Cook       start a cook with the chef at W Chews
+		Carry      `need` deliveries made for anybody (set quests only)
+		WinMeet    win `need` meets at Regional level or better (set quests only)
+		CleanLift  `need` meets finished with every attempt of `lift` good, 3 of 3 (set quests only)
+		PerfectMeet `need` meets finished with every attempt good, 9 of 9 (set quests only)
+		(a meet counts once it is over and has a total: a bomb-out saves nothing, a Mock Meet doesn't count; and only with
+		real weights: CleanShares)
+
+	SET QUESTS (Lines, 2026-12-24; GAME_DESIGN §40.3): a person who gives a whole gear set has a line of steps instead of
+	daily jobs. Each step is taken from them, done and paid like a job, but it is kept for good, waits for no day, comes
+	after the one before it and does not count against the daily limits. It pays gear and accessories (`pieces`), each once.
+	THE CHARACTER'S MOVES COME FIRST (user 2026-12-24: "everything should be rollable like the walk out entrance all of
+	that, once a player unlocks everything then he gets the quest line to unlock stuff like knee sleeves belt wrist wraps
+	singlet"): their walk-out, celebration and fail (`rolls`) are won at Hype Man's spin (LoadoutConfig.spinPool), and the
+	line only opens to a player who owns all of them. A step already taken before this rule stays taken.
 
 	A job never pays Competition Number, technique or anything else a lifter has to earn: coins, luck spins, a coin boost,
 	a Stat Gain Booster (better training gains for a while), or a cook skip. The coaches' daily quests (QuestConfig) are
 	apart from these and stay the only ones that pay strength.
 
-	[PROVISIONAL] amounts and times. A finished meet pays 500 to 1,000 coins and the smallest booster costs 750, so the
+	[PROVISIONAL] amounts and times. A finished meet pays 5,000 to 10,000 coins and the smallest booster costs 7,500, so the
 	jobs are capped: MaxActive at once, MaxPaidPerDay.
 ]]
 
+local CoinConfig = require(script.Parent:WaitForChild("CoinConfig"))
+
 export type Grant = { kind: string, amount: number?, count: number?, size: string?, minutes: number?, factor: number?, meets: number? }
+export type Piece = { slot: string, rarity: string, look: string, name: string }
+export type Move = { kind: string, id: string, name: string }
 export type Job = {
 	kind: string,
 	need: number,
@@ -37,9 +55,25 @@ export type Job = {
 	to: string?,
 	received: string?,
 	pays: { Grant },
+	pieces: { Piece }?, -- set quests only
+	-- Set quests only, the mystery (user 2026-12-24: "make the anime gear set stuff more mysterious ... makes players curious on
+	-- what this quest is going to give, let them know its worth it"): the quest's own name, a clue on the board, and what they
+	-- answer to "What will I get?". None of them says what it is: that is told when it is earned.
+	title: string?,
+	clue: string?,
+	tease: string?,
 }
+-- `rolls`: the character's own moves, won at Hype Man; the line opens to a player who owns every one of them. `locked`:
+-- what the person says until then.
+-- `rule`: a line on the quest board about what counts. `promise`: why it is worth it, without saying what it is.
+export type Line = { set: string, rolls: { Move }, locked: string, steps: { Job }, after: string, rule: string?, promise: string,
+	yes: string, no: string } -- what they say when a quest is taken, or not now
 
 local GymQuestConfig = {}
+
+-- CleanLift and PerfectMeet: the least an attempt may weigh to count, as a share of the Competition Number the lifter came
+-- in with (user 2026-12-24: "the 2nd attempt has to be 100%, 3rd can be 105%"). The first may be anything.
+GymQuestConfig.CleanShares = { [2] = 1.00, [3] = 1.05 } :: { [number]: number }
 
 GymQuestConfig.MaxActive = 2
 GymQuestConfig.MaxPaidPerDay = 4
@@ -60,18 +94,18 @@ GymQuestConfig.Jobs = {
 	FrontDesk = {
 		{ kind = "Deliver", need = 1, to = "SpaDesk", task = "Take Riley's key cards to Wren at the spa",
 			ask = "These key cards belong to Wren at the spa desk. Could you run them over?", done = "",
-			received = "My key cards! I've been locked out of my own towel room.", pays = { coins(150) } },
+			received = "My key cards! I've been locked out of my own towel room.", pays = { coins(1500) } },
 		{ kind = "Train", need = 180, task = "Train anything for 3 minutes",
 			ask = "Visitors are coming and nobody is lifting. Can you train for 3 minutes so this looks like a gym?",
-			done = "They signed up! All of them! That was you.", pays = { coins(200) } },
+			done = "They signed up! All of them! That was you.", pays = { coins(2000) } },
 		{ kind = "GoodLifts", need = 3, task = "Make 3 good lifts in a meet",
 			ask = "I need a photo of someone from here doing well. Get me 3 good lifts in a meet?",
-			done = "That one's going on the front desk. Look at you!", pays = { spins(1), coins(150) } },
+			done = "That one's going on the front desk. Look at you!", pays = { spins(1), coins(1500) } },
 	},
 	Barista = {
 		{ kind = "Deliver", need = 1, to = "FrontDesk", task = "Take Marlo's coffee to Riley at the front desk",
 			ask = "Riley ordered this ten minutes ago and I can't leave the counter. Take it over before it's cold?", done = "",
-			received = "Is that my coffee? You just saved my whole morning.", pays = { coins(150) } },
+			received = "Is that my coffee? You just saved my whole morning.", pays = { coins(1500) } },
 		{ kind = "Cook", need = 1, task = "Start a cook with the chef at W Chews",
 			ask = "The chef at W Chews says nobody cooks before training. Go put something on the pan and prove him wrong?",
 			done = "Ha! He took it well. He gave me this for you: it gets your food off the pan right away.",
@@ -84,46 +118,46 @@ GymQuestConfig.Jobs = {
 	CafeGuest = {
 		{ kind = "Deliver", need = 1, to = "Curler", task = "Take Dez's old lifting straps to Big Otis",
 			ask = "I borrowed Big Otis's straps. In March. Bring them back for me? I'm resting.", done = "",
-			received = "My straps! I've been blaming Marlo for months.", pays = { coins(150) } },
+			received = "My straps! I've been blaming Marlo for months.", pays = { coins(1500) } },
 		{ kind = "Train", need = 180, lift = "Squat", task = "Train squat for 3 minutes",
 			ask = "Do my squats for me. Three minutes. I'll feel it from here, I promise.",
 			done = "I think my legs got bigger. Thanks, we did great.", pays = { BOOSTER } },
 		{ kind = "Room", need = 45, room = "Cafe", task = "Relax in the cafe for 45 seconds",
 			ask = "Nobody here knows how to rest. Stay in the cafe for 45 seconds. No lifting. Can you do that?",
-			done = "See? That's recovery. You're a natural.", pays = { coins(120) } },
+			done = "See? That's recovery. You're a natural.", pays = { coins(1200) } },
 	},
 	SupplementBar = {
 		{ kind = "Deliver", need = 1, to = "BikeRider", task = "Take Koa's shake to Pim on the bike",
 			ask = "This one's for Pim, on the bikes. If they stop pedalling they'll fall off, so take it over?", done = "",
-			received = "Put it... in the... holder... thank you...", pays = { coins(150) } },
+			received = "Put it... in the... holder... thank you...", pays = { coins(1500) } },
 		{ kind = "Train", need = 180, lift = "Bench", task = "Train bench for 3 minutes",
 			ask = "New mix. I need someone to bench on it for 3 minutes and not fall asleep.",
 			done = "You're still standing. It works! Take a proper one with you.", pays = { BOOSTER } },
 		{ kind = "Cardio", need = 90, task = "Spend 90 seconds on any cardio machine",
 			ask = "This one's meant for cardio. Ninety seconds on any machine and tell me if it stays down.",
-			done = "It stayed down! Best review I've had all week.", pays = { coins(180) } },
+			done = "It stayed down! Best review I've had all week.", pays = { coins(1800) } },
 	},
 	ShopKeeper = {
 		{ kind = "Deliver", need = 1, to = "SaunaGuest", task = "Take a towel to Bruno in the sauna",
 			ask = "Bruno left without the towel he paid for. He's in the sauna. He's always in the sauna.", done = "",
-			received = "My towel! I've been sitting on the bench like an animal.", pays = { coins(150) } },
+			received = "My towel! I've been sitting on the bench like an animal.", pays = { coins(1500) } },
 		{ kind = "GoodLifts", need = 2, task = "Make 2 good lifts in a meet",
 			ask = "Nothing sells gear like a white-light day. Get me 2 good lifts in a meet?",
-			done = "Someone just asked what you were wearing. Here's your cut.", pays = { COIN_BOOST, coins(100) } },
+			done = "Someone just asked what you were wearing. Here's your cut.", pays = { COIN_BOOST, coins(1000) } },
 		{ kind = "Train", need = 180, lift = "Deadlift", task = "Train deadlift for 3 minutes",
 			ask = "I want to know how our gear holds up. Deadlift for 3 minutes and don't be gentle.",
-			done = "Not one loose stitch. I'm putting that on the sign.", pays = { coins(200) } },
+			done = "Not one loose stitch. I'm putting that on the sign.", pays = { coins(2000) } },
 	},
 	BikeRider = {
 		{ kind = "Cardio", need = 60, machine = "ExerciseBike", task = "Ride a bike for 60 seconds",
 			ask = "Race me... sixty seconds... any bike...", done = "You... won... don't tell... anyone...",
-			pays = { coins(150) } },
+			pays = { coins(1500) } },
 		{ kind = "Cardio", need = 90, machine = "Treadmill", task = "Run on a treadmill for 90 seconds",
 			ask = "Show me... how the treadmill... is done... ninety seconds...", done = "Okay... that was... fast. Here.",
 			pays = { spins(1) } },
 		{ kind = "Deliver", need = 1, to = "ColdPlunger", task = "Ask Sunny to save Pim a place in the cold plunge",
 			ask = "Tell Sunny... in the cold plunge... I'm next... I'm so hot...", done = "",
-			received = "P-P-Pim wants in? Tell them it's n-n-nice and warm. Hee hee.", pays = { coins(150) } },
+			received = "P-P-Pim wants in? Tell them it's n-n-nice and warm. Hee hee.", pays = { coins(1500) } },
 	},
 	Curler = {
 		{ kind = "Train", need = 240, task = "Train anything for 4 minutes",
@@ -131,10 +165,10 @@ GymQuestConfig.Jobs = {
 			done = "Now we're talking. Take this and go again.", pays = { BOOSTER } },
 		{ kind = "Deliver", need = 1, to = "Barista", task = "Tell Marlo that Big Otis needs six eggs",
 			ask = "Tell Marlo I need six eggs. No. Eight. I can't stop, I'm on fourteen.", done = "",
-			received = "Eight eggs?! He had eight an hour ago. Fine. Here, for the walk.", pays = { coins(150) } },
+			received = "Eight eggs?! He had eight an hour ago. Fine. Here, for the walk.", pays = { coins(1500) } },
 		{ kind = "GoodLifts", need = 4, task = "Make 4 good lifts in meets",
 			ask = "Anybody can train. Go get 4 good lifts at a meet and come back with your head up.",
-			done = "That's a lifter. Respect.", pays = { BOOSTER, coins(150) } },
+			done = "That's a lifter. Respect.", pays = { BOOSTER, coins(1500) } },
 	},
 	SaunaGuest = {
 		{ kind = "Room", need = 60, room = "Sauna", task = "Sit in the sauna for 60 seconds",
@@ -142,18 +176,18 @@ GymQuestConfig.Jobs = {
 			done = "Look at you, red as a plate. That's how it's done.", pays = { BOOSTER } },
 		{ kind = "Deliver", need = 1, to = "Physio", task = "Book Bruno a massage with Noor",
 			ask = "Go ask Noor if there's a free massage. If I stand up I'll faint.", done = "",
-			received = "Bruno again? Tell him tomorrow. And tell him to drink some water!", pays = { coins(150) } },
+			received = "Bruno again? Tell him tomorrow. And tell him to drink some water!", pays = { coins(1500) } },
 		{ kind = "Room", need = 45, room = "Recovery", task = "Stay by the cold plunge for 45 seconds",
 			ask = "Go stand by the cold plunge for 45 seconds and tell me if Sunny is still alive in there.",
-			done = "Still alive? Tough one. I'd have been out in two seconds.", pays = { coins(130) } },
+			done = "Still alive? Tough one. I'd have been out in two seconds.", pays = { coins(1300) } },
 	},
 	ColdPlunger = {
 		{ kind = "Room", need = 60, room = "Recovery", task = "Stay in the recovery room for 60 seconds",
 			ask = "K-k-keep me company? One m-m-minute. Then I'm allowed out.",
-			done = "W-w-we did it! You're a real friend.", pays = { coins(150) } },
+			done = "W-w-we did it! You're a real friend.", pays = { coins(1500) } },
 		{ kind = "Deliver", need = 1, to = "SupplementBar", task = "Ask Koa for something hot for Sunny",
 			ask = "Ask K-K-Koa for something hot. Anything. P-p-please.", done = "",
-			received = "Hot? I only do cold shakes. I'll put this one in the microwave. Don't tell anyone.", pays = { coins(150) } },
+			received = "Hot? I only do cold shakes. I'll put this one in the microwave. Don't tell anyone.", pays = { coins(1500) } },
 		{ kind = "Train", need = 180, task = "Train anything for 3 minutes",
 			ask = "Go get w-w-warm for me. Three minutes of training. I'll imagine it.",
 			done = "I felt that! I think. I can't feel m-m-much.", pays = { BOOSTER } },
@@ -164,28 +198,282 @@ GymQuestConfig.Jobs = {
 			done = "Better. You'll lift more tomorrow for that. Take this too.", pays = { BOOSTER } },
 		{ kind = "Deliver", need = 1, to = "Curler", task = "Take Noor's elbow cream to Big Otis",
 			ask = "Big Otis won't come see me about his elbows. Would you take him this cream?", done = "",
-			received = "Cream? My elbows are fine. ...Leave it there. Don't tell Dez.", pays = { coins(150) } },
+			received = "Cream? My elbows are fine. ...Leave it there. Don't tell Dez.", pays = { coins(1500) } },
 		{ kind = "Cardio", need = 60, task = "Warm up on cardio for 60 seconds",
 			ask = "Half my work is people who never warm up. Do a minute of cardio for me, please.",
-			done = "Thank you. That's one body I won't have to fix.", pays = { coins(150) } },
+			done = "Thank you. That's one body I won't have to fix.", pays = { coins(1500) } },
 	},
 	SpaDesk = {
 		{ kind = "Deliver", need = 1, to = "ShopKeeper", task = "Ask Jules for more towels for Wren",
 			ask = "We're nearly out of towels. Could you ask Jules in the shop to send some up?", done = "",
-			received = "More towels? I swear Bruno eats them. They're on the way.", pays = { coins(150) } },
+			received = "More towels? I swear Bruno eats them. They're on the way.", pays = { coins(1500) } },
 		{ kind = "Room", need = 60, room = "Sauna", task = "Enjoy the sauna for 60 seconds",
 			ask = "You look like you've had a day. A minute in the sauna, on the house. Go on.",
-			done = "There's the glow. Come back any time.", pays = { coins(150) } },
+			done = "There's the glow. Come back any time.", pays = { coins(1500) } },
 		{ kind = "GoodLifts", need = 3, task = "Make 3 good lifts in a meet",
 			ask = "I tell people the spa makes them stronger. Get 3 good lifts in a meet so it's true?",
 			done = "I knew it. It's the towels. This one is from all of us.", pays = { BOOSTER, spins(1) } },
 	},
 } :: { [string]: { Job } }
 
--- That person's job with this number, or nil. Safe with anything a client sends.
+local function legendary(slot: string, look: string, name: string): Piece
+	return { slot = slot, rarity = "Legendary", look = look, name = name }
+end
+
+-- Set quests by person. `after`: what they say when it is all done.
+GymQuestConfig.Lines = {
+	-- The Golden King set (References/Sun Wukong Study.md): the same line as Ryo's, his own words.
+	Wukong = {
+		set = "Wukong",
+		rolls = {
+			{ kind = "Entrance", id = "OneLeap", name = "ONE LEAP" },
+			{ kind = "Celebration", id = "TheKingWakes", name = "THE KING WAKES" },
+			{ kind = "Fail", id = "UnderTheMountain", name = "UNDER THE MOUNTAIN" },
+		},
+		locked = "Ha! You want MY things and you can't even do my moves? Walk-out, celebration, fail! Hype Man has them. I'll be here. Eating!",
+		after = "Now THERE'S somebody worth getting up for! Come on, one more lift! Just one! ...Okay, ten!",
+		yes = "HAHA! Yes! Finally! I was getting so bored!", no = "No? Fine! More food for me!",
+		promise = "He pats the chest he is sitting on and says nothing. That never happens. No crate has what's in it.",
+		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		steps = {
+			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Wukong: go 3 for 3 on squat in 5 meets",
+				title = "WHAT THE GUARDS HEARD", clue = "Two of something. They rang when he knelt, so he never knelt.",
+				tease = "I borrowed them! From a palace! They were just hanging there! I'll give them back someday. Probably!",
+				ask = "Everybody up there told me to kneel. So I squatted instead, haha! Five meets, three squats, three good! Second at your max, third at 105%!",
+				done = "You went down and you came UP! That's the part they never understood. Here! Your knees outrank everybody now!", pays = {},
+				pieces = { legendary("KneeSleeves", "wukong_sleeves", "the Golden King knee sleeves") } },
+			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Wukong: go 3 for 3 on bench in 5 meets",
+				title = "THE SMALLEST ONE", clue = "It fits behind an ear. It weighs more than this gym.",
+				tease = "You know how I carry my staff? It shrinks. So does this. Hold out your arms. No, not yet! You'd drop it!",
+				ask = "They put a mountain on my chest once. A whole one! So don't cry to me about bench! Three for three, five meets!",
+				done = "No shaking! Look at that! Now hold still while they grow. ...Heavy? Good. Heavy means they like you!", pays = {},
+				pieces = { legendary("WristWraps", "wukong_wrist_wraps", "the Golden King wrist wraps") } },
+			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Wukong: go 3 for 3 on deadlift in 5 meets",
+				title = "WHAT NOBODY COULD MOVE", clue = "A thousand of them pulled. It waited for one.",
+				tease = "It sat at the bottom of the sea holding everything still. Kings came. Dragons came. Then I came, and it went: oh, it's you!",
+				ask = "Pick a thing up. That's all it is! Everybody says it's too heavy, and nobody asks IT! Three for three, five meets!",
+				done = "HAHA! It listened to you! Put this on, right there in the middle. That's where a king keeps everything!", pays = {},
+				pieces = { legendary("Belt", "wukong_belt", "the Golden King belt") } },
+			{ kind = "PerfectMeet", need = 3, task = "Wukong: go 9 for 9 in 3 meets",
+				title = "THE DAY HE SAT ON THE THRONE", clue = "It was made for somebody who never came. He put it on for a joke.",
+				tease = "I only tried it on to be funny. Then the whole sky got quiet. I'm not showing you! ...It's really shiny, though!",
+				ask = "Nine lifts, nine good, nothing light, three times! That's what it wants. I tried to bribe it with peaches. No good!",
+				done = "Put it on. Go on! ...Oh. OH! It fits you better than me! Don't tell anybody I said that!", pays = {},
+				pieces = { legendary("Singlet", "wukong_singlet", "the Golden King Armour") } },
+			{ kind = "Cardio", need = 600, task = "Wukong: 10 minutes on any cardio machine",
+				title = "FIVE HUNDRED YEARS", clue = "One thing they put on him to hold him down. One thing they couldn't.",
+				tease = "The first one's gold and it used to hurt. The other one only shows up when I'm really, REALLY happy. You've seen my tail move? Like that, but everywhere!",
+				ask = "I sat under a rock for five hundred years and couldn't move a finger. So run! Ten minutes! For me! Because you CAN!",
+				done = "Feel that? Your hair's going up! HAHA! That's you! That was always you! And take this. It only hurts if you quit!", pays = {},
+				pieces = { legendary("Outfit", "wukong_form", "the White Mane"), legendary("Accessory", "wukong_circlet", "the Cloud King's Circlet") } },
+		},
+	},
+	-- The Gold Gale set (References/Haruki Senpu (Naruto) Study.md): the same line as Ryo's, his own words.
+	Senpu = {
+		set = "Senpu",
+		rolls = {
+			{ kind = "Entrance", id = "ManyHands", name = "MANY HANDS" },
+			{ kind = "Celebration", id = "TheWholeGale", name = "THE WHOLE GALE" },
+			{ kind = "Fail", id = "OneMoreTime", name = "ONE MORE TIME" },
+		},
+		locked = "Whoa, slow down! You don't even have my moves yet! Walk-out, celebration, fail. Hype Man's got all three. Then we go!",
+		after = "Look at you! All gold! Told you! I told everybody!",
+		yes = "YES! Okay! Go! Go go go!", no = "That's fine! I'll still be here! All three of me!",
+		promise = "He won't say what's in the box. He just grins. Whatever it is, no crate has it.",
+		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		steps = {
+			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Haruki: go 3 for 3 on squat in 5 meets",
+				title = "THE FIRST GUST", clue = "It lifts dust off the floor when nobody is near it.",
+				tease = "Okay, so there's this box, and it hums. It hums louder when you squat. I'm not allowed to say more!",
+				ask = "You know how many times I fell before I stood up right? Everybody laughed. So, five meets, three squats, three good! Second at your max, third at 105%!",
+				done = "HA! Five! I counted out loud, people were staring! Here, put these on. Feel that? That's wind!", pays = {},
+				pieces = { legendary("KneeSleeves", "senpu_sleeves", "the Gold Gale knee sleeves") } },
+			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Haruki: go 3 for 3 on bench in 5 meets",
+				title = "THE STUBBORN ONE", clue = "Tie it once. It never comes loose, however hard you are hit.",
+				tease = "I've had these since I was nobody. They got burned, soaked, chewed on. Still not one thread loose. Weird, right?",
+				ask = "You hate waiting for the press call? Me too! I'm terrible at it! That's why you're doing it. Three for three, five meets, same weights!",
+				done = "You waited! I'd never have made it! Hold out your hands. Tighter. There.", pays = {},
+				pieces = { legendary("WristWraps", "senpu_wrist_wraps", "the Gold Gale wrist wraps") } },
+			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Haruki: go 3 for 3 on deadlift in 5 meets",
+				title = "THE EYE OF IT", clue = "Quiet in the middle. Everything round it moves.",
+				tease = "My teacher put it on me and the whole room went quiet. Just me in the middle and everything else spinning. That's all you get!",
+				ask = "Last lift, everybody's tired, everybody's going home. That's when I get up! You too! Three for three, five meets!",
+				done = "Still standing! That's the whole trick! Here. It goes round you and it keeps going.", pays = {},
+				pieces = { legendary("Belt", "senpu_belt", "the Gale Ring Belt") } },
+			{ kind = "PerfectMeet", need = 3, task = "Haruki: go 9 for 9 in 3 meets",
+				title = "THE DAY THEY CHEERED", clue = "For one day, the whole hall was gold.",
+				tease = "Nobody clapped for me for years. Then one day everybody did, and I looked down, and I was... no. You have to see it yourself.",
+				ask = "Nine lifts, nine good, no light weights, three times. Sounds impossible, right? People told me that every single day!",
+				done = "Do you hear them? That's for YOU! Now put it on. Go on! It's been waiting to be somebody else's!", pays = {},
+				pieces = { legendary("Singlet", "senpu_singlet", "the Gale Cloak") } },
+			{ kind = "Cardio", need = 600, task = "Haruki: 10 minutes on any cardio machine",
+				title = "THE LONG RUN", clue = "What he wore when nobody believed him, and what he became.",
+				tease = "Two more things. One's old and scratched, and I'd never sell it. The other one isn't really a thing. It's more like... you'll see!",
+				ask = "No bar! Just run! Every morning, before anybody was up, I ran till the sun came. Ten minutes, all at once or not!",
+				done = "See? Sun's up! This was on my head the day I swore I'd be the best. You wear it now. And the gold comes with it!", pays = {},
+				pieces = { legendary("Outfit", "senpu_form", "the Gold Gale"), legendary("Accessory", "senpu_headband", "the Whirl Headband") } },
+		},
+	},
+	-- The Last Eclipse set (References/Ryo Tachi (Ichigo) Study.md): he hands on his own final form, piece by piece.
+	Ryo = {
+		set = "Ryo",
+		rolls = {
+			{ kind = "Entrance", id = "TheLongDark", name = "THE LONG DARK" },
+			{ kind = "Celebration", id = "TheLastEclipse", name = "THE LAST ECLIPSE" },
+			{ kind = "Fail", id = "TheDarkLetsGo", name = "THE DARK LETS GO" },
+		},
+		locked = "You move like you, not like me. Get my walk-out, my celebration and my fail from the Hype Man first. All three. Then we train.",
+		after = "It looks right on you. Use it for somebody, not for show.",
+		yes = "Then go. I'll know when it's done.", no = "It'll wait. It's waited this long.",
+		promise = "He never says what he gives. Only that no crate is this strong.",
+		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		steps = {
+			-- (the user's own quests, 2026-12-24: "knee sleeves quest go 3/3 on squat 5 times at a meet, same thing for bench
+			-- for wrist wraps same thing for belt on deadlift, for singlet go 9/9 at a meet 3 times")
+			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Ryo: go 3 for 3 on squat in 5 meets",
+				title = "THE WEIGHT", clue = "It held him up on the last night, when his legs were gone.",
+				tease = "Something still warm. It held me up on the last night, when my legs were gone. No crate has anything like it.",
+				ask = "You want what I had? It starts in the legs. Five meets, three squats, three good. The second at your max, the third at 105%.",
+				done = "Five meets and your legs never lied to you. These held my knees together when nothing else would.", pays = {},
+				pieces = { legendary("KneeSleeves", "ryo_sleeves", "the Shadow-Bound knee sleeves") } },
+			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Ryo: go 3 for 3 on bench in 5 meets",
+				title = "THE WAIT", clue = "Two strips of the dark. They stop your hands from shaking.",
+				tease = "Two strips of the dark. They stopped my hands from shaking. I never found out where they came from.",
+				ask = "Now the hands. On the bench you wait for the call, even when it burns. Three for three, five meets, same weights.",
+				done = "You waited every single time. Wrap your wrists with this.", pays = {},
+				pieces = { legendary("WristWraps", "ryo_wrist_wraps", "the Shadow-Bound wrist wraps") } },
+			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Ryo: go 3 for 3 on deadlift in 5 meets",
+				title = "THE LAST PULL", clue = "It closes by itself, and it never lets go.",
+				tease = "It closes by itself. Only for someone who earned it. And it has never let go of anybody.",
+				ask = "Deadlift comes last, when you've got nothing left. That's when I need you clean. Three for three, five meets.",
+				done = "I counted every one. The ring goes round your middle, and it doesn't let go.", pays = {},
+				pieces = { legendary("Belt", "ryo_belt", "the Shadow Ring Belt") } },
+			{ kind = "PerfectMeet", need = 3, task = "Ryo: go 9 for 9 in 3 meets",
+				title = "THE PERFECT DAY", clue = "You have seen it once, for a heartbeat, in his celebration.",
+				tease = "You've seen it already. One heartbeat, in my celebration, after the light goes out. That was it, looking back at you.",
+				ask = "I gave up everything I had for one perfect swing. Give me a perfect day. Nine for nine, no light weights. Then do it twice more.",
+				done = "So that's what it looks like from the outside. The shadow is yours to wear now. Come back when you want the rest.", pays = {},
+				pieces = { legendary("Singlet", "ryo_singlet", "the Bound Shadow singlet") } },
+			-- (the accessories, after the gear and away from the meets: user 2026-12-24 "you can make up a quest maby something
+			-- outside meets ... something simple ... something you can unlock after the gear")
+			{ kind = "Room", need = 600, room = "Sauna", task = "Ryo: sit in the sauna for 10 minutes",
+				title = "THE QUIET", clue = "What was left of him when it was over. And a promise.",
+				tease = "The part I don't talk about. What was left of me when it was over. And a promise I still owe somebody.",
+				ask = "No bar this time. I had to sit alone in the dark until I stopped fighting it. The sauna will do. Ten minutes, all at once or not.",
+				done = "Quieter in your head now, right? Then take the rest. The wrap, the badge, all of it. I never needed it back.", pays = {},
+				pieces = { legendary("Outfit", "ryo_robe", "the Last Eclipse"), legendary("Accessory", "ryo_mask", "the Bound Face Wrap"),
+					{ slot = "Accessory", rarity = "Rare", look = "ryo_badge", name = "the Oath Badge" } } },
+		},
+	},
+	-- The Full Volume set (References/Full Volume Set Design.md).
+	Rorik = {
+		set = "Drum",
+		rolls = {
+			{ kind = "Entrance", id = "OnTheBeat", name = "ON THE BEAT" },
+			{ kind = "Celebration", id = "TheWholeKit", name = "THE WHOLE KIT" },
+			{ kind = "Fail", id = "DroppedTheBeat", name = "DROPPED THE BEAT" },
+		},
+		locked = "You want the kit? Play my songs first! Win my walk-out, my celebration and my fail from the Hype Man. All three. Then we get loud.",
+		yes = "HA! Then GO! I'll hear you from here!", no = "The drum isn't going anywhere! Neither am I!",
+		promise = "He won't tell you what's in the case. No crate is this strong.",
+		after = "Listen to you! They'll hear you in the next town! GOOD!",
+		steps = {
+			{ kind = "Cardio", need = 180, task = "Rorik: 3 minutes on any cardio machine",
+				title = "FIND THE BEAT", clue = "His first two. Round, loud, and you won't guess where they go.",
+				tease = "My first two! They're round, they're LOUD, and you will never guess where they go!",
+				ask = "Legs first! Drummers stand all night! Three minutes on any machine in here, and I'll keep the time!",
+				done = "HA! You found the beat in the last minute! Strap these drums on your knees, they were my first two!", pays = {},
+				pieces = { legendary("KneeSleeves", "drum_sleeves", "the Kick Drum knee sleeves") } },
+			{ kind = "Train", need = 600, lift = "Deadlift", task = "Rorik: train deadlift for 10 minutes",
+				title = "THE BIG ONE", clue = "Something brass. And something small that fixes a sour note.",
+				tease = "Something brass! And something small that fixes a sour note! That's ALL you get out of me!",
+				ask = "Now the big drum! A deadlift is one beat, but you hit it with EVERYTHING! Ten minutes of them!",
+				done = "The floor shook! Twice! Take the brass for your wrists, and my key. A drum out of tune is only a box!", pays = {},
+				pieces = { legendary("WristWraps", "drum_wrist_wraps", "the Hoop Stack wrist wraps"),
+					{ slot = "Accessory", rarity = "Rare", look = "drum_key", name = "the Drum Key" } } },
+			{ kind = "GoodLifts", need = 6, task = "Rorik: make 6 good lifts in meets",
+				title = "A REAL CROWD", clue = "It carried the loudest thing he owns for twenty years.",
+				tease = "It carried the loudest thing I own for twenty years! It can carry YOU!",
+				ask = "A room with nobody in it is only practice! Six good lifts, in real meets, and make them CLAP!",
+				done = "I heard them from in here! That's a crowd that knows your name! The strap, it carried my drum for years!", pays = {},
+				pieces = { legendary("Belt", "drum_belt", "the Snare Strap") } },
+			{ kind = "WinMeet", need = 1, task = "Rorik: win a Regional meet or better",
+				title = "LEAD THE PARADE", clue = "The reason he walks at the front. The next town will hear it.",
+				tease = "There's a reason I walk at the front! You'll see it! EVERYBODY will see it! From the next town!",
+				ask = "Last one! The front of the parade! Win a Regional, or bigger, and don't you DARE do it quietly!",
+				done = "THAT is how you end a show! My coat, my beater, and these for your ears. You'll need them. Go and be LOUD!", pays = {},
+				pieces = { legendary("Singlet", "drum_singlet", "the Loudest Drum singlet"), legendary("Accessory", "drum_ears", "the Ear Defenders"),
+					legendary("Outfit", "drum_coat", "the Drum Major's Coat & Beater") } },
+		},
+	},
+	-- The Last Ferry set (References/Last Ferry Set Design.md).
+	Halden = {
+		set = "Ferry",
+		rolls = {
+			{ kind = "Entrance", id = "ThroughTheMist", name = "THROUGH THE MIST" },
+			{ kind = "Celebration", id = "NightCrossing", name = "NIGHT CROSSING" },
+			{ kind = "Fail", id = "LampGoesOut", name = "LAMP GOES OUT" },
+		},
+		locked = "You don't know the crossing yet. Win my walk-out, my celebration and my fail from the Hype Man. All three. Then I'll have work for you.",
+		yes = "Go on, then. I'll keep the lantern lit.", no = "The river isn't going anywhere.",
+		promise = "He carries it across for one person. No crate is this strong.",
+		after = "You've been across and back. The boat's as much yours as mine now.",
+		steps = {
+			{ kind = "Train", need = 600, lift = "Squat", task = "Halden: train squat for 10 minutes",
+				title = "THE FIRST CROSSING", clue = "Cut from something that has crossed more nights than he can count.",
+				tease = "Cut from something that has crossed more nights than I can count. It still smells of the river.",
+				ask = "I row every night. Ten minutes without stopping, or the river takes you back. You do ten on the squat, then we talk.",
+				done = "Your legs held. Good. Wrap your knees in this, it's from my own sail.", pays = {},
+				pieces = { legendary("KneeSleeves", "ferry_sleeves", "the Sailbound knee sleeves") } },
+			{ kind = "Carry", need = 2, task = "Halden: make 2 deliveries for people in the gym",
+				title = "THE CARGO", clue = "It held a boat in every storm. And with it, the fare.",
+				tease = "Something that has held my boat in every storm. And the fare, so nobody can leave you on the bank.",
+				ask = "A ferry is only as good as what it carries. People in here always need something taken across. Make two deliveries.",
+				done = "Nothing dropped, nobody left waiting. That's the job. Take the rope for your wrists, and your token.", pays = {},
+				pieces = { legendary("WristWraps", "ferry_wrist_wraps", "the Mooring Turns wrist wraps"),
+					{ slot = "Accessory", rarity = "Rare", look = "ferry_token", name = "the Ferry Token" } } },
+			{ kind = "GoodLifts", need = 5, task = "Halden: make 5 good lifts in meets",
+				title = "OPEN WATER", clue = "It used to float.",
+				tease = "It used to float. That's all I'll say.",
+				ask = "The bank is easy. Now show me out on the water. Five good lifts, in real meets.",
+				done = "Five times across and you never tipped. These planks were my first boat. Wear them round your middle.", pays = {},
+				pieces = { legendary("Belt", "ferry_belt", "the Clinker Belt") } },
+			{ kind = "WinMeet", need = 1, task = "Halden: win a Regional meet or better",
+				title = "THE WIDE ONE", clue = "What he wears when there is nobody to see it. An old friend comes too.",
+				tease = "What I wear when there's nobody to see it. An old friend comes with it. He doesn't talk much.",
+				ask = "One crossing left, the wide one. Win a Regional, or bigger. I'll keep the lantern lit.",
+				done = "I saw the light from here. The coat, the oar, the old otter. They were always going to somebody. They're yours.", pays = {},
+				pieces = { legendary("Singlet", "ferry_singlet", "the Oilskin singlet"), legendary("Accessory", "ferry_mask", "the Otter Half Mask"),
+					legendary("Outfit", "ferry_coat", "the Ferryman's Coat & Oar") } },
+		},
+	},
+} :: { [string]: Line }
+
+-- That person's job with this number (for a set quest: that step), or nil. Safe with anything a client sends.
 function GymQuestConfig.job(personId: any, index: any): Job?
+	local line = if typeof(personId) == "string" then GymQuestConfig.Lines[personId] else nil
+	if line then
+		return if typeof(index) == "number" then line.steps[index] else nil
+	end
 	local jobs = if typeof(personId) == "string" then GymQuestConfig.Jobs[personId] else nil
 	return if jobs and typeof(index) == "number" then jobs[index] else nil
+end
+
+-- The least `attempt` may weigh for CleanLift and PerfectMeet, or nil when it may be anything. Rounded down to the weight
+-- step, as the game's own 100% and 105% buttons are.
+function GymQuestConfig.cleanKg(competitionNumber: number, attempt: number, stepKg: number): number?
+	local share = GymQuestConfig.CleanShares[attempt]
+	return if share then math.floor(competitionNumber * share / stepKg + 1e-6) * stepKg else nil
+end
+
+-- Whether every attempt taken so far on a lift is good and heavy enough (`history`: in the order they were taken).
+function GymQuestConfig.stillClean(competitionNumber: number, history: { any }, stepKg: number): boolean
+	for index, attempt in ipairs(history) do
+		if attempt.result ~= "GoodLift" or attempt.weightKg < (GymQuestConfig.cleanKg(competitionNumber, index, stepKg) or 0) - 1e-6 then
+			return false
+		end
+	end
+	return true
 end
 
 -- Which of a person's jobs a player is offered on a day: random, but the same all that day.
@@ -202,11 +490,26 @@ function GymQuestConfig.offer(personId: string, userId: number, dayNumber: numbe
 end
 
 -- A reward in words: "150 coins + 1 luck spin".
+-- Everything a job pays, in words: its pay, then its gear.
+function GymQuestConfig.payOf(job: Job): string
+	local parts = {}
+	if #job.pays > 0 then
+		table.insert(parts, GymQuestConfig.payText(job.pays))
+	end
+	for _, piece in ipairs(job.pieces or {}) do
+		table.insert(parts, piece.name)
+	end
+	if #parts < 2 then
+		return parts[1] or "my thanks"
+	end
+	return table.concat(parts, ", ", 1, #parts - 1) .. " and " .. parts[#parts]
+end
+
 function GymQuestConfig.payText(pays: { Grant }): string
 	local parts = {}
 	for _, grant in ipairs(pays) do
 		if grant.kind == "Coins" then
-			table.insert(parts, string.format("%d coins", grant.amount or 0))
+			table.insert(parts, CoinConfig.format(grant.amount or 0) .. " coins")
 		elseif grant.kind == "Spins" then
 			table.insert(parts, if grant.count == 1 then "1 luck spin" else string.format("%d luck spins", grant.count or 0))
 		elseif grant.kind == "Booster" then
