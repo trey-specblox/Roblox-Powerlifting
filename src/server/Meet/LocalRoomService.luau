@@ -37,6 +37,7 @@ local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetLevelConfig = require(ConfigFolder:WaitForChild("MeetLevelConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
+local ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local LocalRoomRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalRoomRemotes"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
@@ -243,6 +244,7 @@ local REWARD_PICTURES = {
 	lights = "rbxassetid://106990624717305", -- (HudMeets: three white lights, a 9 for 9)
 }
 local GOLD = Color3.fromRGB(250, 206, 36)
+local STAT_GREEN = Color3.fromRGB(110, 226, 96)
 local MEDAL_GOLD = Color3.fromRGB(250, 206, 36)
 local DRIPSTONE_COLOURS = { Color3.fromRGB(64, 224, 208), Color3.fromRGB(122, 70, 230) }
 
@@ -254,7 +256,7 @@ end
 
 -- One ITEM tile (user 2026-12-17: the tiles are only the rare drop, the DripStone and the title): a drawn picture, the
 -- item's name and a small caption under it, like an item card.
-local TILE_W, TILE_H, TILE_GAP = 124, 152, 8
+local TILE_W, TILE_H, TILE_GAP = 91, 152, 8
 local function rewardTile(parent: Instance, column: number, value: string, caption: string, dim: boolean,
 	draw: (holder: Frame) -> ())
 	local tile = Instance.new("Frame")
@@ -278,6 +280,9 @@ local function rewardTile(parent: Instance, column: number, value: string, capti
 	holder.Size = UDim2.fromOffset(108, 84)
 	holder.ClipsDescendants = false
 	holder.Parent = tile
+	local fit = Instance.new("UIScale") -- (the pictures are drawn for a tile of 124)
+	fit.Scale = 0.8
+	fit.Parent = holder
 	draw(holder)
 	local big = label(tile, "Value", UDim2.fromOffset(6, 96), UDim2.new(1, -12, 0, 26), 24, if dim then MUTED else WHITE,
 		HEAVY)
@@ -327,9 +332,29 @@ local function drawDripStone(holder: Frame, dim: boolean)
 	rim.Parent = stone
 end
 
+-- The stats' picture: three green bars, each taller than the last, with an arrow up (user 2026-12-28: "letting players know much
+-- stats you get not just coins and the possible drops").
+local function drawStats(holder: Frame)
+	for i = 1, 3 do
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar" .. i
+		bar.AnchorPoint = Vector2.new(0, 1)
+		bar.Position = UDim2.new(0.5, -44 + (i - 1) * 31, 1, 0)
+		bar.Size = UDim2.fromOffset(26, 16 + i * 18)
+		bar.BackgroundColor3 = STAT_GREEN
+		bar.BorderSizePixel = 0
+		bar.Parent = holder
+		corner(bar, 5)
+		local rim = Instance.new("UIStroke")
+		rim.Thickness = 2.5
+		rim.Color = INK
+		rim.Parent = bar
+	end
+end
+
 -- One line of the rewards LIST under the tiles (user 2026-12-17: coins, the 9 for 9, medals and the trophy "just have it
 -- listed"): a small picture (or `draw`), what earns it on the left, what you get on the right.
-local ROW_H = 30
+local ROW_H = 26
 local function rewardRow(parent: Instance, index: number, top: number, picture: string?, what: string, get: string,
 	colour: Color3?, draw: ((holder: Frame) -> ())?)
 	local row = Instance.new("Frame")
@@ -344,6 +369,9 @@ local function rewardRow(parent: Instance, index: number, top: number, picture: 
 	icon.Position = UDim2.fromOffset(4, 2)
 	icon.Size = UDim2.fromOffset(26, 26)
 	icon.Parent = row
+	local fit = Instance.new("UIScale")
+	fit.Scale = 0.88
+	fit.Parent = icon
 	if picture then
 		local image = Instance.new("ImageLabel")
 		image.Name = "Image"
@@ -355,9 +383,9 @@ local function rewardRow(parent: Instance, index: number, top: number, picture: 
 	elseif draw then
 		draw(icon)
 	end
-	local left = label(row, "What", UDim2.fromOffset(40, 0), UDim2.new(0.5, -40, 1, 0), 22, MUTED, BOLD)
+	local left = label(row, "What", UDim2.fromOffset(36, 0), UDim2.new(0.5, -36, 1, 0), 20, MUTED, BOLD)
 	left.Text = what
-	local right = label(row, "Get", UDim2.new(0.5, 0, 0, 0), UDim2.new(0.5, -6, 1, 0), 22, colour or WHITE, HEAVY)
+	local right = label(row, "Get", UDim2.new(0.5, 0, 0, 0), UDim2.new(0.5, -6, 1, 0), 20, colour or WHITE, HEAVY)
 	right.TextXAlignment = Enum.TextXAlignment.Right
 	right.Text = get
 	return row
@@ -565,23 +593,27 @@ local function drawRewards(holder: Frame, levelId: string)
 	local bonus = coins.PlaceBonus
 	local titles = level.titles == true
 
-	-- the items
-	rewardTile(holder, 1, "RARE DROP", "ANY FINISHER", false, drawMystery)
+	-- the stats first (they are what meets are for: more come from here than from the racks, GAME_DESIGN §37.1), then the items
+	rewardTile(holder, 1, "STATS", string.format("%.1fx THE RACKS", ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay / ProgressionConfig.DailyTraining.RackGain), false, drawStats)
+	rewardTile(holder, 2, "RARE DROP", "ANY FINISHER", false, drawMystery)
 	-- (DripStone is not built yet, GAME_DESIGN §35.12: about 5% for each of the top 3 at Regional and up)
-	rewardTile(holder, 2, "DRIPSTONE", "COMING SOON", true, function(picture)
+	rewardTile(holder, 3, "DRIPSTONE", "COMING SOON", true, function(picture)
 		drawDripStone(picture, true)
 	end)
-	rewardTile(holder, 3, "TITLE", if titles then "TOP 3" else "REGIONAL+", not titles, function(picture)
+	rewardTile(holder, 4, "TITLE", if titles then "TOP 3" else "REGIONAL+", not titles, function(picture)
 		drawTitleCard(picture, not titles)
 	end)
 
 	-- the list
 	local top = TILE_H + 12
 	local index = 0
-	local function row(picture: string?, what: string, get: string, colour: Color3?, draw: ((holder: Frame) -> ())?)
+	local function row(picture: string?, what: string, get: string, colour: Color3?, draw: ((holder: Frame) -> ())?): Frame
 		index += 1
-		rewardRow(holder, index, top, picture, what, get, colour, draw)
+		return rewardRow(holder, index, top, picture, what, get, colour, draw)
 	end
+	-- (its words are longer than the others': the name gets less of the line)
+	local stats = row(REWARD_PICTURES.lights, "GOOD LIFTS", "+NUMBER  +TECHNIQUE", STAT_GREEN);
+	(stats :: any).What.Size, (stats :: any).Get.Position, (stats :: any).Get.Size = UDim2.new(0.3, -36 + 20, 1, 0), UDim2.fromScale(0.3, 0), UDim2.new(0.7, -6, 1, 0)
 	row(REWARD_PICTURES.coins, "FINISH", string.format("+%s coins", CoinConfig.format(coins.FinishBonus * pot)), GOLD)
 	row(REWARD_PICTURES.coins, "TOP 3", string.format("+%s / %s / %s coins", CoinConfig.short(bonus[1] * pot), CoinConfig.short(bonus[2] * pot),
 		CoinConfig.short(bonus[3] * pot)), GOLD) -- (short: three full numbers don't fit the row)

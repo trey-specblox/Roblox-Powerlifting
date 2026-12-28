@@ -488,19 +488,23 @@ local saying = 0
 -- writes it at the bottom). Returns its words and seconds.
 function TutorialGuide.say(key: string, noBubble: boolean?): (string, number)
 	local line = CoachVoiceConfig.Lines.Owner[key]
-	if line == nil then
+	local written = TutorialConfig.Unrecorded[key]
+	if line == nil and written == nil then
 		return "", 0
 	end
-	CoachVoice.say(CoachingConfig.OwnerId, key)
+	local said, seconds = if line then line.text else written, if line then line.seconds else 3.5
+	if line then
+		CoachVoice.say(CoachingConfig.OwnerId, key)
+	end
 	saying += 1
 	local mine = saying
 	local label = bubble
 	if label then
-		label.Text, label.Visible = line.text, noBubble ~= true
+		label.Text, label.Visible = said, noBubble ~= true
 		if talk then
 			talk:Play(0.25)
 		end
-		task.delay(line.seconds + 1, function()
+		task.delay(seconds + 1, function()
 			if mine == saying then
 				label.Visible = false
 				if talk then
@@ -509,7 +513,7 @@ function TutorialGuide.say(key: string, noBubble: boolean?): (string, number)
 			end
 		end)
 	end
-	return line.text, line.seconds
+	return said, seconds
 end
 
 function TutorialGuide.preload()

@@ -169,7 +169,7 @@ local function paysOf(job: GymQuestConfig.Job, earned: boolean?): { Pay }
 				text = if grant.count == 1 then "1 LUCK SPIN" else string.format("%d LUCK SPINS", grant.count or 0) })
 		elseif grant.kind == "Booster" then
 			local spec = RareStrongmanConfig.booster(grant.size or "")
-			table.insert(out, { icon = spec and spec.icon, text = string.format("%d MIN BETTER GAINS", grant.minutes or 0) })
+			table.insert(out, { icon = spec and spec.icon, text = string.format("%d%% MORE STATS FOR %d MIN", if spec then spec.percent else 0, grant.minutes or 0) })
 		elseif grant.kind == "CookSkip" then
 			table.insert(out, { icon = BattlePassConfig.Icons.CookSkip, text = "COOK SKIP" })
 		elseif grant.kind == "CoinBoost" then

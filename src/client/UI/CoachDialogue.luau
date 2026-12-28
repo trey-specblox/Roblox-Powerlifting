@@ -617,11 +617,11 @@ function CoachDialogue.start()
 					if record.stage ~= "hired" and mine.points <= 0 then
 						say("We don't have a bond yet. Hire me, then go 3 for 3 on " .. liftWord .. " at meets with me in your corner.")
 					elseif level >= bond.MaxLevel then
-						say(string.format("Bond level %d. That's as far as it goes, kid. +%s%% %s gains, and %s%% easier %s at meets when I'm in your corner.",
-							level, gains, liftWord, technique, liftWord))
+						say(string.format("Bond level %d. That's as far as it goes, kid. You gain %s%% more %s Competition Number, and your %s is %s%% easier at meets when I'm in your corner.",
+							level, gains, liftWord, liftWord, technique))
 					else
 						-- The next thing that isn't just more gains.
-						local nextThing = "more gains"
+						local nextThing = "an even bigger bonus"
 						for check = level + 1, bond.MaxLevel do
 							if bond.TitleLevels[check] then
 								nextThing = string.format("a new title at level %d", check)
@@ -634,8 +634,8 @@ function CoachDialogue.start()
 								break
 							end
 						end
-						say(string.format("Bond level %d, %d of %d to the next. Right now: +%s%% %s gains, %s%% easier %s at meets when I'm your coach. Next big one: %s. Every meet you go 3 for 3 on %s with me is a level, and my daily job is half of one.",
-							level, into, bond.PointsPerLevel, gains, liftWord, technique, liftWord, nextThing, liftWord))
+						say(string.format("Bond level %d, %d of %d to the next. Right now you gain %s%% more %s Competition Number, and your %s is %s%% easier at meets when I'm your coach. Next big one: %s. Every meet you go 3 for 3 on %s with me is a level, and my daily job is half of one.",
+							level, into, bond.PointsPerLevel, gains, liftWord, liftWord, technique, nextThing, liftWord))
 					end
 				else
 					-- The deadlift stance (sumo needs Coach Sumo's bond level CoachingConfig.Sumo.Level).

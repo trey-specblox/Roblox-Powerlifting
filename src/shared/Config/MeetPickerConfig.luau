@@ -24,7 +24,7 @@ MeetPickerConfig.Art = {
 
 -- The words on the screen (few words, big type: References/UI Study.md).
 MeetPickerConfig.Title = "MEETS"
-MeetPickerConfig.Subtitle = "Choose a meet to start lifting"
+MeetPickerConfig.Subtitle = "Most of your stats come from here: Competition Number and technique!"
 
 export type Section = {
 	id: string,

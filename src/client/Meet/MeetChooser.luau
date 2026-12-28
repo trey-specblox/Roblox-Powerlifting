@@ -361,9 +361,11 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 	local makeW = if TOUCH then 338 else 374
 	local make = frame(body, "Make", PAD, IF_Y, makeW, IF_H, P.row)
 	frame(make, "Edge", 0, 0, 6, IF_H, P.white)
-	text(make, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, if TOUCH then 186 else 140, if TOUCH then 21 else 22, if TOUCH then 19 else 18).Text = "IF YOU MAKE IT"
-	local tag = frame(make, "Tag", if TOUCH then 208 else 168, if TOUCH then 4 else 8, 118, if TOUCH then 20 else 22, P.yellow)
-	local tagText = text(tag, "Text", 6, 0, 106, if TOUCH then 20 else 22, if TOUCH then 18 else 15, P.ink, CENTER)
+	local makeTitle = text(make, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, if TOUCH then 80 else 84, if TOUCH then 21 else 22, if TOUCH then 19 else 18)
+	makeTitle.Text = "MAKE IT" -- (short: room for what it adds)
+	-- (what it adds to their Competition Number and technique: user 2026-12-28, "letting players know how much stats you get not just coins")
+	local tag = frame(make, "Tag", if TOUCH then 102 else 106, if TOUCH then 4 else 8, if TOUCH then 232 else 262, if TOUCH then 20 else 22, P.yellow)
+	local tagText = text(tag, "Text", 4, 0, if TOUCH then 224 else 254, if TOUCH then 20 else 22, if TOUCH then 18 else 15, P.ink, CENTER)
 	local function stat(from: Frame, name: string, x: number, w: number): (TextLabel, TextLabel)
 		-- (a phone: one line, its unit in the value, no name under it)
 		local value = if TOUCH then text(from, name, x, 25, w, 27, 24) else text(from, name, x, 32, w, 32, 26)
@@ -378,7 +380,7 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 	placeName.Text, pointsName.Text, totalName.Text = "PLACE", "POINTS", "TOTAL"
 	local miss = frame(body, "Miss", PAD + makeW + 10, IF_Y, INNER - makeW - 10, IF_H, P.row)
 	local missEdge = frame(miss, "Edge", 0, 0, 6, IF_H, P.redFill)
-	text(miss, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, 160, if TOUCH then 21 else 22, if TOUCH then 19 else 18).Text = "IF YOU MISS"
+	text(miss, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, 160, if TOUCH then 21 else 22, if TOUCH then 19 else 18).Text = "MISS IT"
 	local missValue, missName = stat(miss, "What", if TOUCH then 14 else 20, INNER - makeW - 10 - (if TOUCH then 20 else 30))
 
 	-- ------------------------------------------------ lock it in
@@ -599,7 +601,14 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			local outcome = MeetChoiceMath.outcome(state, kg)
 			tag.Visible = outcome.tag ~= nil
 			tagText.Text = outcome.tag or ""
-			tag.BackgroundColor3 = if outcome.overLimit then P.purple else P.yellow
+			if TOUCH then
+				-- (both stats at once: the tag takes the whole row, or its words are too small to read on a phone; MISS IT is beside it)
+				local long = #tagText.Text > 22
+				makeTitle.Visible = not long
+				tag.Position, tag.Size = UDim2.fromOffset(if long then 12 else 102, 4), UDim2.fromOffset(if long then 322 else 232, 20)
+				tagText.Size = UDim2.fromOffset(if long then 314 else 224, 20)
+			end
+			tag.BackgroundColor3 = if outcome.overLimit then P.purple elseif outcome.hint then P.muted elseif outcome.tag == "NEW BEST" then P.yellow else P.green
 			local from, to = outcome.placeFrom, outcome.placeTo
 			if to == nil then
 				placeValue.Text, placeName.Text = "GOOD LIFT", "NO PLACE HERE"

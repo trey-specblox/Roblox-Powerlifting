@@ -785,6 +785,19 @@ local function goodLiftCount(lifter: Lifter): number
 	return good
 end
 
+-- The good lifts that pay technique (GAME_DESIGN §34.8), in the order they were made: not the ones over the normal limit.
+function Once.techniqueLifts(lifter: Lifter): { string }
+	local order: { string } = {}
+	for _, lift in ipairs(MeetConfig.LiftOrder) do
+		for _, attempt in ipairs(lifter.lifts[lift].history) do
+			if attempt.result == "GoodLift" and not AttemptChoice.isOverLimit(lifter.competitionNumber[lift], attempt.weightKg) then
+				table.insert(order, lift)
+			end
+		end
+	end
+	return order
+end
+
 -- True when a lift has no attempts left and no good one: the lifter has no total any more.
 local function bombed(lifter: Lifter): boolean
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
@@ -813,6 +826,13 @@ local function sendState(lifter: Lifter, phase: string, extra: { [string]: any }
 		level = if lifter.hall.meet then (lifter.hall.meet :: Meet).level else nil,
 		solo = if lifter.hall.meet then (lifter.hall.meet :: Meet).solo else nil,
 		firstMeet = if lifter.hall.meet then (lifter.hall.meet :: Meet).first else nil,
+		-- What a good lift would add to their Competition Number, for the weight picker (user 2026-12-28; client MeetChoiceMath.statGain).
+		statRoom = if phase == "Choose" then allowancePercent(player) else nil,
+		statBonus = if phase == "Choose" and extra and extra.lift and PlayerDataService.getData(player)
+			then ProfileOperations.meetGainBonus(PlayerDataService.getData(player) :: any, extra.lift, os.time()) else nil,
+		statTechnique = if phase == "Choose" and extra and extra.lift and PlayerDataService.getData(player)
+			then GainNews.techniqueShown(ProfileOperations.previewMeetTechnique(PlayerDataService.getData(player) :: any,
+				Once.techniqueLifts(lifter), extra.lift, os.time()), extra.lift) else nil,
 	}
 	if extra then
 		for key, value in pairs(extra) do
@@ -966,6 +986,8 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	local questProgress: { ProfileOperations.QuestProgress } = {}
 	local cnOutcomes: { [string]: string } = {}
 	local cnAfter: { [string]: number } = {}
+	-- What its good lifts added to their technique (GAME_DESIGN §34.8); nil when the save could not take it.
+	local techniqueGains: { ProfileOperations.MeetTechniqueGain }? = {}
 	local totalOutcome: ProfileOperations.ScaleRaiseOutcome? = nil
 	local wins: number? = nil
 	-- A Regional or State meet's top 3 earn a title (GAME_DESIGN §35.8).
@@ -1059,6 +1081,9 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 					cnAfter[lift] = cnKg
 				end
 			end
+			if totalKg then
+				techniqueGains = ProfileOperations.awardMeetTechnique(data, Once.techniqueLifts(lifter), nowUnix)
+			end
 			-- The coaches' daily quests (GAME_DESIGN §40.6): this meet's good lifts count, only with a total (a bomb-out
 			-- saves nothing), after the meet's own strength raise.
 			if totalKg then
@@ -1116,6 +1141,12 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		end
 	end
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
+		table.insert(gains, GainNews.meetTechnique(techniqueGains or {}, lift))
+	end
+	if techniqueGains == nil then
+		warn(string.format("[LocalMeetService] %s's technique from the meet was not saved", player.Name))
+	end
+	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		if scaleGained[lift] then
 			table.insert(gains, GainNews.scale(lift, scaleGained[lift]))
 		end
@@ -1143,6 +1174,9 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		if cnOutcomes[lift] == "Raised" and cnAfter[lift] then
 			table.insert(lines, string.format("%s CN %.1f → %.1f kg", lift, lifter.competitionNumber[lift], cnAfter[lift]))
+		end
+		if GainNews.techniqueShown(techniqueGains or {}, lift) >= 0.05 then
+			table.insert(lines, string.format("%s technique +%.1f", lift, GainNews.techniqueShown(techniqueGains or {}, lift)))
 		end
 		if scaleOutcomes[lift] == "Rejected" or cnOutcomes[lift] == "Rejected" then
 			warn(string.format("[LocalMeetService] %s's %s (%s) was not fully saved: Scale %s, CN %s", player.Name, lift,

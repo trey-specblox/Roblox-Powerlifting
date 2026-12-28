@@ -22,12 +22,14 @@
 
 local TutorialConfig = {}
 
--- The plate the Gym Owner pays for.
+-- What the Gym Owner pays for (user 2026-12-28: "give players both 25 steaks and 25 meet meals"; the meet meals are eaten first,
+-- for the first meet: "players would want to keep playing meets for stats").
 TutorialConfig.FreeSteaks = 25
+TutorialConfig.FreeMeals = 25
 
--- `gift`: { coins, crate = a free crate in the inventory, steak = a plate of so many cooked steaks, spins = luck spins }, given by the
+-- `gift`: { coins, crate = a free crate in the inventory, steak / meal = a plate of so many cooked steaks / meet meals, spins = luck spins }, given by the
 -- server as `giftAt` says: "Start" (the step needs it) or "Done". `says`: the Gym Owner's line as the step begins.
-export type Gift = { coins: number?, crate: boolean?, steak: number?, spins: number? }
+export type Gift = { coins: number?, crate: boolean?, steak: number?, meal: number?, spins: number? }
 -- `giftWhy`: what the gift is good for, under it. `lesson`: a lesson told as the step begins (Lessons).
 export type Step = { id: string, words: string, gift: Gift?, giftAt: string?, giftText: string?, giftWhy: string?, says: { string }?, lesson: string?,
 	funnel: string }
@@ -36,17 +38,18 @@ export type Step = { id: string, words: string, gift: Gift?, giftAt: string?, gi
 TutorialConfig.Steps = {
 	{ id = "Dream", words = "", gift = { coins = 2000 }, giftAt = "Done", giftText = "2,000 COINS", funnel = "Woke up" },
 	{ id = "Train", words = "FOLLOW THE ARROWS TO THE RACK", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
-		giftWhy = "COINS BUY CRATES, STEAKS AND NEW LOOKS", funnel = "First training gain" },
-	{ id = "Stats", words = "OPEN YOUR STATS", says = { "DR11" }, gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
+		giftWhy = "COINS BUY CRATES, FOOD AND NEW LOOKS", funnel = "First training gain" },
+	{ id = "Stats", words = "OPEN YOUR STATS", says = { "DR52" }, gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
 		giftWhy = "A NEW BELT CRATE COSTS 5,000 AT THE SHOP", funnel = "Opened the stats" },
 	{ id = "Crate", words = "OPEN YOUR FREE CRATE", lesson = "Crate", says = { "DR12" }, gift = { crate = true }, giftAt = "Start",
 		giftText = "A FREE BELT CRATE", giftWhy = "A BETTER BELT MAKES EVERY LIFT EASIER",
 		funnel = "Opened a crate" },
-	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", lesson = "Gear", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
+	-- (before the first meet, so that meet already gives more: user 2026-12-28)
+	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", lesson = "Gear", says = { "DR50" }, funnel = "Met the chef" },
+	{ id = "Meal", words = "EAT A MEET MEAL BEFORE YOUR MEET", gift = { meal = TutorialConfig.FreeMeals, steak = TutorialConfig.FreeSteaks }, giftAt = "Start",
+		giftText = "25 MEET MEALS + 25 STEAKS", giftWhy = "+24% STATS FROM MEETS  ·  +24% STATS FROM RACKS", funnel = "Ate a meet meal" },
+	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
 		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
-	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", says = { "DR14", "DR15" }, funnel = "Met the chef" },
-	{ id = "Steak", words = "EAT YOUR FREE STEAKS", gift = { steak = TutorialConfig.FreeSteaks }, giftAt = "Start", giftText = "25 FREE STEAKS",
-		giftWhy = "+24% TRAINING GAINS FOR 24 HOURS", funnel = "Ate a steak" },
 	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
 		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT HYPE MAN", funnel = "Took a job" },
 	-- (where every question is answered from now on: he stands in his office and opens his Index)
@@ -61,14 +64,14 @@ TutorialConfig.Steps = {
 
 	`mark`: that piece, "Screen/Part" ("Part+Part" = one box round both). `fact`: the page's one number, big and yellow.
 	`says`: his recorded line (CoachVoiceConfig.Lines.Owner), whose words are then the page's; `text` until it is recorded.
-	`shot`: World/ChefIntro's camera for it. `picture`: over the box, "Steaks" (what they do, as bars) or one of BattlePassConfig.Icons.
+	`shot`: World/ChefIntro's camera for it. `picture`: over the box, "Meals" (what they do, as bars), "Meets" (a day of meets beside a day at the racks), "Foods" (steak and meet meal side by side) or one of BattlePassConfig.Icons.
 ]]
 export type Page = { head: string, text: string, says: string?, mark: string?, fact: string?, shot: string?, button: string?, picture: string? }
 TutorialConfig.Lessons = {
 	-- The rack's panel, the first time it opens.
 	Train = {
-		{ head = "GETTING STRONG", says = "DR18", mark = "TrainingMenu/Panel",
-			text = "This is how you get strong! Pick a lift, hit start, and your numbers climb the whole time you train!" },
+		{ head = "TRAINING AT A RACK", says = "DR18", mark = "TrainingMenu/Panel",
+			text = "This is where you train! Pick a lift, hit start, and your numbers climb the whole time you're at the rack!" },
 		{ head = "THREE WAYS TO TRAIN", says = "DR38", mark = "TrainingMenu/Kinds",
 			text = "Competition Number makes your max go up! Technique makes the bar easier to control! Practice is for trying a lift, just for fun!" },
 	},
@@ -109,10 +112,10 @@ TutorialConfig.Lessons = {
 	-- money"). server Training/TrainingStationService says when, with the rack's panel open.
 	BurntOut = {
 		{ head = "YOU'RE BURNT OUT!", says = "DR43", fact = "BACK TO FULL TOMORROW",
-			text = "Whoa, hold up, champ! You're burnt out for today! Your body can't get any stronger from this until tomorrow. That was a great day of work!" },
+			text = "Whoa, hold up, champ! You're burnt out for today! Training here won't raise your Competition Number any more until tomorrow. That was a great day of work!" },
 		{ head = "TRAIN YOUR TECHNIQUE", says = "DR44", mark = "TrainingMenu/Kinds", fact = "TECHNIQUE HAS NO DAILY LIMIT",
 			text = "But you're not done! Stay at the rack and train your technique! Pick it right here. It never burns you out, and it makes every lift easier!" },
-		{ head = "OR GO LIFT IN A MEET", says = "DR45", fact = "EVERY MEET PAYS COINS", button = "GOT IT",
+		{ head = "OR GO LIFT IN A MEET", says = "DR45", fact = "MEETS CAN STILL RAISE YOUR NUMBERS TODAY", button = "GOT IT",
 			text = "Or go lift in a meet! You can do as many as you want, and every single one pays you more money! So, what's it going to be?" },
 	},
 	-- In the Local room.
@@ -128,7 +131,7 @@ TutorialConfig.Lessons = {
 			text = "Pick your weight here! It shows how close you are to your max. Start light and get one in the bank!" },
 		{ head = "NOT SURE?", says = "DR27", mark = "LocalMeet/Need_1+Need_3",
 			text = "Not sure what to pick? Tap one of these! Safe is one you should make. PR is a brand new best!" },
-		{ head = "MAKE IT OR MISS IT", says = "DR28", mark = "LocalMeet/Make+Miss",
+		{ head = "MAKE IT OR MISS IT", says = "DR28", mark = "LocalMeet/Make+Miss", fact = "LIFT ABOVE YOUR NUMBER TO RAISE IT",
 			text = "This is what you get if you make it, and what happens if you don't. Miss all three and your meet is over, so be smart!" },
 		{ head = "LOCK IT IN", says = "DR29", mark = "LocalMeet/Confirm", button = "GOT IT",
 			text = "Happy with it? Lock it in! Then we chalk up and go lift!" },
@@ -140,8 +143,12 @@ TutorialConfig.Lessons = {
 	},
 	-- The meet's end.
 	MeetDone = {
-		{ head = "WHAT A MEET PAYS", says = "DR31", mark = "LocalMeet/Card",
+		{ head = "WHAT A MEET PAYS", says = "DR31", mark = "LocalMeet/Card", fact = "GREEN = HOW MUCH YOUR STATS WENT UP",
 			text = "And that's a meet! Finishing pays, winning pays more, and nine good lifts out of nine pays extra!" },
+		-- (user 2026-12-28: "players need to know that they get stats from meets, and for now that is their main source",
+		-- GAME_DESIGN §37.1. Only a good lift above the number raises it.)
+		{ head = "MEETS RAISE YOUR STATS", says = "DR49", picture = "Meets",
+			text = "And here's the big one! Most of your stats come from meets! Every good lift raises your technique, and one that's heavier than your Competition Number raises that too!" },
 		{ head = "GYM RECORDS", says = "DR32", fact = "BREAK A GYM RECORD = BONUS COINS",
 			text = "Next time you lift against real people! Beat the best lift in this gym at your weight, and that's a gym record! Records pay a bonus!" },
 	},
@@ -149,12 +156,16 @@ TutorialConfig.Lessons = {
 	Chef = {
 		{ head = "MEET THE CHEF", says = "DR33", shot = "Both",
 			text = "There you are! I want you to meet somebody! This is our chef, and nobody cooks a steak like this!" },
-		{ head = "WHY STEAKS?", says = "DR34", shot = "Pans", picture = "Steaks", fact = "EAT  >  TRAIN  >  GET STRONGER FASTER",
-			text = "Here's why steaks matter! Eat one and your training makes you stronger, faster! More steaks, bigger boost!" },
-		{ head = "HOW COOKING WORKS", says = "DR35", shot = "Chef", fact = "ORDER  >  WAIT  >  COLLECT  >  EAT  >  TRAIN",
+		-- (user 2026-12-28: "the word 'stronger' is too broad": every line names the stat, and where it comes from)
+		{ head = "WHY MEET MEALS?", says = "DR47", shot = "Pans", picture = "Meals", fact = "EAT  >  COMPETE  >  YOUR STATS GO UP MORE",
+			text = "Most of your stats come from meets, and a meet meal gives you even more! Your good lifts raise your Competition Number and your technique extra!" },
+		-- (user 2026-12-28: "i dont think the gym owner explained what meet meals was and what the steaks do, like the difference")
+		{ head = "AND STEAKS?", says = "DR48", shot = "Pans", picture = "Foods",
+			text = "Steaks are for the racks! Eat one, go train, and your Competition Number and your technique both go up faster! Keep eating them, and you can keep up with the lifters at the meets!" },
+		{ head = "HOW COOKING WORKS", says = "DR35", shot = "Chef", fact = "ORDER  >  WAIT  >  COLLECT  >  EAT",
 			text = "Tell the chef how many you want and how long to cook them. They keep cooking even when you're gone!" },
-		{ head = "ON THE HOUSE", says = "DR36", shot = "Owner", button = "THANKS!",
-			text = "These twenty five are on me! Eat up, then go train and watch your numbers fly!" },
+		{ head = "ON THE HOUSE", says = "DR51", shot = "Owner", button = "THANKS!",
+			text = "Twenty five meet meals and twenty five steaks, all on me! Eat a meet meal now, then go lift in your first meet! Save the steaks for when you train!" },
 	},
 	Quest = {
 		{ head = "HELPING OUT", says = "DR37", fact = "TALK  >  DO THE JOB  >  GO BACK  >  GET PAID",
@@ -168,6 +179,9 @@ TutorialConfig.Lessons = {
 
 -- On the player's own screen only: they have seen the gold ??? card in a crate's reel (UI/CrateOpening).
 TutorialConfig.SawMysteryAttribute = "SawMysteryCard"
+
+-- His lines that are not recorded yet: only written, in his bubble (World/TutorialGuide.say). [Take a line out once it is in CoachVoiceConfig.]
+TutorialConfig.Unrecorded = {} :: { [string]: string }
 
 -- His last words, once every step is done.
 TutorialConfig.LastSays = "DR16"
@@ -309,7 +323,7 @@ TutorialConfig.Words = {
 	TalkTouch = "TAP THE BUTTON TO TALK TO HIM",
 	LeaveHall = "PRESS EXIT TO LEAVE THE HALL",
 	LeaveHallWalk = "FOLLOW THE ARROWS TO THE EXIT SIGN",
-	Training = "STAY HERE. YOU'RE GETTING STRONGER!",
+	Training = "STAY HERE. YOUR STATS ARE GOING UP!",
 	Zone = "WALK ONTO A MEET'S FLOOR",
 	ZoneStart = "PRESS START TO LIFT",
 	Next = "NEXT",
@@ -328,9 +342,9 @@ TutorialConfig.SkipWarning = {
 	Dream = { head = "SKIP THE DREAM?", text = "This is where you learn all three lifts! Your free rewards are still waiting after it:",
 		stay = "KEEP LIFTING", skip = "SKIP DREAM" },
 	-- What each reward is for, under its number.
-	Coins = "FOR CRATES, STEAKS AND NEW LOOKS",
+	Coins = "FOR CRATES, FOOD AND NEW LOOKS",
 	Crate = "A BETTER BELT MAKES LIFTS EASIER",
-	Steaks = "TRAIN FASTER FOR A WHOLE DAY",
+	Food = "MORE STATS FROM MEETS AND RACKS",
 	Spins = "WIN CELEBRATIONS AND WALK-OUTS",
 	-- (the kitchen machine's buzzer, KitchenConfig.Sounds.Buzzer, high and then low: "uh-oh")
 	Notes = { { at = 0, speed = 1.3 }, { at = 0.34, speed = 0.9 } },
@@ -367,7 +381,7 @@ end
 -- Everything the Gym Owner still gives from step `id` on, added up. (A gift given as its step begins is theirs already.)
 function TutorialConfig.giftsLeft(id: string?): Gift
 	local now = TutorialConfig.indexOf(id)
-	local coins, spins, steak, crate = 0, 0, 0, false
+	local coins, spins, steak, meal, crate = 0, 0, 0, 0, false
 	for index = now or math.huge, #TutorialConfig.Steps do
 		local step = TutorialConfig.Steps[index]
 		local gift = step.gift
@@ -375,10 +389,11 @@ function TutorialConfig.giftsLeft(id: string?): Gift
 			coins += gift.coins or 0
 			spins += gift.spins or 0
 			steak += gift.steak or 0
+			meal += gift.meal or 0
 			crate = crate or gift.crate == true
 		end
 	end
-	return { coins = coins, spins = spins, steak = steak, crate = crate }
+	return { coins = coins, spins = spins, steak = steak, meal = meal, crate = crate }
 end
 
 return TutorialConfig

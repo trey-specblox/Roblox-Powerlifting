@@ -393,23 +393,44 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	end
 
 	-- The server's line about the finished meet, as its separate pieces.
+	local function isStat(piece: string): boolean
+		return string.find(piece, " NUMBER %+") ~= nil or string.find(piece, " TECHNIQUE %+") ~= nil
+	end
 	local function earnedPieces(note: string?): { string }
 		local pieces: { string } = {}
 		for _, piece in ipairs(string.split(note or "", "  ·  ")) do
 			-- (the server's sentences cut to what fits a bar)
-			local words = string.gsub(piece, " CN ", " MAX ")
+			-- ("Squat CN 25.0 → 27.5 kg": what the Competition Number went up by)
+			local words = string.gsub(piece, "^(%a+) CN ([%d%.]+) → ([%d%.]+) kg$", function(lift: string, from: string, to: string): string
+				return string.format("%s NUMBER +%.1f KG", string.upper(lift), (tonumber(to) or 0) - (tonumber(from) or 0))
+			end)
+			words = string.gsub(words, "^(%a+) technique (%+[%d%.]+)$", function(lift: string, much: string): string
+				return string.format("%s TECHNIQUE %s", string.upper(lift), much)
+			end)
 			words = string.gsub(words, "^(%+%d+) ladder points.-: QUALIFIED.*$", "QUALIFIED FOR STATE!")
 			words = string.gsub(words, "^(%+%d+) ladder points.-: (%d+ / %d+).*$", "%1 STATE PTS  (%2)")
 			words = string.gsub(words, "^BOND (%+%d+).*$", "COACH BOND %1")
-			if TOUCH then
-				-- ("... Your medal is in your INVENTORY." is too long for a phone's bar)
-				words = string.gsub(words, "%s*%(?[Yy]our medal is in your INVENTORY%)?%.?", "  +MEDAL")
-				words = string.gsub(words, "%s*%(?[Yy]our trophy is in your INVENTORY%)?%.?", "  +TROPHY")
-				words = string.gsub(words, "%s*%(?[Yy]our medal and trophy are in your INVENTORY%)?%.?", "  +MEDAL +TROPHY")
-			end
-			if words ~= "" and #pieces < EARNED_ROWS * 2 then
+			-- ("... Your medal is in your INVENTORY." is too long for a bar)
+			words = string.gsub(words, "%s*%(?[Yy]our medal is in your INVENTORY%)?%.?", "  +MEDAL")
+			words = string.gsub(words, "%s*%(?[Yy]our trophy is in your INVENTORY%)?%.?", "  +TROPHY")
+			words = string.gsub(words, "%s*%(?[Yy]our medal and trophy are in your INVENTORY%)?%.?", "  +MEDAL +TROPHY")
+			if words ~= "" then
 				table.insert(pieces, words)
 			end
+		end
+		-- The stats stand before the coins (user 2026-12-28: "letting players know how much stats you get not just coins").
+		local coins = 1
+		while coins <= #pieces and not string.find(pieces[coins], "COINS") do
+			coins += 1
+		end
+		for index = coins + 1, #pieces do
+			if isStat(pieces[index]) then
+				table.insert(pieces, coins, table.remove(pieces, index) :: string)
+				coins += 1
+			end
+		end
+		for index = #pieces, EARNED_ROWS * 2 + 1, -1 do
+			table.remove(pieces, index)
 		end
 		return pieces
 	end
@@ -535,7 +556,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			bar.back.Visible = piece ~= nil
 			if piece then
 				bar.label.Text = string.upper(piece)
-				bar.label.TextColor3 = if string.find(piece, "COINS") then P.yellow else P.white
+				bar.label.TextColor3 = if isStat(piece) then P.green elseif string.find(piece, "COINS") then P.yellow else P.white
 			end
 		end
 		for _, tile in ipairs(tiles) do

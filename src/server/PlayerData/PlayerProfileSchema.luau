@@ -72,9 +72,9 @@ local PlayerProfileSchema = {}
 	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
 	today's playtime rewards; version 42: the gym people's jobs and the cook skips; version 47: the first day's step
 	and the battle pass (`battlePass`: a save without one gets the template's, by Reconcile); version 48: what was bought
-	with Robux (`purchases`)).
+	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`)).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 48
+PlayerProfileSchema.CURRENT_VERSION = 49
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -771,6 +771,8 @@ export type ProfileData = {
 	spinPity: { [string]: number },
 	-- The first day (version 47; TutorialConfig.Steps): the step a new player is on, and whether it is over (done or skipped).
 	tutorial: { step: number, done: boolean },
+	-- Raw technique points earned at meets on the UTC day `dayKey` (version 49; ProgressionConfig.MeetTechnique.DailyCapRaw).
+	meetTechnique: { dayKey: string, raw: number },
 	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
 	-- `burntOutTold`: the coach has told them, once ever, what the day's training limit is (TutorialConfig.Lessons.BurntOut).
 	settings: { musicOff: boolean, burntOutTold: boolean },
@@ -989,6 +991,7 @@ local template: ProfileData = {
 	setQuests = {},
 	spinPity = {},
 	tutorial = { step = 1, done = false },
+	meetTechnique = { dayKey = "", raw = 0 },
 	settings = { musicOff = false, burntOutTold = false },
 
 	meta = {
@@ -2774,6 +2777,24 @@ migrations[47] = function(data: ProfileData)
 		if typeof(n) ~= "number" or n ~= n or n < 0 or n == math.huge then
 			bought[field] = 0
 		end
+	end
+end
+
+--[[
+	Version 48 -> 49: technique from meets (2026-12-28). Nothing earned yet today. The technique a player has is not touched.
+	REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[48] = function(data: ProfileData)
+	local today = (data :: any).meetTechnique
+	if typeof(today) ~= "table" then
+		today = {}
+		;(data :: any).meetTechnique = today
+	end
+	if typeof(today.dayKey) ~= "string" then
+		today.dayKey = ""
+	end
+	if typeof(today.raw) ~= "number" or today.raw ~= today.raw or today.raw < 0 or today.raw == math.huge then
+		today.raw = 0
 	end
 end
 

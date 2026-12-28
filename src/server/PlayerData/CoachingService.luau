@@ -238,7 +238,7 @@ function CoachingService.unlocksAt(id: string, level: number): { string }
 	if id == CoachingConfig.OwnerId then
 		table.insert(out, string.format("+%.1f%% COINS FROM MEETS", level * bond.CoinsPerLevel * 100))
 	else
-		table.insert(out, string.format("+%.1f%% %s GAINS", level * bond.GainsPerLevel * 100, string.upper(id)))
+		table.insert(out, string.format("+%.1f%% %s NUMBER GAINED", level * bond.GainsPerLevel * 100, string.upper(id)))
 	end
 	local title = bond.TitleLevels[level]
 	if title then

@@ -36,9 +36,9 @@ local SIZES = UIStyle.TextSizes
 
 local GainDisplay = {}
 
-local PANEL_WIDTH = 260
+local PANEL_WIDTH = 296 -- ("DEADLIFT TECHNIQUE" whole)
 local TITLE_HEIGHT = 30
-local ROW_HEIGHT = 30
+local ROW_HEIGHT = 28
 -- Room for every lift's strength and Scale plus a few technique stats.
 local MAX_ROWS = 9
 -- Seconds after the last gain before the panel fades out (training gains come every 10 s, so it stays while training).
@@ -110,6 +110,7 @@ function GainDisplay.start()
 	panel.Name = "SessionGains"
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -16, 0.5, -40)
+	-- (a meet's nine rows: lower, so its top clears the hall's standings)
 	panel.Size = UDim2.fromOffset(PANEL_WIDTH, TITLE_HEIGHT + 8)
 	panel.BackgroundColor3 = C.ink
 	panel.BackgroundTransparency = 0.25
@@ -123,7 +124,7 @@ function GainDisplay.start()
 	local title = UIStyle.text(panel, "Title", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 0, TITLE_HEIGHT - 4), SIZES.small,
 		C.yellow, UIStyle.heading())
 	title.TextWrapped = false
-	title.Text = "SESSION GAINS"
+	title.Text = "STATS GAINED"
 	local list = Instance.new("Frame")
 	list.Name = "Rows"
 	list.BackgroundTransparency = 1
@@ -168,6 +169,7 @@ function GainDisplay.start()
 			count += 1
 		end
 		panel.Size = UDim2.fromOffset(PANEL_WIDTH, TITLE_HEIGHT + count * ROW_HEIGHT + 8)
+		panel.Position = UDim2.new(1, -16, 0.5, if count > 6 then -20 else -40)
 	end
 
 	local function showPanel()
@@ -220,12 +222,12 @@ function GainDisplay.start()
 		local barCorner = Instance.new("UICorner")
 		barCorner.CornerRadius = UDim.new(1, 0)
 		barCorner.Parent = bar
-		local name = UIStyle.text(frame, "Name", UDim2.fromOffset(24, 0), UDim2.new(0.64, -24, 1, 0), SIZES.small, C.white,
+		local name = UIStyle.text(frame, "Name", UDim2.fromOffset(24, 0), UDim2.new(0.7, -24, 1, 0), SIZES.small, C.white,
 			UIStyle.heading())
 		name.TextWrapped = false
 		name.TextTruncate = Enum.TextTruncate.AtEnd
 		name.Text = gain.label
-		local amount = UIStyle.text(frame, "Amount", UDim2.new(0.64, 0, 0, 0), UDim2.new(0.36, -12, 1, 0), SIZES.small, GREEN,
+		local amount = UIStyle.text(frame, "Amount", UDim2.new(0.7, 0, 0, 0), UDim2.new(0.3, -12, 1, 0), SIZES.small, GREEN,
 			UIStyle.heading(), Enum.TextXAlignment.Right)
 		amount.TextWrapped = false
 		local shown = Instance.new("NumberValue")

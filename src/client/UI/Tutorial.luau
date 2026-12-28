@@ -13,7 +13,7 @@
 	    the people who need a hand; the player turns the pages;
 	  - his voice as a step begins, his words under the card, and his GIFT in big letters, saying what it is good for;
 	  - the way (World/TutorialGuide): a golden path on the floor to wherever it is, himself by the rack for the training, and a
-	    gold arrow at a button or at the free crate or steaks inside the inventory. Someone still at a rack when the next thing
+	    gold arrow at a button or at the free crate or meet meals inside the inventory. Someone still at a rack when the next thing
 	    is elsewhere is shown STOP TRAINING first.
 
 	Everything steps aside during lifts, meets, talks and scenes (MenuKeys' list) and while a full menu is open; what it had to
@@ -153,6 +153,9 @@ function Tutorial.start()
 	local giftView = make("ViewportFrame", { Name = "Steak", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42),
 		Size = UDim2.fromOffset(190, 170), Ambient = Color3.fromRGB(190, 190, 190), LightColor = WHITE, LightDirection = Vector3.new(-0.5, -1, -0.4), ZIndex = 3, Visible = false,
 		Parent = gift })
+	-- (the meet meals and the steaks come together, side by side)
+	local giftView2 = giftView:Clone()
+	giftView.Position, giftView2.Position, giftView2.Parent = UDim2.fromScale(0.28, 0.42), UDim2.fromScale(0.72, 0.42), gift
 	local giftHead = UIFancy.words(gift, "Head", UDim2.fromScale(0, 0), UDim2.new(1, 0, 0, 32), 24, 2.5)
 	local giftWords = UIFancy.words(gift, "Words", UDim2.new(0, 0, 1, -62), UDim2.new(1, 0, 0, 56), 44, 4, C.yellow)
 	-- what it is good for (user 2026-12-26: "you just randomaly gave the user this free stuff you didnt explain")
@@ -205,10 +208,11 @@ function Tutorial.start()
 		showing += 1
 		local mine = showing
 		local given = step.gift
-		local steak = given ~= nil and given.steak ~= nil
-		giftPicture.Image, giftPicture.Visible, giftView.Visible = iconOf(step), not steak, steak
-		if steak then
-			CoachLesson.steakIn(giftView)
+		local food = given ~= nil and given.meal ~= nil
+		giftPicture.Image, giftPicture.Visible, giftView.Visible, giftView2.Visible = iconOf(step), not food, food, food
+		if food and giftView:FindFirstChildWhichIsA("Model") == nil then
+			CoachLesson.steakIn(giftView, nil, "MeetMeal")
+			CoachLesson.steakIn(giftView2)
 		end
 		giftWords.Text = (if step.giftAt == "Done" then "+" else "") .. (step.giftText or "")
 		giftWhy.Text = step.giftWhy or ""
@@ -353,14 +357,14 @@ function Tutorial.start()
 		return object ~= nil and at ~= nil and (not at:IsA("ScreenGui") or at.Enabled)
 	end
 	-- Inside the inventory: the thing itself, then the button that opens or eats it.
-	local function inInventory(category: string): GuiObject?
+	local function inInventory(category: string, food: string?): GuiObject?
 		local grid = partOf("Gear", "ItemGrid")
 		local primary = partOf("Gear", "Primary")
 		if grid == nil or not seen(grid) then
 			return nil
 		end
 		for _, tile in ipairs(grid:GetChildren()) do
-			if tile:IsA("GuiObject") and tile:GetAttribute("Category") == category then
+			if tile:IsA("GuiObject") and tile:GetAttribute("Category") == category and (food == nil or tile:GetAttribute("Food") == food) then
 				local edge = tile:FindFirstChildOfClass("UIStroke")
 				return if edge and edge.Thickness > 3 and primary and seen(primary) then primary else tile
 			end
@@ -479,8 +483,8 @@ function Tutorial.start()
 		else
 			local target: GuiObject? = nil
 			local walking = step.id == "Chef" or step.id == "Quest" or step.id == "Office"
-			if step.id == "Crate" or step.id == "Steak" then
-				target = inInventory(if step.id == "Crate" then "CRATES" else "FOOD")
+			if step.id == "Crate" or step.id == "Meal" then
+				target = if step.id == "Crate" then inInventory("CRATES") else inInventory("FOOD", "Meal")
 			elseif step.id == "Meet" then
 				-- (the picker's first card, then START in the zone's own panel)
 				local first = partOf("MeetPicker", "LocalRegional")
@@ -493,7 +497,7 @@ function Tutorial.start()
 				end
 			end
 			-- (done in the inventory: how to close it)
-			if target == nil and step.id ~= "Crate" and step.id ~= "Steak" and not screenOn("CrateOpening") then
+			if target == nil and step.id ~= "Crate" and step.id ~= "Meal" and not screenOn("CrateOpening") then
 				local bag = partOf("Gear", "Panel")
 				for _, back in ipairs(if bag and seen(bag) then bag:GetChildren() else {}) do
 					-- (the panel's backdrop is called "Back" too: the button is the one meant)

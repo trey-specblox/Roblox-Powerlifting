@@ -545,7 +545,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			table.insert(raises, string.format("%s %s", string.sub(lift, 1, 1),
 				if percent then string.format("+%.1f%%", percent) else "—"))
 		end
-		allowance.Text = "STRENGTH GAIN LEFT  " .. table.concat(raises, "  ·  ")
+		allowance.Text = "MEETS CAN STILL RAISE  " .. table.concat(raises, "  ·  ")
 		for index, row in ipairs(listRows) do
 			local meet = lobby.meets[index]
 			row.signUp.Visible = meet ~= nil and not liftingNow

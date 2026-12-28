@@ -230,10 +230,27 @@ function QuestTracker.start()
 	-- On a phone the first day's card (UI/Tutorial) reaches over the list: the list waits until it is gone.
 	local wanted = false
 	local dayCard: GuiObject? = nil
+	-- The meet hall's standings (Meet/LocalMeetLobbyUI) stand in the same corner: the list waits while they show.
+	local standings: GuiObject? = nil
+	local venue: ScreenGui? = nil
+	-- On a phone the stats-gained list (UI/GainDisplay) can reach up over it: the list waits then too.
+	local gains: GuiObject? = nil
 	local function fit()
 		local card = dayCard
-		holder.Visible = wanted and not (phone and card ~= nil and card.Visible)
+		local over = gains ~= nil and gains.Visible and gains.AbsolutePosition.Y < holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
+		local meet = venue ~= nil and venue.Enabled and standings ~= nil and standings.Visible
+		holder.Visible = wanted and not meet and not (phone and card ~= nil and card.Visible) and not over
 	end
+	task.spawn(function()
+		local hall = player:WaitForChild("PlayerGui"):WaitForChild("LocalMeetVenue", 60)
+		local board = hall and hall:WaitForChild("Standings", 10)
+		if hall and hall:IsA("ScreenGui") and board and board:IsA("GuiObject") then
+			venue, standings = hall, board
+			hall:GetPropertyChangedSignal("Enabled"):Connect(fit)
+			board:GetPropertyChangedSignal("Visible"):Connect(fit)
+			fit()
+		end
+	end)
 	if phone then
 		task.spawn(function()
 			local day = player:WaitForChild("PlayerGui"):WaitForChild("Tutorial", 60)
@@ -241,6 +258,16 @@ function QuestTracker.start()
 			if card and card:IsA("GuiObject") then
 				dayCard = card
 				card:GetPropertyChangedSignal("Visible"):Connect(fit)
+				fit()
+			end
+		end)
+		task.spawn(function()
+			local screen = player:WaitForChild("PlayerGui"):WaitForChild("Gains", 60)
+			local list = screen and screen:WaitForChild("SessionGains", 10)
+			if list and list:IsA("GuiObject") then
+				gains = list
+				list:GetPropertyChangedSignal("Visible"):Connect(fit)
+				list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 				fit()
 			end
 		end)

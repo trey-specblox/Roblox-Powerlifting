@@ -4479,14 +4479,22 @@
    "coach": "The Gym Owner",
    "lift": "Owner",
    "key": "DR18",
-   "text": "This is how you get strong! Pick a lift, hit start, and your numbers climb the whole time you train!",
+   "text": "This is where you train! Pick a lift, hit start, and your numbers climb the whole time you're at the rack!",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR18.wav",
    "seconds": 6.08,
-   "generation": "kK3evBHICatHzxAH0L42",
+   "generation": "LR2hrBkVyTocmUmnIJAK",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://81677706274777"
-   }
+    "audio": "rbxassetid://80493927395500"
+   },
+   "replaced": [
+    {
+     "generation": "kK3evBHICatHzxAH0L42",
+     "ids": {
+      "audio": "rbxassetid://81677706274777"
+     }
+    }
+   ]
   },
   "CoachOwner_DR19": {
    "coach": "The Gym Owner",
@@ -4804,14 +4812,22 @@
    "coach": "The Gym Owner",
    "lift": "Owner",
    "key": "DR43",
-   "text": "Whoa, hold up, champ! You're burnt out for today! Your body can't get any stronger from this until tomorrow. That was a great day of work!",
+   "text": "Whoa, hold up, champ! You're burnt out for today! Training here won't raise your Competition Number any more until tomorrow. That was a great day of work!",
    "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR43.wav",
-   "seconds": 8.56,
-   "generation": "LQA3YvbYkBweo0Gww4Do",
+   "seconds": 9.2,
+   "generation": "79ld5DH3xSdS5vWZS7EP",
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
-    "audio": "rbxassetid://112828825474048"
-   }
+    "audio": "rbxassetid://125212480494645"
+   },
+   "replaced": [
+    {
+     "generation": "LQA3YvbYkBweo0Gww4Do",
+     "ids": {
+      "audio": "rbxassetid://112828825474048"
+     }
+    }
+   ]
   },
   "CoachOwner_DR44": {
    "coach": "The Gym Owner",
@@ -4850,6 +4866,84 @@
    "license": "ElevenLabs generated; commercial use depends on the account's plan",
    "ids": {
     "audio": "rbxassetid://124950994458763"
+   }
+  },
+  "CoachOwner_DR47": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR47",
+   "text": "Most of your stats come from meets, and a meet meal gives you even more! Your good lifts raise your Competition Number and your technique extra!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR47.wav",
+   "seconds": 8.22,
+   "generation": "JbwSGtkAQbMJfO6octtw",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://92854709971815"
+   }
+  },
+  "CoachOwner_DR48": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR48",
+   "text": "Steaks are for the racks! Eat one, go train, and your Competition Number and your technique both go up faster! Keep eating them, and you can keep up with the lifters at the meets!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR48.wav",
+   "seconds": 10.22,
+   "generation": "zGHRQtL44SyuCFbLXJxV",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://81187196770106"
+   }
+  },
+  "CoachOwner_DR49": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR49",
+   "text": "And here's the big one! Most of your stats come from meets! Every good lift raises your technique, and one that's heavier than your Competition Number raises that too!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR49.wav",
+   "seconds": 9.63,
+   "generation": "E6dFOWP4T0nA0z3iIxYt",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://116206305100498"
+   }
+  },
+  "CoachOwner_DR50": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR50",
+   "text": "Before your first meet, you gotta eat! Come meet our chef!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR50.wav",
+   "seconds": 3.65,
+   "generation": "UTmLNur1CiPX9jg2USVF",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://106677323854554"
+   }
+  },
+  "CoachOwner_DR51": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR51",
+   "text": "Twenty five meet meals and twenty five steaks, all on me! Eat a meet meal now, then go lift in your first meet! Save the steaks for when you train!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR51.wav",
+   "seconds": 8.86,
+   "generation": "rSvbxnnY3uHksbqyVKEm",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://72174644855254"
+   }
+  },
+  "CoachOwner_DR52": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR52",
+   "text": "You see that? Your Competition Number just went up!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR52.wav",
+   "seconds": 3.2,
+   "generation": "CzXEulXEsZB9hIbD03AY",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://84407018747839"
    }
   }
  }

@@ -560,7 +560,7 @@ function GymQuestConfig.payText(pays: { Grant }): string
 		elseif grant.kind == "Spins" then
 			table.insert(parts, if grant.count == 1 then "1 luck spin" else string.format("%d luck spins", grant.count or 0))
 		elseif grant.kind == "Booster" then
-			table.insert(parts, string.format("a %d-minute Stat Gain Booster", grant.minutes or 0))
+			table.insert(parts, string.format("a flask that gives you more stats for %d minutes", grant.minutes or 0))
 		elseif grant.kind == "CookSkip" then
 			table.insert(parts, "a cook skip")
 		elseif grant.kind == "CoinBoost" then

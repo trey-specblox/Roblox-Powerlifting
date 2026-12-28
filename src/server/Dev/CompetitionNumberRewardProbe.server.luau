@@ -688,7 +688,7 @@ do
 	check("BaseRate is 1.00 EV/hour", near(DT.BaseRate, 1.00), tostring(DT.BaseRate))
 	check("FullRateHours is 2.00", near(DT.FullRateHours, 2.00), tostring(DT.FullRateHours))
 	check("K is 2.00", near(DT.K, 2.00), tostring(DT.K))
-	check("TechniqueRawPerHour is 2.00", near(DT.TechniqueRawPerHour, 2.00),
+	check("TechniqueRawPerHour is 3.50", near(DT.TechniqueRawPerHour, 3.50),
 		tostring(DT.TechniqueRawPerHour))
 	check("there is NO technique earning cap (5B.7): DailyCapTechniqueRaw is gone",
 		(DT :: any).DailyCapTechniqueRaw == nil)
@@ -698,8 +698,8 @@ do
 	----------------------------------------------------------------------------
 	--[[
 		THE SECONDARY SHARE IS DERIVED, NEVER STORED, so this asserts the
-		derivation rather than a second constant. 80/20 of an hour's 2.00 raw
-		points is 1.60 and 0.40, and the fact that those are not integers is
+		derivation rather than a second constant. 80/20 of an hour's 3.50 raw
+		points is 2.80 and 0.70, and the fact that those are not integers is
 		exactly why section 34.12 requires fractional storage.
 	]]
 	----------------------------------------------------------------------------
@@ -709,9 +709,9 @@ do
 		tostring(secondaryShare))
 	check("the two shares sum to exactly one whole award",
 		near(DT.TechniquePrimaryShare + secondaryShare, 1.0))
-	check("an hour of technique splits 1.60 / 0.40",
-		near(DT.TechniquePrimaryShare * DT.TechniqueRawPerHour, 1.60)
-			and near(secondaryShare * DT.TechniqueRawPerHour, 0.40),
+	check("an hour of technique splits 2.80 / 0.70",
+		near(DT.TechniquePrimaryShare * DT.TechniqueRawPerHour, 2.80)
+			and near(secondaryShare * DT.TechniqueRawPerHour, 0.70),
 		string.format("%.4f / %.4f",
 			DT.TechniquePrimaryShare * DT.TechniqueRawPerHour,
 			secondaryShare * DT.TechniqueRawPerHour))

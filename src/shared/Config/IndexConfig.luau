@@ -134,7 +134,7 @@ local START: Page = {
 	entries = {
 		{
 			name = "1. TRAIN AT A RACK",
-			text = "Walk to a free rack, hold E and pick a lift. Your lifter trains by itself while you stay there, and you get stronger the whole time.",
+			text = "Walk to a free rack, hold E and pick a lift. Your lifter trains by itself while you stay there, and your Competition Number goes up the whole time.",
 			facts = { fact("START WITH", "Squat, bench or deadlift"), fact("ON A PHONE", "Hold the button at the rack") },
 			where = "The racks in the main hall",
 		},
@@ -177,7 +177,7 @@ local START: Page = {
 		},
 		{
 			name = "8. ASK A COACH FOR A JOB",
-			text = "Talk to a coach and say you need a stronger lift. He gives you a small job for today's meets, and doing it makes that lift stronger.",
+			text = "Talk to a coach and say you need a stronger lift. He gives you a small job for today's meets, and doing it raises that lift's Competition Number.",
 			where = "Upstairs rooms in the gym",
 		},
 		{
@@ -266,7 +266,7 @@ local LIFTS: Page = {
 		},
 		{
 			name = "OVER THE LIMIT",
-			text = "At a meet you can try far more than your Competition Number. A good lift past the limit counts for your total and pays extra coins, but it does not make you stronger.",
+			text = "At a meet you can try far more than your Competition Number. A good lift past the limit counts for your total and pays extra coins, but it does not raise your Competition Number.",
 			facts = {
 				fact("THE LIMIT", percent(LiftAttemptConfig.MaximumAttemptPercent) .. " of your number"),
 				fact("MOST YOU CAN TRY", percent(LiftAttemptConfig.MeetCeilingPercent) .. " of your number"),
@@ -289,13 +289,13 @@ local STRENGTH: Page = {
 		},
 		{
 			name = "TRAINING RACKS",
-			text = "Hold E at a rack, then choose Competition Number to get stronger or Technique Stats to make the lift games easier. Stay at the rack and it keeps going by itself.",
+			text = "Hold E at a rack, then choose Competition Number to lift more kilos or Technique Stats to make the lift games easier. Stay at the rack and it keeps going by itself.",
 			facts = { fact("RACKS", string.format("%d", #TrainingStationConfig.GymRacks)) },
 			where = "The main hall",
 		},
 		{
 			name = "THE DAILY LIMIT",
-			text = "Racks can only add so much strength a day, shared by all three lifts. Each lift slows down after a while, so training two lifts fills your day faster than one.",
+			text = "Racks can only add so much to your Competition Number a day, shared by all three lifts. Each lift slows down after a while, so training two lifts fills your day faster than one.",
 			facts = {
 				fact("FULL SPEED", string.format("First %s hours of each lift", short(ProgressionConfig.DailyTraining.FullRateHours))),
 				fact("STARTS AGAIN", "Every day at midnight UTC"),
@@ -303,21 +303,22 @@ local STRENGTH: Page = {
 		},
 		{
 			name = "TECHNIQUE",
-			text = "Technique makes the lift games easier, like a bigger band on the timing check. It does not change your number. You can train it as long as you want. The deadlift typing has no technique.",
+			text = "Technique makes the lift games easier, like a bigger band on the timing check. It does not change your number. Good lifts at meets raise it the most, and you can train it at a rack as long as you want. The deadlift typing has no technique.",
 			facts = {
 				fact("SQUAT", "Squat Control, Depth Awareness"),
 				fact("BENCH", "Start Control, Press Power"),
 				fact("DEADLIFT", "Lockout"),
-				fact("DAILY LIMIT", "None"),
+				fact("DAILY LIMIT", "None at racks"),
 			},
 			where = "Any rack, then TECHNIQUE STATS",
 		},
 		{
-			name = "GETTING STRONG AT MEETS",
-			text = "A good lift above your Competition Number raises it toward the weight you lifted. Meets are the best way to get strong. This fills up each day, even while you are away.",
+			name = "STATS FROM MEETS",
+			text = "Every good lift raises that lift's technique. A good lift above your Competition Number raises that number too, toward the weight you lifted. Meets are the main way your stats go up. You must finish the meet with a total.",
 			facts = {
-				fact("ADDS EACH DAY", string.format("%d days of training", ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay)),
+				fact("NUMBER, A DAY", string.format("%.1f times the racks", ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay / ProgressionConfig.DailyTraining.RackGain)),
 				fact("SAVES UP", string.format("%d days at most", ProgressionConfig.MeetCnAllowance.MaxDays)),
+				fact("TECHNIQUE, A DAY", string.format("Your first %d good lifts", ProgressionConfig.MeetTechnique.DailyCapRaw // ProgressionConfig.MeetTechnique.RawPerGoodLift)),
 			},
 		},
 		{
@@ -363,18 +364,18 @@ local ROAD: Page = {
 	entries = {
 		{
 			name = "THE GOAL OF THE GAME",
-			text = "Get stronger, build a bigger total, and win Nationals. Every meet is a step up: Local, then Regional, then State, then Nationals. This page is the whole way, one step at a time.",
+			text = "Raise your Competition Numbers, build a bigger total, and win Nationals. Every meet is a step up: Local, then Regional, then State, then Nationals. This page is the whole way, one step at a time.",
 			facts = { fact("THE LADDER", "Local, Regional, State, Nationals"), fact("YOUR TOTAL", "Squat + bench + deadlift") },
 		},
 		{
-			name = "STEP 1: GET STRONGER",
+			name = "STEP 1: TRAIN AT THE RACKS",
 			text = "Train all three lifts at the racks. Eat steaks first so it goes faster. Your Competition Number on each lift is what you can lift at a meet.",
 			facts = { fact("FASTER WITH", "Steaks, flasks, hired coaches") },
 			where = "The racks in the main hall",
 		},
 		{
 			name = "STEP 2: LOCAL MEETS",
-			text = "Lift in Local and Regional meets. Finishing gives State points, and a high place gives more. Regional meets are the gold floors and give more points for the same work.",
+			text = "Lift in Local and Regional meets. They are the main way your Competition Numbers go up: make good lifts above them. Finishing gives State points, and a high place gives more. Regional meets are the gold floors and give more points for the same work.",
 			facts = {
 				fact("REGIONAL POINTS", string.format("x%d", MeetLevelConfig.Levels.Regional.ladderMultiplier)),
 				fact("JUST FINISHING", string.format("+%d point", LADDER.FinishPoints)),
@@ -462,7 +463,7 @@ local MEETS: Page = {
 		},
 		{
 			name = "COMPUTER LIFTERS",
-			text = "If a Local or Regional meet is short of people, computer lifters fill it. You still get coins, strength and rank. With no other real player there are no titles, gym records or rare suits.",
+			text = "If a Local or Regional meet is short of people, computer lifters fill it. You still get coins, rank and a higher Competition Number. With no other real player there are no titles, gym records or rare suits.",
 			facts = {
 				fact("FILLS UP TO", string.format("%d lifters", LocalMeetConfig.FillToLifters)),
 				fact("FOR EVERYTHING", string.format("%d real players", MeetConfig.OfficialLocalMeetMinimumRealPlayers)),
@@ -586,7 +587,7 @@ local RANKS: Page = {
 		},
 		{
 			name = "DAILY REWARDS",
-			text = "One reward a day: coins, wheel spins, crates and flasks that boost your gains. Every seventh day is a big one. Miss a day and you go back to day 1.",
+			text = "One reward a day: coins, wheel spins, crates and flasks that give you more stats for a while. Every seventh day is a big one. Miss a day and you go back to day 1.",
 			facts = {
 				fact("DAYS", string.format("%d", DailyRewardConfig.Days)),
 				fact("NEW DAY", "Midnight UTC"),
@@ -840,7 +841,7 @@ local COACH_PAGE: Page = {
 		},
 		{
 			name = "DAILY JOBS",
-			text = "Tell a coach you need a stronger lift and he gives you a job: make good lifts in today's meets. Do it and that lift gets stronger. You do not have to hire him.",
+			text = "Tell a coach you need a stronger lift and he gives you a job: make good lifts in today's meets. Do it and that lift's Competition Number goes up. You do not have to hire him.",
 			facts = {
 				fact("THE JOB", string.format("%d good lifts of his lift", QuestConfig.GoodLiftsNeeded)),
 				fact("PAYS", string.format("%d full day of training", QuestConfig.RewardTrainingDays)),
@@ -872,10 +873,10 @@ local COACH_PAGE: Page = {
 		},
 		{
 			name = "BONDS",
-			text = "Make all three tries on your coach's lift at a meet and your bond goes up. A higher bond means bigger gains, easier lifts at meets while he is your coach, and new titles.",
+			text = "Make all three tries on your coach's lift at a meet and your bond goes up. A higher bond means his lift's Competition Number goes up faster, that lift is easier at meets while he is your coach, and you get new titles.",
 			facts = {
 				fact("TOP LEVEL", string.format("%d", BOND.MaxLevel)),
-				fact("GAINS AT TOP", string.format("+%s on his lift", percent(BOND.GainsPerLevel * BOND.MaxLevel))),
+				fact("NUMBER GAINED AT TOP", string.format("+%s on his lift", percent(BOND.GainsPerLevel * BOND.MaxLevel))),
 				fact("EASIER AT TOP", percent(BOND.TechniquePerLevel * BOND.MaxLevel) .. " on his lift"),
 				fact("DAILY JOB", "Half a level, once hired"),
 			},
@@ -918,10 +919,10 @@ local FOOD: Page = {
 		},
 		{
 			name = "STEAKS",
-			text = "Eat steaks to get more from training at the racks: more strength and more technique. More steaks make a bigger boost.",
+			text = "Eat steaks, then train at the racks: your Competition Number and your technique go up faster. They do nothing at meets. Eat about 50 every day and the racks keep up with meets, but meets with meet meals always give more.",
 			facts = {
 				fact("PRICE", string.format("%s each for %d hours", coins(KitchenConfig.PricePerSteak), KitchenConfig.BoostHours)),
-				fact("10 STEAKS", KitchenConfig.percentText(KitchenConfig.boostPercent(10)) .. " training gains"),
+				fact("10 STEAKS", KitchenConfig.percentText(KitchenConfig.boostPercent(10)) .. " stats from racks"),
 				fact(string.format("%d STEAKS", KitchenConfig.MaxSteaksPerCook),
 					KitchenConfig.percentText(KitchenConfig.boostPercent(KitchenConfig.MaxSteaksPerCook)) .. ", the most"),
 			},
@@ -929,10 +930,10 @@ local FOOD: Page = {
 		},
 		{
 			name = "MEET MEALS",
-			text = "Chicken, rice and broccoli. Eat them before you compete and every meet you finish makes you stronger than normal. They cost more than steaks.",
+			text = "Chicken, rice and broccoli. Eat them, then compete: good lifts raise your Competition Number and technique more than normal. They do nothing at the racks, and you can have steaks going too.",
 			facts = {
 				fact("PRICE", string.format("%s each for %d hours", coins(KitchenConfig.PricePerMeal), KitchenConfig.BoostHours)),
-				fact("10 MEALS", KitchenConfig.percentText(KitchenConfig.boostPercent(10, "Meal")) .. " meet strength"),
+				fact("10 MEALS", KitchenConfig.percentText(KitchenConfig.boostPercent(10, "Meal")) .. " stats from meets"),
 			},
 			where = "Talk to the Chef at W Chews",
 		},
@@ -988,11 +989,11 @@ local FOOD: Page = {
 		},
 		{
 			name = "EXPERIMENT FLASKS",
-			text = "Drink one and everything you gain goes up, from training and meets. Only one works at a time. You buy them from the strongman or get them from rewards.",
+			text = "Drink one, then train or compete: your Competition Number and technique go up faster, at racks and at meets. Only one works at a time. You buy them from the strongman or get them from rewards.",
 			facts = {
-				fact(BOOSTERS[1].name, string.format("+%d%% to every gain", BOOSTERS[1].percent)),
-				fact(BOOSTERS[2].name, string.format("+%d%% to every gain", BOOSTERS[2].percent)),
-				fact(BOOSTERS[3].name, string.format("+%d%% to every gain", BOOSTERS[3].percent)),
+				fact(BOOSTERS[1].name, string.format("+%d%% stats", BOOSTERS[1].percent)),
+				fact(BOOSTERS[2].name, string.format("+%d%% stats", BOOSTERS[2].percent)),
+				fact(BOOSTERS[3].name, string.format("+%d%% stats", BOOSTERS[3].percent)),
 			},
 			where = "INVENTORY button, then BOOSTS",
 			icon = BOOSTERS[2].icon,
@@ -1082,7 +1083,7 @@ local GYM: Page = {
 		},
 		{
 			name = "CAFE AND SUPPLEMENT BAR",
-			text = "Places to sit and hang out. Food that boosts your training comes from W Chews, outside.",
+			text = "Places to sit and hang out. Steaks and meet meals, which give you more stats, come from W Chews, outside.",
 			where = "Ground floor, by the lobby",
 		},
 	},
@@ -1162,7 +1163,7 @@ local HELP: Page = {
 		},
 		{
 			name = "MY NUMBER STOPPED GOING UP",
-			text = "You are burnt out on that lift: you trained it as far as it goes today. Switch to a lift you have not trained yet, train technique, or go to a meet: a heavy good lift there still makes you stronger.",
+			text = "You are burnt out on that lift: you trained it as far as it goes today. Switch to a lift you have not trained yet, train technique, or go to a meet: a good lift above your Competition Number there still raises it.",
 			facts = { fact("STARTS AGAIN", "Midnight UTC") },
 		},
 		{
@@ -1193,7 +1194,7 @@ local HELP: Page = {
 		},
 		{
 			name = "MY FOOD DOES NOTHING",
-			text = "Food only works after you eat it: open your INVENTORY and press EAT. Steaks boost training at the racks. Meet meals boost what meets give you.",
+			text = "Food only works after you eat it: open your INVENTORY and press EAT. Steaks give you more stats from the racks. Meet meals give you more stats from meets.",
 			where = "INVENTORY button",
 		},
 		{

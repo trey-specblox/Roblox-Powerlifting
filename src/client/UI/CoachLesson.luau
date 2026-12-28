@@ -28,6 +28,7 @@ local CoachingConfig = require(Config:WaitForChild("CoachingConfig"))
 local CoachVoiceConfig = require(Config:WaitForChild("CoachVoiceConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local KitchenConfig = require(Config:WaitForChild("KitchenConfig"))
+local ProgressionConfig = require(Config:WaitForChild("ProgressionConfig"))
 local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
@@ -52,7 +53,7 @@ local FACE_WAIT = 60
 type Page = TutorialConfig.Page
 type Screen = {
 	gui: ScreenGui, dims: { Frame }, mark: Frame, markEdge: UIStroke, box: Frame, scale: UIScale, head: TextLabel, text: TextLabel, fact: TextLabel,
-	next: TextButton, nextLabel: TextLabel, dots: Frame, picture: ImageLabel, steaks: Frame, showSteaks: () -> (),
+	next: TextButton, nextLabel: TextLabel, dots: Frame, picture: ImageLabel, cards: { [string]: { card: Frame, show: () -> () } },
 }
 local screen: Screen? = nil
 local token = 0
@@ -106,10 +107,10 @@ function CoachLesson.faceIn(view: ViewportFrame, ready: (() -> ())?)
 	end)
 end
 
--- The steak's own model in `view`; `near`: how far back the camera stands, in steaks.
-function CoachLesson.steakIn(view: ViewportFrame, near: number?)
+-- The steak's own model in `view` (or `name`'s, of KitchenModels); `near`: how far back the camera stands, in steaks.
+function CoachLesson.steakIn(view: ViewportFrame, near: number?, name: string?)
 	local models = ReplicatedStorage:FindFirstChild("KitchenModels")
-	local source = models and models:FindFirstChild("BigSteak")
+	local source = models and models:FindFirstChild(name or "BigSteak")
 	if source == nil or not source:IsA("Model") then
 		return
 	end
@@ -122,58 +123,113 @@ function CoachLesson.steakIn(view: ViewportFrame, near: number?)
 		CFrame = CFrame.lookAt(box.Position + Vector3.new(0.35, 0.75, -0.8).Unit * size.Magnitude * (near or 1.75), box.Position) })
 end
 
--- What steaks do, in one picture (user 2026-12-26: "this little steak panel looks like just weird its just the steak on the
--- screen"): nothing, 25 and the most, each with its bar of training gains. Returns the card and what makes its bars grow.
-local STEAKS = Vector2.new(600, 262)
-local STEAK_BAR = 118 -- (the tallest bar)
-local function steakCard(box: Frame): (Frame, () -> ())
-	local card = make("Frame", { Name = "Steaks", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -16), Size = UDim2.fromOffset(STEAKS.X, STEAKS.Y),
+-- Bars side by side in one picture (user 2026-12-26: "this little steak panel looks like just weird its just the steak on the
+-- screen"). Returns the card and what makes its bars grow.
+local BARS = Vector2.new(640, 262)
+local TALLEST = 118
+type Bar = { gain: string, name: string, share: number, model: string?, colour: Color3? } -- (`share`: of the tallest)
+local BAR_COLOURS = { Color3.fromRGB(150, 158, 190), Color3.fromRGB(96, 206, 84), Color3.fromRGB(255, 176, 40) }
+local function barCard(box: Frame, name: string, title: string, list: { Bar }): (Frame, () -> ())
+	local card = make("Frame", { Name = name, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -16), Size = UDim2.fromOffset(BARS.X, BARS.Y),
 		BackgroundColor3 = C.navy, BorderSizePixel = 0, Visible = false, ZIndex = 6, Parent = box })
 	UIFancy.corner(card, UDim.new(0, 24))
 	UIFancy.outline(card, 4)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 172, 210)), Parent = card })
 	local head = UIFancy.words(card, "Head", UDim2.fromOffset(0, 8), UDim2.new(1, 0, 0, 30), 24, 2.5, C.yellow)
-	head.Text, head.ZIndex = "HOW FAST TRAINING MAKES YOU STRONGER", 7
-	local most = KitchenConfig.boostPercent(KitchenConfig.MaxSteaksPerCook)
-	local counts = { 0, TutorialConfig.FreeSteaks, KitchenConfig.MaxSteaksPerCook }
-	local colours = { C.muted, Color3.fromRGB(96, 206, 84), Color3.fromRGB(255, 176, 40) }
-	local width, floor = STEAKS.X / #counts, STEAKS.Y - 64
+	head.Text, head.ZIndex = title, 7
+	local width, floor = BARS.X / #list, BARS.Y - 64
 	local bars: { { bar: Frame, tall: number } } = {}
-	local views: { ViewportFrame } = {}
-	for i, count in ipairs(counts) do
-		local percent = if count == 0 then 0 else KitchenConfig.boostPercent(count)
-		local tall = math.max(6, STEAK_BAR * percent / most)
+	local views: { { view: ViewportFrame, model: string } } = {}
+	for i, one in ipairs(list) do
+		local tall = math.max(6, TALLEST * one.share)
 		local middle = width * (i - 0.5)
+		local colour = one.colour or BAR_COLOURS[i]
 		local bar = make("Frame", { Name = "Bar" .. i, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromOffset(middle, floor), Size = UDim2.fromOffset(92, tall),
-			BackgroundColor3 = colours[i], BorderSizePixel = 0, ZIndex = 7, Parent = card })
+			BackgroundColor3 = colour, BorderSizePixel = 0, ZIndex = 7, Parent = card })
 		UIFancy.corner(bar, UDim.new(0, 8))
 		UIFancy.outline(bar, 2.5)
-		local gain = UIFancy.words(bar, "Gain", UDim2.new(0.5, -90, 0, -36), UDim2.fromOffset(180, 34), 30, 3, if i == 1 then UIFancy.White else colours[i])
-		gain.Text, gain.ZIndex = if count == 0 then "NORMAL" else KitchenConfig.percentText(percent), 8
-		if i == 1 then
-			gain.TextSize = 22
-		end
-		local x = if count == 0 then middle - 90 else middle - 36
-		local label = UIFancy.words(card, "Count" .. i, UDim2.fromOffset(x, floor + 14), UDim2.fromOffset(if count == 0 then 180 else 130, 36), 22, 2.5)
-		label.Text, label.ZIndex = if count == 0 then "NO STEAKS" else string.format("%d STEAKS", count), 7
-		if count > 0 then
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			views[#views + 1] = make("ViewportFrame", { Name = "Steak" .. i, BackgroundTransparency = 1, Position = UDim2.fromOffset(middle - 108, floor + 4),
-				Size = UDim2.fromOffset(62, 54), Ambient = Color3.fromRGB(190, 190, 190), LightColor = UIFancy.White, LightDirection = Vector3.new(-0.5, -1, -0.4), ZIndex = 7, Parent = card })
+		local gain = UIFancy.words(bar, "Gain", UDim2.new(0.5, -90, 0, -36), UDim2.fromOffset(180, 34), if i == 1 then 24 else 30, 3, if i == 1 then UIFancy.White else colour)
+		gain.Text, gain.ZIndex = one.gain, 8
+		local inBar = #list > 3 -- (four bars: the picture stands in its bar, so the name has the whole width)
+		local left = if one.model and not inBar then 62 else 0 -- (its picture)
+		local label = UIFancy.words(card, "Count" .. i, UDim2.fromOffset(middle - width / 2 + 6 + left, floor + 10), UDim2.fromOffset(width - 12 - left, 44), 20, 2.5)
+		label.Text, label.ZIndex = one.name, 7
+		if one.model then
+			label.TextXAlignment = if inBar then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			table.insert(views, { model = one.model, view = make("ViewportFrame", { Name = "Food" .. i, BackgroundTransparency = 1, Position = if inBar then UDim2.fromOffset(middle - 31, floor - 57) else UDim2.fromOffset(middle - width / 2 + 4, floor + 4),
+				Size = UDim2.fromOffset(62, 54), Ambient = Color3.fromRGB(190, 190, 190), LightColor = UIFancy.White, LightDirection = Vector3.new(-0.5, -1, -0.4), ZIndex = if inBar then 8 else 7, Parent = card }) })
 		end
 		bars[i] = { bar = bar, tall = tall }
 	end
-	make("Frame", { Name = "Floor", Position = UDim2.fromOffset(24, floor), Size = UDim2.fromOffset(STEAKS.X - 48, 4), BackgroundColor3 = UIFancy.White, BackgroundTransparency = 0.4,
+	make("Frame", { Name = "Floor", Position = UDim2.fromOffset(24, floor), Size = UDim2.fromOffset(BARS.X - 48, 4), BackgroundColor3 = UIFancy.White, BackgroundTransparency = 0.4,
 		BorderSizePixel = 0, ZIndex = 7, Parent = card })
 	return card, function()
-		for _, view in ipairs(views) do
-			if view:FindFirstChildWhichIsA("Model") == nil then
-				CoachLesson.steakIn(view, 1.2)
+		for _, one in ipairs(views) do
+			if one.view:FindFirstChildWhichIsA("Model") == nil then
+				CoachLesson.steakIn(one.view, 1.2, one.model)
 			end
 		end
 		for i, one in ipairs(bars) do
 			one.bar.Size = UDim2.fromOffset(92, 6)
 			TweenService:Create(one.bar, TweenInfo.new(0.8, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.25 + 0.3 * (i - 1)), { Size = UDim2.fromOffset(92, one.tall) }):Play()
+		end
+	end
+end
+
+-- What meet meals do: nothing, the free plate and the most.
+local function mealBars(): { Bar }
+	local free, most = KitchenConfig.boostPercent(TutorialConfig.FreeMeals, "Meal"), KitchenConfig.boostPercent(KitchenConfig.MaxSteaksPerCook, "Meal")
+	return {
+		{ gain = "NORMAL", name = "NO MEET MEAL", share = 0 },
+		{ gain = KitchenConfig.percentText(free), name = string.format("%d MEET MEALS", TutorialConfig.FreeMeals), share = free / most, model = "MeetMeal" },
+		{ gain = KitchenConfig.percentText(most), name = string.format("%d MEET MEALS", KitchenConfig.MaxSteaksPerCook), share = 1, model = "MeetMeal" },
+	}
+end
+-- What a full day gives beside a day at the racks: with the free steaks, at meets, and at meets with the free plate (ProgressionConfig.DailyTraining.RackGain).
+local function meetBars(): { Bar }
+	local days = ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay / ProgressionConfig.DailyTraining.RackGain
+	local fed = days * (1 + KitchenConfig.boostPercent(TutorialConfig.FreeMeals, "Meal") / 100)
+	local steaks = 1 + KitchenConfig.boostPercent(TutorialConfig.FreeSteaks) / 100
+	return {
+		{ gain = "x1", name = "RACKS", share = 1 / fed },
+		{ gain = string.format("x%.1f", steaks), name = string.format("RACKS + %d STEAKS", TutorialConfig.FreeSteaks), share = steaks / fed, model = "BigSteak", colour = Color3.fromRGB(255, 140, 90) },
+		{ gain = string.format("x%.1f", days), name = "MEETS", share = days / fed, colour = BAR_COLOURS[2] },
+		{ gain = string.format("x%.1f", fed), name = string.format("MEETS + %d MEALS", TutorialConfig.FreeMeals), share = 1, model = "MeetMeal", colour = BAR_COLOURS[3] },
+	}
+end
+
+-- The two foods side by side: what each is for, when to eat it, what it gives. Returns the card and what fills its pictures.
+local FOODS = {
+	{ model = "BigSteak", name = "STEAK", use = "FOR RACK TRAINING", when = "EAT IT, THEN TRAIN AT A RACK", gives = "COMPETITION NUMBER AND TECHNIQUE GO UP FASTER", colour = Color3.fromRGB(255, 140, 90) },
+	{ model = "MeetMeal", name = "MEET MEAL", use = "FOR MEETS", when = "EAT IT, THEN COMPETE", gives = "GOOD LIFTS RAISE YOUR COMPETITION NUMBER AND TECHNIQUE MORE", colour = Color3.fromRGB(110, 190, 255) },
+}
+local function foodCard(box: Frame): (Frame, () -> ())
+	local card = make("Frame", { Name = "Foods", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -16), Size = UDim2.fromOffset(BOX.X - 40, BARS.Y),
+		BackgroundTransparency = 1, Visible = false, ZIndex = 6, Parent = box })
+	local wide = (BOX.X - 40 - 20) / 2
+	local views: { { view: ViewportFrame, model: string } } = {}
+	for i, food in ipairs(FOODS) do
+		local half = make("Frame", { Name = food.model, Position = UDim2.fromOffset((i - 1) * (wide + 20), 0), Size = UDim2.new(0, wide, 1, 0), BackgroundColor3 = C.navy,
+			BorderSizePixel = 0, ZIndex = 6, Parent = card })
+		UIFancy.corner(half, UDim.new(0, 24))
+		UIFancy.outline(half, 4)
+		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(165, 172, 210)), Parent = half })
+		local function line(name: string, y: number, tall: number, size: number, colour: Color3, words: string)
+			local label = UIFancy.words(half, name, UDim2.fromOffset(6, y), UDim2.new(1, -12, 0, tall), size, 2.5, colour)
+			label.Text, label.ZIndex = words, 8
+		end
+		line("Name", 8, 32, 28, UIFancy.White, food.name)
+		views[i] = { model = food.model, view = make("ViewportFrame", { Name = "View", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 38),
+			Size = UDim2.fromOffset(160, 98), Ambient = Color3.fromRGB(190, 190, 190), LightColor = UIFancy.White, LightDirection = Vector3.new(-0.5, -1, -0.4), ZIndex = 7, Parent = half }) }
+		line("Use", 136, 34, 30, food.colour, food.use)
+		line("When", 172, 24, 19, UIFancy.White, food.when)
+		line("Gives", 198, 52, 19, food.colour, food.gives)
+	end
+	return card, function()
+		for _, one in ipairs(views) do
+			if one.view:FindFirstChildWhichIsA("Model") == nil then
+				CoachLesson.steakIn(one.view, 1.2, one.model)
+			end
 		end
 	end
 end
@@ -211,7 +267,8 @@ local function build(): Screen
 	head.TextXAlignment, head.TextWrapped, head.ZIndex = Enum.TextXAlignment.Left, false, 6
 	local text = make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromOffset(TEXT_X, 50), Size = UDim2.fromOffset(BOX.X - TEXT_X - 24, 80),
 		FontFace = UIFancy.BodyFont, TextColor3 = UIFancy.White, TextSize = 24, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top, Text = "", ZIndex = 6, Parent = box })
+		TextYAlignment = Enum.TextYAlignment.Top, TextScaled = true, Text = "", ZIndex = 6, Parent = box })
+	make("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 16, Parent = text }) -- (a long page draws a little smaller, never cut)
 	local fact = UIFancy.words(box, "Fact", UDim2.fromOffset(TEXT_X, BOX.Y - 52), UDim2.fromOffset(BOX.X - TEXT_X - 186, 36), 21, 2.5, C.yellow)
 	fact.TextXAlignment, fact.TextScaled, fact.ZIndex = Enum.TextXAlignment.Left, true, 6
 	make("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 12, Parent = fact })
@@ -228,11 +285,18 @@ local function build(): Screen
 		SortOrder = Enum.SortOrder.LayoutOrder, Parent = dots })
 	local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10),
 		Size = UDim2.fromOffset(PICTURE, PICTURE), ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 6, Parent = box })
-	local steaks, showSteaks = steakCard(box)
+	-- (what a page's `picture` can name besides an icon)
+	local cards: { [string]: { card: Frame, show: () -> () } } = {}
+	local function add(id: string, card: Frame, show: () -> ())
+		cards[id] = { card = card, show = show }
+	end
+	add("Foods", foodCard(box))
+	add("Meals", barCard(box, "Meals", "NUMBER AND TECHNIQUE YOU GAIN AT MEETS", mealBars()))
+	add("Meets", barCard(box, "Meets", "COMPETITION NUMBER YOU CAN GAIN IN A DAY", meetBars()))
 	tick = make("Sound", { Name = "Page", SoundId = GearStatsConfig.Sounds.Tick, Volume = 0.35, Parent = gui })
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return { gui = gui, dims = dims, mark = mark, markEdge = markEdge, box = box, scale = scale, head = head, text = text, fact = fact, next = nextButton,
-		nextLabel = nextLabel, dots = dots, picture = picture, steaks = steaks, showSteaks = showSteaks }
+		nextLabel = nextLabel, dots = dots, picture = picture, cards = cards }
 end
 
 local function isShown(object: GuiObject): boolean
@@ -364,11 +428,16 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 		page = pages[index]
 		openedAt = os.clock()
 		local line = if page.says then CoachVoiceConfig.Lines.Owner[page.says] else nil
+		s.text.Size = UDim2.fromOffset(BOX.X - TEXT_X - 24, if page.fact then 80 else 104) -- (room for a fourth line where no fact stands under it)
 		s.head.Text, s.text.Text = page.head, if line then line.text else page.text
 		s.fact.Text = page.fact or ""
-		s.picture.Visible, s.steaks.Visible = page.picture ~= nil and page.picture ~= "Steaks", page.picture == "Steaks"
-		if s.steaks.Visible then
-			s.showSteaks()
+		local shown = s.cards[page.picture or ""]
+		for _, one in pairs(s.cards) do
+			one.card.Visible = one == shown
+		end
+		s.picture.Visible = page.picture ~= nil and shown == nil
+		if shown then
+			shown.show()
 		elseif page.picture then
 			s.picture.Image = (BattlePassConfig.Icons :: any)[page.picture]
 		end

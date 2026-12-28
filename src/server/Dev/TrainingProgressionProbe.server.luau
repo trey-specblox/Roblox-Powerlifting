@@ -22,7 +22,7 @@
 	THE TWO INVARIANTS EVERY SECTION RE-CHECKS
 
 		cnAllowance.spentToday == EV(Squat h) + EV(Bench h) + EV(Deadlift h)
-		CN gained on a lift    == sum of P x BaseProgressRate x earnedEV x Hill(PP)
+		CN gained on a lift    == sum of P x BaseProgressRate x RackGain x earnedEV x Hill(PP)
 
 	The first says every EV debited advanced a lift's clock. The second, checked
 	against an independent copy of the formula, says every EV debited bought
@@ -169,7 +169,7 @@ local function expectedDelta(lift: string, classLabel: string, cnBefore: number,
 	local reference = ProgressionReferenceConfig.get(lift, classLabel) :: number
 	local pp = cnBefore / reference
 	local hill = 1 / (1 + (pp / 0.75) ^ 5)
-	return reference * LIVE_RATE * earnedEV * hill
+	return reference * LIVE_RATE * ProgressionConfig.DailyTraining.RackGain * earnedEV * hill
 end
 
 --[[

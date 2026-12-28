@@ -578,12 +578,23 @@ function PlayerDataService.giveCrateItem(player: Player, crateId: string): strin
 	return if data then ProfileOperations.giveCrateItem(data, crateId) else nil
 end
 
-function PlayerDataService.giveFoodItem(player: Player, steaks: number): string?
+function PlayerDataService.giveFoodItem(player: Player, count: number, food: string): string?
 	local data = activeData(player, "giveFoodItem")
-	return if data then ProfileOperations.giveFoodItem(data, steaks) else nil
+	return if data then ProfileOperations.giveFoodItem(data, count, food) else nil
 end
 
--- What it waits for: `did` is called where a player really did it ("Crate" opened, "Steak" eaten, "Meet" finished), and
+-- Whether a cooked plate of `food` ("Steak" or "Meal") is in the inventory.
+function PlayerDataService.hasFood(player: Player, food: string): boolean
+	local data = activeData(player, "hasFood")
+	for _, item in pairs(if data then ProfileOperations.getItems(data) else {}) do
+		if item.type == "Food" and item.food == food then
+			return true
+		end
+	end
+	return false
+end
+
+-- What it waits for: `did` is called where a player really did it ("Crate" opened, "Meal" or "Steak" eaten, "Meet" finished), and
 -- TutorialService hears it.
 local didCallback: ((player: Player, what: string) -> ())? = nil
 function PlayerDataService.onDid(callback: (player: Player, what: string) -> ())
@@ -878,7 +889,7 @@ function PlayerDataService.useItem(player: Player, id: string): (ProfileOperatio
 	if outcome == "Eaten" then
 		print(string.format("[PlayerDataService] %s ate item %s: +%.1f%% %s", player.Name, id, percent :: number,
 			if kind == "Meal" then "meet gains" else "training"))
-		PlayerDataService.did(player, "Steak")
+		PlayerDataService.did(player, if kind == "Meal" then "Meal" else "Steak")
 	end
 	return outcome, percent, kind
 end

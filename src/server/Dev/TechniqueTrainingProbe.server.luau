@@ -134,7 +134,7 @@ print("-- 1. configuration: rate, split, pairings, no cap")
 --------------------------------------------------------------------------------
 
 do
-	check("TechniqueRawPerHour is 2.00", TRAINING.TechniqueRawPerHour == 2.00)
+	check("TechniqueRawPerHour is 3.50", TRAINING.TechniqueRawPerHour == 3.50)
 	check("TechniquePrimaryShare is 0.80", TRAINING.TechniquePrimaryShare == 0.80)
 	check("DailyCapTechniqueRaw no longer exists", (TRAINING :: any).DailyCapTechniqueRaw == nil)
 	check("TrainingAllowance.remainingTechnique no longer exists", (TrainingAllowance :: any).remainingTechnique == nil)
@@ -164,13 +164,13 @@ print("-- 2. the pure maths")
 --------------------------------------------------------------------------------
 
 do
-	check("one hour is 2.00 raw", TechniqueTraining.rawPointsFor(HOUR) == 2)
-	check("a 10 s tick is 1/180 raw", near(TechniqueTraining.rawPointsFor(10), 2 / 360, 1e-15))
+	check("one hour is 3.50 raw", TechniqueTraining.rawPointsFor(HOUR) == 3.5)
+	check("a 10 s tick is 3.5/360 raw", near(TechniqueTraining.rawPointsFor(10), 3.5 / 360, 1e-15))
 	check("zero seconds is 0", TechniqueTraining.rawPointsFor(0) == 0)
 	check("negative seconds is 0", TechniqueTraining.rawPointsFor(-30) == 0)
 	check("NaN is 0", TechniqueTraining.rawPointsFor(0 / 0) == 0)
 	check("infinity is 0", TechniqueTraining.rawPointsFor(math.huge) == 0)
-	check("a day is 48.00 raw, linear", TechniqueTraining.rawPointsFor(DAY) == 48)
+	check("a day is 84.00 raw, linear", TechniqueTraining.rawPointsFor(DAY) == 84)
 
 	local function shares(lift: string, primary: string): string
 		local parts = {}
@@ -207,9 +207,9 @@ do
 	check("allocate refuses NaN", TechniqueTraining.allocate("Squat", "SquatControl", 0 / 0) == nil)
 
 	local rates = TechniqueTraining.ratesFor("Squat", "DepthAwareness") :: any
-	check("display rates: 1.60/h Depth Awareness, 0.40/h Squat Control",
-		rates[1].stat == "DepthAwareness" and near(rates[1].raw, 1.6, 1e-12)
-			and rates[2].stat == "SquatControl" and near(rates[2].raw, 0.4, 1e-12))
+	check("display rates: 2.80/h Depth Awareness, 0.70/h Squat Control",
+		rates[1].stat == "DepthAwareness" and near(rates[1].raw, 2.8, 1e-12)
+			and rates[2].stat == "SquatControl" and near(rates[2].raw, 0.7, 1e-12))
 end
 
 --------------------------------------------------------------------------------
@@ -227,14 +227,14 @@ do
 	for _, case in ipairs(cases) do
 		local data = newProfile()
 		local result = apply(data, case.lift, case.primary, HOUR)
-		check(string.format("%s primary: one hour gives +1.60 %s, +0.40 %s", case.primary, case.primary, case.secondary),
-			result.outcome == "Awarded" and near(raw(data, case.primary), 1.6, 1e-12)
-				and near(raw(data, case.secondary), 0.4, 1e-12) and near(result.totalRaw, 2, 1e-12))
+		check(string.format("%s primary: one hour gives +2.80 %s, +0.70 %s", case.primary, case.primary, case.secondary),
+			result.outcome == "Awarded" and near(raw(data, case.primary), 2.8, 1e-12)
+				and near(raw(data, case.secondary), 0.7, 1e-12) and near(result.totalRaw, 3.5, 1e-12))
 	end
 
 	local data = newProfile()
 	local result = apply(data, "Deadlift", "Lockout", HOUR)
-	check("Lockout: one hour gives +2.00 Lockout", result.outcome == "Awarded" and near(raw(data, "Lockout"), 2, 1e-12))
+	check("Lockout: one hour gives +3.50 Lockout", result.outcome == "Awarded" and near(raw(data, "Lockout"), 3.5, 1e-12))
 	check("and no PullStrength appears", raw(data, "PullStrength") == nil)
 	check("the result reports the gains primary first",
 		#result.gains == 1 and result.gains[1].stat == "Lockout" and result.after.Lockout == raw(data, "Lockout"))
@@ -249,8 +249,8 @@ do
 	for _ = 1, 360 do
 		apply(data, "Squat", "DepthAwareness", 10)
 	end
-	check("360 ticks of 10 s equal one hour: 1.60 / 0.40",
-		near(raw(data, "DepthAwareness"), 1.6, 1e-9) and near(raw(data, "SquatControl"), 0.4, 1e-9),
+	check("360 ticks of 10 s equal one hour: 2.80 / 0.70",
+		near(raw(data, "DepthAwareness"), 2.8, 1e-9) and near(raw(data, "SquatControl"), 0.7, 1e-9),
 		string.format("%.12f / %.12f", raw(data, "DepthAwareness"), raw(data, "SquatControl")))
 
 	local tiny = newProfile()
@@ -280,9 +280,9 @@ do
 		end
 	end
 	check("100 days of continuous training are all Awarded", not refused)
-	check("Squat Control reached 3,840 raw (80% of 4,800): no cap anywhere",
-		near(raw(data, "SquatControl"), 3840, 1e-6), string.format("%.6f", raw(data, "SquatControl")))
-	check("Depth Awareness reached 960 raw", near(raw(data, "DepthAwareness"), 960, 1e-6))
+	check("Squat Control reached 6,720 raw (80% of 8,400): no cap anywhere",
+		near(raw(data, "SquatControl"), 6720, 1e-6), string.format("%.6f", raw(data, "SquatControl")))
+	check("Depth Awareness reached 1,680 raw", near(raw(data, "DepthAwareness"), 1680, 1e-6))
 	check("the legacy technique allowance was never spent", data.techniqueAllowance.spentToday == 0)
 end
 
@@ -299,13 +299,13 @@ do
 	end
 
 	local low = gainAt(0)
-	check("at raw 0 an hour adds 1.60", near(low, 1.6, 1e-12))
-	check("at raw 100,000 an hour still adds 1.60", near(gainAt(100000), 1.6, 1e-9))
-	check("at raw 10,000,000 an hour still adds 1.60", near(gainAt(10000000), 1.6, 1e-6))
+	check("at raw 0 an hour adds 2.80", near(low, 2.8, 1e-12))
+	check("at raw 100,000 an hour still adds 2.80", near(gainAt(100000), 2.8, 1e-9))
+	check("at raw 10,000,000 an hour still adds 2.80", near(gainAt(10000000), 2.8, 1e-6))
 
 	-- Diminishing returns live ONLY in the read-side curve.
-	local lowEffectiveGain = TechniqueCurve.toEffective(1.6) - TechniqueCurve.toEffective(0)
-	local highEffectiveGain = TechniqueCurve.toEffective(100001.6) - TechniqueCurve.toEffective(100000)
+	local lowEffectiveGain = TechniqueCurve.toEffective(2.8) - TechniqueCurve.toEffective(0)
+	local highEffectiveGain = TechniqueCurve.toEffective(100002.8) - TechniqueCurve.toEffective(100000)
 	check("the SAME raw gain is worth less EFFECTIVE technique at high values (read-side curve only)",
 		lowEffectiveGain > highEffectiveGain and highEffectiveGain >= 0,
 		string.format("%.6f vs %.9f", lowEffectiveGain, highEffectiveGain))
@@ -429,7 +429,7 @@ do
 	heavy.bodyweight.currentKg = 130
 	local result = apply(heavy, "Bench", "StartControl", HOUR)
 	check("a 120+ lifter is Awarded technique (no Progression Reference needed)",
-		result.outcome == "Awarded" and near(raw(heavy, "StartControl"), 1.6, 1e-12))
+		result.outcome == "Awarded" and near(raw(heavy, "StartControl"), 2.8, 1e-12))
 
 	local cn = ProfileOperations.applyTrainingProgression(newProfile(), "Bench", 1759968000, 0)
 	local heavyCN = (function()

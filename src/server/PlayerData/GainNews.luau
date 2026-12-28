@@ -40,12 +40,12 @@ end
 
 -- Competition Number gained in `lift` (kg).
 function GainNews.strength(lift: string, kg: number): GainRemotes.Gain
-	return { kind = "Strength", stat = lift, lift = lift, label = string.upper(lift), amount = kg, unit = "kg" }
+	return { kind = "Strength", stat = lift, lift = lift, label = string.upper(lift) .. " NUMBER", amount = kg, unit = "kg" }
 end
 
 -- Competition Scale gained in `lift` (kg).
 function GainNews.scale(lift: string, kg: number): GainRemotes.Gain
-	return { kind = "Scale", stat = lift, lift = lift, label = string.upper(lift) .. " SCALE", amount = kg, unit = "kg" }
+	return { kind = "Scale", stat = lift, lift = lift, label = string.upper(lift) .. " MEET BEST", amount = kg, unit = "kg" }
 end
 
 --[[
@@ -60,6 +60,25 @@ function GainNews.technique(stat: string, lift: string, rawBefore: number, rawAf
 	end
 	local name = (TrainingStationConfig.TechniqueStatNames :: any)[stat] or stat
 	return { kind = "Technique", stat = stat, lift = lift, label = string.upper(name), amount = (after - before) * GearStatsConfig.ShownPerPoint, unit = "" }
+end
+
+-- What `gains` (ProfileOperations.awardMeetTechnique) add to EACH of `lift`'s technique stats, in the number the STATS screen
+-- shows (the gear's "+15 technique on one lift" is counted the same way; two stats apart only by where they stood: their middle).
+function GainNews.techniqueShown(gains: { { lift: string, before: number, after: number } }, lift: string): number
+	local total, count = 0, 0
+	for _, gain in ipairs(gains) do
+		if gain.lift == lift then
+			count += 1
+			total += TechniqueCurve.toEffective(math.max(gain.after, 0)) - TechniqueCurve.toEffective(math.max(gain.before, 0))
+		end
+	end
+	return if count > 0 then total / count * GearStatsConfig.ShownPerPoint else 0
+end
+
+-- A meet's technique in `lift`, both its stats in one row (five rows would push the other gains off the list).
+function GainNews.meetTechnique(gains: { { lift: string, before: number, after: number } }, lift: string): GainRemotes.Gain
+	return { kind = "Technique", stat = lift .. "Meet", lift = lift, label = string.upper(lift) .. " TECHNIQUE",
+		amount = GainNews.techniqueShown(gains, lift), unit = "" }
 end
 
 -- Sends `gains` (those above zero) from `source` to `player`. Does nothing when none are.

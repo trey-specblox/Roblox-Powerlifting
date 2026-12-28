@@ -228,10 +228,39 @@ function MeetChoiceMath.rows(state: State, me: string): { Row }
 	return rows
 end
 
+--[[
+	How many kg a good lift with `kg` adds to that lift's Competition Number (as shared/Progression/MeetCnAllowance.settle counts
+	it: only above what is raised so far, never past the normal limit, and only while the day's room lasts), its meal and coach
+	bonus included. Nil where nothing is raised (the Mock Meet).
+]]
+function MeetChoiceMath.statGain(state: State, kg: number): number?
+	local lift = state.lift or ""
+	local cn = state.competitionNumber[lift] or 0
+	local percent = state.statRoom and state.statRoom[lift]
+	if percent == nil or cn <= 0 then
+		return nil
+	end
+	local room, raised = percent / 100 * cn, cn
+	for _, attempt in ipairs(state.attempts[lift] or {}) do
+		if attempt.result ~= nil and attempt.weightKg > raised + EPS and not AttemptChoice.isOverLimit(cn, attempt.weightKg) then
+			local used = math.min(room, attempt.weightKg - raised)
+			room -= used
+			if attempt.result == "GoodLift" then
+				raised += used
+			end
+		end
+	end
+	if kg <= raised + EPS or AttemptChoice.isOverLimit(cn, kg) then
+		return 0
+	end
+	return math.min(room, kg - raised) * (1 + (state.statBonus or 0))
+end
+
 -- What picking `kg` means, for IF YOU MAKE IT and IF YOU MISS.
 export type Outcome = {
-	-- A tag beside IF YOU MAKE IT ("NEW BEST"), and whether it is the over-the-limit one.
+	-- A tag beside IF YOU MAKE IT ("NUMBER +2.5 KG, TECHNIQUE +12"), whether it is the over-the-limit one, and whether it is only a hint.
 	tag: string?,
+	hint: boolean,
 	overLimit: boolean,
 	-- Where it takes them, and whether that is up.
 	placeFrom: number?,
@@ -253,6 +282,7 @@ function MeetChoiceMath.outcome(state: State, kg: number): Outcome
 	local coins = if over and cn > 0 and state.level then CoinConfig.overLimitCoins(kg / cn) else 0
 	local left = MeetConfig.AttemptsPerLift - (state.attemptNumber or 1)
 	local leftLine = if left == 0 then "LAST ATTEMPT" elseif left == 1 then "1 ATTEMPT LEFT" else left .. " ATTEMPTS LEFT"
+	local stat = MeetChoiceMath.statGain(state, kg)
 	local missTitle, missLine, missLook = "NO LIFT", leftLine, "bad"
 	if race then
 		local place = MeetChoiceMath.placeAfter(state, nil)
@@ -269,9 +299,20 @@ function MeetChoiceMath.outcome(state: State, kg: number): Outcome
 			missTitle = "DROP TO " .. Parts.ordinal(place)
 		end
 	end
+	-- What the good lift adds to this lift's stats: the number only above it, technique always (until the day's limit).
+	local gives: { string } = {}
+	if stat and stat >= 0.05 then
+		table.insert(gives, string.format("NUMBER +%s KG", Parts.kg(math.floor(stat * 10 + 0.5) / 10)))
+	end
+	if not over and state.statTechnique and state.statTechnique >= 0.05 then
+		table.insert(gives, string.format("TECHNIQUE +%s", Parts.kg(math.floor(state.statTechnique * 10 + 0.5) / 10)))
+	end
 	return {
-		tag = if over then (if coins > 0 then string.format("+%s COINS", CoinConfig.format(coins)) else "OVER THE LIMIT")
-			elseif cn > 0 and kg > cn + EPS then "NEW BEST" else nil,
+		tag = if over then (if coins > 0 then string.format("+%s COINS, NO STATS", CoinConfig.format(coins)) else "OVER THE LIMIT")
+			elseif #gives > 0 then table.concat(gives, ", ")
+			elseif cn > 0 and kg > cn + EPS then "NEW BEST"
+			elseif stat and cn > 0 then string.format("OVER %s KG ADDS STATS", Parts.kg(math.floor(cn * 10 + 0.5) / 10)) else nil,
+		hint = not over and #gives == 0 and cn > 0 and kg <= cn + EPS,
 		overLimit = over,
 		placeFrom = if race then race.place else nil,
 		placeTo = MeetChoiceMath.placeAfter(state, kg),

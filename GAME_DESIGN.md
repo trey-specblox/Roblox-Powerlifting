@@ -2538,7 +2538,7 @@ both figures move even though neither channel changed.
 | ~~65/20/15 source split~~ | **[OBSOLETE]** — a target, not a guarantee, and now a target for a channel mix that no longer exists. **Requires recalibration** (§29.6) |
 | **Scale Challenge Ratio curve and cap** | **[TBD]** — new in section 33.4. No values exist |
 | **Station training EV rates** | **[PROVISIONAL]** — `BaseRate` 1.00 EV/hour, `FullRateHours` 2.00, `K` 2.00, `DailyCapEV` 4.00. Section 34.4. Not validated in a running game |
-| **AFK technique rates** | **[PROVISIONAL]** — 2.00 raw points/hour. **No technique earning cap** (checkpoint 5B.7; the former 6.00 raw/day allowance is obsolete). Section 34.7 |
+| **AFK technique rates** | **[PROVISIONAL]** — 3.50 raw points/hour (2.00 until 2026-12-28). **No technique earning cap** (checkpoint 5B.7; the former 6.00 raw/day allowance is obsolete). Section 34.7 |
 | **Meet technique rates** | **[PROVISIONAL]** — 4.00 raw per successful attempt, 60.00 raw/day account-wide. **Blocked on meet duration, which does not exist** (section 34.8) |
 | **Cosmetic currency rate and cap** | **[TBD]** — new in section 34.9. No values exist |
 | ~~**Starting Competition Scale**~~ | **DECIDED, NOT A CONSTANT TO TUNE** — unproven, stored as `0` (section 33.8). Implemented in schema v4 |
@@ -4404,7 +4404,7 @@ being tuned away.
 > everywhere else, and every other prohibition below still holds.
 >
 > **⚠ CHANGED BY THE USER, 2026-11-01:** meets are now the **main** CN source,
-> about 2/3 of it for a player who does both (§37.1).
+> about 3/5 of it for a player who does both (§37.1; 2/3 until the racks went up, 2026-12-28).
 >
 > **⚠ CHANGED BY THE USER, 2026-11-19:** **daily quests now give CN directly** (§40.1, "Strength directly"), a third
 > source; gain boosts (steaks, meet meals, the strongman NPC's boosters, coaches) multiply what training and meets
@@ -4667,7 +4667,7 @@ technique have the right tool for it, and it is meets (§34.8), not the station.
 
 | Parameter | Candidate |
 |---|---|
-| Rate | **2.00 raw technique points per hour**, total across the split |
+| Rate | **3.50 raw technique points per hour**, total across the split (user 2026-12-28, §37.1; it was 2.00, and the examples in this section still use 2.00) |
 | Earning cap | **none** — **[FINAL]**, checkpoint 5B.7 |
 | Fractional awards | **required** — see below |
 
@@ -4689,6 +4689,15 @@ called only by the rack tick (§34.12). The pairing table is
 
 ### 34.8 Meets remain the main technique progression activity — [PROVISIONAL]
 
+> **BUILT 2026-12-28** (user: "i thought meets gave all stats? it should give technique stats as well"). As written below:
+> **4.00 raw per good lift, 120.00 raw a day (UTC), account-wide** (`ProgressionConfig.MeetTechnique`; saved in `meetTechnique`,
+> schema version 49). Settled with it **[PROVISIONAL, Claude's choices]**: a lift's two stats **share evenly** (the racks keep
+> 80/20; the Deadlift's one stat gets all); the meal, flasks and the coach's bond raise it by the same percent as the
+> Competition Number, **on top of the day's cap**; a good lift **does not** have to be above the Competition Number; one
+> **over the normal limit** gives none; the meet must end with a **total**; Mock Meets give none. Measured against real
+> meets (about 15 minutes): a 9 for 9 gives 36 raw, as much as 10 hours at a rack. **Worn gear's training speed** counts at meets
+> too, so good gear never makes the racks the better place.
+
 **[FINAL] Meets must remain the primary source of technique progression.** This is
 the counterweight that stops the game being solved by standing still. CN is
 AFK-only, so technique is where active play has to pay better.
@@ -4698,7 +4707,7 @@ AFK-only, so technique is where active play has to pay better.
 | Parameter | Candidate |
 |---|---|
 | Per **successful eligible** lift attempt | **4.00 raw technique points** |
-| Daily cap | **60.00 raw meet-technique points**, account-wide |
+| Daily cap | **120.00 raw meet-technique points**, account-wide (60 until the racks went up, user 2026-12-28, §37.1) |
 | Failed attempt | **zero** |
 | Bare participation, bombing, an empty entry | **zero** |
 
@@ -5272,7 +5281,7 @@ choice:
 | 2 | **The Deadlift typing difficulty rebase**, and the **cosmetic currency reward quantities** for it (§34.9). The two-phase structure and the cosmetic-only rule are **[FINAL]**; both sets of numbers are **[PROVISIONAL]** and do not exist yet. | **[PROVISIONAL]**, no values |
 | 3 | **The forgetfulness mitigation.** §34.10 shows weekly switching costs 44 to 58 days. Candidates: a persistent indicator of which lift is selected and for how long; a one-tap switch at the station; or an **opt-in**, player-configured rotating routine — which would not violate §34.3, since what is forbidden is the station rotating on its own, not the player choosing a rotation. | **[TBD]** |
 | 4 | **Whether H(t)'s per-lift scoping is intended**, given the 4.00 h versus 5.44 h result in §34.10. | **[TBD]** |
-| 5 | **How a meet's technique award is split** across a lift's two stats — evenly, or weighted by which phase the attempt tested. | **[TBD]** |
+| 5 | **How a meet's technique award is split** across a lift's two stats — evenly, or weighted by which phase the attempt tested. | **Evenly** (built 2026-12-28, §34.8) |
 | 6 | ~~Whether 8.44 hours is an intended full daily cycle~~ — **moot since 5B.7**: technique has no cap, so there is no fixed "full cycle". Four hours already yields 84.7% of the CN cap. | **[RESOLVED]** |
 | 7 | **The fate of the three Competition Budgets** (§29.9). The 4.00 EV daily cap does **not** resolve them and must not be confused with them: the cap is a daily account ceiling, the budgets are three persisted weekly per-lift pools with a 9.43 EV capacity. They are still attached to nothing. **Training does not use them** — 5B.5 decision A (§34.12) — so that much is settled; what they are for is not. | **DECIDED** (user, 2026-10-29): first kept as the limit on meet CN raises, then replaced by a per-build meet allowance (§33.3b) and **removed in save version 10** |
 | 8 | **The fate of Training Energy** (§29.8). Superseded as a CN throttle by decision 2 and by "no hard daily training-hour limit", but still persisted in the schema. Retire it, or give it a different job. | **DECIDED** (user, 2026-10-29): **retired**, removed in schema version 8 |
@@ -5291,7 +5300,7 @@ expected to move:
 |---|---|---|
 | `BaseProgressRate` | 0.01113418 | §34.11 — the code still holds 0.00482389 |
 | `BaseRate`, `FullRateHours`, `K` | 1.00 EV/h, 2.00 h, 2.00 | §34.4 |
-| AFK technique rate | 2.00 raw/h (no cap: **[FINAL]**, 5B.7) | §34.7 |
+| AFK technique rate | 3.50 raw/h (2.00 until 2026-12-28; no cap: **[FINAL]**, 5B.7) | §34.7 |
 | Meet technique award and daily cap | 4.00 raw, 60.00 raw/day | §34.8 — also blocked on meet duration |
 | Deadlift typing difficulty rebase | **no curve exists** | §34.9 |
 | Cosmetic currency rate and cap | **no value exists** | §34.9 |
@@ -5329,7 +5338,7 @@ should begin before the decisions it depends on:
 | 7 | Wire meets to raise Scale | a meet system; §33.7 eligibility; **and the class-scoped build system** per §33.8 |
 | 8 | Resolve the Competition Budget — **DECIDED 2026-10-29** (replaced by the per-build meet allowance, removed in schema v10). Training Energy retired in schema v8 | §29.9, §34.13 items 7 and 8 |
 | 9 | **Remove `PullStrength`** — schema-version migration, `TypingPhaseConfig` rebase, test updates, and the §3 / §11 / §28 / mechanic-table documentation. **See the migration requirements below** — **DONE 2026-10-29** (schema version 7; PlayerDataProbe 470/0, TrainingProgressionProbe 298/0, TrainingStationProbe 205/0, TechniqueTrainingProbe 73/0) | §34.6, §34.9. Must be **one controlled change**, because a partial removal degrades silently |
-| 10 | Meet technique awards | §34.8; blocked on meet duration, §34.13 item 1 |
+| 10 | Meet technique awards — **DONE 2026-12-28** (schema version 49) | §34.8 |
 | 11 | Cosmetic currency for Deadlift typing | §34.9; blocked on §34.13 item 2 |
 
 > **Checkpoint 9 is the one with a trap in it.** `PullStrength` is read through
@@ -6612,7 +6621,10 @@ way:
 | Question | Decision |
 |---|---|
 | **The split** | **About 2/3 of a player's strength comes from meets, 1/3 from gym training**, for a player who does both fully. Training stays as the steady source for days without meets |
+| **What players are told** (user, 2026-12-28: "the word 'stronger' is too broad"; "players need to know that they get stats from meets, and for now that is their main source") | Every text and voice line **names the stat and where it comes from**, never only "stronger": racks raise the **Competition Number and technique** (steaks boost that); at meets a **good lift above the Competition Number raises it** (meet meals boost that), and meets are the **main way** it goes up. Finishing a meet alone raises nothing, so no text may say so **Meet rewards show the stats too (user, 2026-12-28: "letting players know much stats you get not just coins and the possible drops"):** STATS is the first tile on the rewards board, the weight picker shows the exact gain of a good lift ("SQUAT NUMBER +3.1 KG", meal included), the end card lists the gains in green before the coins. |
 | **The rule** | **A day's meet allowance for a lift is worth 2× what a full day of gym training gives that lift.** In kg: `2 × the lift's Progression Reference × BaseProgressRate × (DailyCapEV ÷ 3) × Hill(PP)`, the training formula of §29.3 / §34 for one lift's share of the daily EV cap. This replaces §33.3b's flat "+4% of CN per day". Because it follows the training formula, it follows any retune of `BaseProgressRate` automatically, and it shrinks near the world-record level on the same curve as before. **[PROVISIONAL]** factor 2 |
+| **Racks, steaks and meet meals beside each other** (user, 2026-12-28: "increase the afk gains ... to a point where players will need to keep buying steaks, to keep up in stat gains compared to a player doing meets, BUT if a player is doing meets with meet meals they will always have the upper edge") | **Racks give 1.4x what they did** (`ProgressionConfig.DailyTraining.RackGain`, Competition Number) and **3.5 raw technique an hour** (was 2). Meets keep their Competition Number gain (2 plain days a day), and their technique limit doubled to **120 raw a day** so they stay ahead of a full day at a rack. One full day, in plain training days: **racks 1.4, racks + 25 steaks 1.7, racks + 50 steaks 2.0, meets 2.0, meets + 25 meals 2.5, meets + 50 meals 2.9**; at the most, racks 3.5 and meets 5.0. **For the same coins (a meal costs two steaks) meets with meals always give more**: 12,500 coins = 50 steaks (2.0) or 25 meals (2.5); 62,500 = 250 steaks (3.5) or 125 meals (3.8). Only a rack player who spends far more on food than a meet player can pass them. A meet pays about 5,000 coins or more, so one or two meets buy a day of steaks. **[PROVISIONAL]** numbers. So for a player who does both, about 3/5 of their Competition Number comes from meets (it was 2/3) |
+| **Technique** (user, 2026-12-28) | **Every good lift also raises that lift's technique** (§34.8), above the Competition Number or not |
 | **Unchanged from §33.3b** | Strength comes only from a **good lift above the lift's CN**, up to the weight lifted. A miss above CN uses the allowance it would have used. A bomb-out saves nothing. The allowance stacks for up to **3 days**. Mock Meets (alone, §29.10) raise no CN. Training keeps its own 4.00 EV daily cap; the two do not share a limit |
 | **Meets with only one real player** (§37.2) | ~~Count half: a raise there uses twice the allowance.~~ **[CHANGED BY THE USER, 2026-11-19: "for computer lifters we can do the fully meet gains", "I want players to be able to grind local meets for stats"]** **Full strength**, the same as with real players (`SoloCostMultiplier` 1). The other reduced rewards of §37.2 stay (no prize pot, no gym record, no titles, no Local win) |
 
@@ -9538,10 +9550,12 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 | Train at a rack | training raises your numbers; the three kinds of training | 1,000 coins |
 | Look at your stats | the three lifts, the total, technique, THE GOAL (total, ranks, State, Nationals) | 1,000 coins |
 | Open a crate | why gear matters; rarities | the crate (Belt Crate) is free |
-| Lift a Local meet | the attempts, the weight, the suggestions, make or miss, the lights, what a meet pays, gym records | 2,000 coins |
-| Meet the chef at W Chews | a scene: the Gym Owner introduces the chef, why steaks, how cooking works | - |
-| Eat a steak | the boost | 25 steaks, free |
+| Meet the chef at W Chews | a scene: the Gym Owner introduces the chef; meet meals = more stats from meets, steaks = more stats from racks; how cooking works | - |
+| Eat a meet meal | what each food raises, and by how much | 25 meet meals and 25 steaks, free |
+| Lift a Local meet | the attempts, the weight, the suggestions, make or miss, the lights, what a meet pays, **meets raise your numbers the most**, gym records | 2,000 coins |
 | Take a job from somebody with a ! | talk, do it, go back, get paid | 5,000 coins and 3 spins |
+
+**The food comes BEFORE the first meet (user, 2026-12-28):** "the first thing you get is steaks, which only gives you a boost in stats from the training rack, which players would want to keep playing meets for stats, so we need to fix that"; "give players both 25 steaks and 25 meet meals ... make sure players know they are getting a lot of stats from the meets". (Was: meet, chef, eat a steak.)
 
 **The first meet is ALONE (user, 2026-12-26):** "make sure the lifters first meet is alone so you can explain these records, and bonuses". Stepping on any Local floor starts it at once in a hall of its own: no other lifters, no computer lifters, no clock while choosing. It pays as a solo meet does (no titles, gym records or rare drops).
 
@@ -9589,7 +9603,9 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 ## 53. Lifting with a friend: the INVITE button and its bonus (user, 2026-12-27) [published in version 2771, 2026-12-28]
 
 - **An INVITE button on the main screen** (user: yes to "an INVITE FRIENDS button with a small bonus for playing together"),
-  under REWARDS and QUESTS. It opens Roblox's own invite window.
+  in green under REWARDS and QUESTS. It opens Roblox's own invite window. **No tag on it and no big card** (user, 2026-12-28:
+  "remove the yellow thing", "i dont like the big green screen thing"): once pressed, one small line by the button says YOU GET
+  10% MORE COINS FROM MEETS WITH THEM! ("once players click invite have it tell them your getting 10% more coins with them").
 - **The bonus: +10% coins from meets while a Roblox friend is in the same server** [PROVISIONAL, Claude's number]. The same
   with one friend or five. It comes on top of a coin boost. It counts when the coins are paid.
 - **Coins only.** Training gains and strength are never changed by it ("numbers LOOK big, the pace never moves").

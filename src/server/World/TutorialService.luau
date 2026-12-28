@@ -5,7 +5,7 @@
 
 	The first minutes of a brand-new player (TutorialConfig, GAME_DESIGN §52): the dream (World/TutorialDream), then the first
 	day's steps, one after another. It owns which step they are on: saved with the player, shown to their screen as player
-	attributes. It hears when a step was really done (training that paid, a crate opened, a meet finished, a steak eaten, a job
+	attributes. It hears when a step was really done (training that paid, a crate opened, a meet finished, a meet meal eaten, a job
 	taken), gives the Gym Owner's gift and moves on.
 
 	The client can only ask to skip, answer the dream, and say that the stats or the chef's lesson were read (known on its
@@ -79,12 +79,15 @@ local function give(player: Player, gift: TutorialConfig.Gift)
 		PlayerDataService.giveCrateItem(player, TutorialConfig.CrateId)
 	end
 	if gift.steak then
-		PlayerDataService.giveFoodItem(player, gift.steak)
+		PlayerDataService.giveFoodItem(player, gift.steak, "Steak")
+	end
+	if gift.meal then
+		PlayerDataService.giveFoodItem(player, gift.meal, "Meal")
 	end
 	if gift.spins then
 		PlayerDataService.addLuckSpins(player, gift.spins, false)
 	end
-	if gift.crate or gift.steak then
+	if gift.crate or gift.steak or gift.meal then
 		InventoryService.changed(player)
 	end
 end
@@ -202,6 +205,11 @@ local function begin(player: Player)
 		return
 	end
 	stepOf[player] = math.clamp(step, 1, #TutorialConfig.Steps)
+	-- (saved at this step before the steps changed order on 2026-12-28, so never given its meals; or a Studio test)
+	local now = TutorialConfig.Steps[stepOf[player]]
+	if now.id == "Meal" and now.gift and not PlayerDataService.hasFood(player, "Meal") then
+		give(player, now.gift)
+	end
 	pointAtRack(player)
 	show(player)
 	log("%s is new here: step %d", player.Name, stepOf[player])
@@ -240,7 +248,7 @@ function TutorialService.start()
 	TrainingStationService.setOnGain(function(player: Player)
 		complete(player, "Train")
 	end)
-	PlayerDataService.onDid(complete) -- ("Crate", "Meet", "Steak", "Quest": the steps' own ids)
+	PlayerDataService.onDid(complete) -- ("Crate", "Meal", "Meet", "Quest": the steps' own ids)
 	-- STUDIO TEST ONLY: workspace TutorialDid = a step's id finishes that step for everyone on it (a meet takes ten minutes).
 	if RunService:IsStudio() then
 		Workspace:GetAttributeChangedSignal("TutorialDid"):Connect(function()

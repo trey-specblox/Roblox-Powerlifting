@@ -256,7 +256,17 @@ ProgressionConfig.DailyTraining = {
 		returns happen only when a raw stat is READ, through TechniqueCurve's
 		effective value. The old 6.00 raw/day allowance is obsolete.
 	]]
-	TechniqueRawPerHour = 2.00,
+	TechniqueRawPerHour = 3.50, -- (user 2026-12-28: more from the racks; it was 2)
+
+	--[[
+		[PROVISIONAL] What a rack's Competition Number gain is multiplied by (user 2026-12-28: "increase it to a point where players
+		will need to keep buying steaks, to keep up in stat gains compared to a player doing meets, BUT if a player is doing meets
+		with meet meals they will always have the upper edge"). Racks only: a day of meets (MeetCnAllowance.TrainingDaysPerDay = 2)
+		and the quests are counted in days of training WITHOUT it, so they did not change. A full day then gives:
+			racks 1.4   racks + 25 steaks 1.7   racks + 50 steaks 2.0   meets 2   meets + 25 meals 2.5   both at the top: 3.5 and 5
+		For the same coins (a meal costs two steaks) meets with meals stay ahead at every size (the table is in GAME_DESIGN 37.1).
+	]]
+	RackGain = 1.4,
 
 	--[[
 		**[FINAL]** -- section 34.1, decision 4.
@@ -284,6 +294,19 @@ ProgressionConfig.DailyTraining = {
 		rounding either to an integer would discard every award. The schema stores
 		both as plain numbers for this reason (section 34.12).
 	]]
+}
+
+--[[
+	TECHNIQUE FROM MEETS (section 34.8, built 2026-12-28; user: "i thought meets gave all stats? it should give technique stats as
+	well"). Meets are the main place technique comes from. Every GOOD LIFT not over the normal limit pays RawPerGoodLift, shared
+	evenly by the lift's stats (the Deadlift has one); a miss, or a meet without a total, pays nothing. DailyCapRaw bounds a day
+	(UTC), account-wide: more than three perfect meets, and more than a whole day at a rack
+	(24 x TechniqueRawPerHour). A meal, a flask, the coach's bond and worn gear add their percent on top, outside the cap.
+	A meet takes about 15 minutes; a rack gives TechniqueRawPerHour an hour.
+]]
+ProgressionConfig.MeetTechnique = {
+	RawPerGoodLift = 4, -- [PROVISIONAL]
+	DailyCapRaw = 120, -- [PROVISIONAL]
 }
 
 --[[
@@ -360,10 +383,16 @@ requirePositiveFinite("ProposedBaseProgressRate", ProgressionConfig.ProposedBase
 requirePositiveFinite("MeetCnAllowance.TrainingDaysPerDay", ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay)
 requirePositiveFinite("MeetCnAllowance.SoloCostMultiplier", ProgressionConfig.MeetCnAllowance.SoloCostMultiplier)
 requirePositiveFinite("MeetCnAllowance.MaxDays", ProgressionConfig.MeetCnAllowance.MaxDays)
+requirePositiveFinite("MeetTechnique.RawPerGoodLift", ProgressionConfig.MeetTechnique.RawPerGoodLift)
+requirePositiveFinite("MeetTechnique.DailyCapRaw", ProgressionConfig.MeetTechnique.DailyCapRaw)
 
 local dailyTraining = ProgressionConfig.DailyTraining
 
 requirePositiveFinite("DailyTraining.DailyCapEV", dailyTraining.DailyCapEV)
+requirePositiveFinite("DailyTraining.RackGain", dailyTraining.RackGain)
+assert(dailyTraining.RackGain < ProgressionConfig.MeetCnAllowance.TrainingDaysPerDay
+	and 24 * dailyTraining.TechniqueRawPerHour < ProgressionConfig.MeetTechnique.DailyCapRaw,
+	"[ProgressionConfig] a day of meets must give more than a day at the racks")
 requirePositiveFinite("DailyTraining.BaseRate", dailyTraining.BaseRate)
 requirePositiveFinite("DailyTraining.K", dailyTraining.K)
 requirePositiveFinite("DailyTraining.TechniqueRawPerHour", dailyTraining.TechniqueRawPerHour)

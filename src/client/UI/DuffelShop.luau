@@ -177,7 +177,7 @@ local function card(parent: Instance, index: number, spec: RareStrongmanConfig.B
 		big.Text = "+" .. spec.percent .. "%"
 	end
 	local gain = UIFancy.words(frame, "Gain", UDim2.new(0, 0, 0, 168), UDim2.new(1, 0, 0, 26), 22, 2, spec.colour)
-	gain.Text = string.format("+%d%% EVERY STAT GAIN", spec.percent)
+	gain.Text = string.format("+%d%% STATS, RACKS AND MEETS", spec.percent)
 
 	-- How long: a chip per length.
 	local lengths = make("Frame", { Name = "Lengths", Position = UDim2.new(0, 14, 0, 202), Size = UDim2.new(1, -28, 0, 34),

@@ -655,12 +655,13 @@ function InventoryMenu.start()
 				local left = if typeof(answer.kitchen) == "table"
 					then (if answer.kind == "Meal" then answer.kitchen.mealLeft else answer.kitchen.boostLeft) else nil
 				BoostBar.celebrate(string.format("%s %s FOR %s", KitchenConfig.percentText(answer.percent),
-					if answer.kind == "Meal" then "MEETS" else "TRAINING", if typeof(left) == "number" then KitchenConfig.clockText(left) else ""),
+					if answer.kind == "Meal" then "STATS FROM MEETS" else "STATS FROM RACKS", if typeof(left) == "number" then KitchenConfig.clockText(left) else ""),
 					if answer.kind == "Meal" then "MEAL EATEN!" else "STEAK EATEN!")
-				say("Eaten! The boost is on.", true)
+				say(if answer.kind == "Meal" then "Eaten! Good lifts at meets now raise your Competition Number and technique more."
+					else "Eaten! Racks now raise your Competition Number and technique faster.", true)
 			elseif answer.outcome == "Boosted" and typeof(answer.percent) == "number" then
-				BoostBar.celebrate(string.format("+%d%% EVERY STAT GAIN", answer.percent), "EXPERIMENT ON!")
-				say("The experiment is working! Every stat gain is raised.", true)
+				BoostBar.celebrate(string.format("+%d%% STATS FROM RACKS AND MEETS", answer.percent), "EXPERIMENT ON!")
+				say("It's working! Racks and meets both give you more stats now.", true)
 			elseif answer.outcome == "BiggerRunning" then
 				say("A bigger flask is already working. Drink this one when it ends.", false)
 			else
@@ -849,10 +850,10 @@ function InventoryMenu.start()
 			local item = entry.item
 			local meal = item.food == "Meal"
 			local percent = KitchenConfig.boostPercent(item.count or 0, item.food)
-			descSub.Text = string.format("%s %s  ·  %s", KitchenConfig.percentText(percent), if meal then "MEET GAINS" else "TRAINING GAINS",
+			descSub.Text = string.format("%s %s  ·  %s", KitchenConfig.percentText(percent), if meal then "STATS FROM MEETS" else "STATS FROM RACKS",
 				KitchenConfig.hoursText(item.hours or KitchenConfig.BoostHours))
-			descBody.Text = if meal then "Eat it and every meet you finish makes you stronger while it lasts."
-				else "Eat it and your training gains more strength and technique while it lasts."
+			descBody.Text = if meal then "Eat it, then compete: good lifts raise your Competition Number and technique more while it lasts."
+				else "Eat it, then train at a rack: your Competition Number and technique go up faster while it lasts."
 			descBody.Text ..= " The same food again adds its hours (up to 24)."
 			primary.Visible = true
 			primary.Text, primary.BackgroundColor3 = "EAT", Color3.fromRGB(120, 230, 90)
@@ -861,9 +862,9 @@ function InventoryMenu.start()
 			end
 		elseif entry.item and entry.item.type == "Booster" and entry.itemId then
 			local spec = RareStrongmanConfig.booster(entry.item.booster)
-			descSub.Text = string.format("+%d%% EVERY STAT GAIN  ·  %d MIN", if spec then spec.percent else 0,
+			descSub.Text = string.format("+%d%% STATS FROM RACKS AND MEETS  ·  %d MIN", if spec then spec.percent else 0,
 				entry.item.minutes or 0)
-			descBody.Text = "From the rare strongman's bag. Drink it and every stat you gain (training and meets) grows more "
+			descBody.Text = "From the rare strongman's bag. Drink it, then train or compete: your Competition Number and technique go up faster "
 				.. "while it runs. One at a time: the same size adds its time, a bigger one replaces a smaller."
 			primary.Visible = true
 			primary.Text, primary.BackgroundColor3 = "DRINK", Color3.fromRGB(255, 196, 60)
@@ -1044,7 +1045,8 @@ function InventoryMenu.start()
 				local tile = make("TextButton", { Name = entry.key, Text = "", AutoButtonColor = true, BackgroundColor3 = C.navy,
 					BorderSizePixel = 0, LayoutOrder = order, Parent = grid })
 				UIFancy.corner(tile, UDim.new(0, 8))
-				tile:SetAttribute("Category", entry.category) -- (UI/Tutorial points at the free crate and steaks)
+				tile:SetAttribute("Category", entry.category) -- (UI/Tutorial points at the free crate and meet meals)
+				tile:SetAttribute("Food", entry.item and entry.item.food)
 				UIStyle.stroke(tile, entry.colour, if selected then 4 else 2, 0)
 				make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.navy, C.navyDeep), Parent = tile })
 				local art = make("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4),

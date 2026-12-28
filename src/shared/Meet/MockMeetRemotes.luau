@@ -99,6 +99,12 @@ export type MeetState = {
 	walkOutShot: boolean?,
 	-- (Local meet, Choose) where the lifter stands and what this attempt can do: RaceView.
 	race: RaceView?,
+	-- (Local meet, Choose) how far each lift's Competition Number can still go up (percent of it), and what makes that raise bigger
+	-- (0.24 = +24%, a meet meal).
+	statRoom: { [string]: number }?,
+	statBonus: number?,
+	-- ... and what a good lift adds to the lift's technique, as the STATS screen counts it (nil or 0: nothing more today).
+	statTechnique: number?,
 	-- (Local meet, Ready) the lift starts by itself once the lifter is set up at the bar: no LIFT button.
 	autoLift: boolean?,
 	-- (Local meet, Ready) what this attempt is for, for the lifter's card ("TO TAKE THE LEAD"), when anything.

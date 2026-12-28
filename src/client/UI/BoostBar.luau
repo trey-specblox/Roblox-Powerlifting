@@ -247,12 +247,12 @@ function BoostBar.start()
 		return chip, amount, time, left
 	end
 	local steakChip, gainText, clockText, drain = boostChip("Steak", 2, STEAK_TOP, STEAK_BOTTOM, Color3.fromRGB(255, 140, 90),
-		"STEAK BOOST")
+		"RACK STATS") -- ("+24% RACK STATS": what goes up, not only that something does; user 2026-12-28)
 	local mealChip, mealGain, mealClock, mealDrain = boostChip("MeetMeal", 3, MEAL_TOP, MEAL_BOTTOM,
-		Color3.fromRGB(110, 170, 255), "MEET MEAL BOOST")
+		Color3.fromRGB(110, 170, 255), "MEET STATS")
 	-- The rare strongman's Stat Gain Booster (GAME_DESIGN §45): every stat gain, training and meets.
 	local boosterChip, boosterGain, boosterClock, boosterDrain = boostChip("Booster", 4, Color3.fromRGB(255, 204, 70),
-		Color3.fromRGB(226, 128, 24), Color3.fromRGB(255, 190, 60), "EXPERIMENT")
+		Color3.fromRGB(226, 128, 24), Color3.fromRGB(255, 190, 60), "ALL STATS")
 	-- Luck from the mafia boss cow's wheel (GAME_DESIGN §40.7): read from this player's attributes, which the server
 	-- keeps current (LuckService).
 	local luckChip, luckText, luckClock, luckDrain = boostChip("Luck", 9, LUCK_TOP, LUCK_BOTTOM, Color3.fromRGB(190, 130, 255),
@@ -333,9 +333,9 @@ function BoostBar.start()
 			end
 		end
 		if wasCooking and ready then
-			Announcer.note(string.format("Your %s is ready! Get it from the chef at W Chews for %s %s gains.",
+			Announcer.note(string.format("Your %s is ready! Get it from the chef at W Chews for %s stats from %s.",
 				if meal then "meet meal" else "steak meal", KitchenConfig.percentText(KitchenConfig.boostPercent(steaks)),
-				if meal then "meet" else "training"))
+				if meal then "meets" else "rack training"))
 		end
 		wasCooking = cooking
 	end

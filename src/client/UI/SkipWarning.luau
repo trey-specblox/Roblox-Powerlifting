@@ -67,15 +67,15 @@ end
 type Tile = { amount: string, name: string, why: string, image: string }
 local function tilesFor(left: TutorialConfig.Gift): { Tile }
 	local tiles: { Tile } = {}
-	local coins, steak, spins = left.coins or 0, left.steak or 0, left.spins or 0
+	local coins, food, spins = left.coins or 0, (left.steak or 0) + (left.meal or 0), left.spins or 0
 	if coins > 0 then
 		table.insert(tiles, { amount = commas(coins), name = "COINS", why = W.Coins, image = BattlePassConfig.Icons.Coins })
 	end
 	if left.crate then
 		table.insert(tiles, { amount = "1", name = "FREE CRATE", why = W.Crate, image = BattlePassConfig.Icons.GearCrate })
 	end
-	if steak > 0 then
-		table.insert(tiles, { amount = commas(steak), name = "FREE STEAKS", why = W.Steaks, image = BattlePassConfig.Icons.CookSkip }) -- (the drawn steak)
+	if food > 0 then
+		table.insert(tiles, { amount = commas(food), name = "MEALS & STEAKS", why = W.Food, image = BattlePassConfig.Icons.CookSkip }) -- (the drawn steak)
 	end
 	if spins > 0 then
 		table.insert(tiles, { amount = commas(spins), name = "FREE SPINS", why = W.Spins, image = DailyRewardConfig.Icons.LuckWheel })

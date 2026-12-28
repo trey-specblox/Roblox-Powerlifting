@@ -4,8 +4,9 @@
 	Client / UI
 
 	The INVITE button (user 2026-12-27), under REWARDS and QUESTS, the same size and make, in green: it opens Roblox's own
-	invite window. Its tag says why: "+10%", the extra coins from meets while a friend is in the server (FriendBonusConfig,
-	GAME_DESIGN §53). With a friend here the tag turns green and says ON, and a line says who came.
+	invite window. One small line beside it says what a friend is worth, only when it is pressed: "+10%" coins from meets while a
+	friend is in the server (FriendBonusConfig, GAME_DESIGN §53). It says it again when a friend comes in, with their name.
+	(User 2026-12-28: no "+10%" tag on the button and no big card.)
 
 	An account that can't send invites (a young player's settings, for one) gets no window: the button then says so, and
 	friends who join by themselves still count.
@@ -37,12 +38,8 @@ local GREEN_TOP = Color3.fromRGB(104, 222, 96)
 local GREEN_BOTTOM = Color3.fromRGB(22, 142, 62)
 local ON_GREEN = Color3.fromRGB(30, 170, 74)
 local MESSAGE_SECONDS = 7
--- A phone draws all of this at under half size: its tag stands beside the button instead of on its corner, and both the tag
--- and the line beside it have bigger words (about 10 points and up there).
+-- A phone draws all of this at under half size, so its line has bigger words (about 10 points there).
 local PHONE = UIStyle.isTouchOnly()
-local TAG_WIDE = if PHONE then 84 else 62
-local TAG_WIDE_ON = if PHONE then 124 else 92
-local TAG_TALL = if PHONE then 36 else 26
 
 local started = false
 
@@ -102,18 +99,9 @@ function InviteFriends.start()
 	person(face, 20, 12, 32, UIFancy.White, 4)
 	local tabWords = UIFancy.words(face, "Words", UDim2.fromOffset(52, 0), UDim2.new(1, -56, 1, 0), 22, 2.5)
 	tabWords.Text = "INVITE"
-	-- What it is worth, on the corner where REWARDS has its "!".
-	local tag = make("Frame", { Name = "Tag", AnchorPoint = if PHONE then Vector2.new(0, 0.5) else Vector2.new(0.5, 0.5),
-		Position = if PHONE then UDim2.new(1, 8, 0.5, 0) else UDim2.new(1, -10, 0, 4), Size = UDim2.fromOffset(TAG_WIDE, TAG_TALL),
-		BackgroundColor3 = C.yellow, BorderSizePixel = 0, ZIndex = 7, Parent = face })
-	UIFancy.corner(tag, UDim.new(0.5, 0))
-	UIFancy.outline(tag, 2)
-	local tagWords = UIFancy.words(tag, "Percent", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), if PHONE then 25 else 19, 2)
-	tagWords.ZIndex = 8
-
-	-- The line beside the button: who came, or why there is no window.
-	local message = make("Frame", { Name = "Message", Position = if PHONE then UDim2.fromOffset(306, 216) else UDim2.fromOffset(212, 228),
-		Size = if PHONE then UDim2.fromOffset(470, 48) else UDim2.fromOffset(380, 44), BackgroundColor3 = C.ink,
+	-- The line beside the button: what a friend is worth, who came, or why there is no window.
+	local message = make("Frame", { Name = "Message", Position = if PHONE then UDim2.fromOffset(172, 216) else UDim2.fromOffset(12, 284), -- (a PC: under it, the meet hall's MEETS list is beside it)
+		Size = if PHONE then UDim2.fromOffset(470, 48) else UDim2.fromOffset(180, 84), BackgroundColor3 = C.ink,
 		BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, Parent = gui })
 	UIFancy.corner(message, UDim.new(0, 12))
 	UIFancy.outline(message, 2, ON_GREEN)
@@ -156,6 +144,7 @@ function InviteFriends.start()
 		if steps and steps:IsA("RemoteEvent") then
 			steps:FireServer(FunnelConfig.ScreenSteps.InvitePressed)
 		end
+		say("YOU GET " .. string.gsub(percent, "%+", "") .. " MORE COINS FROM MEETS WITH THEM!")
 		local ok, can = pcall(function()
 			return SocialService:CanSendGameInviteAsync(player)
 		end)
@@ -163,12 +152,12 @@ function InviteFriends.start()
 		if ok and can then
 			opened = pcall(function()
 				local options = Instance.new("ExperienceInviteOptions")
-				options.PromptMessage = "Lift together: " .. percent .. " meet coins!"
+				options.PromptMessage = percent .. " coins from every meet together!"
 				SocialService:PromptGameInvite(player, options)
 			end)
 		end
 		if not opened then
-			say("NO INVITES HERE. A FRIEND WHO JOINS STILL COUNTS")
+			say("NO INVITES HERE. A FRIEND WHO JOINS STILL GIVES YOU " .. percent .. " COINS FROM MEETS")
 		end
 		asking = false
 	end)
@@ -177,12 +166,9 @@ function InviteFriends.start()
 	local function showFriends()
 		local here = player:GetAttribute(FriendBonusConfig.Attribute)
 		local count = if typeof(here) == "number" then here else 0
-		tag.BackgroundColor3 = if count > 0 then ON_GREEN else C.yellow
-		tag.Size = UDim2.fromOffset(if count > 0 then TAG_WIDE_ON else TAG_WIDE, TAG_TALL)
-		tagWords.Text = if count > 0 then percent .. " ON" else percent
 		if count > before then
 			local name = player:GetAttribute(FriendBonusConfig.NameAttribute)
-			say(string.upper(if typeof(name) == "string" and count == 1 then name else "ANOTHER FRIEND") .. " IS HERE: " .. percent .. " MEET COINS")
+			say(string.upper(if typeof(name) == "string" and count == 1 then name else "ANOTHER FRIEND") .. " IS HERE: " .. percent .. " COINS FROM EVERY MEET")
 			play(ARRIVED)
 		end
 		before = count

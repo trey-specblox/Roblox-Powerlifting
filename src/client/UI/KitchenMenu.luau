@@ -6,7 +6,7 @@
 	Talking to the Kitchen's chef (GAME_DESIGN §40.7, user 2026-11-19). His "Talk" prompt (KitchenService) opens the
 	NPC dialogue the coaches use (CoachDialogue.converse: the panel, his portrait, typed words, answer bubbles):
 
-		empty pan    "What are we cooking today?"  Steaks / Meet meals / Bye
+		empty pan    "What are we cooking? ..."  Steaks / Meet meals / Bye, each with what it is for (user 2026-12-28)
 		cooking      how long is left, and "Skip the wait" (the Robux skip: not sold yet)
 		ready        the steak (or meal) is done: go eat it at your pan
 
@@ -64,8 +64,6 @@ local GREEN = Color3.fromRGB(110, 236, 96)
 -- The slider runs from 1 to the most a cook takes (KitchenConfig.MaxSteaksPerCook: the +150% cap) on a log scale.
 local SLIDER_MAX = KitchenConfig.MaxSteaksPerCook
 local QUICK_PICKS = { 10, 50, 100, KitchenConfig.MaxSteaksPerCook }
--- How long a lifter is, for "N LIFTERS LONG" (studs).
-local LIFTER_LENGTH = 5.5
 
 local started = false
 
@@ -198,7 +196,7 @@ function KitchenMenu.start()
 	-- better deal per hour.
 	local timerLabel = words(controls, "TimerLabel", UDim2.new(0, 22, 0.765, 0), UDim2.new(1, -44, 0, 22), 18, 2,
 		Color3.fromRGB(255, 214, 190), UIFancy.BodyFont)
-	timerLabel.Text = "COOK TIME = HOW LONG THE BOOST LASTS"
+	timerLabel.Text = "COOKS LONGER = THE BONUS LASTS LONGER"
 	local hourButtons: { { button: TextButton, gradient: UIGradient, hours: number } } = {}
 	local hourCount = #KitchenConfig.CookHours
 	local hourWidth = math.floor((CARD.X - 44 - (hourCount - 1) * 6) / hourCount)
@@ -287,20 +285,16 @@ function KitchenMenu.start()
 		costBadge.Text = string.format("%s COINS", CoinConfig.format(price))
 		timeBadge.Text = "READY IN " .. KitchenConfig.hoursText(hours)
 		local percent = KitchenConfig.boostPercent(count, mode)
-		boostBadge.Text = string.format("%s%s · %s", KitchenConfig.percentText(percent),
-			if percent >= KitchenConfig.MaxBoostPercent then " MAX" else "", KitchenConfig.hoursText(hours))
+		boostBadge.Text = "LASTS " .. KitchenConfig.hoursText(hours)
 		for _, entry in ipairs(hourButtons) do
 			local chosen = entry.hours == hours
 			entry.gradient.Color = if chosen then ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM) else ColorSequence.new(GREY_TOP, GREY_BOTTOM)
 		end
-		timerLabel.Text = string.format("COOK TIME = BOOST TIME  ·  %s COINS AN HOUR", CoinConfig.format(math.floor(price / hours + 0.5)))
-		if mode == "Meal" then
-			lengthBadge.Text = "MORE STRENGTH FROM EVERY MEET"
-		else
-			local lifters = KitchenConfig.steakLength(count) / LIFTER_LENGTH
-			lengthBadge.Text = if lifters < 1.15 then "ABOUT ONE LIFTER LONG"
-				else string.format("ABOUT %s LIFTERS LONG", if lifters < 10 then string.format("%.1f", lifters) else tostring(math.floor(lifters)))
-		end
+		timerLabel.Text = string.format("COOKS LONGER = LASTS LONGER  ·  %s COINS AN HOUR", CoinConfig.format(math.floor(price / hours + 0.5)))
+		-- What it raises, by how much and from where (user 2026-12-28: "be descriptive, stop making users assume").
+		lengthBadge.Text = string.format("%s%s %s", KitchenConfig.percentText(percent),
+			if percent >= KitchenConfig.MaxBoostPercent then " (MAX)" else "",
+			if mode == "Meal" then "STATS FROM MEETS" else "STATS FROM RACKS")
 		local enough = coins() >= price
 		cookLabel.Text = if enough then "COOK IT!" else "NOT ENOUGH COINS"
 		cookLabel.TextSize = if enough then 34 else 26 -- (the long words touched the button's edges)
@@ -535,21 +529,21 @@ function KitchenMenu.start()
 					ask({ { text = "Thanks!", value = "Bye" } })
 				end
 			else
-				say("What are we cooking today?")
+				say("What are we cooking? Steaks give you more stats from rack training. Meet meals give you more stats from meets.")
 				while true do
 					local choice = ask({
-						{ text = "Steaks", value = "Steaks" },
-						{ text = "Meet meals", value = "Meals" },
+						{ text = "Steaks: more stats from racks", value = "Steaks" },
+						{ text = "Meet meals: more stats from meets", value = "Meals" },
 						{ text = "Bye.", value = "Bye" },
 					})
 					if choice == nil or choice == "Bye" then
 						return
 					elseif choice == "Steaks" then
-						say("How many? The more you bring, the bigger I cook it.")
+						say("Eat it, then train at a rack: your Competition Number and technique go up faster! How many?")
 						wants = "Steak"
 						return
 					else
-						say("Chicken, rice and broccoli. Eat it and every meet makes you stronger for a day. How many?")
+						say("Eat it, then compete: your good lifts raise your Competition Number and technique more! How many?")
 						wants = "Meal"
 						return
 					end

@@ -665,6 +665,113 @@ function ProfileOperations.getMeetAllowanceShare(data: ProfileData, classKey: st
 	return MeetCnAllowance.shareAvailable(resource, nowUnix, lift, classKey, cn)
 end
 
+-- What a meet's raise of this lift's CN is made bigger by (0.24 = +24%): the meet meal, a flask, the coach's bond.
+function ProfileOperations.meetGainBonus(data: ProfileData, lift: string, nowUnix: number): number
+	return GainBoosts.meetBonus((data :: any).boosts, nowUnix) + ProfileOperations.coachGains(data, lift)
+end
+
+--[[
+	TECHNIQUE FROM MEETS (GAME_DESIGN §34.8; ProgressionConfig.MeetTechnique has the rules).
+
+	What a day's meets can still pay, in raw points before any bonus. A broken record reads as a full day used, never as a
+	fresh one.
+]]
+local function meetTechniqueLeft(data: ProfileData, nowUnix: number): number
+	local today = (data :: any).meetTechnique
+	if typeof(today) ~= "table" or not isFiniteNumber(today.raw) or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return 0
+	end
+	local used = if today.dayKey == DayKey.fromUnix(nowUnix) then math.max(today.raw, 0) else 0
+	return math.max(ProgressionConfig.MeetTechnique.DailyCapRaw - used, 0)
+end
+
+export type MeetTechniqueGain = { lift: string, stat: string, before: number, after: number }
+
+--[[
+	What the good lifts `order` (lift names, in the order they were made) pay: each stat's raw value before and after, and the
+	points it uses of the day's cap. WRITES NOTHING. Nil when a stat in the save is unusable.
+]]
+local function meetTechniqueOf(data: ProfileData, order: { string }, nowUnix: number): ({ MeetTechniqueGain }?, number)
+	local technique = (data :: any).technique
+	if typeof(technique) ~= "table" then
+		return nil, 0
+	end
+	local left, used = meetTechniqueLeft(data, nowUnix), 0
+	-- (worn gear speeds up technique here as at a rack, so good gear never makes the racks the better place)
+	local inventory = (data :: any).inventory
+	local rarities, looks = GearStats.wornRarities(inventory), GearStats.wornLooks(inventory)
+	local byStat: { [string]: MeetTechniqueGain } = {}
+	local gains: { MeetTechniqueGain } = {}
+	for _, lift in ipairs(order) do
+		local stats = TechniqueTraining.statsFor(lift)
+		local base = math.min(ProgressionConfig.MeetTechnique.RawPerGoodLift, left - used)
+		if stats and base > 0 then
+			used += base
+			local each = base * (1 + ProfileOperations.meetGainBonus(data, lift, nowUnix) + GearStats.trainingSpeed(rarities, lift, looks)) / #stats
+			for _, stat in ipairs(stats) do
+				local gain = byStat[stat]
+				if gain == nil then
+					local before = technique[stat]
+					if not isFiniteNumber(before) or before < 0 then
+						return nil, 0
+					end
+					gain = { lift = lift, stat = stat, before = before, after = before }
+					byStat[stat] = gain
+					table.insert(gains, gain)
+				end
+				gain.after += each
+				if not isFiniteNumber(gain.after) or gain.after < gain.before then
+					return nil, 0
+				end
+			end
+		end
+	end
+	return gains, used
+end
+
+-- What a good lift in `lift` would add now, after this meet's good lifts so far: its stats before and after. For screens.
+function ProfileOperations.previewMeetTechnique(data: ProfileData, order: { string }, lift: string, nowUnix: number): { MeetTechniqueGain }
+	local soFar = meetTechniqueOf(data, order, nowUnix)
+	local longer = table.clone(order)
+	table.insert(longer, lift)
+	local with = meetTechniqueOf(data, longer, nowUnix)
+	local result: { MeetTechniqueGain } = {}
+	for _, gain in ipairs(with or {}) do
+		if gain.lift == lift then
+			local before = gain.before
+			for _, one in ipairs(soFar or {}) do
+				if one.stat == gain.stat then
+					before = one.after
+				end
+			end
+			table.insert(result, { lift = lift, stat = gain.stat, before = before, after = gain.after })
+		end
+	end
+	return result
+end
+
+--[[
+	Pays a finished meet's technique. SECURITY BOUNDARY: the caller (LocalMeetService) lists only good lifts the server judged,
+	from a meet with a total. Validates and computes first, then writes; an unusable save is left as it is (nil).
+]]
+function ProfileOperations.awardMeetTechnique(data: ProfileData, order: { string }, nowUnix: number): { MeetTechniqueGain }?
+	local gains, used = meetTechniqueOf(data, order, nowUnix)
+	if gains == nil then
+		return nil
+	end
+	if used <= 0 then
+		return {}
+	end
+	local today = (data :: any).meetTechnique
+	local key = DayKey.fromUnix(nowUnix)
+	today.raw = (if today.dayKey == key then today.raw else 0) + used
+	today.dayKey = key
+	for _, gain in ipairs(gains) do
+		(data :: any).technique[gain.stat] = gain.after
+	end
+	return gains
+end
+
 export type MeetCnOutcome = "Raised" | "Unchanged" | "Rejected"
 
 --[[
@@ -700,8 +807,7 @@ function ProfileOperations.settleMeetCompetitionNumber(data: ProfileData, classK
 		-- A meet meal (GAME_DESIGN §40.7, user 2026-11-23) raises the raise itself by its percent; it uses no more of
 		-- the allowance (as steaks give more strength from the same training).
 		-- (+ the coach bond's gains on this lift, GAME_DESIGN §40.5, 2026-11-28: +1% a level, +10% at level 10)
-		local raised = current + (outcome.newCnKg - current) * (1 + GainBoosts.meetBonus((data :: any).boosts, nowUnix)
-			+ ProfileOperations.coachGains(data, lift))
+		local raised = current + (outcome.newCnKg - current) * (1 + ProfileOperations.meetGainBonus(data, lift, nowUnix))
 		if not isFiniteNumber(raised) or raised < outcome.newCnKg then
 			raised = outcome.newCnKg
 		end
@@ -1995,7 +2101,8 @@ function ProfileOperations.applyTrainingProgression(
 		]]
 		-- (COACH BONDS, GAME_DESIGN §40.5, 2026-11-28: the coach of this lift adds GainsPerLevel a bond level, +10% at
 		-- level 10, kept whichever coach is active; added to the boosts like them, the daily limit still the plain EV)
-		local boostedEV = earnedEV * (1 + GainBoosts.trainingBonus((data :: any).boosts, nowUnix)
+		-- (a rack pays RackGain times the plain day of training that meets and quests are counted in)
+		local boostedEV = earnedEV * TRAINING.RackGain * (1 + GainBoosts.trainingBonus((data :: any).boosts, nowUnix)
 			+ ProfileOperations.coachGains(data, lift))
 		local calculated, _ = CompetitionNumberReward.calculateTrainingAward(
 			lift,
@@ -3966,17 +4073,18 @@ local function addItem(data: ProfileData, record: any): string?
 	return id
 end
 
--- THE FIRST DAY's gifts (TutorialConfig.Gift, GAME_DESIGN §52): an unopened crate, or one plate of `steaks` cooked steaks.
+-- THE FIRST DAY's gifts (TutorialConfig.Gift, GAME_DESIGN §52): an unopened crate, or one plate of `count` cooked steaks
+-- or meet meals (`food`: "Steak" or "Meal").
 -- SERVER-ONLY: TutorialService decides them, once per step. Returns the item's id, or nil when nothing was added.
 function ProfileOperations.giveCrateItem(data: ProfileData, crateId: string): string?
 	return if isItemId(crateId) then addItem(data, { type = "Crate", crate = crateId }) else nil
 end
 
-function ProfileOperations.giveFoodItem(data: ProfileData, steaks: number): string?
-	if not KitchenConfig.isSteakCount(steaks) then
+function ProfileOperations.giveFoodItem(data: ProfileData, count: number, food: string): string?
+	if not KitchenConfig.isSteakCount(count) or (food ~= "Steak" and food ~= "Meal") then
 		return nil
 	end
-	return addItem(data, { type = "Food", food = "Steak", count = steaks, hours = KitchenConfig.BoostHours })
+	return addItem(data, { type = "Food", food = food, count = count, hours = KitchenConfig.BoostHours })
 end
 
 --[[

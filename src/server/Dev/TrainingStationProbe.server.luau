@@ -146,7 +146,7 @@ local TECH_BENCH_PRESS: TrainingStationRules.Selection = { mode = "Technique", l
 local TECH_DEADLIFT: TrainingStationRules.Selection = { mode = "Technique", lift = "Deadlift", primary = "Lockout" }
 
 -- 2.00 raw points per hour, the live provisional rate. Repeated, like the values above.
-local RAW_PER_HOUR = 2.00
+local RAW_PER_HOUR = 3.50
 
 --[[
 	ONE SIMULATED PLAYER: a throwaway profile, a synthetic os.clock() and a
@@ -725,11 +725,11 @@ do
 
 	check("technique ticks are Credited", report ~= nil and (report :: any).status == "Credited"
 		and (report :: any).mode == "Technique")
-	check("six hours earn 9.60 raw Depth Awareness (80%)", near(raw(sim.data, "DepthAwareness"), 0.8 * rawFor(6 * HOUR), 1e-9),
+	check("six hours earn 16.80 raw Depth Awareness (80%)", near(raw(sim.data, "DepthAwareness"), 0.8 * rawFor(6 * HOUR), 1e-9),
 		string.format("%.10f", raw(sim.data, "DepthAwareness")))
-	check("and 2.40 raw Squat Control (20%)", near(raw(sim.data, "SquatControl"), 0.2 * rawFor(6 * HOUR), 1e-9),
+	check("and 4.20 raw Squat Control (20%)", near(raw(sim.data, "SquatControl"), 0.2 * rawFor(6 * HOUR), 1e-9),
 		string.format("%.10f", raw(sim.data, "SquatControl")))
-	check("12.00 raw in total: no technique cap at 6.00", near(raw(sim.data, "DepthAwareness") + raw(sim.data, "SquatControl"), 12, 1e-9))
+	check("21.00 raw in total: no technique cap at 6.00", near(raw(sim.data, "DepthAwareness") + raw(sim.data, "SquatControl"), 21, 1e-9))
 	check("the session is still Training: technique never stops on its own",
 		sessionOf(registry, "P").state == "Training")
 	check("This Session gains match the stats exactly",
