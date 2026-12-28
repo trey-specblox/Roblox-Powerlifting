@@ -28,6 +28,7 @@ local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("Tutor
 
 local CoachVoice = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("CoachVoice"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIFancy = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIFancy"))
 
 local TutorialGuide = {}
@@ -250,10 +251,12 @@ function TutorialGuide.arrow(gui: ScreenGui): Arrow
 	end
 	function arrow.hide()
 		picture.Visible = false
+		Gamepad.aim(nil)
 	end
 	-- At a button, `side` -1 above it and pointing down, 1 below it and pointing up. (AbsolutePosition counts from under the
 	-- top bar and inside a phone's notch; this screen's own corner says how far that is from the glass's corner.)
 	local function at(button: GuiObject, side: number)
+		Gamepad.aim(button)
 		local corner = button.AbsolutePosition - gui.AbsolutePosition
 		local s = size()
 		picture.Visible = button.AbsoluteSize.X > 1
@@ -314,19 +317,32 @@ local function wantsFade(model: Model): number
 	return if along > 0 and along < way.Magnitude - 1 and aside < FADE_BETWEEN_STUDS then FADED else 0
 end
 
-local function watchFade(model: Model, pieces: { BasePart })
+-- (every piece he has now, also what came after he did)
+local function drawAt(model: Model, unseen: number)
+	for _, piece in ipairs(model:GetDescendants()) do
+		if piece:IsA("BasePart") or piece:IsA("Decal") then
+			(piece :: any).LocalTransparencyModifier = unseen
+		end
+	end
+end
+
+local function watchFade(model: Model)
 	if fading then
 		fading:Disconnect()
 	end
 	faded = 0
 	fading = RunService.RenderStepped:Connect(function(dt: number)
 		local want = wantsFade(model)
-		local now = if want == 1 then 1 else faded + math.clamp(want - faded, -dt * 5, dt * 5)
+		if want == 1 then
+			-- (said again every frame: once in the crate's film he stood there all the same, right before the camera, 2026-12-28)
+			faded = 1
+			drawAt(model, 1)
+			return
+		end
+		local now = faded + math.clamp(want - faded, -dt * 5, dt * 5)
 		if now ~= faded then
 			faded = now
-			for _, piece in ipairs(pieces) do
-				piece.LocalTransparencyModifier = now
-			end
+			drawAt(model, now)
 		end
 	end)
 end
@@ -446,7 +462,7 @@ function TutorialGuide.showCoachAt(spot: CFrame)
 				piece.LocalTransparencyModifier = 0
 			end
 			if model.Parent then
-				watchFade(model, pieces)
+				watchFade(model)
 			end
 		end)
 		model.Parent = Workspace

@@ -155,6 +155,7 @@ function SequenceInput.mount(parent: Instance)
 
 	local box = Instance.new("TextBox")
 	box.Name = "Capture"
+	box.Selectable = false -- (a controller must never land in it: it would open a console's keyboard)
 	box.Size = UDim2.fromOffset(1, 1)
 	box.Position = UDim2.fromOffset(0, 0)
 	box.BackgroundTransparency = 1

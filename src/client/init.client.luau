@@ -46,6 +46,11 @@ task.spawn(function()
 	require(script:WaitForChild("World"):WaitForChild("DreamScene")).start()
 end)
 
+-- A controller on every screen: the highlight, B to go back, Y up to the menu bar (consoles).
+task.spawn(function()
+	require(UIFolder:WaitForChild("GamepadMenus")).start()
+end)
+
 local QuestsMenu = require(UIFolder:WaitForChild("QuestsMenu"))
 task.spawn(QuestsMenu.start)
 -- INVITE: friends in the server mean more coins from meets.

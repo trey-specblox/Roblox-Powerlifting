@@ -23,6 +23,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIShapes = require(script.Parent:WaitForChild("UIShapes"))
 local C = UIStyle.Colours
@@ -60,14 +61,15 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	billboard.ResetOnSpawn = false
 	billboard.Adornee = prompt.Parent :: Instance
 	billboard.Parent = screen
-	if UIStyle.isTouchOnly() then
-		-- (its size and what is in it shrink together)
+	local size = if UIStyle.isTouchOnly() then PHONE_TILE elseif UIStyle.onTV() then UIStyle.screenScale() else 1
+	if size ~= 1 then
+		-- (its size and what is in it shrink, or on a TV grow, together)
 		local scale = Instance.new("UIScale")
-		scale.Name = "Phone"
-		scale.Scale = PHONE_TILE
+		scale.Name = "Fit"
+		scale.Scale = size
 		scale.Parent = billboard
-		billboard.Size = UDim2.fromOffset((TILE_WIDTH + 12) * PHONE_TILE, (TILE_HEIGHT + 12) * PHONE_TILE)
-		billboard.SizeOffset /= PHONE_TILE
+		billboard.Size = UDim2.fromOffset((TILE_WIDTH + 12) * size, (TILE_HEIGHT + 12) * size)
+		billboard.SizeOffset /= size
 	end
 
 	-- The tile: the panels' shape, gold frame and cut corners (a button, for touch and mouse clicks).
@@ -88,6 +90,23 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	local capText = UIStyle.text(cap, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), SIZES.heading, C.ink,
 		UIStyle.heading(), Enum.TextXAlignment.Center)
 	capText.Text = keyText(prompt, inputType)
+	if inputType == Enum.ProximityPromptInputType.Gamepad then
+		-- (the controller's own picture of the button, not a letter in a yellow box)
+		capText.Visible = false
+		cap.BackgroundTransparency = 1
+		for _, edge in ipairs(cap:GetChildren()) do
+			if edge:IsA("UIStroke") then
+				edge.Enabled = false
+			end
+		end
+		local picture = Instance.new("ImageLabel")
+		picture.Name = "Pad"
+		picture.BackgroundTransparency = 1
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.Image = Gamepad.picture(prompt.GamepadKeyCode)
+		picture.ZIndex = cap.ZIndex + 1
+		picture.Parent = cap
+	end
 	if #capText.Text > 1 then
 		capText.TextSize = if #capText.Text > 3 then SIZES.small - 2 else SIZES.small
 	end

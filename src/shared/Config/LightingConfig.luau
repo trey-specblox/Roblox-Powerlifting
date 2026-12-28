@@ -38,24 +38,30 @@
 	ambient is far past any bloom threshold: at Intensity 0.2 it still glowed, and thresholds 2.5 and 3 changed
 	nothing; only Intensity 0 cleared it (and the muscles read again). The rest of the hall looked the same either way.
 
+	2026-12-28, THE NEW LOOK (user, on before/after pictures of the plaza and the rack hall: "New look"; asked for colour
+	grading, reflections and light shafts): less purple in the indoor and outdoor ambient, clearer colours
+	instead of the washed-out grade, more reflection on floors and metal, softer and wider sun rays, and soft sunbeams
+	under the hall's roof windows (LightingConfig.Sunbeams, made by StarterGymBuilder). BLOOM STAYS 0 (2026-12-15).
+	The values before it are in LightingConfig.BeforeNewLook, for going back.
+
 	Each value is the Lighting property (or the effect's) of the same name. Scenes that change the light for a
 	while (StateArenaLights, NationalsHallLights, the cinemas) save these values and put them back.
 ]]
 
 local LightingConfig = {}
 
--- The user's values (read from Studio's Lighting, 2026-12-07).
+-- The user's values (read from Studio's Lighting, 2026-12-07), with the new look's ambient and reflections (2026-12-28).
 LightingConfig.Lighting = {
 	ClockTime = 14,
 	GeographicLatitude = 0,
 	Brightness = 2,
 	ExposureCompensation = 0,
-	Ambient = Color3.new(0.617647, 0.466667, 0.658824),
-	OutdoorAmbient = Color3.new(0.376471, 0.298039, 0.419608),
+	Ambient = Color3.fromRGB(128, 116, 132),
+	OutdoorAmbient = Color3.fromRGB(104, 92, 112),
 	ColorShift_Top = Color3.new(0.921569, 0.882353, 0.635294),
 	ColorShift_Bottom = Color3.new(0, 0, 0),
 	EnvironmentDiffuseScale = 1,
-	EnvironmentSpecularScale = 0.3,
+	EnvironmentSpecularScale = 0.65,
 	ShadowSoftness = 0.2,
 	GlobalShadows = true,
 	FogColor = Color3.new(0.752941, 0.752941, 0.752941),
@@ -87,18 +93,41 @@ LightingConfig.Atmosphere = {
 
 LightingConfig.SunRays = {
 	Enabled = true,
-	Intensity = 0.01,
-	Spread = 0.1,
+	Intensity = 0.05,
+	Spread = 0.6,
 }
 
 -- The user's grade: the place's own effect called "ColorCorrection".
 LightingConfig.ColorCorrection = {
 	Name = "ColorCorrection",
 	Enabled = true,
-	Brightness = -0.05,
-	Contrast = -0.1,
-	Saturation = -0.2,
-	TintColor = Color3.new(1, 1, 1),
+	Brightness = -0.06, -- (0 with contrast 0.08 burnt out white skin in the hall's sunny spots: a third of it pure white)
+	Contrast = 0,
+	Saturation = 0.08,
+	TintColor = Color3.fromRGB(255, 250, 244),
+}
+
+-- Soft sunbeams under each of the rack hall's roof windows: `Layers` wide, faint beams over each other along the sun's
+-- own direction, fading out before the floor. They hang on the window, so they load and unload with it.
+LightingConfig.Sunbeams = {
+	Enabled = true,
+	Layers = 8, -- (4 showed as hard stripes)
+	Drop = 36, -- how far down they reach (studs)
+	TopWidth = { 2, 19 }, -- the narrowest and the widest layer, at the window
+	BottomWidth = { 3, 30 },
+	Transparency = 0.958, -- of one layer at the window
+	Color = Color3.fromRGB(255, 236, 200),
+}
+
+-- The look until 2026-12-28 (the user's own values of 2026-12-07, dimmed 2026-12-08), for going back.
+LightingConfig.BeforeNewLook = {
+	Lighting = {
+		Ambient = Color3.new(0.617647, 0.466667, 0.658824),
+		OutdoorAmbient = Color3.new(0.376471, 0.298039, 0.419608),
+		EnvironmentSpecularScale = 0.3,
+	},
+	SunRays = { Intensity = 0.01, Spread = 0.1 },
+	ColorCorrection = { Brightness = -0.05, Contrast = -0.1, Saturation = -0.2, TintColor = Color3.new(1, 1, 1) },
 }
 
 -- The user's sky (2026-12-07).

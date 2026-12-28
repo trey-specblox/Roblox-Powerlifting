@@ -206,6 +206,7 @@ function ShopMenu.start()
 		end
 		buyButton = Instance.new("TextButton")
 		buyButton.Name = "Buy"
+		buyButton:SetAttribute("PadFirst", true) -- (a controller starts on it: UI/GamepadMenus)
 		buyButton.Position = UDim2.new(0, 14, 1, if PHONE then -66 else -52)
 		buyButton.Size = UDim2.new(1, -28, 0, if PHONE then 54 else 40)
 		buyButton.BorderSizePixel = 0

@@ -304,6 +304,13 @@ function ControlUI.mount(parent: Instance, instructionText: string)
 	visuals = built
 end
 
+-- Changes the instruction line (a computer player can pick up a controller between lifts).
+function ControlUI.setInstruction(instructionText: string)
+	if visuals then
+		visuals.instruction.Text = instructionText
+	end
+end
+
 --[[
 	Converts a simulation position into an offset from the track's top edge.
 ]]

@@ -50,6 +50,7 @@ local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
 local InventoryRemotes = require(EconomyFolder:WaitForChild("InventoryRemotes"))
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
@@ -999,7 +1000,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 
 	local closed = false
 	local working = false
-	local y = PANEL_H - 66
+	local y = PANEL_H - 58 -- (a controller's yellow outline round the button must not cover the note above it)
 	local wear = UIStyle.button(s.result, "Wear", "WEAR", UDim2.new(0.5, -300, 0, y), UDim2.fromOffset(190, 46), "primary", function() end)
 	local scrap = UIStyle.button(s.result, "Scrap", "SCRAP +" .. rarity.scrap, UDim2.new(0.5, -95, 0, y), UDim2.fromOffset(190, 46),
 		"outline", function() end)
@@ -1051,6 +1052,9 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 	close.Activated:Connect(function()
 		closed = true
 	end)
+	Gamepad.onBack(close, function()
+		closed = true
+	end)
 	while not closed and s.gui.Enabled do
 		task.wait(0.05)
 	end
@@ -1083,7 +1087,7 @@ local function showRepeat(s: Screen, crate: PlateDesignConfig.Crate, design: Pla
 	play(s, "Big")
 	UIMotion.sparkle(s.result, UDim2.new(0.5, 130, 0, 90), 6, design.colour)
 	local closed = false
-	UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, -95, 0, PANEL_H - 66), UDim2.fromOffset(190, 46), "primary", function()
+	UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, -95, 0, PANEL_H - 58), UDim2.fromOffset(190, 46), "primary", function()
 		closed = true
 	end)
 	UIMotion.hoverAll(s.result)

@@ -31,6 +31,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local C = UIStyle.Colours
 
 local MeetCinema = {}
@@ -142,14 +143,16 @@ local function build(): Screen
 
 	-- (a phone's bar is lower than the button: there it stands on the bar's foot, a little over its top, its border whole)
 	local small = UIStyle.isTouchOnly()
+	local function skipNow()
+		local action = skipAction
+		if action then
+			action()
+		end
+	end
 	local skip = UIStyle.button(bottom, "Skip", "SKIP", if small then UDim2.new(1, -136, 1, -37) else UDim2.new(1, -150, 0.5, -18),
 		if small then UDim2.fromOffset(120, 32) else UDim2.fromOffset(130, 36), "outline",
-		function()
-			local action = skipAction
-			if action then
-				action()
-			end
-		end)
+		skipNow)
+	Gamepad.onSkip(skip, skipNow)
 	skip.AnchorPoint = Vector2.new(0, 0)
 	skip.Visible = false
 

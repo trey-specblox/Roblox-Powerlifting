@@ -41,6 +41,7 @@ local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Natio
 local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local UIFancy = require(UIFolder:WaitForChild("UIFancy"))
 local HudBar = require(UIFolder:WaitForChild("HudBar"))
@@ -636,6 +637,9 @@ function MeetPicker.build(): Picker
 		tween(closeScale, 0.12, { Scale = 1 })
 	end)
 	closeButton.Activated:Connect(function()
+		close()
+	end)
+	Gamepad.onBack(closeButton, function()
 		close()
 	end)
 	-- If something hides the screen (MenuKeys on a lifter's turn), the blur goes too.

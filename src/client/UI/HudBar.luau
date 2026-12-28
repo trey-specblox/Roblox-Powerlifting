@@ -9,7 +9,8 @@
 	EMOTES, RANKS, PASS, ADMIN) becomes a square button on this bar, bottom centre, in a fixed order:
 
 		- a dark tile with the menu's name in bold upright type and a coloured foot (its own colour);
-		- its key in a small white badge on the top edge (computer only);
+		- its key in a small white badge on the top edge (computer only; with a controller the whole bar shows one Y, the way
+		  up to it, UI/GamepadMenus);
 		- it lifts and outlines under the mouse, springs when pressed, and stays outlined in yellow while its menu is open.
 
 	How a menu joins: HudBar.add(tab, options) with the menu's existing tab button and its own toggle. The old tab is kept
@@ -26,6 +27,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local C = UIStyle.Colours
@@ -141,6 +143,10 @@ local function layoutNow()
 		x += size.X.Offset + GAP
 	end
 	holder.Size = UDim2.fromOffset(math.max(x - GAP, 1), tallest + 24)
+	local hint = holder:FindFirstChild("PadHint")
+	if hint and hint:IsA("GuiObject") then
+		hint.Position = UDim2.new(0, -14, 1, -SIZE / 2)
+	end
 end
 local fit: () -> ()
 local function layout()
@@ -174,7 +180,7 @@ function fit()
 		local room = math.max(view.X - 2 * reserve, view.X * 0.4)
 		base = math.min(room / width, view.Y * 0.17 / math.max(holder.Size.Y.Offset - 24, SIZE), 1)
 	else
-		base = math.clamp(view.Y / DESIGN_HEIGHT, 0.45, 1)
+		base = math.max(math.min(view.Y / DESIGN_HEIGHT, UIStyle.screenScale()), 0.45)
 		base = math.min(base, view.X * 0.92 / width)
 	end
 	scale.Scale = base
@@ -190,6 +196,15 @@ local function ensure(): (ScreenGui, Frame)
 	local holder = make("Frame", { Name = "Bar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(1, SIZE + 24), Parent = made })
 	barScale = make("UIScale", { Parent = holder })
+	-- (left of the bar: which button of the controller goes up to it)
+	local hint = make("ImageLabel", { Name = "PadHint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Size = UDim2.fromOffset(54, 54),
+		ScaleType = Enum.ScaleType.Fit, Visible = false, Parent = holder })
+	Gamepad.follow(function(active)
+		hint.Visible = active
+		if active then
+			hint.Image = Gamepad.picture(Enum.KeyCode.ButtonY)
+		end
+	end)
 	gui, bar = made, holder
 	-- Screens that keep clear of the bar hear when it moves, resizes, shows or hides (HudBar.onChanged); once a frame.
 	local changeQueued = false
@@ -299,6 +314,9 @@ local function makeButton(holder: Frame, options: Options): (TextButton, UIStrok
 		UIFancy.outline(badge, 2, INK)
 		make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = HEAVY,
 			Text = options.key.Name, TextColor3 = INK, TextSize = 15, ZIndex = 3, Parent = badge })
+		Gamepad.follow(function(active)
+			badge.Visible = not active
+		end)
 	end
 	button.MouseEnter:Connect(function()
 		button:SetAttribute("Hover", true)

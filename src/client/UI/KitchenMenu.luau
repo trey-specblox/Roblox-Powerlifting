@@ -35,6 +35,7 @@ local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Gear
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("KitchenRemotes"))
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
@@ -184,7 +185,8 @@ function KitchenMenu.start()
 		picks[index] = (UIFancy.button(controls, "Pick" .. amount, tostring(amount), UDim2.new(0, 22 + (index - 1) * 96, 0.69, 0),
 			UDim2.fromOffset(86, 40), Color3.fromRGB(255, 130, 100), Color3.fromRGB(190, 60, 40), 24, function() end))
 	end
-	local typeBox = make("TextBox", {
+	-- (Selectable false: a controller uses - and + and the quick picks)
+	local typeBox = make("TextBox", { Selectable = false,
 		Name = "Type", Position = UDim2.new(1, -196, 0.69, 0), Size = UDim2.fromOffset(174, 40), BackgroundColor3 = Color3.fromRGB(24, 10, 8),
 		TextColor3 = WHITE, PlaceholderText = "TYPE A NUMBER", PlaceholderColor3 = Color3.fromRGB(180, 140, 130),
 		FontFace = UIFancy.TitleFont, TextSize = 20, ClearTextOnFocus = true, Text = "", Parent = controls,
@@ -400,6 +402,7 @@ function KitchenMenu.start()
 		draw()
 	end)
 	closeButton.Activated:Connect(closePicker)
+	Gamepad.onBack(closeButton, closePicker)
 	MenuKeys.onCloseMenus(closePicker) -- (a meet starting took the lifter away and left this card over it)
 	player:GetAttributeChangedSignal(CoinConfig.BalanceAttribute):Connect(function()
 		if open then

@@ -30,6 +30,7 @@ local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfi
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfig"))
 local GearStats = require(Shared:WaitForChild("Economy"):WaitForChild("GearStats"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local C = UIStyle.Colours
@@ -207,6 +208,7 @@ local function shell(look: Look): (ScrollingFrame, (height: number) -> ())
 		FontFace = UIStyle.font(Enum.FontWeight.Heavy), TextSize = 34, TextColor3 = WHITE, Text = "X", Parent = panel })
 	UIFancy.corner(close, UDim.new(0, 12))
 	close.Activated:Connect(CrateInside.hide)
+	Gamepad.onBack(close, CrateInside.hide)
 	shade.Activated:Connect(CrateInside.hide)
 
 	return list, function(height: number)

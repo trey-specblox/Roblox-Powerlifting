@@ -2224,7 +2224,7 @@ button for the lifter, for anyone already in that hall, or for anyone lifting in
 
 **How the lift games are played (user, 2026-11-05; built):** a tap anywhere on a phone or the
 left mouse button on a computer works every press game: the squat's bar, the bench's mashing and
-holds, and every skill check, which also still takes Space. There is no on-screen button to find.
+holds, and every skill check, which also still takes Space. There is no on-screen button to find. A controller: §55.
 **A phone's deadlift is four big letters (user, 2026-12-27: friends "are just ass at typing too and they played on mobile",
 "mobile playerse shoulder just have a easier game"; after trying two buttons: "for the mobile keyboard do four letters";
 built):** two under each thumb, the word's own letters in mixed places, and the one to press lights up. Another letter
@@ -9359,6 +9359,10 @@ extremely out of place." Choices the user picked:
 - The user's own sky and lighting (set by hand in Studio) are now the game's (LightingConfig): ClockTime 14, their
   skybox, bloom, atmosphere and colour grade. This replaces §44.1's late-afternoon look; the old values are kept in
   LightingConfig.Previous.
+- **The new look (user, 2026-12-28, on before/after pictures: "New look"):** less purple in the light, clearer colours, more
+  reflections on floors and metal, soft sunbeams under the rack hall's roof windows. The sky stays the user's. No glow
+  (bloom 0), and white skin must keep its shape in the sun: check that after any change to the light. The look before it
+  is kept in LightingConfig.BeforeNewLook.
 
 ### 45.7 Bigger buildings [BUILT 2026-12-07, Studio-checked by eye; E doors not re-pressed]
 - User: "expand all of the buildings", then "Have every building Fit in their designated triangle area ... if the
@@ -9524,7 +9528,7 @@ The strongman's boosters, scrap, mystery gifts and cheering are times ten too, a
 
 **The pace it keeps** (the user's own targets: a dedicated player breaks records in about 2 months, §40.1; a daily player reaches the top rank in about 3 months, §41.2). Checked 2026-12-24 with the live formulas, 59 and 83 kg: record-level strength on about day 60 training fully, meets every day, a coach and a 30% food boost; day 84 without the boosts; day 125 meets only; day 250 training only.
 
-## 51. The loading screen (user, 2026-12-26) [BUILT, not live]
+## 51. The loading screen (user, 2026-12-26) [LIVE since version 2853]
 
 The user: "For the loading screen i think we need to actually make our thumbnail first", then, with the six thumbnails final, "Yes, loading screen next".
 
@@ -9649,3 +9653,20 @@ is only the list; each idea's own section holds the details.
 then 6 one at a time, then 2 + 3 + 4 together as the second, big update, because moving the map, trading and new venues are the
 risky ones and the map should move only once.
 
+## 55. Playing with a controller, and on a console (user, 2026-12-28) [BUILT, not live]
+
+User: "for the squat you use a button, for bench you use button, or we can do two buttons, or joystick, and for the deadlift game we can do like a rythym thing where ... the screen puts a u press a b press b joystick up joystick up".
+
+| Lift | On a controller |
+|---|---|
+| Squat | A or the right trigger lifts the white bar |
+| Bench | A, the right trigger, or both in turn for speed; hold either when it says HOLD |
+| Deadlift | press the buttons the row shows: A, B, X, Y, or an arrow with a stick or the D-pad |
+| The timing check at the end | A or the right trigger |
+
+- The deadlift's buttons only replace the letters on the screen: the server checks the same letters, with the same difficulty and speed as on a keyboard. A group uses two or three different buttons, in short runs.
+- Every screen: the main button is highlighted in yellow, the stick or D-pad moves, A presses, B goes back. With no screen open, Y goes up to the menu bar. B also presses a scene's SKIP and ends a talk. In the tutorial the highlight goes to the button the arrow points at.
+- LEAVE a meet is never on B: one slip would end the meet. The View button (shown on LEAVE and EXIT) highlights it, A presses.
+- In the weight panel LB and RB change the weight.
+- On a TV the screens and the floating button tiles are up to 1.3x bigger. Computers and phones keep their sizes.
+- Every new screen with its own close button must tell `Gamepad.onBack` what B does.

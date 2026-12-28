@@ -49,11 +49,13 @@
 	nothing is saved into the place. Call build() once; later calls do nothing.
 ]]
 
+local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local TrainingStationConfig = require(ConfigFolder:WaitForChild("TrainingStationConfig"))
+local LightingConfig = require(ConfigFolder:WaitForChild("LightingConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local BuildParts = require(script.Parent:WaitForChild("BuildParts"))
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
@@ -211,6 +213,41 @@ local function slopeFrame(slope: Slope, x: number, s: number, offset: number): C
 	return CFrame.fromMatrix(position, Vector3.xAxis, slope.normal)
 end
 
+-- The sunbeams under one roof window (LightingConfig.Sunbeams). LightingSetup has set the sun before this runs.
+local function addSunbeams(glass: BasePart)
+	local cfg = LightingConfig.Sunbeams
+	if not cfg.Enabled then
+		return
+	end
+	local down = -Lighting:GetSunDirection()
+	local top = Instance.new("Attachment")
+	top.Name = "SunbeamTop"
+	top.Parent = glass
+	top.WorldPosition = glass.Position - Vector3.yAxis * 1.5
+	local bottom = Instance.new("Attachment")
+	bottom.Name = "SunbeamBottom"
+	bottom.Parent = glass
+	bottom.WorldPosition = top.WorldPosition + down * (cfg.Drop / math.max(-down.Y, 0.3))
+	for layer = 1, cfg.Layers do
+		local share = (layer - 1) / math.max(cfg.Layers - 1, 1)
+		local beam = Instance.new("Beam")
+		beam.Name = "Sunbeam"
+		beam.Attachment0, beam.Attachment1 = top, bottom
+		beam.FaceCamera = true
+		beam.Segments = 1
+		beam.Width0 = cfg.TopWidth[1] + (cfg.TopWidth[2] - cfg.TopWidth[1]) * share
+		beam.Width1 = cfg.BottomWidth[1] + (cfg.BottomWidth[2] - cfg.BottomWidth[1]) * share
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 1, 1
+		beam.Color = ColorSequence.new(cfg.Color)
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, cfg.Transparency),
+			NumberSequenceKeypoint.new(0.55, cfg.Transparency + (1 - cfg.Transparency) / 3),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		beam.Parent = glass
+	end
+end
+
 local function buildRoof(roofs: Folder, plan: StarterGymConfig.Footprint): number
 	local cfg = StarterGymConfig
 	local looks = cfg.Looks
@@ -278,6 +315,7 @@ local function buildRoof(roofs: Folder, plan: StarterGymConfig.Footprint): numbe
 			local glass = panel(slope, string.format("Skylight_%d", index), x, x + skylightLength, bandStart, bandEnd,
 				looks.Skylight)
 			glass.CastShadow = false -- let the sunlight through
+			addSunbeams(glass)
 			skylights += 1
 			x += skylightLength
 		end

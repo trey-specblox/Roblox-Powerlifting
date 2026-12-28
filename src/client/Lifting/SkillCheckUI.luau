@@ -163,6 +163,8 @@ type Visuals = {
 	keyBase: Frame,
 	keyFace: Frame,
 	keyText: TextLabel,
+	-- The controller's button instead of words, while one is in the player's hands.
+	keyPicture: ImageLabel,
 	-- The instruction the controller passed, kept so the key cap can be rebuilt from it.
 	instructionText: string,
 	detail: TextLabel,
@@ -311,7 +313,17 @@ end
 	Shows what to press. When the controller's instruction names Space or a tap, the
 	cap shows just that, big; otherwise it shows the instruction as written.
 ]]
-local function applyInstruction(current: Visuals, instructionText: string)
+local function applyInstruction(current: Visuals, instructionText: string, picture: string?)
+	if picture then
+		current.instructionText = instructionText
+		current.keyText.Text = ""
+		current.keyPicture.Image = picture
+		current.keyPicture.Visible = true
+		current.keyCap.Size = UDim2.fromOffset(KEYCAP_KEY_WIDTH, KEYCAP_HEIGHT + KEYCAP_DEPTH)
+		current.keyCap.Visible = true
+		return
+	end
+	current.keyPicture.Visible = false
 	current.instructionText = instructionText
 	local upper = string.upper(instructionText)
 	local mentionsSpace = string.find(upper, "SPACE", 1, true) ~= nil
@@ -520,6 +532,17 @@ local function build(instructionText: string): Visuals
 		Enum.TextXAlignment.Center
 	)
 	keyText.ZIndex = 5
+	local keyPicture = Instance.new("ImageLabel")
+	keyPicture.Name = "Picture"
+	keyPicture.BackgroundTransparency = 1
+	keyPicture.AnchorPoint = Vector2.new(0.5, 0.5)
+	keyPicture.Position = UDim2.fromScale(0.5, 0.5)
+	keyPicture.Size = UDim2.new(1, -8, 1, -4)
+	keyPicture.ScaleType = Enum.ScaleType.Fit
+	keyPicture.ImageColor3 = C.ink
+	keyPicture.ZIndex = 5
+	keyPicture.Visible = false
+	keyPicture.Parent = keyFace
 
 	-- The attempt line: kg, % of max and difficulty.
 	local detail = UIStyle.text(
@@ -559,6 +582,7 @@ local function build(instructionText: string): Visuals
 		keyBase = keyBase,
 		keyFace = keyFace,
 		keyText = keyText,
+		keyPicture = keyPicture,
 		instructionText = instructionText,
 		detail = detail,
 		verdict = verdict,
@@ -824,12 +848,12 @@ function SkillCheckUI.hide()
 end
 
 --[[
-	Restores the instruction (the key cap), which showVerdict clears.
+	Restores the instruction (the key cap), which showVerdict clears. `picture`: a controller's button to show instead.
 ]]
-function SkillCheckUI.setInstruction(instructionText: string)
+function SkillCheckUI.setInstruction(instructionText: string, picture: string?)
 	local current = visuals
 	if current ~= nil then
-		applyInstruction(current, instructionText)
+		applyInstruction(current, instructionText, picture)
 	end
 end
 

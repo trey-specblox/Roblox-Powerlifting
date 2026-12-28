@@ -62,6 +62,7 @@ local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationStage = require(script.Parent:WaitForChild("CelebrationStage"))
@@ -424,6 +425,9 @@ local function chunkyButton(parent: Instance, name: string, text: string, positi
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 		onClick()
 	end)
+	if name == "Close" then
+		Gamepad.onBack(button, onClick)
+	end
 	return button, gradient, label
 end
 

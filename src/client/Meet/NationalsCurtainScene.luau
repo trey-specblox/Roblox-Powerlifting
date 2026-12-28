@@ -42,6 +42,7 @@ local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 
 local NationalsCurtainScene = {}
@@ -387,7 +388,7 @@ local function begin(state: any)
 	local attempt = if typeof(state.attemptNumber) == "number" then state.attemptNumber else 1
 	MeetCinema.caption(string.format("%s  ·  ATTEMPT %d", lift, attempt),
 		if typeof(state.declaredKg) == "number" then kgText(state.declaredKg) .. " KG" else "")
-	MeetCinema.line(if UIStyle.isTouchOnly() then TAP_TEXT else CLICK_TEXT)
+	MeetCinema.line(if UIStyle.isTouchOnly() then TAP_TEXT else Gamepad.say(CLICK_TEXT))
 	Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, step)
 end

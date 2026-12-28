@@ -26,6 +26,7 @@
 	the category changes.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -56,6 +57,7 @@ local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local CrateOpening = require(script.Parent:WaitForChild("CrateOpening"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
@@ -274,6 +276,7 @@ function InventoryMenu.start()
 			Position = UDim2.fromOffset(outlineLeft + centre.X - SLOT_SIZE / 2, outlineTop + centre.Y - SLOT_SIZE / 2),
 			Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), ZIndex = 3,
 			BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, Text = "", Parent = equip })
+		box:SetAttribute("PadLast", true)
 		UIFancy.corner(box, UDim.new(0, 10))
 		UIStyle.stroke(box, C.white, 1.5, 0.4)
 		-- (bigger: the slot names were tiny and touched the boxes, UI study)
@@ -308,6 +311,11 @@ function InventoryMenu.start()
 	descBody.RichText = true
 	descBody.TextYAlignment = Enum.TextYAlignment.Top
 	local status = UIStyle.text(desc, "Status", UDim2.fromOffset(170, 128), UDim2.fromOffset(440, 28), SIZES.small, C.muted)
+	if not UIStyle.isTouchOnly() then
+		-- (a long message gets two smaller lines: its end was cut off)
+		status.TextScaled = true
+		make("UITextSizeConstraint", { MaxTextSize = SIZES.small, Parent = status })
+	end
 	local primary = make("TextButton", { Name = "Primary", Position = UDim2.new(1, -196, 0, 10), Size = UDim2.fromOffset(180, 46),
 		BackgroundColor3 = C.yellow, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.heading,
 		TextColor3 = C.ink, Text = "", Visible = false, Parent = desc })
@@ -657,11 +665,11 @@ function InventoryMenu.start()
 				BoostBar.celebrate(string.format("%s %s FOR %s", KitchenConfig.percentText(answer.percent),
 					if answer.kind == "Meal" then "STATS FROM MEETS" else "STATS FROM RACKS", if typeof(left) == "number" then KitchenConfig.clockText(left) else ""),
 					if answer.kind == "Meal" then "MEAL EATEN!" else "STEAK EATEN!")
-				say(if answer.kind == "Meal" then "Eaten! Good lifts at meets now raise your Competition Number and technique more."
-					else "Eaten! Racks now raise your Competition Number and technique faster.", true)
+				say(if answer.kind == "Meal" then "Eaten! Meets now give you " .. KitchenConfig.percentText(answer.percent) .. " stats."
+					else "Eaten! Racks now give you " .. KitchenConfig.percentText(answer.percent) .. " stats.", true)
 			elseif answer.outcome == "Boosted" and typeof(answer.percent) == "number" then
 				BoostBar.celebrate(string.format("+%d%% STATS FROM RACKS AND MEETS", answer.percent), "EXPERIMENT ON!")
-				say("It's working! Racks and meets both give you more stats now.", true)
+				say(string.format("It's working! Racks and meets give you +%d%% stats.", answer.percent), true)
 			elseif answer.outcome == "BiggerRunning" then
 				say("A bigger flask is already working. Drink this one when it ends.", false)
 			else
@@ -1077,9 +1085,14 @@ function InventoryMenu.start()
 				tile.Activated:Connect(function()
 					selectedKey = entry.key
 					refreshAll()
+					-- (a controller: on to what can be done with it, OPEN or WEAR, whose button is far from the tile)
+					if Gamepad.active() and primary.Visible then
+						GuiService.SelectedObject = primary
+					end
 				end)
 			end
 		end
+		grid:SetAttribute("Page", if slotFilter then slotFilter else category) -- (the tutorial's arrow looks: on another page than ALL its thing may be hidden)
 		gridHead.Text = (if slotFilter then category .. " · " .. slotFilter else category) .. string.format("  (%d)", shown)
 		noneLabel.Visible = shown == 0
 		if shown == 0 then

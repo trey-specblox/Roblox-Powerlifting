@@ -58,6 +58,7 @@ local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("Kitche
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIFancy = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIFancy"))
 local PromptController = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PromptController"))
 local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
@@ -317,10 +318,13 @@ local function skipButton(): ScreenGui
 	holder.Position = UDim2.new(1, -28, 1, -28)
 	holder.Size = UDim2.fromOffset(190, 64)
 	holder.Parent = gui
-	UIFancy.button(holder, "Skip", "SKIP  >>", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1),
+	local skip = UIFancy.button(holder, "Skip", "SKIP  >>", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1),
 		Color3.fromRGB(255, 214, 64), Color3.fromRGB(235, 150, 20), 30, function()
 			skipping = true
 		end)
+	Gamepad.onSkip(skip, function()
+		skipping = true
+	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return gui
 end

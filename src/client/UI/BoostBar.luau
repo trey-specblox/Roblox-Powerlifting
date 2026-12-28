@@ -35,6 +35,7 @@ local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("
 
 local TweenService = game:GetService("TweenService")
 
+local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local make, corner, outline, glow, words = UIFancy.make, UIFancy.corner, UIFancy.outline, UIFancy.glow, UIFancy.words
@@ -160,7 +161,7 @@ function BoostBar.start()
 				meetUp = true
 			end
 		end
-		holder.Visible = not meetUp
+		holder.Visible = not meetUp and not MenuKeys.menuOpen()
 	end
 	local function watchScreen(child: Instance)
 		if child:IsA("ScreenGui") and table.find(MEET_SCREENS, child.Name) and meetScreens[child] == nil then
@@ -174,6 +175,13 @@ function BoostBar.start()
 		watchScreen(child)
 	end
 	playerGui.ChildAdded:Connect(watchScreen)
+	-- (and while a full menu is open: on a TV or a small window its BACK button lay on them, Studio 2026-12-28)
+	task.spawn(function()
+		while true do -- (the bar is made once and stays)
+			fitAroundMeets()
+			task.wait(0.1)
+		end
+	end)
 
 	-- A glossy pill: a gradient fill with a dark edge and a soft glow, a shine on its top half. Returns the chip (hidden)
 	-- and its fill (to put things on).

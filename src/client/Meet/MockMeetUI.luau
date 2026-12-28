@@ -126,7 +126,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	-- ------------------------------------------------ where you stand, leave
 	local strip = MeetStrip.build(gui, "Strip")
 	strip.holder.Visible = false
-	local leave = UIStyle.exitButton(gui, "Leave", "LEAVE", UDim2.new(1, -194, 0, 22), handlers.leave)
+	local leave = UIStyle.exitButton(gui, "Leave", "LEAVE", UDim2.new(1, -194, 0, 22), handlers.leave, true)
 	if look.leaveOnPhone == false and touch then
 		leave.Visible = false
 		-- (MockMeetController shows the screen's pieces as a meet starts: this one it leaves hidden)

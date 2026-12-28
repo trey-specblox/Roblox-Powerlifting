@@ -21,6 +21,7 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local IndexConfig = require(Shared:WaitForChild("Config"):WaitForChild("IndexConfig"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
@@ -93,11 +94,11 @@ local function card(parent: Instance, entry: IndexConfig.Entry, colour: Color3, 
 	name.Text = entry.name
 	down += headingHeight + 3
 	local font = UIStyle.font(Enum.FontWeight.SemiBold)
-	local textHeight = heightOf(entry.text, TEXT, font, room)
+	local textHeight = heightOf(Gamepad.say(entry.text), TEXT, font, room)
 	local text = UIStyle.text(frame, "Words", UDim2.fromOffset(left, down), UDim2.fromOffset(room, textHeight), TEXT, C.white, font,
 		Enum.TextXAlignment.Left)
 	text.TextYAlignment = Enum.TextYAlignment.Top
-	text.Text = entry.text
+	text.Text = Gamepad.say(entry.text)
 	down += textHeight + 8
 	-- The facts, side by side, on to a new row when one is full.
 	local chipHeight, x = math.ceil(SMALL * 1.75), left

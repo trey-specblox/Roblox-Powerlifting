@@ -212,17 +212,17 @@ local LIFTS: Page = {
 		{
 			name = "SQUAT",
 			text = "First keep the bar steady: each click or tap pushes your white bar up. Keep the marker inside it until the meter is full. Then hit one timing check to stand up.",
-			facts = { fact("COMPUTER", "Click, then SPACE or click"), fact("PHONE", "Tap anywhere on the screen") },
+			facts = { fact("COMPUTER", "Click, then SPACE or click"), fact("PHONE", "Tap anywhere on the screen"), fact("CONSOLE", "A button or right trigger") },
 		},
 		{
 			name = "BENCH PRESS",
 			text = "First mash to build power and close the ring. When it says HOLD, press and keep holding, or you lose power. Then hit one timing check to lock your arms out.",
-			facts = { fact("COMPUTER", "Click fast, then SPACE or click"), fact("PHONE", "Tap fast anywhere on the screen") },
+			facts = { fact("COMPUTER", "Click fast, then SPACE or click"), fact("PHONE", "Tap fast anywhere on the screen"), fact("CONSOLE", "A button or right trigger, fast") },
 		},
 		{
 			name = "DEADLIFT",
 			text = "First type the words on the screen to pull the bar up. It sinks when you stop, and wrong letters cost height. Then hit one timing check to stand tall at the top.",
-			facts = { fact("COMPUTER", "Type, then SPACE or click"), fact("PHONE", "Press the letter that lights up") },
+			facts = { fact("COMPUTER", "Type, then SPACE or click"), fact("PHONE", "Press the letter that lights up"), fact("CONSOLE", "Press the buttons shown in the row") },
 		},
 		{
 			name = "HOW TO GET BETTER AT THEM",

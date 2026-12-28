@@ -29,11 +29,13 @@
 	a GOOD lift is WHITE and a NO LIFT is RED, like a meet's lights.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 
 local UIShapes = require(script.Parent:WaitForChild("UIShapes"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 
 local UIStyle = {}
 
@@ -362,12 +364,18 @@ function UIStyle.button(parent: Instance, name: string, text: string, position: 
 		-- Chevrons say "go" on an action button.
 		cue(holder, "chevron", UDim2.fromOffset(0, 0), size.Y.Offset * 0.6, if kind == "primary" then C.ink else C.white)
 	end
+	if name == "Close" or name == "Back" then
+		Gamepad.onBack(button, onClick)
+	end
 	button.Activated:Connect(onClick)
 	return button
 end
 
--- LEAVE / BACK / EXIT: a black bar with the word and a white circle holding "<".
-function UIStyle.exitButton(parent: Instance, name: string, text: string, position: UDim2, onClick: () -> ()): TextButton
+--[[
+	LEAVE / BACK / EXIT: a black bar with the word and a white circle holding "<", or a controller's B, which presses it.
+	`notOnB`: a way out of a whole meet, which one slip on B must not press (a controller's View button highlights it, A presses).
+]]
+function UIStyle.exitButton(parent: Instance, name: string, text: string, position: UDim2, onClick: () -> (), notOnB: boolean?): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
 	button.Position = position
@@ -389,6 +397,27 @@ function UIStyle.exitButton(parent: Instance, name: string, text: string, positi
 		UIStyle.heading(), Enum.TextXAlignment.Center)
 	arrow.Text = "<"
 	button.Activated:Connect(onClick)
+	-- (a controller's B goes back, its View button finds a meet's way out: the circle shows it)
+	local key = if notOnB then Enum.KeyCode.ButtonSelect else Enum.KeyCode.ButtonB
+	local pad = Instance.new("ImageLabel")
+	pad.Name = "Pad"
+	pad.BackgroundTransparency = 1
+	pad.Size = UDim2.fromScale(1, 1)
+	pad.Image = Gamepad.picture(key)
+	pad.ZIndex = arrow.ZIndex
+	pad.Parent = circle
+	Gamepad.follow(function(active)
+		pad.Visible, arrow.Visible = active, not active
+		circle.BackgroundTransparency = if active then 1 else 0
+		if active then
+			pad.Image = Gamepad.picture(key)
+		end
+	end)
+	if notOnB then
+		Gamepad.onLeave(button)
+	else
+		Gamepad.onBack(button, onClick)
+	end
 	return button
 end
 
@@ -569,10 +598,17 @@ local function anchorAtCentre(piece: GuiObject)
 		position.Y.Scale + size.Y.Scale * dy, position.Y.Offset + size.Y.Offset * dy)
 	piece.AnchorPoint = Vector2.new(0.5, 0.5)
 end
+-- A TV is watched from across the room (user 2026-12-28, consoles: "its gonna probably need a new scaling as well"): there the
+-- screens grow with the picture, up to this; on a computer they stop at the size they were drawn.
+local TV_MAX_SCALE = 1.3
+function UIStyle.onTV(): boolean
+	return GuiService:IsTenFootInterface()
+end
+
 function UIStyle.screenScale(): number
 	local camera = workspace.CurrentCamera
 	local height = if camera then camera.ViewportSize.Y else DESIGN_HEIGHT
-	return math.clamp(height / DESIGN_HEIGHT, MIN_SCALE, 1)
+	return math.clamp(height / DESIGN_HEIGHT, MIN_SCALE, if UIStyle.onTV() then TV_MAX_SCALE else 1)
 end
 
 --[[

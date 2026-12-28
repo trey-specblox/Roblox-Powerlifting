@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local TutorialConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("TutorialConfig"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 
@@ -96,18 +97,24 @@ end
 -- DEADLIFT: the letters of a word go in one after the other and the bar comes up.
 local LETTERS = { "P", "U", "L", "L" }
 local PHONE_LETTERS = { "L", "P", "S", "U" }
+local PAD_SIGNS: { Gamepad.SignName } = { "A", "A", "Up", "X" }
 local function deadlift(parent: Instance): Part
 	local frame = make("Frame", { Name = "Deadlift", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = parent })
 	-- (on a phone: the four big letters, LetterPad: the word's in mixed places)
-	local touch = UIStyle.isTouchOnly()
+	-- (on a controller: its buttons, ButtonPad)
+	local touch, pad = UIStyle.isTouchOnly(), Gamepad.active()
 	local keys = {}
 	for i, letter in ipairs(if touch then PHONE_LETTERS else LETTERS) do
 		local key = if touch then bar(frame, "Key" .. i, 5 + (i - 1) * 36, 14, 33, 44, C.navyDeep, 8)
 			else bar(frame, "Key" .. i, 6 + (i - 1) * 36, 18, 32, 36, C.navyDeep, 7)
 		UIFancy.outline(key, 2, WHITE)
 		local label = UIFancy.words(key, "Letter", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 24, 0)
-		label.Text = letter
-		keys[i] = { key = key, label = label }
+		label.Text = if pad then "" else letter
+		local sign = if pad then Gamepad.sign(key, 0.8) else nil
+		if sign then
+			sign.set(PAD_SIGNS[i])
+		end
+		keys[i] = { key = key, label = label, sign = sign }
 	end
 	bar(frame, "Floor", 12, 136, 126, 4, C.muted, 2)
 	local lifted = make("Frame", { Name = "Bar", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 104), Size = UDim2.fromOffset(130, 32), Parent = frame })
@@ -122,6 +129,9 @@ local function deadlift(parent: Instance): Part
 			local on = if touch then PHONE_LETTERS[i] == LETTERS[done + 1] else i <= done
 			key.key.BackgroundColor3 = if not on then C.navyDeep elseif touch then UIStyle.LiftColours.Deadlift else C.yellow
 			key.label.TextColor3 = if on and not touch then C.ink else WHITE
+			if key.sign then
+				key.sign.paint(if on then C.ink else nil, if on or i == done + 1 then 0 else 0.4)
+			end
 		end
 		local share = math.clamp(t / beat / #LETTERS, 0, 1)
 		lifted.Position = UDim2.fromOffset(10, 104 - (if touch then 36 else 40) * share)
@@ -153,8 +163,11 @@ function TutorialDemo.play(parent: Instance, lift: string): () -> ()
 	local area = make("Frame", { Name = "Demo", BackgroundTransparency = 1,
 		Size = UDim2.fromOffset(TutorialDemo.Width, TutorialDemo.Height), Parent = parent })
 	local game_, last = GAMES[lift](area), ending(area, UIStyle.LiftColours[lift] or C.yellow)
-	local hand = make("ImageLabel", { Name = "Hand", BackgroundTransparency = 1, Image = TutorialConfig.Images.Hand,
-		AnchorPoint = Vector2.new(0.3, 0.1), Position = UDim2.fromOffset(150, 78), Size = UDim2.fromOffset(54, 54), ZIndex = 5, Parent = area })
+	-- (what presses: a hand, or a controller's A)
+	local pad = Gamepad.active()
+	local hand = make("ImageLabel", { Name = "Hand", BackgroundTransparency = 1,
+		Image = if pad then Gamepad.picture(Enum.KeyCode.ButtonA) else TutorialConfig.Images.Hand,
+		AnchorPoint = if pad then Vector2.new(0.3, 0.3) else Vector2.new(0.3, 0.1), Position = UDim2.fromOffset(150, 78), Size = UDim2.fromOffset(54, 54), ZIndex = 5, Parent = area })
 	local ripple = circle(area, "Ripple", 150, 82, 20, nil, 3, C.yellow)
 	local began = os.clock()
 	local was = false
@@ -170,6 +183,8 @@ function TutorialDemo.play(parent: Instance, lift: string): () -> ()
 		was = down
 		local size = if down then 45 else 54
 		hand.Size = UDim2.fromOffset(size, size)
+		-- (the deadlift's buttons light up themselves)
+		hand.Visible = not (pad and inGame and lift == "Deadlift")
 		local since = (os.clock() - pressedAt) / 0.3
 		ripple.Visible = since < 1
 		ripple.Size = UDim2.fromOffset(16 + 34 * since, 16 + 34 * since)

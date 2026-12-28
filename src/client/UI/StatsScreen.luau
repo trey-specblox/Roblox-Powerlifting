@@ -40,6 +40,7 @@ local BodyweightConfig = require(Shared:WaitForChild("Config"):WaitForChild("Bod
 local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
 local GymRecordAnnouncer = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("GymRecordAnnouncer"))
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local ChampionBadge = require(script.Parent:WaitForChild("ChampionBadge"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
@@ -211,6 +212,9 @@ function StatsScreen.start()
 	listClose.Parent = badgeList
 	UIStyle.stroke(listClose, C.yellow, 2)
 	listClose.Activated:Connect(function()
+		badgeList.Visible = false
+	end)
+	Gamepad.onBack(listClose, function()
 		badgeList.Visible = false
 	end)
 	local listRows = Instance.new("ScrollingFrame")

@@ -351,23 +351,31 @@ TutorialConfig.SkipWarning = {
 	Volume = 0.45,
 }
 
--- How each lift's game is played: its picture (UI/TutorialDemo) and one line, for a mouse and for a finger.
+-- How each lift's game is played: its picture (UI/TutorialDemo) and one line, for a mouse, for a finger and for a controller
+-- ({A} is said as that controller's own button, UI/Gamepad).
 TutorialConfig.How = {
 	Squat = { key = "Click to lift the white bar. Keep the marker inside it.",
-		touch = "Tap to lift the white bar. Keep the marker inside it." },
+		touch = "Tap to lift the white bar. Keep the marker inside it.",
+		pad = "Press {A} to lift the white bar. Keep the marker inside it." },
 	Bench = { key = "Click as fast as you can. Hold when it says HOLD.",
-		touch = "Tap as fast as you can. Hold when it says HOLD." },
-	Deadlift = { key = "Type the words. Don't stop.", touch = "Press the letter that lights up. Don't stop." },
+		touch = "Tap as fast as you can. Hold when it says HOLD.",
+		pad = "Press {A} as fast as you can. Hold when it says HOLD." },
+	Deadlift = { key = "Type the words. Don't stop.", touch = "Press the letter that lights up. Don't stop.",
+		pad = "Press the buttons as they light up. Don't stop." },
 }
 -- In the dream after a miss, instead of the above: what to do about the part that was missed (1 the game, 2 the press at the end).
 TutorialConfig.Tips = {
-	Squat = { { key = "Short, quick clicks! Follow the yellow marker with the white bar.", touch = "Short, quick taps! Follow the yellow marker with the white bar." } },
-	Bench = { { key = "Click faster! When it says HOLD, press and keep holding.", touch = "Tap faster! When it says HOLD, press and keep holding." } },
-	Deadlift = { { key = "One letter at a time! Press the big yellow one.", touch = "Watch all four letters! Press the one that lights up." } },
-	End = { key = "Click when the ring closes into the thick white band.", touch = "Tap when the ring closes into the thick white band." },
+	Squat = { { key = "Short, quick clicks! Follow the yellow marker with the white bar.", touch = "Short, quick taps! Follow the yellow marker with the white bar.",
+		pad = "Short, quick presses of {A}! Follow the yellow marker with the white bar." } },
+	Bench = { { key = "Click faster! When it says HOLD, press and keep holding.", touch = "Tap faster! When it says HOLD, press and keep holding.",
+		pad = "Press {A} faster! When it says HOLD, press and keep holding." } },
+	Deadlift = { { key = "One letter at a time! Press the big yellow one.", touch = "Watch all four letters! Press the one that lights up.",
+		pad = "One at a time! Press the big one that lights up." } },
+	End = { key = "Click when the ring closes into the thick white band.", touch = "Tap when the ring closes into the thick white band.",
+		pad = "Press {A} when the ring closes into the thick white band." },
 } :: { [string]: any }
 TutorialConfig.Words.Again = { over = "NO LIFT", words = "TRY AGAIN!", button = "TRY AGAIN!", easier = "It's easier now." }
-TutorialConfig.HowEnds = { key = "Then click once at NOW!", touch = "Then tap once at NOW!" }
+TutorialConfig.HowEnds = { key = "Then click once at NOW!", touch = "Then tap once at NOW!", pad = "Then press {A} once at NOW!" }
 
 function TutorialConfig.indexOf(id: string?): number?
 	for index, step in ipairs(TutorialConfig.Steps) do

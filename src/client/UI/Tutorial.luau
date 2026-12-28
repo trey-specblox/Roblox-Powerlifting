@@ -44,6 +44,7 @@ local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local SkipWarning = require(script.Parent:WaitForChild("SkipWarning"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local WorldFolder = script.Parent.Parent:WaitForChild("World")
 local ChefIntro = require(WorldFolder:WaitForChild("ChefIntro"))
@@ -369,6 +370,9 @@ function Tutorial.start()
 				return if edge and edge.Thickness > 3 and primary and seen(primary) then primary else tile
 			end
 		end
+		if grid:GetAttribute("Page") ~= "ALL" then
+			return partOf("Gear", "Cat_ALL") -- (another page is open: their thing isn't on it)
+		end
 		return nil
 	end
 
@@ -469,7 +473,7 @@ function Tutorial.start()
 				end
 				-- (only where the key works: the prompt hangs 3 studs over the rack's middle, TrainingStationService)
 				local reach = (root.Position - rack * Vector3.new(0, 3, 0)).Magnitude < TrainingStationConfig.PromptMaxDistanceStuds - 0.1
-				words.Text = if not near then step.words elseif not reach then W.StepUp elseif touch then W.HoldTouch else W.HoldKey
+				words.Text = if not near then step.words elseif not reach then W.StepUp elseif touch then W.HoldTouch else Gamepad.say(W.HoldKey)
 			else
 				TutorialGuide.hidePath()
 				local start = if menuShown and gui.Enabled and not open then partOf("TrainingMenu", "Start") else nil
@@ -554,7 +558,7 @@ function Tutorial.start()
 				end
 			elseif occupying and walking and not away and not open then
 				-- (its panel closed, but they are held at the rack: they cannot walk off)
-				words.Text = if touch then W.StopTouch else W.StopKey
+				words.Text = if touch then W.StopTouch else Gamepad.say(W.StopKey)
 			elseif inRoom then
 				if not inZone and not away and not open then
 					goal = LocalRoomConfig.Origin + TutorialConfig.ZoneSpot
@@ -599,7 +603,7 @@ function Tutorial.start()
 					local apart = if ownerRoot and ownerRoot:IsA("BasePart") then (ownerRoot.Position - root.Position).Magnitude else math.huge
 					local near = apart < 34
 					goal = if near then (ownerRoot :: BasePart).CFrame:PointToWorldSpace(TutorialConfig.OwnerFront) else TutorialConfig.OfficeDoorAt
-					words.Text = if apart < 20 then (if touch then W.TalkTouch else W.TalkKey) else step.words
+					words.Text = if apart < 20 then (if touch then W.TalkTouch else Gamepad.say(W.TalkKey)) else step.words
 				end
 			end
 		end

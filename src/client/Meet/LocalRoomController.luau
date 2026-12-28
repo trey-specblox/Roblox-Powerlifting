@@ -25,6 +25,7 @@ local LocalRoomConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local MeetPickerConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetPickerConfig"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local UIFancy = require(UIFolder:WaitForChild("UIFancy"))
 
@@ -254,6 +255,9 @@ function LocalRoomController.start()
 		list.Size = UDim2.fromOffset(LIST_W, math.min(60 + (math.max(#others, 1) + 1) * (ROW_H + 6), 330))
 	end
 	closeList.Activated:Connect(function()
+		list.Visible = false
+	end)
+	Gamepad.onBack(closeList, function()
 		list.Visible = false
 	end)
 	Players.PlayerAdded:Connect(function()

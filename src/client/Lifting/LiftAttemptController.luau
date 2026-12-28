@@ -48,11 +48,13 @@ local ControlUI = require(script.Parent.ControlUI)
 local PowerUI = require(script.Parent.PowerUI)
 local SequenceInput = require(script.Parent.SequenceInput)
 local LetterPad = require(script.Parent.LetterPad)
+local ButtonPad = require(script.Parent.ButtonPad)
 local TypingUI = require(script.Parent.TypingUI)
 local SkillCheckUI = require(script.Parent.SkillCheckUI)
 -- How the lift feels: the grind, the grades, the lockout hit and the verdict's pop (display only).
 local LiftJuice = require(script.Parent.LiftJuice)
 local TouchControls = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TouchControls"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local UIShapes = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIShapes"))
 local C = UIStyle.Colours
@@ -66,12 +68,21 @@ local LiftAttemptController = {}
 	it does not fight jumping the rest of the time. A tap anywhere or the left mouse
 	button work too (LiftTap, user 2026-11-05); they are ignored for a moment at the
 	start, because a skill check follows a game of clicking and that must not spill in.
+	On a controller: A or the right trigger, as in the squat and the bench.
 ]]
 local PRESS_KEY = Enum.KeyCode.Space
 local PRESS_ACTION = "RpfLiftPhasePress"
+local PAD_PRESS_ACTION = "RpfLiftPhasePadPress"
 local SKILL_CHECK_TAP_IGNORE_SECONDS = 0.35
 
 local SKILL_CHECK_PROMPT = if UIStyle.isTouchOnly() then "TAP IN THE ZONE" else "CLICK OR PRESS SPACE IN THE ZONE"
+local function skillCheckPrompt()
+	if Gamepad.active() then
+		SkillCheckUI.setInstruction("PRESS " .. Gamepad.word("ButtonA") .. " IN THE ZONE", Gamepad.picture(Enum.KeyCode.ButtonA))
+	else
+		SkillCheckUI.setInstruction(SKILL_CHECK_PROMPT)
+	end
+end
 -- The power phase wants volume, not timing, so its prompt says so plainly.
 local POWER_PROMPT = if UIStyle.isTouchOnly() then "MASH, THEN HOLD WHEN TOLD" else "MASH TO BUILD POWER - HOLD WHEN TOLD TO HOLD"
 
@@ -255,11 +266,19 @@ local function bindPressKey()
 		PRESS_KEY
 	)
 	stopSkillCheckTap = LiftTap.listen(SkillCheckUI.pressNow, nil, SKILL_CHECK_TAP_IGNORE_SECONDS)
+	local listensFrom = os.clock() + SKILL_CHECK_TAP_IGNORE_SECONDS
+	ContextActionService:BindActionAtPriority(PAD_PRESS_ACTION, function(_, state)
+		if state == Enum.UserInputState.Begin and os.clock() >= listensFrom then
+			SkillCheckUI.pressNow()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonR2)
 	setJumpEnabled(false)
 end
 
 local function unbindPressKey()
 	ContextActionService:UnbindAction(PRESS_ACTION)
+	ContextActionService:UnbindAction(PAD_PRESS_ACTION)
 	local stop = stopSkillCheckTap
 	if stop then
 		stopSkillCheckTap = nil
@@ -282,6 +301,7 @@ local function releaseInput()
 	ControlInput.unbind()
 	SequenceInput.unbind()
 	LetterPad.stop()
+	ButtonPad.stop()
 	activePhaseKind = nil
 end
 
@@ -389,6 +409,7 @@ local function onPresentPhase(payload: any)
 	end
 
 	if payload.kind == LiftAttempt.PhaseKind.Control then
+		ControlUI.setInstruction(ControlInput.promptText())
 		ControlInput.bind(ControlUI.registerImpulse)
 		setJumpEnabled(false)
 
@@ -409,6 +430,9 @@ local function onPresentPhase(payload: any)
 			know when the input went back up. The squat's control phase binds only
 			presses, so its behaviour is untouched by this.
 		]]
+		PowerUI.setInstruction(
+			if Gamepad.active() then "PRESS " .. Gamepad.word("ButtonA") .. " FAST - HOLD IT WHEN TOLD TO HOLD" else POWER_PROMPT
+		)
 		ControlInput.bind(PowerUI.registerPress, PowerUI.registerRelease)
 		setJumpEnabled(false)
 
@@ -428,11 +452,18 @@ local function onPresentPhase(payload: any)
 			the lockout press that follows is.
 		]]
 		local hooks: TypingUI.Hooks? = nil
-		if LetterPad.isWanted() then
+		if ButtonPad.isWanted() then
+			-- A controller: press the buttons the row shows, like a rhythm game (user 2026-12-28).
+			TypingUI.setInstruction(ButtonPad.promptText())
+			local signs = ButtonPad.start(TypingUI.registerToken, challenge)
+			hooks = { onHit = ButtonPad.hit, onMiss = ButtonPad.miss, signs = signs, onPlace = ButtonPad.at }
+		elseif LetterPad.isWanted() then
 			-- No typing on a phone: four big letters (user 2026-12-27).
+			TypingUI.setInstruction(LetterPad.promptText())
 			LetterPad.start(TypingUI.registerToken)
 			hooks = { onHit = LetterPad.hit, onMiss = LetterPad.miss, onNext = LetterPad.next }
 		else
+			TypingUI.setInstruction(SequenceInput.promptText())
 			SequenceInput.bind(TypingUI.registerToken)
 		end
 		setJumpEnabled(false)
@@ -440,11 +471,12 @@ local function onPresentPhase(payload: any)
 		TypingUI.run(challenge, function(tokenEvents)
 			SequenceInput.unbind()
 			LetterPad.stop()
+			ButtonPad.stop()
 			setJumpEnabled(true)
 			set.reportPhaseInput:FireServer(payload.attemptId, LiftAttempt.PhaseKind.Typing, tokenEvents)
 		end, hooks)
 	else
-		SkillCheckUI.setInstruction(SKILL_CHECK_PROMPT)
+		skillCheckPrompt()
 		bindPressKey()
 
 		SkillCheckUI.run(challenge, function(pressTimeSeconds)

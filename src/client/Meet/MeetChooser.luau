@@ -35,6 +35,7 @@ local MeetFolder = Shared:WaitForChild("Meet")
 local AttemptChoice = require(MeetFolder:WaitForChild("AttemptChoice"))
 local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
 
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local MeetPanelParts = require(script.Parent:WaitForChild("MeetPanelParts"))
 local MeetChoiceMath = require(script.Parent:WaitForChild("MeetChoiceMath"))
@@ -276,12 +277,19 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 				holding += 1
 			end
 		end)
+		-- (a controller's A on it: one step; its shoulder buttons run, below)
+		button.Activated:Connect(function(input)
+			if input.KeyCode == Enum.KeyCode.ButtonA then
+				nudge(by)
+			end
+		end)
 	end
 	stepper("Less", "–", PAD, -1)
 	stepper("More", "+", PAD + STEPPER_W + STEPPER_GAP + WELL_W + STEPPER_GAP, 1)
 	local well = frame(body, "Well", PAD + STEPPER_W + STEPPER_GAP, NUMBER_Y, WELL_W, NUMBER_H, P.deep)
 	frame(well, "Underline", 0, NUMBER_H - 4, WELL_W, 4, P.yellow)
 	local box = Instance.new("TextBox")
+	box.Selectable = false -- (a controller uses - and +, or its shoulder buttons)
 	box.Name = "Weight"
 	box.BackgroundTransparency = 1
 	box.Position = UDim2.fromOffset(8, 0)
@@ -385,6 +393,7 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 
 	-- ------------------------------------------------ lock it in
 	local lock = MeetPanelParts.button(body, "Confirm", PAD, LOCK_Y, INNER, LOCK_H, handlers.confirm, 1.015)
+	lock:SetAttribute("PadFirst", true) -- (a controller starts on it: UI/GamepadMenus)
 	local lockFill = slant(lock, "Fill", 0, 0, INNER, LOCK_H, P.yellow, 16)
 	local lockText = text(lock, "Text", 50, 0, INNER - 100, LOCK_H, 32, P.ink, CENTER)
 	UIStyle.cue(lock, "chevron", UDim2.fromOffset(INNER - 66, (LOCK_H - 24) / 2), 24, P.ink)
@@ -415,6 +424,38 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 		cap("ENTER", 66)
 		does("LOCK IN", 70)
 	end
+	-- The same line for a controller: its own button pictures.
+	local padKeys = frame(body, "PadKeys", PAD, KEYS_Y, INNER, 24)
+	padKeys.BackgroundTransparency = 1
+	do
+		local at = 120
+		local function picture(key: Enum.KeyCode, w: number)
+			local image = Instance.new("ImageLabel")
+			image.Name = key.Name
+			image.BackgroundTransparency = 1
+			image.Position, image.Size = UDim2.fromOffset(at, 1), UDim2.fromOffset(w, 28)
+			image.ScaleType = Enum.ScaleType.Fit
+			image.Parent = padKeys
+			Gamepad.follow(function(active)
+				if active then
+					image.Image = Gamepad.picture(key)
+				end
+			end)
+			at += w + 6
+		end
+		local function does(words: string, w: number)
+			text(padKeys, "Does", at + 2, 1, w, 21, 17, P.muted, nil, true).Text = words
+			at += w + 24
+		end
+		picture(Enum.KeyCode.ButtonL1, 44)
+		picture(Enum.KeyCode.ButtonR1, 44)
+		does("WEIGHT", 76)
+		picture(Enum.KeyCode.ButtonA, 34)
+		does("LOCK IN", 80)
+	end
+	Gamepad.follow(function(active)
+		keys.Visible, padKeys.Visible = not TOUCH and not active, active
+	end)
 
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		if box:IsFocused() then
@@ -442,10 +483,21 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 		[Enum.KeyCode.KeypadOne] = 1, [Enum.KeyCode.KeypadTwo] = 2, [Enum.KeyCode.KeypadThree] = 3,
 	}
 	local pressed = UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		local key = input.KeyCode
+		if (key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1) and onScreen() then
+			-- A controller's shoulder buttons: less and more, held they run.
+			local by = if key == Enum.KeyCode.ButtonL1 then -1 else 1
+			nudge(by)
+			task.wait(HOLD_WAIT)
+			while input.UserInputState ~= Enum.UserInputState.End and onScreen() do
+				nudge(by)
+				task.wait(HOLD_EVERY)
+			end
+			return
+		end
 		if input.UserInputType ~= Enum.UserInputType.Keyboard or typing() or not onScreen() then
 			return
 		end
-		local key = input.KeyCode
 		-- (the arrows also turn the player's camera, so theirs may come marked as used)
 		if gameProcessed and key ~= Enum.KeyCode.Left and key ~= Enum.KeyCode.Right then
 			return

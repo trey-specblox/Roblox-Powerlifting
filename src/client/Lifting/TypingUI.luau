@@ -100,6 +100,7 @@ local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UI
 local MeetLiftProgress = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetLiftProgress"))
 -- How the lift feels (display only): the grind, the sparks, the grade words.
 local LiftJuice = require(script.Parent.LiftJuice)
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local C = UIStyle.Colours
 
 local TypingUI = {}
@@ -160,6 +161,8 @@ local BOX_LERP = 18
 local NEW_WORD_SCALE = 0.82
 -- How many following words are shown under the row for reading ahead.
 local NEXT_PREVIEW = 3
+-- The same for a controller, as pictures: how many, their size, and the room between two and between two groups.
+local NEXT_SIGNS, NEXT_SIGN_SIZE, NEXT_SIGN_GAP, NEXT_GROUP_GAP = 14, 34, 6, 22
 
 -- How long the red flash after a wrong key lasts. Feedback only.
 local WRONG_FLASH_SECONDS = 0.18
@@ -176,6 +179,10 @@ export type Hooks = {
 	onHit: () -> (),
 	onMiss: () -> (),
 	onNext: ((coming: { string }?, newWord: boolean) -> ())?,
+	-- A controller (ButtonPad): the button for every letter's place, which the row shows instead of the letters; onPlace
+	-- hears which place is next.
+	signs: { string }?,
+	onPlace: ((index: number) -> ())?,
 }
 
 type Visuals = {
@@ -188,6 +195,9 @@ type Visuals = {
 	glow: Frame,
 	cursor: Frame,
 	nextWords: TextLabel,
+	-- The next groups of buttons, on a controller.
+	nextSigns: Frame,
+	instruction: TextLabel,
 	barFill: Frame,
 	lockoutLabel: TextLabel,
 	readout: TextLabel,
@@ -223,11 +233,14 @@ type KeyBox = {
 	frame: Frame,
 	edge: UIStroke,
 	letter: TextLabel,
+	-- The controller's button in place of the letter (made on first use).
+	sign: Gamepad.Sign?,
 	-- Displayed size relative to the row's box size; eased toward its target.
 	scale: number,
 }
 
 local boxes: { KeyBox } = {}
+local previewSigns: { Gamepad.Sign } = {}
 
 --[[
 	The simulation only knows a flat token index. These map it back onto the cue
@@ -333,6 +346,14 @@ local function build(instructionText: string): Visuals
 	nextWords.TextWrapped = false
 	nextWords.TextTruncate = Enum.TextTruncate.AtEnd
 
+	local nextSigns = Instance.new("Frame")
+	nextSigns.Name = "NextSigns"
+	nextSigns.BackgroundTransparency = 1
+	nextSigns.Position = UDim2.fromOffset(CONTENT_X + 90, NEXT_Y - 1)
+	nextSigns.Size = UDim2.fromOffset(CONTENT_WIDTH - 90, NEXT_SIGN_SIZE)
+	nextSigns.ZIndex = 2
+	nextSigns.Parent = content
+
 	local rule = UIStyle.frame(content, "Rule", UDim2.fromOffset(CONTENT_X, RULE_Y), UDim2.fromOffset(CONTENT_WIDTH, 1),
 		C.white)
 	rule.BackgroundTransparency = 0.6
@@ -398,6 +419,8 @@ local function build(instructionText: string): Visuals
 		glow = glow,
 		cursor = cursor,
 		nextWords = nextWords,
+		nextSigns = nextSigns,
+		instruction = instruction,
 		barFill = barFill,
 		lockoutLabel = lockoutLabel,
 		readout = readout,
@@ -416,6 +439,13 @@ function TypingUI.mount(parent: Instance, instructionText: string)
 	local built = build(instructionText)
 	built.gui.Parent = parent
 	visuals = built
+end
+
+-- Changes the instruction line (a computer player can pick up a controller between lifts).
+function TypingUI.setInstruction(instructionText: string)
+	if visuals then
+		visuals.instruction.Text = instructionText
+	end
 end
 
 --[[
@@ -442,7 +472,7 @@ local function getBox(keys: Frame, index: number): KeyBox
 	letter.TextWrapped = false
 	letter.ZIndex = 3
 
-	local box: KeyBox = { frame = frame, edge = edge, letter = letter, scale = 1 }
+	local box: KeyBox = { frame = frame, edge = edge, letter = letter, sign = nil, scale = 1 }
 	boxes[index] = box
 	return box
 end
@@ -473,6 +503,34 @@ local function indexCues(challenge: TypingChallengeType)
 	end
 end
 
+-- The buttons after this group, small, for reading ahead.
+local function showNextSigns(holder: Frame, signs: { string }?, challenge: TypingChallengeType, cueIndex: number)
+	local used = 0
+	if signs then
+		local x = 0
+		for offset = 1, NEXT_PREVIEW do
+			local first, cue = cueFirstToken[cueIndex + offset], challenge.cues[cueIndex + offset]
+			if cue == nil or used + #cue.tokens > NEXT_SIGNS then
+				break
+			end
+			for index = first, first + #cue.tokens - 1 do
+				used += 1
+				local sign = previewSigns[used] or Gamepad.sign(holder, 1)
+				previewSigns[used] = sign
+				sign.frame.AnchorPoint = Vector2.zero
+				sign.frame.Position = UDim2.fromOffset(x, 0)
+				sign.frame.Size = UDim2.fromOffset(NEXT_SIGN_SIZE, NEXT_SIGN_SIZE)
+				sign.set(signs[index])
+				x += NEXT_SIGN_SIZE + NEXT_SIGN_GAP
+			end
+			x += NEXT_GROUP_GAP
+		end
+	end
+	for index = used + 1, #previewSigns do
+		previewSigns[index].set(nil)
+	end
+end
+
 --[[
 	Lays the row out for one cue: one box per token, centred, shrunk so the whole
 	word fits on one line. Also fills the NEXT preview.
@@ -485,6 +543,7 @@ local function showCue(challenge: TypingChallengeType, cueIndex: number)
 
 	local cue = challenge.cues[cueIndex]
 	local count = if cue ~= nil then #cue.tokens else 0
+	local signs = if activeHooks then activeHooks.signs else nil
 
 	boxSize = if count > 0
 		then math.min(BOX_MAX, math.floor((CONTENT_WIDTH - (count - 1) * BOX_GAP) / count))
@@ -497,7 +556,13 @@ local function showCue(challenge: TypingChallengeType, cueIndex: number)
 		local box = getBox(current.keys, index)
 		box.frame.Visible = true
 		box.frame.Position = UDim2.fromOffset(startX + (index - 1) * (boxSize + BOX_GAP) + boxSize / 2, ROW_HEIGHT / 2)
-		box.letter.Text = cue.tokens[index]
+		box.letter.Text = if signs then "" else cue.tokens[index]
+		if signs and box.sign == nil then
+			box.sign = Gamepad.sign(box.frame)
+		end
+		if box.sign then
+			box.sign.set(if signs then signs[(cueFirstToken[cueIndex] or 1) + index - 1] else nil)
+		end
 		box.letter.TextSize = letterSize
 		box.scale = NEW_WORD_SCALE
 	end
@@ -516,7 +581,8 @@ local function showCue(challenge: TypingChallengeType, cueIndex: number)
 		end
 		table.insert(upcoming, nextCue.label)
 	end
-	current.nextWords.Text = table.concat(upcoming, "   ·   ")
+	current.nextWords.Text = if signs then "" else table.concat(upcoming, "   ·   ")
+	showNextSigns(current.nextSigns, signs, challenge, cueIndex)
 end
 
 local function redraw(delta: number)
@@ -617,6 +683,18 @@ local function redraw(delta: number)
 			box.edge.Transparency = 0.45
 		end
 
+		local sign = box.sign
+		if sign then
+			-- (the finished ones white on the lift's colour, the next in its own bright colour, the rest waiting)
+			if done then
+				sign.paint(C.ink, 0)
+			elseif tokenIndex < expected then
+				sign.paint(C.white, 0)
+			else
+				sign.paint(nil, if isCurrent then 0 else 0.4)
+			end
+		end
+
 		local target = if isCurrent then CURRENT_SCALE else 1
 		box.scale += (target - box.scale) * alpha
 		local pixels = math.floor(boxSize * box.scale + 0.5)
@@ -639,6 +717,10 @@ local function redraw(delta: number)
 	else
 		current.glow.Visible = false
 		current.cursor.Visible = false
+	end
+
+	if hooks ~= nil and hooks.onPlace ~= nil then
+		hooks.onPlace(expected)
 	end
 
 	-- The letter to press next, for an input that shows it (the phone's LetterPad lights a button).
@@ -746,7 +828,7 @@ function TypingUI.run(challenge: TypingChallengeType, report: Reporter, hooks: H
 
 	current.title.Text = string.format("%s  ·  %s", string.upper(liftName), challenge.displayName)
 	current.detail.Text = string.format(
-		"%.1f kg  ·  %.0f%%  ·  difficulty %.0f  ·  %d characters to lockout",
+		"%.1f kg  ·  %.0f%%  ·  difficulty %.0f  ·  %d " .. (if hooks and hooks.signs then "presses" else "characters") .. " to lockout",
 		challenge.attemptWeightKg,
 		challenge.intensityPercent,
 		challenge.baseDifficulty,
@@ -870,6 +952,9 @@ function TypingUI.hide()
 	current.detail.Text = ""
 	current.percent.Text = ""
 	current.nextWords.Text = ""
+	for _, sign in ipairs(previewSigns) do
+		sign.set(nil)
+	end
 	current.glow.Visible = false
 	current.cursor.Visible = false
 

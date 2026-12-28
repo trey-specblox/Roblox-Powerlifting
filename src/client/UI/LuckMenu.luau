@@ -37,6 +37,7 @@ local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfi
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
@@ -417,6 +418,7 @@ function LuckMenu.start()
 		end)
 	end
 	closeButton.Activated:Connect(closeCard)
+	Gamepad.onBack(closeButton, closeCard)
 	MenuKeys.onCloseMenus(closeCard) -- (a meet needs the screen)
 
 	------------------------------------------------------------------ the spin: the real wheel turns to the server's wedge

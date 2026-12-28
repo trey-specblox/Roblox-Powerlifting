@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local C = UIStyle.Colours
 
@@ -117,7 +118,7 @@ function NationalsMeetUI.start()
 		local wait = state.curtain
 		if state.phase == "Waiting" and typeof(wait) == "table" then
 			curtainOn = true
-			line.Text = if UIStyle.isTouchOnly() then CURTAIN_TEXT_TOUCH else CURTAIN_TEXT
+			line.Text = if UIStyle.isTouchOnly() then CURTAIN_TEXT_TOUCH else Gamepad.say(CURTAIN_TEXT)
 			curtain.Visible = true
 		elseif curtainOn then
 			curtainOn = false

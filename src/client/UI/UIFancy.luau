@@ -11,6 +11,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
+
 local UIFancy = {}
 
 UIFancy.White = Color3.new(1, 1, 1)
@@ -103,6 +105,9 @@ function UIFancy.button(parent: Instance, name: string, text: string, position: 
 	button.MouseLeave:Connect(function()
 		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
 	end)
+	if name == "Close" or name == "Back" then
+		Gamepad.onBack(button, onClick)
+	end
 	button.Activated:Connect(function()
 		scale.Scale = 0.94
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()

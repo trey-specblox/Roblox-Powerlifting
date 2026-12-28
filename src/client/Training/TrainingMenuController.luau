@@ -50,6 +50,7 @@ local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local CoachLesson = require(UIFolder:WaitForChild("CoachLesson"))
+local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
@@ -620,14 +621,14 @@ local function onState(state: TrainingRemotes.MenuState)
 	-- (a new player's first day has its own card there, UI/Tutorial)
 	statusBar.Visible = state.occupying and not state.open and not practising
 		and Players.LocalPlayer:GetAttribute("TutorialStep") == nil
-	statusBar.Text = string.format(
+	statusBar.Text = Gamepad.say(string.format(
 		"%s\n%sTrained today: %s  \u{2014}  " .. (if TOUCH then "hold your rack's button for the menu" else "hold [E] at your rack for the menu"),
 		if state.sessionState == "Training"
 			then describeChoice(state.mode, state.lift, state.primary)
 			else state.statusLine,
 		if isTrainingTechnique(state) then "Technique increasing: " .. sessionGainsText(state) .. "\n" else "",
 		dayShare(state)
-	)
+	))
 
 	if state.notice then
 		showNotice(state.notice)

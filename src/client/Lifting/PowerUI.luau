@@ -179,6 +179,7 @@ type Visuals = {
 	promptTag: Frame,
 	promptStroke: UIStroke,
 	promptText: TextLabel,
+	instruction: TextLabel,
 	holdBar: Frame,
 	holdBarFill: Frame,
 	titleText: TextLabel,
@@ -433,6 +434,7 @@ local function build(instructionText: string): Visuals
 		promptTag = promptTag,
 		promptStroke = promptStroke,
 		promptText = promptText,
+		instruction = instruction,
 		holdBar = holdBar,
 		holdBarFill = holdBarFill,
 		titleText = titleText,
@@ -455,6 +457,13 @@ function PowerUI.mount(parent: Instance, instructionText: string)
 	local built = build(instructionText)
 	built.gui.Parent = parent
 	visuals = built
+end
+
+-- Changes the instruction line (a computer player can pick up a controller between lifts).
+function PowerUI.setInstruction(instructionText: string)
+	if visuals then
+		visuals.instruction.Text = instructionText
+	end
 end
 
 --[[

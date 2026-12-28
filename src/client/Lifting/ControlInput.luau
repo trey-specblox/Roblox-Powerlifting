@@ -14,12 +14,14 @@
 	A finger anywhere on the screen or the left mouse button comes through LiftTap
 	(user 2026-11-05: no on-screen button to find). A gamepad comes through
 	ContextActionService, which also keeps it from reaching anything else while a
-	phase runs. Gamepad is declared, not tested.
+	phase runs: A or the right trigger, or both in turn for a fast bench (user
+	2026-12-28). A hold ends only when both are up.
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
 
 local LiftTap = require(script.Parent:WaitForChild("LiftTap"))
+local Gamepad = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 
 local ControlInput = {}
@@ -52,13 +54,20 @@ function ControlInput.bind(onImpulse: () -> (), onRelease: (() -> ())?)
 	end
 	stopTap = LiftTap.listen(onImpulse, onRelease)
 
+	-- The controller's buttons that are down now.
+	local down: { [Enum.KeyCode]: boolean } = {}
 	ContextActionService:BindActionAtPriority(
 		ACTION_NAME,
-		function(_actionName, state)
+		function(_actionName, state: Enum.UserInputState, input: InputObject)
+			local key = input.KeyCode
 			if state == Enum.UserInputState.Begin then
+				down[key] = true
 				onImpulse()
-			elseif state == Enum.UserInputState.End and onRelease ~= nil then
-				onRelease()
+			elseif state ~= Enum.UserInputState.Change and down[key] then
+				down[key] = nil
+				if next(down) == nil and onRelease ~= nil then
+					onRelease()
+				end
 			end
 			return Enum.ContextActionResult.Sink
 		end,
@@ -84,7 +93,7 @@ end
 	prompt cannot drift away from the bindings above.
 ]]
 function ControlInput.promptText(): string
-	return (if UIStyle.isTouchOnly() then "TAP" else "CLICK") .. " TO LIFT THE BAR - KEEP THE MARKER INSIDE IT"
+	return (if Gamepad.active() then "PRESS " .. Gamepad.word("ButtonA") elseif UIStyle.isTouchOnly() then "TAP" else "CLICK") .. " TO LIFT THE BAR - KEEP THE MARKER INSIDE IT"
 end
 
 return ControlInput

@@ -55,6 +55,7 @@ local TutorialDemo = require(UIFolder:WaitForChild("TutorialDemo"))
 local SkipWarning = require(UIFolder:WaitForChild("SkipWarning"))
 local TouchControls = require(UIFolder:WaitForChild("TouchControls"))
 local UIFancy = require(UIFolder:WaitForChild("UIFancy"))
+local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local ActedMoves = require(ClientFolder:WaitForChild("Meet"):WaitForChild("ActedMoves"))
 local SetTheme = require(ClientFolder:WaitForChild("Meet"):WaitForChild("SetTheme"))
@@ -213,8 +214,9 @@ local function build(onLift: () -> (), onSkip: () -> ()): Screen
 
 	local skipHolder = make("Frame", { Name = "SkipHolder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 10),
 		Size = UDim2.fromOffset(92, 40), Visible = false, ZIndex = 9, Parent = gui })
-	UIFancy.button(skipHolder, "Skip", TutorialConfig.Words.Skip, UDim2.fromOffset(0, 0), UDim2.fromOffset(92, 40), Color3.fromRGB(120, 130, 170),
+	local skip = UIFancy.button(skipHolder, "Skip", TutorialConfig.Words.Skip, UDim2.fromOffset(0, 0), UDim2.fromOffset(92, 40), Color3.fromRGB(120, 130, 170),
 		Color3.fromRGB(74, 82, 122), 19, onSkip)
+	Gamepad.onSkip(skip, onSkip) -- (it asks first: UI/SkipWarning)
 
 	-- eyelids: two dark circles, 3.4 screens tall, that meet
 	local lids: { Frame } = {}
@@ -267,6 +269,10 @@ local function build(onLift: () -> (), onSkip: () -> ()): Screen
 		end)
 	end
 	-- (`missed`: which part of this lift they just missed, 1 the game or 2 the press at the end: then a tip for it)
+	-- A lesson's line for what is in the player's hands.
+	local function told(line: { [string]: string }): string
+		return if Gamepad.active() then Gamepad.say(line.pad) elseif touch then line.touch else line.key
+	end
 	function screen.panel(lift, kg, missed)
 		if stopDemo then
 			stopDemo()
@@ -279,9 +285,9 @@ local function build(onLift: () -> (), onSkip: () -> ()): Screen
 			local lines, ends = TutorialConfig.How[lift], TutorialConfig.HowEnds
 			if missed then
 				local tip = TutorialConfig.Tips[lift][missed] or TutorialConfig.Tips.End
-				how.Text = (if touch then tip.touch else tip.key) .. "\n" .. TutorialConfig.Words.Again.easier
+				how.Text = told(tip) .. "\n" .. TutorialConfig.Words.Again.easier
 			else
-				how.Text = if touch then lines.touch .. "\n" .. ends.touch else lines.key .. "\n" .. ends.key
+				how.Text = told(lines) .. "\n" .. told(ends)
 			end
 			buttonWords.Text = if missed then TutorialConfig.Words.Again.button else "LIFT!"
 			stopDemo = TutorialDemo.play(picture, lift)
