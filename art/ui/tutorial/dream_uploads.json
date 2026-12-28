@@ -1,0 +1,51 @@
+{
+ "about": "The dream opening (GAME_DESIGN 52): the bedroom (build_dream_bedroom_01.py) and its three sounds (ElevenLabs eleven_text_to_sound_v3, 2026-12-26, one take each). Upload with art/scripts/upload_group_images.py",
+ "images": {
+  "DreamBedroom_01": {
+   "file": "art/exports/DreamBedroom_01.glb",
+   "ids": {
+    "image": "rbxassetid://85113022605064"
+   }
+  },
+  "Dream_Alarm": {
+   "file": "art/sounds/dream/alarm_01.mp3",
+   "ids": {
+    "image": "rbxassetid://105704378296814"
+   }
+  },
+  "Dream_Wake": {
+   "file": "art/sounds/dream/wake_02.wav",
+   "from": "wake_01.mp3, its gasp lifted 22 dB",
+   "ids": {
+    "image": "rbxassetid://95989346744688"
+   }
+  },
+  "Dream_Flash": {
+   "file": "art/sounds/dream/flash_01.mp3",
+   "ids": {
+    "image": "rbxassetid://129715585322295"
+   }
+  },
+  "DreamBedroom_02": {
+   "file": "art/exports/DreamBedroom_01.glb",
+   "replaces": "DreamBedroom_01 (its furniture was unpainted)",
+   "ids": {
+    "image": "rbxassetid://129952942944182"
+   }
+  },
+  "Dream_Fire": {
+   "file": "art/sounds/dream/fire_02.wav",
+   "from": "fire_01.mp3, its fizz lifted",
+   "ids": {
+    "image": "rbxassetid://98259762065782"
+   }
+  },
+  "Dream_Power": {
+   "file": "art/sounds/dream/power_02.wav",
+   "from": "power_01.mp3, evened out",
+   "ids": {
+    "image": "rbxassetid://97146442225709"
+   }
+  }
+ }
+}

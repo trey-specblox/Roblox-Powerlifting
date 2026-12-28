@@ -34,8 +34,10 @@ local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 local ClothesRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
 
 local SHOWN = "MuscleWearShown" -- (on an outfit this screen has shown: a copy of it is shown at once)
@@ -48,6 +50,7 @@ local READY_MAX = 7 -- (3 until 2026-12-25: a piece asked for again needs the ti
 local ASK_AFTER = 2.5 -- seconds without a piece before it is asked for again...
 local ASK_EVERY = 7 -- ...and again, at most ASK_MOST times for one outfit
 local ASK_MOST = 3
+local AHEAD_LOOK = 1.2 -- seconds clothes sent ahead get to arrive
 local READY_MARGIN = 0.08 -- ...and this long after its last piece could be read
 local FALLBACK_WAIT = 0.6 -- the fixed wait, where reading a mesh never works
 -- A themed set's cloth is white until its pictures arrive (a coat stood white for 0.7 s, Studio 2026-12-24): an outfit
@@ -249,6 +252,14 @@ local function warm(look: SurfaceAppearance, id: string)
 		pictures[id] = true
 	end)
 end
+-- Makes a look's pictures ready before anything wears it (GearModeFx: gear with modes was plain white in the first moment of
+-- its first change, Studio 2026-12-25).
+function MuscleWearGate.warmLook(look: SurfaceAppearance)
+	local id = look:GetAttribute("Look")
+	if typeof(id) == "string" and id ~= "" and pictures[id] == nil then
+		warm(look, id)
+	end
+end
 local function waitForPictures(folder: Instance, most: number)
 	local mine: { string } = {}
 	for _, d in ipairs(folder:GetDescendants()) do
@@ -386,6 +397,15 @@ local function onOutfit(folder: Instance)
 			dressed = dressed or (was ~= o and was.shown and other.Parent == folder.Parent)
 		end
 		waitForPictures(folder, if dressed then PICTURES_MAX else PICTURES_MAX_BARE)
+		-- (a scene that changes the clothes at a moment of its own: server GearModes; the old ones stay on till then)
+		while dressed and folder.Parent do
+			local notBefore = folder.Parent:GetAttribute(GearSkinConfig.NotBeforeAttribute)
+			local left = if typeof(notBefore) == "number" then notBefore - Workspace:GetServerTimeNow() else 0
+			if left <= 0 or left > 6 then
+				break
+			end
+			task.wait()
+		end
 		reveal(o)
 		-- (shown without a piece all the same: it is still asked for)
 		while not good and some and asked < ASK_MOST and outfits[folder] == o do
@@ -456,6 +476,31 @@ function MuscleWearGate.start()
 	for _, folder in ipairs(CollectionService:GetTagged(ClothesConfig.OutfitTag)) do
 		onOutfit(folder)
 	end
+	-- CLOTHES SENT AHEAD (ClothesConfig.AheadFolderName) for this player's own lifter: looked at a moment after they came, and what
+	-- was lost on the way is asked for again, long before it is needed.
+	task.spawn(function()
+		local all = ReplicatedStorage:WaitForChild(ClothesConfig.AheadFolderName, math.huge) :: Instance
+		local mine = tostring(Players.LocalPlayer.UserId)
+		local function look(folder: Instance)
+			if folder.Name ~= mine then
+				return
+			end
+			task.wait(AHEAD_LOOK)
+			while folder.Parent ~= nil do
+				local good, some, missing = allReadable(folder)
+				local figure = Players.LocalPlayer.Character
+				if good or not some or missingRemote == nil or figure == nil then
+					return
+				end
+				missingRemote:FireServer(figure, missing, true)
+				task.wait(AHEAD_LOOK * 2)
+			end
+		end
+		all.ChildAdded:Connect(look)
+		for _, folder in ipairs(all:GetChildren()) do
+			task.spawn(look, folder)
+		end
+	end)
 	-- THE LAST LOOK BEFORE EACH FRAME IS DRAWN: news from the server (clothes gone, a new body part) reaches the code above
 	-- a moment after it is in the world, and a body growing in place stood bare for one frame in between (Studio
 	-- 2026-12-23, 2 frames in 7 changes). Cheap: one attribute per body, and more only for a body between clothes.

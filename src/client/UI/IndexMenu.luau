@@ -34,7 +34,7 @@ local IndexMenu = {}
 local PHONE = UIStyle.isTouchOnly()
 local PANEL = if PHONE then UIPhone.PANEL else Vector2.new(1060, 620)
 local NAMES_WIDTH = if PHONE then 340 else 262
-local NAME_HEIGHT, NAME_GAP = if PHONE then 66 else 47, if PHONE then 10 else 7
+local NAME_HEIGHT, NAME_GAP = if PHONE then 66 else 40, if PHONE then 10 else 6
 local TEXT, HEADING, SMALL = if PHONE then 28 else 20, if PHONE then 34 else 25, if PHONE then 24 else 17
 local PICTURE = if PHONE then 116 else 88
 local CARD, CARD_EDGE = Color3.fromRGB(20, 29, 66), Color3.fromRGB(58, 78, 140)
@@ -48,7 +48,8 @@ local current: string? = nil
 -- How high `text` stands in a column this wide.
 local function heightOf(text: string, size: number, font: Font, width: number): number
 	local params = Instance.new("GetTextBoundsParams")
-	params.Text, params.Font, params.Size, params.Width = text, font, size, width
+	-- (a little narrower than it is: drawn smaller on a phone the letters round up, and a last word fell off the card)
+	params.Text, params.Font, params.Size, params.Width = text, font, size, width * 0.95
 	local ok, bounds = pcall(function()
 		return TextService:GetTextBoundsAsync(params)
 	end)

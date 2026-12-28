@@ -19,7 +19,9 @@ local NAMES = { "GlassOar", "BoundOar", "Lantern", "FerryToken", "ReedsOne", "Re
 	"BigBeater", "DrumStick", "RopeDrum", "Cymbal", "GreatDrum", "SoundHoop",
 	"InkOne", "InkTwo", "InkShroud", "NightDome", "NightCut", "ShadowBlade",
 	"GaleBall", "GaleDome", "GaleCoil", "FloorWhirl", "GaleHair",
-	"KingCloud", "KingStaff", "MonkeyFire", "KingGiant", "KingMountain", "MountainRocks", "FloorSlabs", "KingAura", "KingRing", "CloudCurl" }
+	"KingCloud", "KingStaff", "MonkeyFire", "KingGiant", "KingMountain", "MountainRocks", "FloorSlabs", "KingAura", "KingRing", "CloudCurl",
+	"QueenShield", "QueenGate", "QueenFlames", "QueenStone", "QueenStrap", "QueenLash", "QueenBloom", "QueenPlume",
+	"Bedroom", "BedBlanket", "BedHeap", "BedClock", "BedPhone", "BedDoor" }
 
 function SetSceneProps.start()
 	if ReplicatedStorage:FindFirstChild("SetSceneProps") then
@@ -41,6 +43,12 @@ function SetSceneProps.start()
 			if next(pieces) then
 				model.Parent = folder
 			end
+		end
+		-- (a man for a scene that needs more of them than the platform has spotters: client Meet/QueenKit)
+		local MeetFigures = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetFigures")) :: any
+		local man = MeetFigures.buildSpotter(folder, Color3.fromRGB(176, 124, 92), Vector3.zero, Vector3.new(0, 0, -10))
+		if man then
+			man.Name = "QueenBearer"
 		end
 		-- (a loaded bar for a walk out that loads one, watched away from a platform)
 		local StationVisuals = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationVisuals"))

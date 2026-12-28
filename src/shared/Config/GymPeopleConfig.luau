@@ -15,7 +15,11 @@
 	Made-up people, never a real one. The job each gives: GymQuestConfig.
 
 	A place is in its room's own frame: `a` across (0 = the room's middle, + to the right as you walk in), `d` in from the
-	door's wall, `facing` "+a", "-a", "+d" (away from the door) or "-d".
+	door's wall, `facing` "+a", "-a", "+d" (away from the door) or "-d". Outside the gym's rooms: Places.
+
+	NOBODY CROWDED, EVERYBODY BUSY (user 2026-12-26: "just dont have them overlapping ... fill in rooms with stuff that the npcs
+	can be doing, like how sun wukong is eating"): one person (or one group) to a place, clear of the coaches' spots, each
+	doing something of their own with real things. Empty rooms, W Chews, the plaza and the meets' waiting rooms may have some.
 
 	PERFORMANCE: a new body costs a few seconds and about 25 MB on the server, so they share FOUR: the staff's (the
 	referees' too), the women's, a light and a heavy member's. An outfit is one mesh of at most 20,000 triangles.
@@ -41,7 +45,8 @@ export type Person = {
 	float: number?, -- in the air, this much higher than standing (his cloud)
 	step: number?, -- a low wooden step they stand on, this high (short people behind a tall desk)
 	-- a thing on the table (or, with `scale`, one of WornPropConfig's standing in the room)
-	lays: { item: string, colourway: number, a: number, d: number, y: number, facing: string, scale: number? }?,
+	-- (`solid`: players walk round it, a block this big on its foot)
+	lays: { { item: string, colourway: number?, a: number, d: number, y: number, facing: string, scale: number?, solid: Vector3? } }?,
 	staff: { outfit: string, colours: { [string]: Color3 }?, props: { string }? }?, -- a staff outfit, else `wears` on `body`
 	body: { classKg: number, level: number }?,
 	wears: any?, -- MuscleWear.Want
@@ -53,6 +58,8 @@ export type Person = {
 	hello: string?, -- nil = nobody talks to them (lying on the massage table)
 	asks: { { ask: string, answer: string } }?, -- two at most: a talk shows three answers, the last is "Bye."
 }
+
+local KitchenConfig = require(script.Parent:WaitForChild("KitchenConfig"))
 
 local GymPeopleConfig = {}
 
@@ -67,7 +74,7 @@ GymPeopleConfig.StaffBody = { classKg = 83, level = 0.2 }
 GymPeopleConfig.WomensBody = { classKg = 53, level = 0.1 }
 GymPeopleConfig.OutfitBody = {
 	TrackJacket = GymPeopleConfig.WomensBody, Scrubs = GymPeopleConfig.WomensBody, SpaWrap = GymPeopleConfig.WomensBody,
-	Jersey = GymPeopleConfig.WomensBody,
+	Jersey = GymPeopleConfig.WomensBody, QueenDress = GymPeopleConfig.WomensBody,
 } :: { [string]: { classKg: number, level: number } }
 -- What a staff outfit covers. The upper arms too: it carries the bare arm below its sleeves itself, in the wearer's skin
 -- (art/scripts/add_arm_skin.py), so no shoulder comes through the polo when an arm reaches out.
@@ -107,6 +114,14 @@ local function geared(wears: any, gear: { [string]: any }): any
 	return wears
 end
 
+-- Places outside the gym's rooms: `at` = the floor there, `inward` = the way "+d" goes. `label` for the QUESTS menu, `where` for
+-- the admin panel. Whoever is there is always sent to every player (GymPeople), so the QUESTS menu can show their face.
+GymPeopleConfig.Places = {
+	WChews = { at = (KitchenConfig.HallOrigin * KitchenConfig.planSpot(0, -100)).Position, inward = Vector3.zAxis, label = "W CHEWS", where = "W Chews, at a table" },
+	-- (the glass hall in the middle of the park, CommunityCentreConfig: the middle of its atrium, facing the doors)
+	Plaza = { at = Vector3.new(0, 0.18, -191), inward = -Vector3.zAxis, label = "THE PLAZA", where = "Inside the plaza" },
+} :: { [string]: { at: Vector3, inward: Vector3, label: string, where: string } }
+
 GymPeopleConfig.People = {
 	{
 		id = "FrontDesk", name = "Riley", room = "Lobby", a = 40.7, d = 20, facing = "-a", activity = "Desk",
@@ -115,7 +130,7 @@ GymPeopleConfig.People = {
 		hello = "Welcome to CENTRAL! Need a hand finding something?",
 		asks = {
 			{ ask = "Where do I train?", answer = "Go through the gates. The racks are straight ahead: squat, bench and deadlift." },
-			{ ask = "I'm lost.", answer = "Ask the Gym Owner for his Index. He's upstairs, in the COACHES room." },
+			{ ask = "I'm lost.", answer = "Go see the Gym Owner. His office is in the main hall, on the left. Ask him anything." },
 		},
 	},
 	{
@@ -167,7 +182,7 @@ GymPeopleConfig.People = {
 	{
 		id = "ShopKeeper", name = "Jules", room = "Shop", a = 7.2, d = 12.5, facing = "-d", activity = "Fold",
 		work = { a = 7.2, d = 10.0, y = 4.15 },
-		lays = { item = "Towel", colourway = 1, a = 7.2, d = 10.0, y = 3.84, facing = "-d" },
+		lays = { { item = "Towel", colourway = 1, a = 7.2, d = 10.0, y = 3.84, facing = "-d" } },
 		staff = { outfit = "Varsity" },
 		skin = rgb(245, 214, 186), looks = { hair = "76201786311391", face = FACES.Chill },
 		hello = "Everything here is CENTRAL gear. Have a look!",
@@ -251,7 +266,7 @@ GymPeopleConfig.People = {
 	{
 		id = "SpaDesk", name = "Wren", room = "SpaReception", a = -1.9, d = 26.0, facing = "-d", activity = "Fold",
 		work = { a = -1.9, d = 23.6, y = 3.85 }, step = 0.5,
-		lays = { item = "Towel", colourway = 3, a = -1.9, d = 23.6, y = 3.54, facing = "-d" },
+		lays = { { item = "Towel", colourway = 3, a = -1.9, d = 23.6, y = 3.54, facing = "-d" } },
 		staff = { outfit = "SpaWrap" },
 		skin = rgb(234, 192, 160), looks = { hair = "124295131273308", onFace = "100192799374806", face = FACES.Woman, fit = {
 			["74977509926682"] = { move = Vector3.new(0.05, -0.03, 0.13), size = Vector3.new(1, 1, 1) }, -- flower
@@ -263,24 +278,59 @@ GymPeopleConfig.People = {
 		},
 	},
 	{
+		-- In the Media Room, at the microphone (user 2026-12-26: "start filling in rooms with stuff that the npcs can be doing").
+		id = "Podcaster", name = "Milo", room = "MediaRoom", a = -8.5, d = 14, facing = "-a", seat = 1.9, activity = "Record",
+		work = { a = -10.9, d = 14, y = 3.06 },
+		body = LIGHT, wears = clothes("joggers", rgb(52, 58, 74), { style = "LongSleeve", main = rgb(226, 142, 44) }, rgb(240, 240, 236)),
+		skin = rgb(212, 158, 116), looks = { hair = "98588731108499", hats = "8465473385", face = FACES.Smile },
+		hello = "And we're back on CENTRAL RADIO! Oh hey, a guest! Say something, it's live!",
+		asks = {
+			{ ask = "What's the show about?", answer = "Lifting. Every day. Yesterday was two hours on where to put your thumbs." },
+			{ ask = "How many listeners?", answer = "Four! And one of them is not my mum!" },
+		},
+	},
+	{
+		-- In the Classroom, learning the rules before her first meet.
+		id = "Student", name = "Tess", room = "Classroom", a = -8, d = 7.6, facing = "+d", seat = 1.92, activity = "Study",
+		work = { a = -8, d = 8.95, y = 2.98 },
+		holds = { { hand = "Right", item = "Pencil", scale = 0.8, at = CFrame.new(-0.13, -0.30, -0.10) * CFrame.Angles(math.rad(14), 0, math.rad(-12)) } },
+		lays = { { item = "Notebook", a = -7.8, d = 9.0, y = 2.97, facing = "+d", scale = 0.95 } },
+		body = GymPeopleConfig.WomensBody, wears = clothes("joggers", rgb(76, 62, 120), { style = "Tank", main = rgb(172, 220, 196) }, rgb(250, 214, 120)),
+		skin = rgb(120, 80, 54), looks = { hair = "11191070577", face = FACES.Woman },
+		hello = "Shh... red light for depth... red light for depth... Sorry! My first meet is on Saturday.",
+		asks = {
+			{ ask = "What are you learning?", answer = "The commands. On bench it's start, press, rack. If I rush one, the lift doesn't count." },
+			{ ask = "Are you nervous?", answer = "I wrote it all down twice. So only a little. ...Three times. I wrote it down three times." },
+		},
+	},
+	{
 		-- The first anime set's own person: RYO TACHI (Ichigo). Orange spiky hair, black robe, white sash, his mask and blade.
-		id = "Ryo", name = "Ryo Tachi", room = "Lounge", a = 11.6, d = 11.5, facing = "-a", activity = "Oath",
+		id = "Ryo", name = "Ryo Tachi", room = "SpareRoom", a = -3.0, d = 14, facing = "+a", activity = "StrawCut",
+		work = { a = 1.6, d = 14, y = 3.36 },
+		holds = { { hand = "Right", item = "GreatBlade", scale = 0.88, shape = "Grip", at = CFrame.new(-0.16, -0.17, 0)
+			* CFrame.Angles(math.rad(-120), 0, 0) * CFrame.Angles(0, math.rad(90), 0) * CFrame.new(0, 1.892, 0) } },
+		lays = {
+			{ item = "StrawStand", a = 1.6, d = 14, y = 0.09, facing = "+a", scale = 0.85, solid = Vector3.new(1.4, 4.6, 1.4) },
+			{ item = "StrawTop", a = 1.6, d = 14, y = 0.09, facing = "+a", scale = 0.85 },
+			{ item = "BladeRack", a = 0, d = 28.6, y = 0, facing = "-d", scale = 1.35, solid = Vector3.new(6, 4.4, 1.6) },
+		},
 		body = { classKg = 83, level = 0.6 }, wears = geared(clothes("joggers", rgb(16, 16, 19)), {
 			shoes = { Upper = rgb(238, 236, 230), Trim = rgb(214, 212, 206), Sole = rgb(196, 160, 104) },
 			coat = { main = rgb(34, 34, 40), lining = rgb(58, 56, 64), rope = rgb(238, 236, 230), cut = "Robe" },
-			props = { "SpikyHair", "HalfMask", "GreatBlade" },
+			props = { "SpikyHair", "HalfMask" }, -- (his blade is in his hands: holds)
 		}),
 		skin = rgb(240, 200, 165), looks = { face = "rbxassetid://91487707182065" },
 		hello = "You lift like someone's watching. Good. I am.",
 		asks = {
 			{ ask = "Why the mask?", answer = "It only comes out when a weight won't move the normal way." },
-			{ ask = "Is that sword real?", answer = "Heavier than your warm-up. Don't touch it." },
+			{ ask = "Is that sword real?", answer = "Ask the straw. Stand behind me, not in front." },
 		},
 	},
 	{
 		-- The Gold Gale set's own person: HARUKI SENPU (Naruto). Messy golden hair, a headband with a steel plate, orange and
 		-- black. He trains with two copies of himself, and one of them always overdoes it (References/Haruki Senpu (Naruto) Study.md).
-		id = "Senpu", name = "Haruki Senpu", room = "WarmUp", a = 14, d = 23.5, facing = "-d", activity = "Copies",
+		id = "Senpu", name = "Haruki Senpu", room = "WarmUp", a = 14, d = 11.5, facing = "+a", activity = "Copies",
+		work = { a = 15.95, d = 11.5, y = 3.75 }, lays = { { item = "PunchPost", a = 16.36, d = 11.5, y = 0, facing = "-a", scale = 1, solid = Vector3.new(1.2, 5, 1.2) } },
 		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
 		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
 		hello = "Hey! You're the one everybody's talking about! I'm Haruki! The guy next to me is also Haruki!",
@@ -290,32 +340,59 @@ GymPeopleConfig.People = {
 		},
 	},
 	{
-		id = "SenpuCopyA", name = "Haruki", room = "WarmUp", a = 9.2, d = 24.6, facing = "-d", activity = "CopyLazy",
+		id = "SenpuCopyA", name = "Haruki", room = "WarmUp", a = 14, d = 5.5, facing = "+a", activity = "CopyLazy",
+		work = { a = 15.95, d = 5.5, y = 3.75 }, lays = { { item = "PunchPost", a = 16.36, d = 5.5, y = 0, facing = "-a", scale = 1, solid = Vector3.new(1.2, 5, 1.2) } },
 		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
 		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
 	},
 	{
-		id = "SenpuCopyB", name = "Haruki", room = "WarmUp", a = 18.8, d = 24.6, facing = "-d", activity = "CopyKeen",
+		id = "SenpuCopyB", name = "Haruki", room = "WarmUp", a = 14, d = 17.5, facing = "+a", activity = "CopyKeen",
+		work = { a = 15.95, d = 17.5, y = 3.75 }, lays = { { item = "PunchPost", a = 16.36, d = 17.5, y = 0, facing = "-a", scale = 1, solid = Vector3.new(1.2, 5, 1.2) } },
 		staff = { outfit = "Shinobi", props = { "WhirlHair", "WhirlBand" } },
 		skin = rgb(236, 188, 146), looks = { face = "rbxassetid://87875270747730" },
 	},
 	{
 		-- The King's set's own person: SUN WUKONG (Goku). Silver mane, gold circlet, a monkey's tail, crimson and jade. He
-		-- lies on his cloud in the middle of the cafe and eats (References/Sun Wukong Study.md).
-		id = "Wukong", name = "Sun Wukong", room = "Cafe", a = 0.5, d = 18.2, facing = "-d", float = 1.0, activity = "CloudFeast",
-		work = { a = 0.5, d = 15.0, y = 4.6 },
+		-- is on his cloud, pulled up to a table of W Chews where two chairs were (wchews_layout.py leaves them out), with his empty
+		-- bowls towering on the cloth ("make wukong be at a table not just floating at a random spot", user 2026-12-26; user 2026-12-26: "he shoundt have all
+		-- those bowls at a cafe"; References/Sun Wukong Study.md).
+		id = "Wukong", name = "Sun Wukong", room = "WChews", a = 24, d = 9.95, facing = "-d", float = 1.55, activity = "CloudFeast",
+		work = { a = 24, d = 5, y = 4.6 },
 		holds = {
 			{ hand = "Right", item = "KingPeach", scale = 1.1, at = CFrame.new(-0.40, -0.14, -0.04) * CFrame.Angles(0, 0, math.rad(90)) },
 			{ hand = "", part = "LowerTorso", item = "KingCloud", scale = 1.35,
 				at = CFrame.new(0, 0.55, -1.02) * CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, math.pi, 0) },
 		},
-		lays = { item = "BowlTower", colourway = 1, a = 4.1, d = 16.4, y = 0.02, facing = "-d", scale = 1.5 },
+		lays = {
+			{ item = "BowlTower", a = 22.2, d = 3.2, y = 3.40, facing = "-d", scale = 1.1 },
+			{ item = "BowlTower", a = 25.8, d = 2.9, y = 3.40, facing = "+a", scale = 1.3 },
+			{ item = "BowlTower", a = 26.0, d = 5.2, y = 3.40, facing = "-a", scale = 0.8 },
+		},
 		staff = { outfit = "KingJacket", props = { "MonkeyHair", "GoldCirclet", "MonkeyTail" } },
 		skin = rgb(228, 178, 136), looks = { face = "rbxassetid://103395922411097" },
 		hello = "Ha! You smell like chalk! Sit, sit! You gonna finish that? ...Kidding. I already ate yours.",
 		asks = {
 			{ ask = "Is that a real cloud?", answer = "Best seat in the house! She only carries people who aren't scared of heavy things." },
 			{ ask = "Who's the strongest here?", answer = "Me! Then you, maybe. That's why I came. I get so bored when nobody can keep up!" },
+		},
+	},
+	{
+		-- The Warrior Queen set's own person: BRUNHILD, the queen of the old poem. A wine red training dress, a golden braid, her own
+		-- crown. She presses the stone twelve men could not carry on one hand, and is bored (References/Brunhild Study.md).
+		id = "Brunhild", name = "Brunhild", room = "Plaza", a = 0, d = 0, facing = "-d", activity = "QueenStone",
+		lays = {
+			{ item = "QueenStone", a = 4.6, d = 1.6, y = 1.55, facing = "+a", scale = 0.70, solid = Vector3.new(3, 3, 3) },
+			{ item = "QueenStone", a = -4.4, d = 2.4, y = 0.78, facing = "-d", scale = 0.36 },
+		},
+		holds = {
+			{ hand = "Right", item = "QueenStone", scale = 0.52, at = CFrame.new(-0.17, -0.12, 0) * CFrame.Angles(0, 0, math.rad(90)) },
+		},
+		staff = { outfit = "QueenDress", props = { "QueenBraid", "QueenLocks", "QueenCrown" } },
+		skin = rgb(244, 204, 172), looks = { face = "rbxassetid://81121387532522" },
+		hello = "This? Twelve men carried it in. It took them the whole morning. ...Is there anyone here who is not boring?",
+		asks = {
+			{ ask = "Isn't that heavy?", answer = "It was, once. Then I picked it up every day. You should try it. Start with a small one." },
+			{ ask = "Are you a real queen?", answer = "I had a castle with fire all round it. Now I have a gym bag. I like the gym bag better." },
 		},
 	},
 	{
@@ -340,7 +417,7 @@ GymPeopleConfig.People = {
 	{
 		-- The Full Volume set's own person (References/Full Volume Set Design.md): a drummer who beats time for the riders.
 		id = "Rorik", name = "Rorik Drumm", room = "Cardio", a = 4.2, d = 9.0, facing = "-a", activity = "Drum",
-		lays = { item = "RopeDrum", colourway = 1, a = 1.35, d = 9.0, y = 0, facing = "-a", scale = 1.2 },
+		lays = { { item = "RopeDrum", a = 1.35, d = 9.0, y = 0, facing = "-a", scale = 1.2 } },
 		holds = {
 			{ hand = "Right", item = "DrumStick", colourway = 1, scale = 0.85, at = CFrame.new(-0.16, -0.17, 0) * CFrame.Angles(math.rad(-127), 0, 0), shape = "Grip" },
 			{ hand = "Left", item = "DrumStick", colourway = 1, scale = 0.85, at = CFrame.new(0.16, -0.17, 0) * CFrame.Angles(math.rad(-127), 0, 0), shape = "Grip" },

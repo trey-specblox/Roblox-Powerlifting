@@ -57,8 +57,8 @@ B = H.Builder(COLL)
 
 # ------------------------------------------------------------------------------------------------ sizes (BarLoad.luau)
 SLEEVE_START = 3.31          # BarLoad.SleeveStart
-SLEEVE_R = 0.13              # Barbell_01's sleeve radius
-BORE = 0.14                  # plate hole radius, as Barbell_01
+SLEEVE_R = 0.17              # Barbell_02's sleeve radius
+BORE = 0.18                  # plate hole radius, as Barbell_02 (2026-12-27: every size below is Barbell_02's now)
 HUB_E = 0.012                # chamfer where the paper tucks into the hole
 RIB_T = 0.007                # how far the ribbon stands proud of the paper
 RIB_SINK = 0.0045            # how far its underside sinks into the paper (no gap, no coplanar faces)
@@ -70,17 +70,17 @@ COLLAR_SCALE = 0.82          # BarLoad.CollarScale: the game shrinks the collar'
 DESIGNS = [
     dict(name="Plate_25", d=2.0, t=0.12, paper="snowflakes", base=(196, 26, 42), ink=(255, 255, 255), ink2=(255, 206, 96),
          ribbon=(232, 176, 40), accent=(255, 246, 214), cross="+", rw=0.18),
-    dict(name="Plate_20", d=2.0, t=0.125, paper="trees", base=(20, 38, 100), ink=(40, 160, 84), ink2=(255, 214, 70),
+    dict(name="Plate_20", d=2.0, t=0.0978, paper="trees", base=(20, 38, 100), ink=(40, 160, 84), ink2=(255, 214, 70),
          ribbon=(212, 30, 50), accent=(255, 212, 84), cross="x", rw=0.18),
-    dict(name="Plate_15", d=1.76, t=0.125, paper="stars", base=(16, 124, 70), ink=(255, 202, 56), ink2=(255, 255, 255),
+    dict(name="Plate_15", d=1.7778, t=0.0933, paper="stars", base=(16, 124, 70), ink=(255, 202, 56), ink2=(255, 255, 255),
          ribbon=(246, 244, 236), accent=(212, 30, 50), cross="+", rw=0.17),
-    dict(name="Plate_10", d=1.44, t=0.115, paper="candy", base=(250, 247, 240), ink=(212, 28, 46), ink2=(28, 138, 68),
+    dict(name="Plate_10", d=1.4444, t=0.0933, paper="candy", base=(250, 247, 240), ink=(212, 28, 46), ink2=(28, 138, 68),
          ribbon=(24, 138, 64), accent=(255, 212, 84), cross="x", rw=0.15),
-    dict(name="Plate_5", d=1.08, t=0.11, paper="frost", base=(108, 50, 172), ink=(240, 240, 255), ink2=(140, 214, 255),
+    dict(name="Plate_5", d=1.0133, t=0.1156, paper="frost", base=(108, 50, 172), ink=(240, 240, 255), ink2=(140, 214, 255),
          ribbon=(238, 66, 148), accent=(255, 255, 255), cross="+", rw=0.13),
-    dict(name="Plate_2_5", d=0.75, t=0.125, paper="dots", base=(248, 188, 36), ink=(204, 28, 44), ink2=(255, 255, 255),
+    dict(name="Plate_2_5", d=0.8444, t=0.0844, paper="dots", base=(248, 188, 36), ink=(204, 28, 44), ink2=(255, 255, 255),
          ribbon=(34, 80, 204), accent=(255, 255, 255), cross="x", rw=0.11),
-    dict(name="Plate_1_25", d=0.5, t=0.06, paper="dots", base=(24, 168, 166), ink=(255, 255, 255), ink2=(255, 214, 84),
+    dict(name="Plate_1_25", d=0.7111, t=0.0667, paper="dots", base=(24, 168, 166), ink=(255, 255, 255), ink2=(255, 214, 84),
          ribbon=(212, 30, 50), accent=(255, 212, 84), cross="+", rw=0.07),
 ]
 BOW = dict(ribbon=(236, 178, 36), accent=(255, 246, 210))
@@ -557,7 +557,7 @@ def build_bow():
     X = Vector((1, 0, 0))
 
     # the knot: a puffy ribbon cuff round the sleeve (it is what clamps the plates, like the lock collar)
-    k_x0, k_x1, k_r0, k_r1, k_c = 0.0, 0.196, 0.168, 0.230, 0.024
+    k_x0, k_x1, k_r0, k_r1, k_c = 0.0, 0.196, 0.178, 0.240, 0.024
     prof = []
     for cx, cr, a0 in ((k_x1 - k_c, k_r1 - k_c, 0.0), (k_x0 + k_c, k_r1 - k_c, 90.0), (k_x0 + k_c, k_r0 + k_c, 180.0),
                        (k_x1 - k_c, k_r0 + k_c, 270.0)):

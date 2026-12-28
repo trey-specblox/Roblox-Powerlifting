@@ -225,8 +225,9 @@ function LoadoutConfig.sureIn(kind: string, count: number?, owns: (string) -> bo
 	return most - since
 end
 
--- One of a kind's things of `rarity`, or nil when it has none. `owns` says what the player has; `next` gives 0 to 1.
-function LoadoutConfig.spinPick(kind: string, rarity: string, owns: (string) -> boolean, next: () -> number): string?
+-- What a spin of `kind` that landed on `rarity` may give, each as likely: the characters' moves not owned yet, else the
+-- usual ones.
+function LoadoutConfig.spinMay(kind: string, rarity: string, owns: (string) -> boolean): { string }
 	local usual, set = {}, {}
 	for _, item in ipairs(LoadoutConfig.spinPool(kind)) do
 		if item.rarity == rarity then
@@ -237,7 +238,12 @@ function LoadoutConfig.spinPick(kind: string, rarity: string, owns: (string) -> 
 			end
 		end
 	end
-	local from = if #set > 0 then set else usual
+	return if #set > 0 then set else usual
+end
+
+-- One of a kind's things of `rarity`, or nil when it has none. `owns` says what the player has; `next` gives 0 to 1.
+function LoadoutConfig.spinPick(kind: string, rarity: string, owns: (string) -> boolean, next: () -> number): string?
+	local from = LoadoutConfig.spinMay(kind, rarity, owns)
 	return if #from > 0 then from[math.min(#from, 1 + math.floor(next() * #from))] else nil
 end
 

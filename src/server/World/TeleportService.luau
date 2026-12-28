@@ -9,13 +9,15 @@
 	player itself. The places are TeleportConfig.Destinations.
 
 	A teleport is refused while the player:
-		- is dead or has no character, or is held in place (posed at a rack,
-		  standing on a meet platform)
+		- is dead or has no character, or is held in place (standing on a meet
+		  platform)
 		- is in a lift attempt
-		- rides a cardio machine or is posed at a training rack
+		- rides a cardio machine
 		- is in their private Mock Meet room
 		- lifts in the running Local meet (LEAVE first)
 		- teleported less than CooldownSeconds ago
+	Someone at a training rack is taken off it first, and what they trained counts
+	(user 2026-12-27: nobody has to find STOP before MEETS works).
 	Leaving the Local meet venue this way keeps them on any sign-up list, the same
 	as its EXIT: they are brought back when the meet starts (LocalMeetService).
 ]]
@@ -32,6 +34,7 @@ local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("Telep
 local ServerFolder = script.Parent.Parent
 local LocalMeetService = require(ServerFolder:WaitForChild("Meet"):WaitForChild("LocalMeetService"))
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
+local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 
 local TeleportService = {}
 
@@ -152,6 +155,9 @@ local function teleport(player: Player, destinationId: any, hallIndex: any): (bo
 	local time = os.clock()
 	if busy[player] or time - (lastTeleport[player] or -math.huge) < TeleportConfig.CooldownSeconds then
 		return false, "Wait a moment before teleporting again."
+	end
+	if not LiftAttemptService.isAttemptActive(player) then
+		TrainingStationService.stepAway(player)
 	end
 	local body = bodyOf(player)
 	local problem = refusal(player, body)

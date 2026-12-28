@@ -96,4 +96,47 @@ function ArmReach.place(root: BasePart, joints: Joints, side: string, spot: Vect
 	end
 end
 
+--[[
+	The same for a leg: the ANKLE goes to `spot`, the knee bends toward `knee`, the toes point along `toes` with the shin side
+	of the foot toward `up`. For feet up on a desk (CoachRoomMoves), swinging off a sofa.
+]]
+function ArmReach.leg(root: BasePart, joints: Joints, side: string, spot: Vector3, knee: Vector3, toes: Vector3, up: Vector3)
+	local hip, bend, ankle = joints[side .. "Hip"], joints[side .. "Knee"], joints[side .. "Ankle"]
+	if not (whole(joints.Root) and whole(hip) and whole(bend) and whole(ankle)) then
+		return
+	end
+	local pelvis = past(root.CFrame, joints.Root, joints.Root.Transform)
+	local joint0 = pelvis * (hip.Attachment0 :: Attachment).CFrame
+	local upper0 = past(pelvis, hip, CFrame.identity)
+	local s = joint0.Position
+	local k0 = (upper0 * (bend.Attachment0 :: Attachment).CFrame).Position
+	local a0 = (past(upper0, bend, CFrame.identity) * (ankle.Attachment0 :: Attachment).CFrame).Position
+	local a, b = (k0 - s).Magnitude, (a0 - k0).Magnitude
+	local way = spot - s
+	local far = math.clamp(way.Magnitude, math.abs(a - b) + 0.05, (a + b) * 0.995)
+	local along = way.Unit
+	local pole = knee - along * knee:Dot(along)
+	pole = if pole.Magnitude < 1e-3 then root.CFrame.UpVector else pole.Unit
+	local foot = (a * a - b * b + far * far) / (2 * far)
+	local bent = s + along * foot + pole * math.sqrt(math.max(a * a - foot * foot, 0))
+	local first = joint0.Rotation:Inverse() * turnOf(k0 - s, bent - s) * joint0.Rotation
+	local upper = past(pelvis, hip, first)
+	local joint1 = upper * (bend.Attachment0 :: Attachment).CFrame
+	local a1 = (past(upper, bend, CFrame.identity) * (ankle.Attachment0 :: Attachment).CFrame).Position
+	local second = joint1.Rotation:Inverse() * turnOf(a1 - joint1.Position, s + along * far - joint1.Position) * joint1.Rotation
+	local joint2 = past(upper, bend, second) * (ankle.Attachment0 :: Attachment).CFrame
+	hip.Transform, bend.Transform = first, second
+	ankle.Transform = joint2.Rotation:Inverse() * CFrame.lookAlong(Vector3.zero, toes, up) * (ankle.Attachment1 :: Attachment).CFrame.Rotation
+end
+
+-- How long a leg is, hip to ankle, and where its hip is now.
+function ArmReach.legLength(root: BasePart, joints: Joints): number
+	local hip, bend, ankle = joints.RightHip, joints.RightKnee, joints.RightAnkle
+	if not (whole(hip) and whole(bend) and whole(ankle)) then
+		return 0
+	end
+	return ((hip.Attachment1 :: Attachment).CFrame.Position - (bend.Attachment0 :: Attachment).CFrame.Position).Magnitude
+		+ ((bend.Attachment1 :: Attachment).CFrame.Position - (ankle.Attachment0 :: Attachment).CFrame.Position).Magnitude
+end
+
 return ArmReach

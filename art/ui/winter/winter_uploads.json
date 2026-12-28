@@ -1,0 +1,158 @@
+{
+ "about": "The Santa set of the Winter Crate (user 2026-12-27). Upload: python art/scripts/upload_group_images.py art/ui/winter/winter_uploads.json",
+ "images": {
+  "Santa_body_colour": {
+   "file": "art/ui/winter/santa_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://116356829561889"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://100926396172177"
+    },
+    {
+     "image": "rbxassetid://139845523351975"
+    },
+    {
+     "image": "rbxassetid://90355786204327"
+    }
+   ]
+  },
+  "Santa_body_metal": {
+   "file": "art/ui/winter/santa_body_metal.png",
+   "ids": {
+    "image": "rbxassetid://125784435875332"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://127541188658758"
+    },
+    {
+     "image": "rbxassetid://77409263536283"
+    }
+   ]
+  },
+  "Santa_body_rough": {
+   "file": "art/ui/winter/santa_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://123105718749711"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://97626530462460"
+    },
+    {
+     "image": "rbxassetid://110395961217415"
+    }
+   ]
+  },
+  "Santa_parts_colour": {
+   "file": "art/ui/winter/santa_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://132365747514387"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://78929042617922"
+    }
+   ]
+  },
+  "Santa_parts_metal": {
+   "file": "art/ui/winter/santa_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://70611857994519"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://139268289931391"
+    }
+   ]
+  },
+  "Santa_parts_rough": {
+   "file": "art/ui/winter/santa_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://75403286581771"
+   },
+   "replaced": [
+    {
+     "image": "rbxassetid://90516027658236"
+    }
+   ]
+  }
+ },
+ "models": {
+  "SantaHat_01": {
+   "file": "art/exports/SantaHat_01.glb",
+   "ids": {
+    "model": "rbxassetid://132361568206698"
+   },
+   "replaced": [
+    {
+     "model": "rbxassetid://92437329835626"
+    }
+   ]
+  },
+  "SantaPole_01": {
+   "file": "art/exports/SantaPole_01.glb",
+   "ids": {
+    "model": "rbxassetid://119252043816117"
+   },
+   "replaced": [
+    {
+     "model": "rbxassetid://82655156744949"
+    },
+    {
+     "model": "rbxassetid://113083547635473"
+    },
+    {
+     "model": "rbxassetid://113974493769970"
+    },
+    {
+     "model": "rbxassetid://124830763819264"
+    },
+    {
+     "model": "rbxassetid://111181245126975"
+    }
+   ]
+  },
+  "SantaFactory_01": {
+   "file": "art/exports/SantaFactory_01.glb",
+   "ids": {
+    "model": "rbxassetid://117458084034513"
+   },
+   "replaced": [
+    {
+     "model": "rbxassetid://70761281931613"
+    },
+    {
+     "model": "rbxassetid://92313746487625"
+    }
+   ]
+  }
+ },
+ "sounds": {
+  "SantaFactory_Crate": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/SantaFactory/Crate.wav",
+   "ids": {
+    "audio": "rbxassetid://120703788878643"
+   }
+  },
+  "SantaFactory_Scene": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/SantaFactory/Scene.wav",
+   "ids": {
+    "audio": "rbxassetid://80298442357381"
+   },
+   "replaced": [
+    {
+     "audio": "rbxassetid://130316586149183"
+    }
+   ]
+  },
+  "SantaFactory_Out": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/SantaFactory/Out.wav",
+   "ids": {
+    "audio": "rbxassetid://112870560547040"
+   }
+  }
+ }
+}

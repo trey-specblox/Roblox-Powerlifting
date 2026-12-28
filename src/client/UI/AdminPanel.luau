@@ -51,6 +51,7 @@ local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local EntranceConfig = require(ConfigFolder:WaitForChild("EntranceConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
+local BattlePassConfig = require(ConfigFolder:WaitForChild("BattlePassConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -593,6 +594,10 @@ function AdminPanel.start()
 	pageButton("SkipCooldowns", "SKIP COOLDOWNS", function()
 		ask("SkipCooldowns", { userId = targetUserId })
 	end)
+	-- A new player's first day again (GAME_DESIGN §52), for testing it.
+	pageButton("ReplayTutorial", "REPLAY TUTORIAL", function()
+		ask("ReplayTutorial", { userId = targetUserId })
+	end)
 	-- The rare strongman on the beach now (GAME_DESIGN §45), for testing his shop.
 	pageButton("SpawnStrongman", "SPAWN STRONGMAN", function()
 		ask("SpawnStrongman", nil)
@@ -611,6 +616,14 @@ function AdminPanel.start()
 		ask("BondPoints", { userId = targetUserId, coach = CoachingConfig.Sumo.Coach,
 			points = CoachingConfig.Sumo.Level * CoachingConfig.Bond.PointsPerLevel })
 	end)
+	-- The battle pass (GAME_DESIGN §35.3), for testing: premium on or off, five more levels, back to level 0.
+	if BattlePassConfig.open() then
+		for _, button in ipairs({ { "Premium", "PASS PREMIUM ON/OFF" }, { "Levels", "PASS +5 LEVELS" }, { "Reset", "PASS RESET" } }) do
+			pageButton("Pass" .. button[1], button[2], function()
+				ask("BattlePass", { userId = targetUserId, what = button[1] })
+			end)
+		end
+	end
 	-- Their coins, on a row of their own.
 	local coinsY = gridTop + math.ceil(slot / 3) * STATS_ROW_HEIGHT + 4
 	for index, coinButton in ipairs(AdminConfig.CoinButtons) do

@@ -33,6 +33,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local LocalRoomConfig = require(ConfigFolder:WaitForChild("LocalRoomConfig"))
+local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetLevelConfig = require(ConfigFolder:WaitForChild("MeetLevelConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
@@ -820,6 +821,16 @@ local function joinZone(player: Player, zone: Zone)
 	-- STANDING in a zone counts (user 2026-12-17, State: "instead of forcing players to sit, if they are in the zone they
 	-- are counted as in"; then for the Local room: "Yes, Local too"): nobody is sat down, they stay free to move about
 	-- inside it; walking out takes them out. The first in a Local zone is its host.
+	-- A new player's first meet is their own (user 2026-12-26): straight into a free hall with nobody but their coach, off
+	-- whichever floor they step on; the zone and whoever stands in it are not touched.
+	if not zone.state and room and player:GetAttribute(TutorialConfig.StepAttribute) == "Meet" then
+		leftAt[player] = os.clock() + 12
+		if not LocalMeetService.startZoneMeet({ player }, "Local", (room :: any).arrival, true) then
+			leftAt[player] = os.clock() + 4
+			LocalMeetService.tell(player, "Every meet hall is busy. Yours starts as soon as one is free.")
+		end
+		return
+	end
 	zoneOf[player] = zone
 	table.insert(zone.players, player)
 	if zone.firstSitAt == nil and not zone.state then

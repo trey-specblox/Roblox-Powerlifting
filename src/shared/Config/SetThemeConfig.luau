@@ -20,13 +20,14 @@ SetThemeConfig.Themes = {
 	Wukong = { id = "rbxassetid://116900451295586", loopFrom = 6.648, loopTo = 24.830 },
 	Senpu = { id = "rbxassetid://108707215716225", loopFrom = 7.774, loopTo = 19.780 },
 	Ryo = { id = "rbxassetid://107582639677306", loopFrom = 3.240, loopTo = 16.820 },
+	Brunhild = { id = "rbxassetid://111107943903698", loopFrom = 4.580, loopTo = 22.770 },
 } :: { [string]: Theme }
 
 -- How loud: yours, another lifter's, and the share of it that is left while the bar is being lifted (the commands and the
 -- minigame are heard over it; it never stops).
 SetThemeConfig.Volume = 0.5
 SetThemeConfig.OthersShare = 0.55
-SetThemeConfig.LiftShare = 0.6
+SetThemeConfig.LiftShare = 0.9
 SetThemeConfig.ChangeSeconds = 1.2
 SetThemeConfig.FadeOutSeconds = 1.4
 

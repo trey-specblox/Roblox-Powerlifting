@@ -43,7 +43,9 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local WornGearFit = require(script.Parent:WaitForChild("WornGearFit"))
 local LifterBodyService = require(script.Parent:WaitForChild("LifterBodyService"))
+local DreamBody = require(script.Parent:WaitForChild("DreamBody"))
 local SpawnHide = require(script.Parent:WaitForChild("SpawnHide"))
+local GearModes = require(script.Parent:WaitForChild("GearModes"))
 
 local GearService = {}
 
@@ -179,7 +181,8 @@ local function dress(player: Player)
 	if character == nil or saved == nil then
 		return
 	end
-	local worn = if PlayerDataService.getGearOn(player) == false then {} else saved
+	local dream = DreamBody.of(player) -- (a new player's future self wears meet gear they don't own)
+	local worn = if dream then dream.worn elseif PlayerDataService.getGearOn(player) == false then {} else saved
 	local made
 	local build = character:GetAttribute("LifterBodyBuild")
 	local muscle = character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true
@@ -321,12 +324,11 @@ function GearService.giveSuit(player: Player, suitId: string, announce: boolean)
 end
 
 -- One quiet line to everyone else: this player unboxed a Legendary (GAME_DESIGN §40.3). SERVER-ONLY, after it was saved.
-function GearService.announceLegendary(player: Player, piece: GearStats.Piece)
-	local item = ShopConfig.find(piece.look)
-	if remotesSet == nil or item == nil then
+function GearService.announceLegendary(player: Player, itemName: string)
+	if remotesSet == nil or itemName == "" then
 		return
 	end
-	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = string.upper(item.name), crate = true }
+	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = itemName, crate = true }
 	for _, other in ipairs(Players:GetPlayers()) do
 		if other ~= player then
 			remotesSet.suitDropped:FireClient(other, news)
@@ -458,6 +460,7 @@ function GearService.start()
 	remotesSet = remotes
 	LifterBodyService.setRedress(dress)
 	LifterBodyService.start()
+	GearModes.start(dress)
 	remotes.get.OnServerInvoke = function(player: Player): GearRemotes.GearView?
 		if tooFast(player) then
 			return nil

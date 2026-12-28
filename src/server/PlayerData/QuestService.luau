@@ -5,7 +5,7 @@
 
 	The coaches' daily quests (GAME_DESIGN §40.6, user 2026-11-19):
 
-		- puts the three coaches in random upstairs rooms and the gym owner (no quest) by his desk in the COACHES room, at
+		- puts the three coaches in random upstairs rooms and the gym owner (no quest) behind the desk in his office, at
 		  the points UpstairsRooms and RoomProps tag QuestConfig.CoachSpotTag (each with a "Room" attribute, see
 		  CoachRoomsConfig): a MeetFigures coach in that lift's colours, with a "Talk" prompt the client's
 		  CoachDialogue answers
@@ -16,7 +16,7 @@
 	The progress and the strength reward are saved by the meet itself (ProfileOperations.addQuestGoodLifts, in the
 	meet's one write). This service writes only the "taken" flag (ProfileOperations.takeQuest), which changes no stat.
 
-	PERFORMANCE: four standing figures (the three coaches and, since 2026-12-02, the gym owner by his desk; anchored, no
+	PERFORMANCE: four standing figures (the three coaches and, since 2026-12-02, the gym owner at his desk; anchored, no
 	collision), built once.
 ]]
 
@@ -45,7 +45,7 @@ QuestService.PromptTag = "QuestCoachPrompt"
 
 local MIN_SECONDS_BETWEEN_ASKS = 0.5
 local SPOTS_SETTLE_SECONDS = 1.5 -- no new coach spot for this long: the upstairs rooms stand
-local OFFICE = "Coach" -- the COACHES room, the gym owner's
+local OFFICE = "Office" -- the gym owner's, on the main hall's left side
 
 local started = false
 local remotes: QuestRemotes.RemoteSet? = nil
@@ -74,6 +74,23 @@ local function placeCoach(spot: BasePart, who: string)
 	if figure == nil then
 		return
 	end
+	local wanted = spot:GetAttribute(CoachRoomsConfig.ShoulderAttribute)
+	local shoulder = figure:FindFirstChild("RightShoulder", true)
+	local joint = if shoulder and shoulder:IsA("AnimationConstraint") then shoulder.Attachment0 else nil
+	if typeof(wanted) == "number" and joint then
+		local step = wanted - (joint.WorldPosition.Y - at.Y)
+		local box = if step > 0.25
+			then require(ServerFolder:WaitForChild("World"):WaitForChild("RoomProps")).propCopy("WoodCrate", 1, Vector3.new(2.8, step, 2.4))
+			else nil
+		if box then
+			box:PivotTo(CFrame.lookAlong(at, forward))
+			local middle, size = box:GetBoundingBox()
+			box:PivotTo(box:GetPivot() + Vector3.new(at.X, at.Y + size.Y / 2, at.Z) - middle.Position)
+			box.Name = "CoachStep"
+			box.Parent = folder
+			figure:PivotTo(figure:GetPivot() + Vector3.new(0, step, 0))
+		end
+	end
 	figure.Name = if coach then "QuestCoach_" .. who else "GymOwner"
 	figure:SetAttribute("Room", spot:GetAttribute("Room")) -- (the quest board says where they are)
 	-- (MeetFigures.build seats the name tag just above the head, at every distance.)
@@ -89,6 +106,11 @@ local function placeCoach(spot: BasePart, who: string)
 			figure:SetAttribute(HandShapeConfig.HeldAttributes.Left, "Fist")
 			figure:SetAttribute(HandShapeConfig.HeldAttributes.Right, "Fist")
 		end
+		for _, held in ipairs(room.holds or {}) do
+			-- (required here: GymPeople needs the gym's own services, which start later than this file loads)
+			require(ServerFolder:WaitForChild("World"):WaitForChild("GymPeople")).hold(figure, held)
+		end
+		figure:SetAttribute(CoachRoomsConfig.WorkAttribute, spot:GetAttribute(CoachRoomsConfig.WorkAttribute))
 		figure:SetAttribute(CoachRoomsConfig.ActivityAttribute, room.activity)
 		figure:AddTag(CoachRoomsConfig.ActivityTag)
 	end
@@ -100,11 +122,11 @@ local function placeCoach(spot: BasePart, who: string)
 		-- The gym owner gives no quest: he explains everything in the game (the Index, user 2026-12-23; client GymPeopleTalk).
 		local ask = Instance.new("ProximityPrompt")
 		ask.Name = "TalkPrompt"
-		ask.ActionText = "Ask about the Index"
+		ask.ActionText = "Talk"
 		ask.ObjectText = "Gym Owner"
 		ask.KeyboardKeyCode = Enum.KeyCode.E
 		ask.HoldDuration = 0
-		ask.MaxActivationDistance = 11
+		ask.MaxActivationDistance = 15 -- (from in front of his desk)
 		ask.RequiresLineOfSight = false
 		ask:AddTag(GymPeopleConfig.OwnerPromptTag)
 		ask.Parent = root
@@ -130,7 +152,7 @@ local function writeBoard(where: { [string]: string })
 	for _, lift in ipairs({ "Squat", "Bench", "Deadlift" }) do
 		table.insert(lines, string.format("%s   ·   %s", QuestConfig.Coaches[lift].name, where[lift] or "day off"))
 	end
-	table.insert(lines, "The Gym Owner   ·   in here")
+	table.insert(lines, "The Gym Owner   ·   his office, main hall")
 	for _, board in ipairs(CollectionService:GetTagged(CoachRoomsConfig.BoardTag)) do
 		local index = 0
 		for _, label in ipairs(board:GetDescendants()) do
@@ -221,6 +243,9 @@ function QuestService.tell(player: Player, progress: { ProfileOperations.QuestPr
 		if step.finished then
 			local gain = PlayerDataService.addCoachBond(player, step.lift, CoachingConfig.Bond.QuestPoints)
 			CoachingService.reportBond(player, gain, "his quest", nil, lines)
+			-- (and battle pass XP; required here: BattlePassService needs this folder first)
+			local pass = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("BattlePassService") :: any)
+			pass.earn(player, { CoachQuest = 1 })
 		end
 	end
 	set.news:FireClient(player, lines)

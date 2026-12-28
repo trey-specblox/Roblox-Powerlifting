@@ -17,6 +17,7 @@ local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 local MuscleCrust = require(script.Parent:WaitForChild("MuscleCrust"))
 local MuscleLaps = require(script.Parent:WaitForChild("MuscleLaps"))
 local MuscleArmour = require(script.Parent:WaitForChild("MuscleArmour"))
+local MuscleGown = require(script.Parent:WaitForChild("MuscleGown"))
 
 local MuscleSkin = {}
 
@@ -29,24 +30,85 @@ end
 
 -- A copy of the skin's look: a SurfaceAppearance in ServerStorage.GearLooks (default.project.json holds its picture ids:
 -- a script may not set a glow mask from an uploaded picture, only copy an appearance that has one; Studio 2026-12-23).
-local function appearance(skin: GearSkinConfig.Skin): SurfaceAppearance?
+local function appearance(skin: GearSkinConfig.Skin, name: string?): SurfaceAppearance?
+	local which = name or skin.look -- (a dress has a second picture)
 	local folder = ServerStorage:FindFirstChild(GearSkinConfig.LooksFolder)
-	local template = folder and folder:FindFirstChild(skin.look)
+	local template = folder and folder:FindFirstChild(which)
 	if not (template and template:IsA("SurfaceAppearance")) then
-		warn("[MuscleSkin] no look " .. skin.look .. " in ServerStorage." .. GearSkinConfig.LooksFolder)
+		warn("[MuscleSkin] no look " .. which .. " in ServerStorage." .. GearSkinConfig.LooksFolder)
 		return nil
 	end
 	local look = template:Clone()
 	look.Name = GearSkinConfig.AppearanceName
-	look:SetAttribute("Look", skin.look) -- (a player's script may not read which pictures it has: client MuscleWearGate)
+	look:SetAttribute("Look", which) -- (a player's script may not read which pictures it has: client MuscleWearGate)
 	look.EmissiveTint = skin.tint
 	look.EmissiveStrength = skin.strength
 	return look
 end
 
--- The piece in its skin. `kind` = how it is built (GearSkinConfig pieces); `under` = the heights another piece covers. Same results as MuscleGear.build.
+-- A part of a dress (MuscleGown) with its picture: every triangle already knows its three places in it.
+function MuscleSkin.dress(made: MuscleGown.Made, skin: GearSkinConfig.Skin, picture: string, plain: Color3, joints: { string }?,
+	bindAt: { [string]: Vector3 }?): (MeshPart?, Vector3)
+	local look = appearance(skin, picture)
+	local at = 0
+	local part, centre = MuscleGear.build(made.piece, { Lava = if look then Color3.new(1, 1, 1) else plain }, joints, bindAt, function(em)
+		local places: { [number]: number } = {}
+		local function place(u: number, v: number): number
+			local key = math.round(u * 8192) * 65536 + math.round(v * 8192)
+			local id = places[key]
+			if id == nil then
+				id = em:AddUV(Vector2.new(u, v))
+				places[key] = id
+			end
+			return id
+		end
+		return function(face: number)
+			at += 1
+			local r = made.reads[at]
+			em:SetFaceUVs(face, { place(r[2], r[3]), place(r[4], r[5]), place(r[6], r[7]) })
+		end
+	end)
+	if part then
+		part.DoubleSided = skin.twoSided == true
+		if look then
+			look.Parent = part
+			part.Color = plain
+			part:SetAttribute(GearSkinConfig.SkinAttribute, skin.look)
+			CollectionService:AddTag(part, GearSkinConfig.Tag)
+		end
+	end
+	return part, centre
+end
+
+-- The piece in its skin. `kind` = how it is built (GearSkinConfig pieces); `under` = the heights another piece covers. Same results
+-- as MuscleGear.build.
 function MuscleSkin.build(piece: MuscleGear.Piece, skin: GearSkinConfig.Skin, kind: string, palette: { [string]: Color3 },
 	frame: Frame, joints: { string }?, bindAt: { [string]: Vector3 }?, under: { number }?): (MeshPart?, Vector3)
+	local own = skin.belt
+	if own and kind == "Belt" then
+		local part, centre = MuscleSkin.dress(MuscleGown.belt(piece, frame, own), skin, own.look, skin.plain.Belt, joints, bindAt)
+		if part then
+			part.DoubleSided = false -- (a closed strap, also in a dress whose skirt is drawn from both sides)
+		end
+		return part, centre
+	end
+	local gown = skin.gown
+	if gown then
+		if kind == "Singlet" then
+			local made = MuscleGown.cover(piece, frame, { 0.003, 0.003, 0.997, 0.955 }, { Piping = gown.edge }, under, gown.sweet)
+			if gown.fur and gown.fur.Singlet then
+				made = MuscleGown.furred(made, piece, frame, kind, under, gown.fur.Singlet)
+			end
+			return MuscleSkin.dress(made, skin, skin.look, skin.plain.Singlet, joints, bindAt)
+		elseif gown.rects[kind] then
+			local made = MuscleGown.cover(piece, frame, gown.rects[kind], {})
+			if gown.fur and gown.fur[kind] then
+				made = MuscleGown.furred(made, piece, frame, kind, nil, gown.fur[kind])
+			end
+			return MuscleSkin.dress(made, skin, gown.look, skin.plain[kind], joints, bindAt)
+		end
+		return MuscleGear.build(piece, palette, joints, bindAt)
+	end
 	local look = appearance(skin)
 	local how = skin.pieces[kind]
 	local laps = if skin.laps then skin.laps[kind] else nil
@@ -105,6 +167,7 @@ function MuscleSkin.build(piece: MuscleGear.Piece, skin: GearSkinConfig.Skin, ki
 	end)
 	if part then
 		look.Parent = part
+		part.DoubleSided = skin.twoSided == true
 		part.Color = skin.plain[kind] or part.Color
 		part:SetAttribute(GearSkinConfig.SkinAttribute, skin.look)
 		CollectionService:AddTag(part, GearSkinConfig.Tag)

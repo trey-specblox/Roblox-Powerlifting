@@ -1,0 +1,43 @@
+{
+ "about": "What the people in the gym train and work with (GymPeopleConfig): upload with art/scripts/upload_group_images.py",
+ "models": {
+  "TrainingProps_01": {
+   "file": "art/exports/TrainingProps_01.glb",
+   "ids": {
+    "model": "rbxassetid://94874543204973"
+   }
+  }
+ },
+ "sounds": {
+  "Straw_Cut": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GymPeople/Straw_Cut.ogg",
+   "ids": {
+    "audio": "rbxassetid://133351151996270"
+   }
+  },
+  "Straw_Land": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GymPeople/Straw_Land.ogg",
+   "ids": {
+    "audio": "rbxassetid://134796503443705"
+   }
+  },
+  "Post_Punch_1": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GymPeople/Post_Punch_1.ogg",
+   "ids": {
+    "audio": "rbxassetid://107583622325164"
+   }
+  },
+  "Post_Punch_2": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GymPeople/Post_Punch_2.ogg",
+   "ids": {
+    "audio": "rbxassetid://110762424807906"
+   }
+  },
+  "Post_Punch_4": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/GymPeople/Post_Punch_4.ogg",
+   "ids": {
+    "audio": "rbxassetid://70952970608369"
+   }
+  }
+ }
+}

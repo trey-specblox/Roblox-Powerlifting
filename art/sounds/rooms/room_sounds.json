@@ -1,0 +1,40 @@
+{
+ "about": "What the coaches do in their rooms (client CoachRoomMoves): ElevenLabs Sound Effects v3, one take each (2 credits), 2026-12-27, flow 42dwZxuyKo7Hovku5OHk. Upload: art/scripts/upload_group_images.py",
+ "sounds": {
+  "Room_Chalk": {
+   "file": "art/sounds/rooms/chalk_02.wav",
+   "ids": {
+    "audio": "rbxassetid://109707507334129"
+   },
+   "replaced": "rbxassetid://106395359608396 (very quiet)"
+  },
+  "Room_Marker": {
+   "file": "art/sounds/rooms/marker_02.wav",
+   "ids": {
+    "audio": "rbxassetid://91307488803835"
+   },
+   "replaced": "rbxassetid://121839554807721 (very quiet)"
+  },
+  "Room_Shutter": {
+   "file": "art/sounds/rooms/shutter_02.wav",
+   "ids": {
+    "audio": "rbxassetid://110972449085248"
+   },
+   "replaced": "rbxassetid://118346425776031 (very quiet)"
+  },
+  "Room_Popcorn": {
+   "file": "art/sounds/rooms/popcorn_02.wav",
+   "ids": {
+    "audio": "rbxassetid://127344866981459"
+   },
+   "replaced": "rbxassetid://129827959474234 (very quiet)"
+  },
+  "Room_Polish": {
+   "file": "art/sounds/rooms/polish_02.wav",
+   "ids": {
+    "audio": "rbxassetid://133638298300168"
+   },
+   "replaced": "rbxassetid://85786770504108 (very quiet)"
+  }
+ }
+}

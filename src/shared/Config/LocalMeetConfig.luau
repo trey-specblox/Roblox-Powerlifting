@@ -114,6 +114,8 @@ LocalMeetConfig.StudioRewardMinimumLifters = 1
 		good     after a good lift: when the lift is finished (rack), or the moment
 		         it is locked out (`goodAtLockout`: the deadlift's DOWN)
 ]]
+-- (from the start of a good deadlift's finish to its lockout, where its DOWN is said: StationAnimationConfig.MeetStages 2.2 -> 2.9 s)
+LocalMeetConfig.DownAtLockoutSeconds = 0.7
 LocalMeetConfig.RefereeCommands = {
 	Squat = { phases = { "SQUAT!" }, good = "RACK!", goodAtLockout = false },
 	Bench = { phases = { "START!", "PRESS!" }, good = "RACK!", goodAtLockout = false },
@@ -219,6 +221,8 @@ LocalMeetConfig.ComputerLifters = {
 -- the referees' lights show. A round moves on as soon as every lifter is done.
 LocalMeetConfig.WeighInSeconds = 6
 LocalMeetConfig.ChooseSeconds = MockMeetConfig.ChooseSeconds
+-- ... and on a new player's first meet, alone (no clock is shown; only so an idle player's hall comes free again).
+LocalMeetConfig.FirstMeetChooseSeconds = 300
 LocalMeetConfig.ReadySeconds = MockMeetConfig.ReadySeconds
 LocalMeetConfig.ResultSeconds = 6
 -- How long the final standings show before the lifters step off the platforms.

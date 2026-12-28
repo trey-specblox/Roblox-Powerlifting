@@ -15,16 +15,17 @@ local AdminPlacesConfig = {}
 export type Place = { id: string, name: string, where: string, path: { string }, set: string? }
 
 -- The gear set each quest person hands out.
-local SET_OF: { [string]: string } = { Ryo = "Ryo", Senpu = "Senpu", Wukong = "Wukong", Rorik = "Drum", Halden = "Ferry" }
+local SET_OF: { [string]: string } = { Ryo = "Ryo", Senpu = "Senpu", Wukong = "Wukong", Brunhild = "Brunhild", Rorik = "Drum", Halden = "Ferry" }
 local ROOMS: { [string]: string } = {
 	Lobby = "Lobby", Cafe = "Cafe", SupplementBar = "Supplement bar", Shop = "Shop", Cardio = "Cardio room", TrainingZone = "Training floor",
 	Sauna = "Sauna", Recovery = "Cold plunge", Massage = "Massage room", SpaReception = "Spa desk", WarmUp = "Warm-up room, upstairs", Lounge = "Lounge, upstairs",
+	SpareRoom = "The Dojo, upstairs", MediaRoom = "Media room, upstairs", Classroom = "Classroom, upstairs",
 }
 
 local places: { Place } = {}
 for _, person in ipairs(GymPeopleConfig.People) do
 	if not person.away and person.hello then
-		local place: Place = { id = person.id, name = person.name, where = ROOMS[person.room] or person.room,
+		local place: Place = { id = person.id, name = person.name, where = if GymPeopleConfig.Places[person.room] then GymPeopleConfig.Places[person.room].where else ROOMS[person.room] or person.room,
 			path = { "StarterGym", "GymPeople", person.id }, set = SET_OF[person.id] }
 		-- (the set people first)
 		if place.set then
@@ -35,7 +36,7 @@ for _, person in ipairs(GymPeopleConfig.People) do
 	end
 end
 for _, place in ipairs({
-	{ id = "GymOwner", name = "Gym Owner", where = "His office, the Index", path = { "QuestCoaches", "GymOwner" } },
+	{ id = "GymOwner", name = "Gym Owner", where = "His office, ground floor", path = { "QuestCoaches", "GymOwner" } },
 	{ id = "CoachSquat", name = "Squat coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Squat" } },
 	{ id = "CoachBench", name = "Bench coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Bench" } },
 	{ id = "CoachDeadlift", name = "Deadlift coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Deadlift" } },
@@ -61,6 +62,9 @@ AdminPlacesConfig.Fighters = {
 	{ set = "Wukong", person = "Wukong", name = "SUN WUKONG", ability = "THE KING WAKES. Rides in on a cloud, his staff grows into the bar, and one leap puts him under it. After a good lift: one shout, his mane burns white, a giant stands up behind him, and he is gone in a blink.",
 		entrance = "OneLeap", celebration = "TheKingWakes", fail = "UnderTheMountain",
 		leaves = { { id = "CloudLeave", label = "EXIT: GOOD LIFT" }, { id = "KingRage", label = "EXIT: MISSED LIFT" } } },
+	{ set = "Brunhild", person = "Brunhild", name = "BRUNHILD", ability = "FOUR DRESSES, one for each lift, and a power after every rep. Walks out of a gate of fire, throws a boulder one-handed, leaves with a spotter over her shoulder. A miss: she falls asleep on her shield.",
+		entrance = "ThroughTheFire", celebration = "TheQueensStone", fail = "TheFireGoesOut",
+		leaves = { { id = "BeltLeave", label = "EXIT: GOOD LIFT" }, { id = "ShieldLeave", label = "EXIT: MISSED LIFT" } } },
 	{ set = "Senpu", person = "Senpu", name = "HARUKI SENPU", ability = "MANY HANDS. Copies of the lifter burst out of smoke, load the bar, spot the lift and carry them off. After a good lift: a ball of wind bigger than a person.",
 		entrance = "ManyHands", celebration = "TheWholeGale", fail = "OneMoreTime",
 		leaves = { { id = "GaleLeave", label = "EXIT: GOOD LIFT" }, { id = "GaleRage", label = "EXIT: MISSED LIFT" } } },

@@ -252,7 +252,7 @@ CampusConfig.ChampionsWalk = {
 	-- are only read: every `checkSeconds` the online players' best totals are compared with what was last sent.
 	-- `refreshSeconds` re-reads each class's top 10 (8 stores: about 1.6 reads a minute, beside the treadmill and
 	-- Hercules boards' own).
-	leaderboard = { storePrefix = "ChampionsWalkTotal_", studioPrefix = "Studio_", topCount = 10, refreshSeconds = 300,
+	leaderboard = { storePrefix = "ChampionsWalkTotal_2_", studioPrefix = "Studio_", topCount = 10, refreshSeconds = 300,
 		checkSeconds = 20, maxKg = 2000, saveRetries = 3 },
 	-- What the boards say: the class's label is their header, then the first line (until 2026-12-22 the second said
 	-- "coming soon"; now it is the boards' footer: ChampionsWalkBoards)

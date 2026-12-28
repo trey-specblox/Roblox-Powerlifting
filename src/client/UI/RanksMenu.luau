@@ -27,6 +27,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RankConfig = require(Shared:WaitForChild("Config"):WaitForChild("RankConfig"))
+local BattlePassConfig = require(Shared:WaitForChild("Config"):WaitForChild("BattlePassConfig"))
 local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 local MeetPlacing = require(Shared:WaitForChild("Meet"):WaitForChild("MeetPlacing"))
@@ -396,7 +397,11 @@ function RanksMenu.start()
 		end
 		local y = 80
 		local columns = if phone then 2 else 3
-		for _, group in ipairs({ "Feats", "Clubs", "Meets", "Coaches" }) do
+		local groups = { "Feats", "Clubs", "Meets", "Coaches" }
+		if BattlePassConfig.open() then
+			table.insert(groups, "Pass")
+		end
+		for _, group in ipairs(groups) do
 			UIStyle.sectionHead(list, group, string.upper(group), UDim2.fromOffset(0, y), 120)
 			y += 34
 			local index = 0

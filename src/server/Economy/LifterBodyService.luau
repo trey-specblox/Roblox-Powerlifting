@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local GearSkinConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 local HandShapeConfig = require(Shared:WaitForChild("Config"):WaitForChild("HandShapeConfig"))
 local CoachLookConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachLookConfig"))
 local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachBodyConfig"))
@@ -38,6 +39,7 @@ local LifterBuild = require(Shared:WaitForChild("Economy"):WaitForChild("LifterB
 local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
 
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
+local DreamBody = require(script.Parent:WaitForChild("DreamBody"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleWear = require(script.Parent:WaitForChild("MuscleWear"))
 local MuscleOutfit = require(script.Parent:WaitForChild("MuscleOutfit"))
@@ -98,6 +100,15 @@ local swapBody: (Model, string, string, MuscleBody.Templates?) -> boolean
 local dress: (Model, string, (string) -> (ClothesConfig.Item?, Color3?)) -> Folder?
 local dressAll: (Model, string, (string) -> Color3) -> Folder?
 local attach: (Folder, Model, Templates, MeshPart, string, Color3) -> ()
+
+-- STUDIO: a test body picked in an earlier test is saved with the place, and then every player there is a fully trained lifter from
+-- the first minute (user 2026-12-27: "make sure this is not the beginner body its too strong looking"). Every Play starts without
+-- it: a test picks its body while it runs.
+if RunService:IsStudio() and RunService:IsRunning() then
+	for _, attribute in ipairs({ ClothesConfig.MuscleStatsAttribute, ClothesConfig.MuscleClassAttribute }) do
+		Workspace:SetAttribute(attribute, nil)
+	end
+end
 
 local function log(message: string, ...: any)
 	print("[LifterBodyService] " .. string.format(message, ...))
@@ -408,7 +419,7 @@ end
 -- The player's muscle levels (squat, deadlift, bench; each 0..1): each lift's PP (LifterBuild.liftProximity) over
 -- ClothesConfig.MuscleFullAtPP. In Studio the workspace attribute ClothesConfig.MuscleStatsAttribute picks them.
 function LifterBodyService.muscleLevels(player: Player): (number, number, number)
-	local shown = preview[player]
+	local shown = preview[player] or DreamBody.of(player)
 	if shown then
 		return shown.levels.X, shown.levels.Y, shown.levels.Z
 	end
@@ -472,7 +483,7 @@ end
 -- The weight class the player's muscle body is sized for (GAME_DESIGN §38.2): its kg (59, 66 ... 120; 120+ = 120). In
 -- Studio the workspace attribute ClothesConfig.MuscleClassAttribute (a number) picks one.
 function LifterBodyService.muscleClass(player: Player): number
-	local shown = preview[player]
+	local shown = preview[player] or DreamBody.of(player)
 	if shown then
 		return shown.classKg
 	end
@@ -937,7 +948,66 @@ local function addMuscleGear(want: MuscleWear.Want, worn: { [string]: string })
 	want.skins = if next(skins) then skins else nil
 end
 
-local function dressMuscle(player: Player, character: Model, worn: { [string]: string })
+-- `want` as it is in `lift`'s mode: the skins, and the singlet's plain colours under them.
+local MODE_LIFTS = { "Squat", "Bench", "Deadlift" }
+local function inMode(want: MuscleWear.Want, lift: any): MuscleWear.Want
+	if lift == GearSkinConfig.AsleepMode and want.skins then
+		-- (what changes with the lift is gone: a plain singlet, no belt, sleeves or wraps of that set. Anything else stays on)
+		local out = table.clone(want)
+		local left: { [string]: string } = {}
+		for kind, name in pairs(want.skins) do
+			if not GearSkinConfig.hasModes({ [kind] = name }) then
+				left[kind] = name
+			elseif kind == "Singlet" then
+				local cloth = GearSkinConfig.AsleepCloth
+				out.main, out.panel, out.piping = cloth.main, cloth.main, cloth.piping
+			elseif kind == "Belt" then
+				out.belt = nil
+			elseif kind == "Knees" then
+				out.knees = nil
+			elseif kind == "Wrists" then
+				out.wrists = nil
+			end
+		end
+		out.skins = left
+		return out
+	end
+	local skins = GearSkinConfig.inMode(want.skins, if typeof(lift) == "string" then lift else nil)
+	if skins == want.skins then
+		return want
+	end
+	local out = table.clone(want)
+	out.skins = skins
+	local skin = GearSkinConfig.find(if skins then skins.Singlet else nil)
+	if skin and want.skins and skins and skins.Singlet ~= want.skins.Singlet then
+		out.main, out.panel, out.piping = skin.plain.Singlet, skin.plain.Singlet, skin.plain.Cloth
+	end
+	return out
+end
+-- The plain shirt in the colour its singlet's skin asks for (GearSkinConfig `shirt`), if it does: grey sleeves beside Brunhild's
+-- gear looked like the Golden King's shoulder pads (user 2026-12-25).
+local function matchShirt(want: MuscleWear.Want): MuscleWear.Want
+	local skin = GearSkinConfig.find(if want.skins then want.skins.Singlet else nil)
+	local gown = if skin then skin.gown else nil
+	if skin and gown then
+		-- (a dress comes with its own blouse and its boots, whatever else is picked)
+		local out = table.clone(want)
+		if want.benchShirt == nil then
+			out.top = { style = if gown.sleeves == "Long" then "LongSleeve" else "Tee", main = gown.blouse.main, trim = gown.blouse.trim }
+		end
+		out.shoes = want.shoes or {}
+		return out
+	end
+	if skin == nil or skin.shirt == nil or want.top == nil then
+		return want
+	end
+	local out = table.clone(want)
+	out.top = { style = want.top.style, main = skin.shirt.main, trim = skin.shirt.trim }
+	return out
+end
+
+-- What `worn` and the saved clothes come to on this character's muscle body.
+local function muscleWant(player: Player, character: Model, worn: { [string]: string }): MuscleWear.Want
 	local gearOn = PlayerDataService.getGearOn(player) ~= false
 	local meet = atMeet(player)
 	local saved = if meet then PlayerDataService.getWorn(player) else nil
@@ -1014,6 +1084,29 @@ local function dressMuscle(player: Player, character: Model, worn: { [string]: s
 		local upper = taken or shoeColour or Color3.fromRGB(232, 232, 228)
 		want.shoes = { Upper = upper, Trim = shade(upper), Lace = taken, Sole = if taken then taken elseif shoes.fixed then shoes.fixed.SneakersSole else nil }
 	end
+	return want
+end
+
+local function dressMuscle(player: Player, character: Model, worn: { [string]: string })
+	local want = muscleWant(player, character, worn)
+	-- GEAR WITH MODES (Brunhild's set): in the lift it is worn for now, or its default one; the others are made while nothing
+	-- waits for them, so the change at the bar is quick.
+	if GearSkinConfig.hasModes(want.skins) then
+		local base = want
+		character:SetAttribute("GearHasModes", true)
+		want = matchShirt(inMode(base, character:GetAttribute(GearSkinConfig.ModeAttribute)))
+		task.spawn(function()
+			if MuscleWear.dress(character, want) then
+				-- (her plain singlet first, and sent ahead: a miss needs it at one moment)
+				MuscleWear.sendAhead(character, matchShirt(inMode(base, GearSkinConfig.AsleepMode)))
+				for _, lift in ipairs(MODE_LIFTS) do
+					MuscleWear.prepare(character, matchShirt(inMode(base, lift)))
+				end
+			end
+		end)
+		return
+	end
+	character:SetAttribute("GearHasModes", nil)
 	-- (a first fit for a body takes a few hundred milliseconds: never hold up whoever asked)
 	task.spawn(MuscleWear.dress, character, want)
 end
@@ -1217,6 +1310,15 @@ local function tooFast(player: Player): boolean
 	return false
 end
 
+-- `worn` (slot -> ShopConfig id) made ahead for the body the player has now, and sent to their game, so that putting it on later
+-- takes a moment instead of seconds (the dream's change of clothes, World/TutorialDream). Nothing changes on anyone. Yields.
+function LifterBodyService.makeAhead(player: Player, worn: { [string]: string })
+	local character = player.Character
+	if character and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true then
+		MuscleWear.sendAhead(character, muscleWant(player, character, worn))
+	end
+end
+
 -- GearService hands over its dressing (worn gear, then these clothes), so a change here redresses the whole character.
 function LifterBodyService.setRedress(callback: (Player) -> ())
 	redress = callback
@@ -1258,7 +1360,7 @@ function LifterBodyService.start()
 	end
 	-- Pieces that never reached somebody's screen are made anew (MuscleWear.again). Looks only.
 	local lastMissing: { [Player]: number } = {}
-	remotes.missing.OnServerEvent:Connect(function(player: Player, figure: any, names: any)
+	remotes.missing.OnServerEvent:Connect(function(player: Player, figure: any, names: any, isAhead: any)
 		local now = os.clock()
 		if now - (lastMissing[player] or -math.huge) < 1 then
 			return
@@ -1274,6 +1376,13 @@ function LifterBodyService.start()
 				break
 			end
 			table.insert(asked, name)
+		end
+		if isAhead == true then
+			-- (only for the player's own lifter)
+			if player.Character == figure then
+				MuscleWear.aheadAgain(figure, asked)
+			end
+			return
 		end
 		MuscleWear.again(figure, asked)
 	end)

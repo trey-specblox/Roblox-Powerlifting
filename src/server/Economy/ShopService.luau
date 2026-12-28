@@ -32,6 +32,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
+local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
@@ -41,6 +42,7 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local RoomProps = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("RoomProps"))
+local StationVisuals = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationVisuals"))
 
 local ShopService = {}
 
@@ -115,11 +117,41 @@ end
 
 -- Opens one of the player's unopened crates (from the Inventory, anywhere): the roll is the server's.
 local crateRandom = Random.new()
-local function openCrateItem(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?)
+local function lookName(look: string): string
+	local item = ShopConfig.find(look)
+	return if item then string.upper(item.name) else ""
+end
+
+local function openCrateItem(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?, any?)
 	if typeof(itemId) ~= "string" or #itemId > 20 then
 		return false, "That crate isn't yours.", nil, nil, nil
 	end
-	local crate = GearStats.crate(PlayerDataService.crateOfItem(player, itemId))
+	local crateId = PlayerDataService.crateOfItem(player, itemId)
+	if PlateDesignConfig.crate(crateId) then
+		-- a season crate: ordinary gear from any of the coin crates, or one of its own things (luck changes nothing in it: its
+		-- chances are the ones shown). Studio only: the workspace attribute StudioSeasonPick sets the roll, 0 to 1.
+		local pick = if RunService:IsStudio() then Workspace:GetAttribute("StudioSeasonPick") else nil
+		local prize, opened, full = PlayerDataService.openPlateCrate(player, itemId, if typeof(pick) == "number" then pick else crateRandom:NextNumber(),
+			function(rarity: string)
+				local from = GearStatsConfig.Crates[crateRandom:NextInteger(1, #GearStatsConfig.Crates)]
+				return GearStats.roll(crateRandom, from, 1, rarity)
+			end)
+		if full then
+			return false, string.format("Your gear is full (%d pieces). Scrap some first.", GearStatsConfig.MaxPieces), nil, nil, nil
+		elseif prize == nil then
+			return false, "That crate didn't open. Try again.", nil, nil, nil
+		end
+		local design = PlateDesignConfig.find(prize.design)
+		if design and not prize.again then
+			-- (its own screen plays the factory with it: the model is on its way before that starts)
+			StationVisuals.fetchDesign(design)
+			GearService.announceLegendary(player, PlateDesignConfig.fullName(design))
+		elseif prize.piece and prize.piece.rarity == "Legendary" and GearStats.setOf(prize.piece.look) then
+			GearService.announceLegendary(player, lookName(prize.piece.look))
+		end
+		return true, "Opened!", nil, nil, opened, prize
+	end
+	local crate = GearStats.crate(crateId)
 	if crate == nil then
 		return false, "That crate isn't yours.", nil, nil, nil
 	end
@@ -133,7 +165,7 @@ local function openCrateItem(player: Player, itemId: any): (boolean, string, str
 	local outcome, pieceId = PlayerDataService.openCrateItem(player, itemId, piece, GearStatsConfig.MaxPieces)
 	if outcome == "Opened" then
 		if piece.rarity == "Legendary" and GearStats.setOf(piece.look) then
-			GearService.announceLegendary(player, piece)
+			GearService.announceLegendary(player, lookName(piece.look))
 		end
 		return true, GearStats.pieceName(piece) .. "!", pieceId, piece, crate.id
 	elseif outcome == "Full" then
@@ -226,7 +258,7 @@ function ShopService.start()
 		end
 		return buyCrate(player, crateId)
 	end
-	remotes.openItem.OnServerInvoke = function(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?)
+	remotes.openItem.OnServerInvoke = function(player: Player, itemId: any): (boolean, string, string?, GearStats.Piece?, string?, any?)
 		if tooFast(player) then
 			return false, "One moment...", nil, nil, nil
 		end

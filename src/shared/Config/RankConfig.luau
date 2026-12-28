@@ -21,6 +21,8 @@
 	tuned after real playtests.
 ]]
 
+local BattlePassConfig = require(script.Parent:WaitForChild("BattlePassConfig"))
+
 local RankConfig = {}
 
 -- The 12 names, lowest first (user 2026-11-23: fun gym names).
@@ -124,7 +126,7 @@ export type Title = {
 	name: string,
 	how: string,
 	tier: TitleTier,
-	group: string, -- "Feats", "Clubs", "Meets"
+	group: string, -- "Feats", "Clubs", "Meets", "Coaches", "Pass"
 	order: number,
 }
 
@@ -176,6 +178,13 @@ for _, coach in ipairs({ { id = "Owner", name = "The Gym Owner", short = "The Gy
 		"Bond level 70 with " .. coach.name, 2, "Coaches")
 	title("Bond" .. coach.id .. "100", if owner then "The Owner's Right Hand" else coach.short .. "'s Right Hand",
 		"Bond level 100 with " .. coach.name, 3, "Coaches")
+end
+
+-- The battle pass's titles (BattlePassConfig.Titles), once the pass is on here. Kept as feats.
+if BattlePassConfig.open() then
+	for _, entry in ipairs(BattlePassConfig.Titles) do
+		title(entry.id, entry.name, entry.how, entry.tier, "Pass")
+	end
 end
 
 RankConfig.Titles = titles

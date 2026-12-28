@@ -1,0 +1,89 @@
+{
+ "about": "ElevenLabs eleven_music_v2_5 instrumental songs, flow OgE2Tk7sjMvVhvUbJpAj, 2026-12-26, made into loops by make_game_music.py",
+ "images": {
+  "Music_GymTrap": {
+   "ids": {
+    "image": "rbxassetid://123613712648806"
+   },
+   "file": "art/sounds/music/gym_trap_loop.ogg",
+   "seconds": 61.71
+  },
+  "Music_GymPhonk": {
+   "ids": {
+    "image": "rbxassetid://139456040186146"
+   },
+   "file": "art/sounds/music/gym_phonk_loop.ogg",
+   "seconds": 92.31
+  },
+  "Music_PlazaFunk": {
+   "ids": {
+    "image": "rbxassetid://87106693918848"
+   },
+   "file": "art/sounds/music/plaza_funk_loop.ogg",
+   "seconds": 83.08
+  },
+  "Music_MeetRock": {
+   "ids": {
+    "image": "rbxassetid://134025420348393"
+   },
+   "file": "art/sounds/music/meet_rock_loop.ogg",
+   "seconds": 60.0
+  },
+  "Music_WChewsLofi": {
+   "ids": {
+    "image": "rbxassetid://114766719081975"
+   },
+   "file": "art/sounds/music/wchews_lofi_loop.ogg",
+   "seconds": 65.49
+  },
+  "Music_GymChill": {
+   "ids": {
+    "image": "rbxassetid://110612193594314"
+   },
+   "file": "art/sounds/music/gym_chill_loop.ogg",
+   "seconds": 103.85
+  },
+  "Music_GymNight": {
+   "ids": {
+    "image": "rbxassetid://95903012302351"
+   },
+   "file": "art/sounds/music/gym_night_loop.ogg",
+   "seconds": 74.42
+  },
+  "Music_GymLofi": {
+   "ids": {
+    "image": "rbxassetid://86900656566541"
+   },
+   "file": "art/sounds/music/gym_lofi_full.ogg",
+   "seconds": 79.0
+  },
+  "Music_GymDusk": {
+   "ids": {
+    "image": "rbxassetid://111458952482891"
+   },
+   "file": "art/sounds/music/gym_dusk_full.ogg",
+   "seconds": 77.2
+  },
+  "Music_PlazaSun": {
+   "ids": {
+    "image": "rbxassetid://115926293430082"
+   },
+   "file": "art/sounds/music/plaza_sun_full.ogg",
+   "seconds": 79.9
+  },
+  "Music_MeetStomp": {
+   "ids": {
+    "image": "rbxassetid://103509855695294"
+   },
+   "file": "art/sounds/music/meet_stomp_full.ogg",
+   "seconds": 76.5
+  },
+  "Music_MeetDrive": {
+   "ids": {
+    "image": "rbxassetid://118494718762823"
+   },
+   "file": "art/sounds/music/meet_drive_full.ogg",
+   "seconds": 77.9
+  }
+ }
+}

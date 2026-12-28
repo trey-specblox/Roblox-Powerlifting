@@ -71,6 +71,24 @@ SETS = {
         "wukong_form": dict(props={"MonkeyFire_": ((0, 0, 0), 0, 1)}, az=-26, el=4, res=768, sky=(0.20, 0.20, 0.24, 1), tint=(0.52, 0.51, 0.52), headOf=((5, 0, 0), 1.40)),
         "wukong_circlet": dict(props={"GoldCirclet_": ((0, 0, 0), 0, 1)}, az=-30, el=22, res=768),
     }),
+    # (her default mode, the Rose Queen: read out of a play test while she stands, not at a bar)
+    "brunhild": dict(colour="art/ui/brunhild/rose_parts_colour.png", metal="art/ui/brunhild/rose_parts_metal.png", rough="art/ui/brunhild/rose_parts_rough.png",
+        sheets={"MuscleSinglet": "art/ui/brunhild/rose_body"}, blend="art/blender/QueenHair_01.blend", fill=(1.0, 0.93, 0.88), sky=(0.46, 0.43, 0.44, 1), items={
+        "brunhild_belt": dict(parts=["MuscleBelt"], az=-20, el=10, res=1024),
+        "brunhild_singlet": dict(parts=["MuscleSinglet", "MuscleSkirt", "MuscleTop", "LeftSleeve", "RightSleeve", "MuscleCollar"], az=-20, el=6, res=768),
+        "brunhild_sleeves": dict(parts=["LeftKneeSleeve"], az=-15, el=14, res=768, upright=True),
+        "brunhild_wrist_wraps": dict(parts=["LeftWristWrap"], az=-25, el=14, res=768, upright=True),
+        "brunhild_crown": dict(props={"QueenCrown_": ((0, 0, 0), 0, 1)}, az=-26, el=16, res=768, sky=(0.10, 0.09, 0.08, 1), tint=(0.72, 0.60, 0.42)),
+    }),
+    # (the Winter Crate's Christmas gear)
+    "santa": dict(colour="art/ui/winter/santa_parts_colour.png", metal="art/ui/winter/santa_parts_metal.png", rough="art/ui/winter/santa_parts_rough.png",
+        sheets={"MuscleSinglet": "art/ui/winter/santa_body"}, blend="art/blender/SantaHat_01.blend", fill=(1.0, 0.95, 0.90), sky=(0.46, 0.45, 0.47, 1), items={
+        "santa_belt": dict(parts=["MuscleBelt"], az=-20, el=10, res=1024),
+        "santa_singlet": dict(parts=["MuscleSinglet"], az=-20, el=6, res=768),
+        "santa_sleeves": dict(parts=["LeftKneeSleeve"], az=-15, el=14, res=768, upright=True),
+        "santa_wrist_wraps": dict(parts=["LeftWristWrap"], az=-25, el=14, res=768, upright=True),
+        "santa_hat": dict(props={"SantaHat_": ((0, 0, 0), 0, 1)}, az=-26, el=8, res=768),
+    }),
 }
 S = SETS[SET]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -108,7 +126,7 @@ sun("Fill", (62, 0, 50), 1.4, S.get("fill", (1.0, 0.93, 0.84)))
 sun("Rim", (-60, 0, 20), S.get("rimPower", 2.4), S.get("rim", (0.85, 0.95, 1.0)))
 
 
-def look(rough, metal=0.0):
+def look(rough, metal=0.0, S=S):
     mat = bpy.data.materials.new("Set")
     mat.use_nodes = True
     tree = mat.node_tree
@@ -139,6 +157,8 @@ def look(rough, metal=0.0):
 
 
 PLAIN = look(0.72)
+# (a piece with a sheet of its own: the start of its files' names)
+OWN = {name: look(0.72, S={**S, **{key: "%s_%s.png" % (start, key) for key in ("colour", "metal", "rough")}}) for name, start in S.get("sheets", {}).items()}
 MESHES = os.path.join(ROOT, "art", "ui", "items", SET + "_gear_meshes.json")
 GEAR = json.load(open(MESHES)) if os.path.isfile(MESHES) else {}
 
@@ -183,7 +203,7 @@ def worn(name, upright, only):
     work.free()
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
     mesh.set_sharp_from_angle(angle=math.radians(50))
-    mesh.materials.append(PLAIN)
+    mesh.materials.append(OWN.get(name, PLAIN))
     one = bpy.data.objects.new(name, mesh)
     scene.collection.objects.link(one)
     return one

@@ -511,7 +511,7 @@ StarterGymConfig.ClosedRooms = {
 	Sauna = { label = "SAUNA" },
 	Recovery = { label = "RECOVERY", door = "LockersSlats" },
 	Massage = { label = "MASSAGE", door = "LockersSlats" },
-	SpareRoom = { label = "COMING SOON", colour = Color3.fromRGB(150, 154, 160) }, -- its use is decided later (user, 2026-10-26)
+	SpareRoom = { label = "THE DOJO", colour = Color3.fromRGB(150, 154, 160) }, -- Ryo Tachi cuts straw in here (user 2026-12-26: fill the empty rooms)
 	-- Themed fronts, batch 2b: a chalkboard in an oak frame with chalk technique drawings (the plaque on its oak pillar).
 	Classroom = { label = "CLASSROOM", face = "ClassroomBoard", door = "LockersSlats", plaqueOffset = 0.2 },
 	-- Batch 2b: charcoal felt, acoustic foam panels in colours, a studio mic, ON AIR over the door.
@@ -564,7 +564,7 @@ StarterGymConfig.Rooms = {
 	LeftGround = { "Office", "TrainingZone", "TrainingZone", "TrainingZone" },
 	RightGround = { "Storage", "SupplementBar", "Cardio", "Shop" },
 	LeftUpper = { "SpaWing", "SpaWing", "SpaWing", "SpaWing" },
-	-- SpareRoom: where Strongman was (it is the StrongmanShed beside the gym now); its use is decided later.
+	-- SpareRoom: where Strongman was (it is the StrongmanShed beside the gym now); THE DOJO since 2026-12-26.
 	RightUpper = { "SpareRoom", "SpareRoom", "Classroom", "MediaRoom" },
 	-- The front block between its two corner rooms, LEFT TO RIGHT as you walk in.
 	-- Ground: the middle one is the lobby (LobbyWidthStuds); upstairs: equal widths.
@@ -2746,7 +2746,8 @@ StarterGymConfig.Looks = {
 	Water = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(150, 205, 230), transparency = 0.25 },
 	Cardboard = { material = Enum.Material.Cardboard, color = Color3.fromRGB(176, 136, 92) },
 	Whiteboard = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(250, 250, 250) },
-	Mirror = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(205, 214, 222), reflectance = 0.5 },
+	-- (at 0.5 the indoor mirrors showed the sky's pink clouds, Studio 2026-12-27)
+	Mirror = { material = Enum.Material.SmoothPlastic, color = Color3.fromRGB(136, 152, 168), reflectance = 0.15 },
 	Plant = { material = Enum.Material.Grass, color = Color3.fromRGB(70, 140, 62) },
 	Stone = { material = Enum.Material.Slate, color = Color3.fromRGB(92, 92, 96) },
 	GlowWarm = { material = Enum.Material.Neon, color = Color3.fromRGB(255, 140, 60) },

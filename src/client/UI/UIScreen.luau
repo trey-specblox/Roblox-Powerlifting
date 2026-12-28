@@ -409,6 +409,16 @@ local PERSONALITIES: { [string]: (Frame, Color3) -> () } = {
 -- The full menu open now. Only one at a time (Studio 2026-12-21: E at the shop while Daily Rewards was open stacked the two).
 local openHolder: Frame? = nil
 
+-- A full menu with a look of its own (the battle pass) opened its `screen` frame: whatever full menu was open shuts, and
+-- the next one to open shuts this one (`screen.Visible` goes off). Studio 2026-12-27: STATS opened over the pass.
+function UIScreen.took(screen: Frame)
+	local other = openHolder
+	openHolder = screen
+	if other and other ~= screen and other.Parent then
+		other.Visible = false
+	end
+end
+
 -- Closes the full menu that is open, if any (a meet's weight choice needs the screen).
 function UIScreen.closeOpen()
 	local holder = openHolder

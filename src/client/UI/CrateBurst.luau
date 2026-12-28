@@ -45,6 +45,8 @@ export type Crate = {
 	size: Vector3,
 	ahead: Vector3,
 	colour: Color3,
+	-- Its sounds, for a scene that has its own; else the Lava set's.
+	tracks: { In: string, Out: string }?,
 }
 
 -- (the lifter being dragged in: reeling back from the lid, then arms first)
@@ -146,7 +148,7 @@ function CrateBurst.pullIn(crate: Crate, character: Model, eye: Vector3, look: V
 	local burst = false
 	local letGo = holdStill(character)
 	local began: { [string]: CFrame } = {}
-	sound(LavaForgeConfig.CrateTrack, game:GetService("SoundService"))
+	sound(if crate.tracks then crate.tracks.In else LavaForgeConfig.CrateTrack, game:GetService("SoundService"))
 	play(function(t: number): boolean
 		-- the crate
 		local lid, shake = 0, 0
@@ -226,7 +228,7 @@ end
 function CrateBurst.throwOut(crate: Crate, character: Model, follow: (Vector3) -> ()): () -> boolean
 	local finished = false
 	local letGo = holdStill(character)
-	sound(LavaForgeConfig.OutTrack, game:GetService("SoundService"))
+	sound(if crate.tracks then crate.tracks.Out else LavaForgeConfig.OutTrack, game:GetService("SoundService"))
 	task.spawn(function()
 		local ok, problem = pcall(function()
 			local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -236,7 +238,7 @@ function CrateBurst.throwOut(crate: Crate, character: Model, follow: (Vector3) -
 			crate.pose(crate.home, 4)
 			crate.model.Parent = Workspace
 			local figure = SceneFigure.copy(character, 1, Workspace)
-			SceneFigure.show(figure.model)
+			local shown = false
 			SceneFigure.legs(figure, 0, 0, 0) -- (measures it at its full size)
 			local theirs: { [string]: AnimationConstraint } = {}
 			for _, d in ipairs(character:GetDescendants()) do
@@ -281,7 +283,14 @@ function CrateBurst.throwOut(crate: Crate, character: Model, follow: (Vector3) -
 				local low = ease(LAND - 0.12, LAND + 0.08, t) * (1 - ease(LAND + 0.3, STOOD - 0.4, t))
 				local air = 1 - ease(LAND - 0.2, LAND + 0.05, t)
 				figure.root.CFrame = CFrame.new(at) * stand.Rotation * CFrame.Angles(rad(46 * air), 0, 0)
-				figure.model:ScaleTo(math.clamp(0.25 + 1.5 * u, 0.25, 1))
+				-- (always their full size: a figure grown while it is worn on has its wrist wraps and shorts drawn stretched,
+				--  Studio 2026-12-27; inside the crate it is hidden instead, and the flash covers its first frames)
+				if t < OUT then
+					SceneFigure.hide(figure.model)
+				elseif not shown then
+					shown = true
+					SceneFigure.show(figure.model)
+				end
 				SceneFigure.legs(figure, 0.66 * low + 0.35 * air, 0, 30 * low - 8 * air)
 				SceneFigure.set(figure, "Waist", -10 * low)
 				SceneFigure.set(figure, "Neck", 22 * low - 14 * air)

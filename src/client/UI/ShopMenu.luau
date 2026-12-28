@@ -38,6 +38,7 @@ local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
@@ -234,6 +235,29 @@ function ShopMenu.start()
 		local where = UIStyle.text(show, "Where", UDim2.new(0, 14, 1, -48), UDim2.new(1, -28, 0, 24), SIZES.small, C.muted)
 		where.Text = "Goes to your INVENTORY. Open it there."
 		where.TextXAlignment = Enum.TextXAlignment.Center
+
+		-- Every piece with its chance, before any coins are spent (premium's coins come with Robux: Roblox's rule).
+		local inside = Instance.new("TextButton")
+		inside.Name = "Inside"
+		inside.AnchorPoint = Vector2.new(0.5, 0)
+		inside.Position = UDim2.new(0.5, 0, 0, 12)
+		inside.Size = UDim2.new(1, -60, 0, 40)
+		inside.BackgroundColor3 = C.navy
+		inside.BorderSizePixel = 0
+		inside.FontFace = UIStyle.heading()
+		inside.TextSize = SIZES.body
+		inside.TextColor3 = C.white
+		inside.Text = "WHAT'S INSIDE"
+		inside.Parent = show
+		UIStyle.stroke(inside, C.yellow, 2, 0)
+		inside.Activated:Connect(function()
+			CrateInside.showGear(selected)
+		end)
+		holder:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not holder.Visible then
+				CrateInside.hide()
+			end
+		end)
 
 		local busy = false
 

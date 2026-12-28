@@ -109,6 +109,8 @@ StationAnimationConfig.QuickSetups = {
 		Deadlift = { { from = 2.2, to = 3.3, seconds = 0.95 } },
 	},
 } :: { [string]: { [string]: { QuickPart } } }
+-- (the Warrior Queen set's: petals of flame shut round her, and open at the bar; client Meet/QueenWalk)
+StationAnimationConfig.QuickSetups.FireIn = StationAnimationConfig.QuickSetups.LeapIn
 
 --[[
 	QUICK RE-RACKS (user 2026-12-24: "there is a lot of pauses"): the same entrance takes the bar back in one step instead of
@@ -131,6 +133,7 @@ StationAnimationConfig.QuickReracks = {
 		Bench = { steps = { { off = 1.30 } } },
 	},
 } :: { [string]: { [string]: QuickRerack } }
+StationAnimationConfig.QuickReracks.FireIn = StationAnimationConfig.QuickReracks.LeapIn
 
 --[[
 	THE RE-RACKS (user 2026-11-15: "the lifter HAS to unrack, and rack the bar themselves ... i should not be seeing the
@@ -305,6 +308,12 @@ StationAnimationConfig.SetFails = {
 		crush = { release = 0.90, movesAt = 1.45, length = 4.70 },
 		description = "Before you can even miss it, a mountain comes down on you, the bar and the spotters. Silence. Then a thread of gold in the rock, and it bursts, and you are very, very angry. The spotters are very, very flat.",
 	},
+	TheFireGoesOut = {
+		name = "THE FIRE GOES OUT", rarity = "Legendary", acted = "FireFail", from = "Brunhild", picture = "rbxassetid://128355984432411", soundtrack = "rbxassetid://136210142964574", soundOut = 2.0,
+		-- (server GearModes changes her into the plain singlet 0.72 after the release)
+		crush = { release = 0, movesAt = 0.10, length = 2.30, plays = true },
+		description = "The fire goes out and the dress falls to ash. You yawn, still frowning, and fall asleep standing up. The spotters catch your shield with you on it. They look at each other. They start running.",
+	},
 } :: { [string]: SetFail }
 -- The crush of `fail`, if it is one of those.
 function StationAnimationConfig.crushOf(fail: Fail?): Crush?
@@ -315,7 +324,7 @@ function StationAnimationConfig.crushOf(fail: Fail?): Crush?
 	end
 	return crush
 end
-StationAnimationConfig.SetFailOrder = { "LampGoesOut", "DroppedTheBeat", "TheDarkLetsGo", "OneMoreTime", "UnderTheMountain" }
+StationAnimationConfig.SetFailOrder = { "LampGoesOut", "DroppedTheBeat", "TheDarkLetsGo", "OneMoreTime", "UnderTheMountain", "TheFireGoesOut" }
 
 -- A fail style of any kind by its id (its name, rarity, description), or nil.
 function StationAnimationConfig.failStyle(id: string): any

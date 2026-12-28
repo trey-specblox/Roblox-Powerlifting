@@ -126,6 +126,35 @@ def main():
                 rate[(lift, key)] = sr
                 generations[lift][key] = gen
                 lift_by[(lift, key)] = max(1.0, LOUD_RMS / (takes[(lift, key)][1] * gains[lift]))
+    # Round 7 (2026-12-26: DR1-DR16, the Gym Owner through the tutorial's dream and the first day after it, "Hyped, yelling
+    # over crowd"): new keys, loud like round 6's.
+    if lines.get("generations_v7"):
+        generations = {lift: dict(gens) for lift, gens in generations.items()}
+        for lift, gens in lines["generations_v7"].items():
+            for key, gen in gens.items():
+                data, sr = sf.read(TAKES / "lines_v7" / f"{lift}_{key}.mp3", dtype="float32")
+                if data.ndim > 1:
+                    data = data.mean(axis=1)
+                takes[(lift, key)] = trim(data, sr)
+                rate[(lift, key)] = sr
+                generations.setdefault(lift, {})[key] = gen
+                texts[key] = lines["keys_v7"][key]
+                lift_by[(lift, key)] = max(1.0, LOUD_RMS / (takes[(lift, key)][1] * gains[lift]))
+    # Round 8 (2026-12-26: DR17 the dream's change into the Golden King; DR18 on: the first day's lessons, "Hyped and friendly",
+    # as far as they are made: ElevenLabs ran out of credits after the first). Round 9 (2026-12-27: DR41 on: bodyweight, burnt
+    # out for the day, the gold ??? card).
+    for turn in ("v8", "v9"):
+        generations = {lift: dict(gens) for lift, gens in generations.items()}
+        for lift, gens in lines.get(f"generations_{turn}", {}).items():
+            for key, gen in gens.items():
+                data, sr = sf.read(TAKES / f"lines_{turn}" / f"{lift}_{key}.mp3", dtype="float32")
+                if data.ndim > 1:
+                    data = data.mean(axis=1)
+                takes[(lift, key)] = trim(data, sr)
+                rate[(lift, key)] = sr
+                generations.setdefault(lift, {})[key] = gen
+                texts[key] = lines[f"keys_{turn}"][key]
+                lift_by[(lift, key)] = max(1.0, LOUD_RMS / (takes[(lift, key)][1] * gains[lift]))
     for lift, gens in generations.items():
         for key in gens:
             text = texts[key]

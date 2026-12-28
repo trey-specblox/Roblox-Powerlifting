@@ -20,7 +20,8 @@
 		                  glow flip through the celebrations, slowing down, and land on what the server rolled), the spin
 		                  price, the odds. Above the coins, on the three kinds with characters' moves: how many spins until a
 		                  Legendary is certain (CelebrationConfig.Spin.sureWithin), saved per kind
-		corners           SEE ALL (everything the open tab's spin could land on, CelebrationViewer, then back here), close X
+		corners           ALL + CHANCES (everything the open tab's spin could land on, each with its chance,
+		                  CelebrationViewer, then back here), close X
 		                  (walking away closes it too)
 		tabs              CELEBRATIONS | WALK-OUTS (user 2026-11-11: "Walk-outs at Hype Man", same rules): on WALK-OUTS
 		                  the card shows your walk-out (EntranceConfig): your avatar walking up in its style, then its
@@ -219,17 +220,21 @@ local function sureIn(of: string): number?
 	end)
 end
 
--- Each rarity's real chance on a tab (CelebrationConfig.landingRarity), as rich text in the rarities' colours.
-local function oddsText(of: string): string
+local function owns(of: string): (string) -> boolean
+	return function(id)
+		return table.find(ownedIds[of] or {}, id) ~= nil
+	end
+end
+
+-- Each rarity's real chance on a tab (CelebrationConfig.landingRarity).
+local function rarityChances(of: string): { [string]: number }
 	local has: { [string]: boolean }, order = {}, {}
 	if of == "Emote" then
 		for _, item in ipairs(POOLS[of]) do
 			has[item.rarity] = true
 		end
 	else
-		has = LoadoutConfig.spinHas(of, function(id: string): boolean
-			return table.find(ownedIds[of] or {}, id) ~= nil
-		end)
+		has = LoadoutConfig.spinHas(of, owns(of))
 	end
 	for _, entry in ipairs(GearStatsConfig.Rarities) do
 		table.insert(order, entry.id)
@@ -246,6 +251,34 @@ local function oddsText(of: string): string
 			chance[landed] = (chance[landed] or 0) + lucky[index]
 		end
 	end
+	return chance
+end
+
+-- Every single thing's chance on a tab's next spin, by id (SEE ALL shows them: premium's coins come with Robux, and Roblox
+-- wants each chance readable before anything random is paid for). The same split as the server's: LoadoutConfig.spinMay.
+local function eachChance(of: string): { [string]: number }
+	local out = {}
+	for rarity, odds in pairs(rarityChances(of)) do
+		local may = {}
+		if of == "Emote" then
+			for _, item in ipairs(POOLS.Emote) do
+				if item.rarity == rarity then
+					table.insert(may, item.id)
+				end
+			end
+		else
+			may = LoadoutConfig.spinMay(of, rarity, owns(of))
+		end
+		for _, id in ipairs(may) do
+			out[id] = odds / #may
+		end
+	end
+	return out
+end
+
+-- The rarities' chances, as rich text in their colours.
+local function oddsText(of: string): string
+	local chance = rarityChances(of)
 	local parts = {}
 	for _, entry in ipairs(GearStatsConfig.Rarities) do
 		local odds = chance[entry.id]
@@ -869,7 +902,7 @@ local function build(): Screen
 	end
 
 	-- The corners: SEE ALL and close.
-	local seeAll = chunkyButton(scene, "SeeAll", "SEE ALL", UDim2.new(0.5, 100, 0, H - 158), UDim2.fromOffset(100, 92),
+	local seeAll = chunkyButton(scene, "SeeAll", "ALL + CHANCES", UDim2.new(0.5, 100, 0, H - 158), UDim2.fromOffset(100, 92),
 		Color3.fromRGB(120, 180, 255), Color3.fromRGB(60, 100, 220), 22, function()
 			if spinning then
 				return
@@ -877,7 +910,7 @@ local function build(): Screen
 			CelebrationSpinner.close()
 			CelebrationViewer.open(false, function()
 				CelebrationSpinner.open(true)
-			end, kind)
+			end, kind, eachChance(kind))
 		end)
 	chunkyButton(holder, "Close", "X", UDim2.new(1, -36, 0, -16), UDim2.fromOffset(52, 52),
 		Color3.fromRGB(255, 110, 100), Color3.fromRGB(200, 40, 50), 30, function()

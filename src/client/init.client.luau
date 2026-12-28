@@ -37,6 +37,13 @@ task.spawn(QuestTracker.start)
 -- The Daily Rewards button (left, under the coins) and screen: the login calendar and playtime rewards (GAME_DESIGN §47).
 local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
 task.spawn(DailyRewardsMenu.start)
+-- A brand-new player's first day (GAME_DESIGN §52); nothing for anyone else.
+task.spawn(function()
+	require(UIFolder:WaitForChild("Tutorial")).start()
+end)
+task.spawn(function()
+	require(script:WaitForChild("World"):WaitForChild("DreamScene")).start()
+end)
 
 local QuestsMenu = require(UIFolder:WaitForChild("QuestsMenu"))
 task.spawn(QuestsMenu.start)
@@ -103,6 +110,8 @@ StationPoseAnimator.start()
 local WorldFolder = script:WaitForChild("World")
 local KitchenClocks = require(WorldFolder:WaitForChild("KitchenClocks"))
 task.spawn(KitchenClocks.start)
+-- The game's music, by place, and its on/off button.
+task.spawn(require(WorldFolder:WaitForChild("MusicPlayer")).start)
 local KitchenWelcome = require(WorldFolder:WaitForChild("KitchenWelcome"))
 task.spawn(KitchenWelcome.start)
 local KitchenSignTimer = require(WorldFolder:WaitForChild("KitchenSignTimer"))
@@ -118,6 +127,10 @@ MirrorController.start()
 
 -- Legendary gear breathes and gives off embers, on every lifter near you.
 require(WorldFolder:WaitForChild("GearGlow")).start()
+require(WorldFolder:WaitForChild("GearModeFx")).start()
+-- The frozen air round Deep Freeze plates (and any later design with an aura), on every bar near you.
+require(WorldFolder:WaitForChild("PlateAura")).start()
+require(WorldFolder:WaitForChild("SkinPreload")).start()
 
 -- Riders on the Cardio room's machines run, cycle, row and ski; Jump hops you off. Visual only.
 local CardioMachineAnimator = require(WorldFolder:WaitForChild("CardioMachineAnimator"))

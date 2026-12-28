@@ -40,6 +40,29 @@ export type Cords = {
 	flames: { { band: string, count: number, from: number, spread: number?, tall: { number }, wide: { number }, off: number, sway: number? } }?,
 	comb: { wall: string, radius: number, tall: number, cell: number?, rows: number?, honeyBand: string, waxBand: string, emptyBand: string, honey: number, wax: number, lid: number }?,
 }
+-- (a dress, server MuscleGown: the drawn pictures of its cloth and which real parts stand out from it)
+-- (a skirt's layer: `cut` = "Crystal" or "Feather" panels, "Tulle" = one cloth all round with `count` points, nil = petals)
+export type GownLayer = { count: number, turn: number, long: number, wide: number, out: number, rect: string, cut: string? }
+export type Gown = {
+	look: string, -- the picture of everything but the singlet, which has the skin's own
+	rects: { [string]: { number } }, -- where each cloth is in it: u from, v from, u to, v to
+	spots: { [string]: { number } }, -- flat colours: a place in it
+	edge: { number }, -- the singlet's binding: a place in the singlet's own picture...
+	sweet: { share: number, spot: { number } }?, -- ...but over the bust, this much of its width, the blouse's
+	skirt: { layers: { GownLayer }, flare: number, sides: number, long: number }?,
+	bow: boolean?,
+	sleeves: string?, -- "Puff", "Crystal", "Feather", "Long"
+	sheer: number?, -- (a long sleeve: how much of the arm shows through it)
+	collar: string?, -- "Bow", "Plain", "Fur"
+	boots: string?, -- the cuff: "Turned", "Fur"
+	blouse: { main: Color3, trim: Color3 }, -- (its plain colours till the pictures are there)
+	fur: { [string]: Fur }?, -- (kind of piece -> the fur on it: rolls round a singlet's openings and a strip down its front, a knee sleeve's top)
+}
+-- (studs: a roll's half width and half height, how far down a knee sleeve it looks for the cloth, half the front strip's width, a button; places in the piece's own picture)
+export type Fur = { rect: { number }, gold: { number }, around: number, wide: number, high: number, deep: number, strip: number, button: number }
+-- A set's own lever belt (server MuscleGown.belt): the picture, half a strap in it, the badge's face, and flat colours for the rest.
+export type Belt = { look: string, rect: { number }, badge: { number }, spots: { [string]: { number } } }
+
 export type Skin = {
 	-- Its SurfaceAppearance in ServerStorage.GearLooks (default.project.json: the picture and glow mask ids), and whether
 	-- those pictures are uploaded yet (until then the piece is plain cloth in its own colours).
@@ -66,6 +89,14 @@ export type Skin = {
 	bands: { [string]: { number } }?,
 	-- ...or, for a skin that is armour: the size of its scales, plates and trims (server MuscleArmour.Look).
 	armour: { [string]: { kind: string, scale: { wide: number, long: number, row: number, high: number }, plate: number, trim: number, rim: number, turns: number } }?,
+	-- ...or, for a skin that is a dress: the drawn cloth and its parts.
+	gown: Gown?,
+	-- ...and its own leather on the lever belt (nil = as `pieces` says, or a plain black one).
+	belt: Belt?,
+	-- (both sides of it are drawn: a skirt, feathers that hang free)
+	twoSided: boolean?,
+	-- The plain shirt's colours under this singlet, instead of the player's own.
+	shirt: { main: Color3, trim: Color3 }?,
 	-- What a coat's cloth, lining and rope are made of (server MuscleSkin.cloth): the band, the part of it, its height in studs.
 	coat: { [string]: { band: string, from: number, to: number, tall: number } }?,
 	-- Sparks rising off the belt and the singlet (the Lava set's embers).
@@ -76,6 +107,12 @@ export type Skin = {
 	gale: boolean?,
 	-- Tall white-gold flames behind every piece and jade sparks over it (the Skyfire set).
 	surge: boolean?,
+	-- A ring of low flame on the floor with white swan feathers in it (Brunhild's dresses; client World/QueenAura).
+	regal: boolean?,
+	-- MODES (Brunhild; the user, 2026-12-25: "make it where the gear changes modes. Like one default mode, then a mode for squat,
+	-- then bench, then deadlift"): lift -> the skin its singlet, sleeves and wraps change into for that lift (server GearModes).
+	-- Looks only. The belt changes with it: the same lever belt in each dress's own leather.
+	modes: { [string]: string }?,
 }
 
 -- On every skinned part (its look is a SurfaceAppearance of this name inside it).
@@ -84,12 +121,25 @@ GearSkinConfig.Tag = "GearSkin"
 GearSkinConfig.SkinAttribute = "SkinName"
 GearSkinConfig.AppearanceName = "GearSkinLook"
 GearSkinConfig.LooksFolder = "GearLooks"
+-- (on a character whose gear has modes: the lift it is dressed for just now, nil = the default mode. Server GearModes writes it)
+GearSkinConfig.ModeAttribute = "GearMode"
+-- (no lift: her miss, the dress has crumbled to a plain singlet, client Meet/QueenFail. What is left of the set: server LifterBodyService)
+GearSkinConfig.AsleepMode = "Asleep"
+GearSkinConfig.AsleepCloth = { main = Color3.fromRGB(142, 118, 104), piping = Color3.fromRGB(104, 84, 74) }
+-- (on the character, server time: a new outfit is not shown before it, client World/MuscleWearGate)
+GearSkinConfig.NotBeforeAttribute = "WearNotBefore"
+-- (in ReplicatedStorage: a copy of every mode's look, so a player's game can load its pictures before the first change)
+GearSkinConfig.ModeLooksFolder = "GearModeLooks"
 
 local ROWS = 1024
 local function spot(i: number): { number }
 	return { (i - 0.5) / 8, 1014 / ROWS }
 end
 
+-- (a part of a dress's picture, three pixels in from its edges)
+local function part(u0: number, v0: number, u1: number, v1: number): { number }
+	return { (u0 + 3) / ROWS, (v0 + 3) / ROWS, (u1 - 3) / ROWS, (v1 - 3) / ROWS }
+end
 -- (a band of the Last Ferry picture, a pixel in from its edges)
 local function band(from: number, to: number): { number }
 	return { (from + 2) / ROWS, (to - 2) / ROWS }
@@ -110,6 +160,28 @@ local GALE_BACK = {
 local FLAT = { { 0, 1 }, { 1, 1 } }
 -- A drum's shell between two hoops: swells a little in the middle.
 local BARREL = { { 0, 0.15 }, { 0.18, 0.7 }, { 0.5, 1 }, { 0.82, 0.7 }, { 1, 0.15 } }
+
+-- (every dress's picture is laid out the same way: art/scripts/make_rose_queen_textures_01.py, make_queen_dresses_textures_01.py)
+local GOWN_RECTS = {
+	Petal1 = part(0, 0, 256, 384), Petal2 = part(256, 0, 512, 384), Petal3 = part(512, 0, 768, 384), Satin = part(768, 0, 1024, 384),
+	Blouse = part(0, 384, 384, 768), Knees = part(384, 384, 704, 768), Boot = part(704, 384, 1024, 768), Wrists = part(0, 768, 384, 960),
+	GoldSatin = part(384, 768, 512, 960), -- (the winter dress: its fur)
+}
+local GOWN_SPOTS = { Gold = { 544 / ROWS, 800 / ROWS }, Boot = { 608 / ROWS, 800 / ROWS }, BootTrim = { 672 / ROWS, 800 / ROWS }, Sole = { 736 / ROWS, 800 / ROWS },
+	Ivory = { 800 / ROWS, 800 / ROWS } }
+
+-- (each dress's belt, in the free corner of its parts picture: art/scripts/make_set_belts_01.py)
+local function gownBelt(look: string): Belt
+	return { look = look, rect = part(512, 832, 1024, 1024), badge = part(832, 768, 960, 832),
+		spots = { Lever = GOWN_SPOTS.Gold, Stitch = GOWN_SPOTS.Gold, Bright = { 976 / ROWS, 784 / ROWS }, Holes = { 976 / ROWS, 816 / ROWS },
+			Lining = { 1008 / ROWS, 800 / ROWS } } }
+end
+-- (Sun Wukong's: a picture of its own, 1024 x 256)
+local KING_BELT: Belt = {
+	look = "KingBelt", rect = { 3 / 1024, 2 / 256, 1021 / 1024, 190 / 256 }, badge = { 3 / 1024, 195 / 256, 125 / 1024, 253 / 256 },
+	spots = { Lever = { 160 / 1024, 224 / 256 }, Stitch = { 160 / 1024, 224 / 256 }, Bright = { 224 / 1024, 224 / 256 },
+		Holes = { 288 / 1024, 224 / 256 }, Lining = { 352 / 1024, 224 / 256 } },
+}
 
 GearSkinConfig.Skins = {
 	Lava = {
@@ -276,25 +348,23 @@ GearSkinConfig.Skins = {
 	-- THE GOLDEN KING SET (Sun Wukong, References/Sun Wukong Study.md; the user, 2026-12-25: "2, king armour"): crimson
 	-- plates, gold scales, cloud curls and jade stones, all of it 3D metal in the shape of each piece (server MuscleArmour).
 	-- No picture lies on the body: the flame gear before it was turned down for that. Only the jade glows. The belt is a
-	-- plain black lever belt.
+	-- lever belt in crimson leather with gold clouds and jade.
 	KingArmour = {
 		look = "KingArmour",
+		belt = KING_BELT,
 		ready = true, -- (art/ui/wukong/king_colour.png, _metal, _rough, _glow, ids in default.project.json)
 		strength = 0.5,
 		breath = 1.2,
 		breathSeconds = 3.4,
 		tint = Color3.fromRGB(120, 255, 190),
-		plain = { Singlet = Color3.fromRGB(206, 140, 36), Belt = Color3.fromRGB(22, 22, 23), Knees = Color3.fromRGB(206, 140, 36), Wrists = Color3.fromRGB(206, 140, 36), Cloth = Color3.fromRGB(168, 12, 20) },
+		plain = { Singlet = Color3.fromRGB(206, 140, 36), Belt = Color3.fromRGB(150, 10, 20), Knees = Color3.fromRGB(206, 140, 36), Wrists = Color3.fromRGB(206, 140, 36), Cloth = Color3.fromRGB(168, 12, 20) },
 		rock = { 0, 248 / ROWS },
 		rockStuds = 4,
 		melt = { 0, 248 / ROWS },
 		meltStuds = 4,
 		heat = 976 / ROWS,
 		spots = { Lever = spot(1), Bright = spot(2), Badge = spot(3), Holes = spot(4), Outer = spot(5), Lining = spot(8), Stitch = spot(6) },
-		pieces = {
-			Belt = { spacing = 0.5, height = { 0.01, 0.01 }, gap = { 0.02, 0.02 }, bare = { 1, 1 }, lumps = 0, drips = 0,
-				dripLength = { 0, 0 }, crust = {}, keep = { Outer = true, Lining = true, Stitch = true, Holes = true, Lever = true, Bright = true, Badge = true }, turns = 1 },
-		},
+		pieces = {},
 		bands = { Gold = band(0, 248), Lacquer = band(256, 504), Scale = band(512, 760), Under = band(768, 944) },
 		armour = {
 			Singlet = { kind = "Singlet", scale = { wide = 0.25, long = 0.27, row = 0.155, high = 0.034 }, plate = 0.085, trim = 0.036, rim = 0.046, turns = 1 },
@@ -328,6 +398,153 @@ GearSkinConfig.Skins = {
 				dripLength = { 0, 0 }, crust = { Body = true, Stripes = true, Accent = true, Edge = true }, turns = 0.5 },
 			Wrists = { closed = true, reach = 1.35, fill = 0.55, spacing = 0.27, height = { 0.03, 0.065 }, gap = { 0.014, 0.02 }, bare = { 0, 0 }, lumps = 0.01, drips = 0,
 				dripLength = { 0, 0 }, crust = { Body = true, Stripes = true, Tail = true }, turns = 0.5 },
+		},
+	},
+	-- BRUNHILD, HER DEFAULT MODE: THE ROSE QUEEN, a dress (server MuscleGown; the user approved the picture
+	-- art/ui/women/brunhild_outfits_03.png 2026-12-25, "Build them"): a rose-red velvet bodice with gold embroidery over an ivory blouse with
+	-- puff sleeves, a skirt of big rose petals, a satin bow at the back, laced boots. Two looks before it were turned down: "just looks like
+	-- a recolor of the sun wukong", then "it just looks like its glued on". The pattern is in the cloth, only real parts of a dress stand out.
+	RoseQueen = {
+		look = "RoseQueen",
+		regal = true,
+		belt = gownBelt("RoseQueenParts"),
+		ready = true, -- (art/scripts/make_rose_queen_textures_01.py, ids in default.project.json)
+		strength = 0,
+		breath = 0,
+		breathSeconds = 4.0,
+		tint = Color3.fromRGB(255, 255, 255),
+		shirt = { main = Color3.fromRGB(214, 192, 154), trim = Color3.fromRGB(206, 160, 74) },
+		twoSided = true,
+		plain = { Singlet = Color3.fromRGB(128, 14, 36), Belt = Color3.fromRGB(112, 14, 34), Knees = Color3.fromRGB(116, 12, 32), Wrists = Color3.fromRGB(116, 12, 32), Cloth = Color3.fromRGB(128, 14, 36),
+			Skirt = Color3.fromRGB(196, 46, 84), Boots = Color3.fromRGB(212, 190, 152) },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, -- (not used by a dress)
+		pieces = {},
+		gown = {
+			look = "RoseQueenParts",
+			rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS },
+			sweet = { share = 0.40, spot = { 72 / ROWS, 1000 / ROWS } },
+			skirt = { flare = 0.60, sides = 0.30, long = 0.12, layers = {
+				{ count = 9, turn = 0.5, long = 1.0, wide = 0.66, out = 0, rect = "Petal3" },
+				{ count = 9, turn = 0, long = 0.84, wide = 0.68, out = 0.075, rect = "Petal2" },
+				{ count = 8, turn = 0.5, long = 0.60, wide = 0.70, out = 0.15, rect = "Petal1" },
+			} },
+			bow = true, sleeves = "Puff", collar = "Bow", boots = "Turned",
+			blouse = { main = Color3.fromRGB(214, 192, 154), trim = Color3.fromRGB(206, 160, 74) },
+		},
+		modes = { Squat = "CrystalPrincess", Bench = "WinterAurora", Deadlift = "SwanMaiden" },
+	},
+	-- THE SANTA SET, out of the Winter Crate (the user, 2026-12-27: "add Christmas's themed gear as well"; picture first: art/ui/winter/
+	-- santa_concept_01.png): red velvet with gold thread and white fur, candy cane sleeves and wraps, a holly belt. The dress system without a dress.
+	Santa = {
+		look = "Santa",
+		belt = gownBelt("SantaParts"),
+		ready = true, -- (art/scripts/make_santa_textures_01.py, ids in default.project.json)
+		strength = 0,
+		breath = 0,
+		breathSeconds = 4.0,
+		tint = Color3.fromRGB(255, 255, 255),
+		plain = { Singlet = Color3.fromRGB(140, 14, 24), Belt = Color3.fromRGB(14, 74, 42), Knees = Color3.fromRGB(176, 90, 92), Wrists = Color3.fromRGB(176, 90, 92), Cloth = Color3.fromRGB(140, 14, 24),
+			Boots = Color3.fromRGB(28, 27, 30) },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, -- (not used by a dress)
+		pieces = {},
+		gown = {
+			look = "SantaParts",
+			rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS },
+			boots = "Fur",
+			blouse = { main = Color3.fromRGB(250, 250, 250), trim = Color3.fromRGB(236, 236, 238) },
+			fur = {
+				Singlet = { rect = part(196, 982, 1020, 1022), gold = { 120 / ROWS, 1000 / ROWS }, around = 56, wide = 0.105, high = 0.075, deep = 0, strip = 0.15, button = 0.075 },
+				Knees = { rect = GOWN_RECTS.GoldSatin, gold = GOWN_SPOTS.Gold, around = 36, wide = 0.10, high = 0.08, deep = 0.16, strip = 0, button = 0 },
+			},
+		},
+	},
+	-- BRUNHILD'S SQUAT DRESS, THE CRYSTAL PRINCESS: cut pink facets with rose-gold seams, crystal panels for a skirt and low on the arms
+	CrystalPrincess = {
+		look = "CrystalPrincess",
+		regal = true,
+		belt = gownBelt("CrystalPrincessParts"),
+		ready = true, -- (art/scripts/make_queen_dresses_textures_01.py, ids in default.project.json)
+		strength = 0,
+		breath = 0,
+		breathSeconds = 4.0,
+		tint = Color3.fromRGB(255, 255, 255),
+		shirt = { main = Color3.fromRGB(206, 146, 162), trim = Color3.fromRGB(206, 132, 104) },
+		twoSided = true,
+		plain = { Singlet = Color3.fromRGB(206, 130, 156), Belt = Color3.fromRGB(176, 84, 112), Knees = Color3.fromRGB(134, 64, 82), Wrists = Color3.fromRGB(134, 64, 82), Cloth = Color3.fromRGB(206, 130, 156),
+			Skirt = Color3.fromRGB(214, 150, 172), Boots = Color3.fromRGB(192, 114, 138) },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, -- (not used by a dress)
+		pieces = {},
+		gown = {
+			look = "CrystalPrincessParts",
+			rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS },
+			sweet = { share = 0.40, spot = { 72 / ROWS, 1000 / ROWS } },
+			skirt = { flare = 0.6, sides = 0.3, long = 0.14, layers = {
+				{ count = 9, turn = 0.5, long = 1.0, wide = 0.62, out = 0, rect = "Petal3", cut = "Crystal" },
+				{ count = 9, turn = 0, long = 0.85, wide = 0.62, out = 0.07, rect = "Petal2", cut = "Crystal" },
+				{ count = 8, turn = 0.5, long = 0.62, wide = 0.64, out = 0.14, rect = "Petal1", cut = "Crystal" },
+			} },
+			sleeves = "Crystal", collar = "Plain", boots = "Turned",
+			blouse = { main = Color3.fromRGB(206, 146, 162), trim = Color3.fromRGB(206, 132, 104) },
+		},
+	},
+	-- BRUNHILD'S BENCH DRESS, THE WINTER AURORA: ice blue, lilac and mint, snowflake lace, sheer long sleeves, a floating tulle skirt, white fur
+	WinterAurora = {
+		look = "WinterAurora",
+		regal = true,
+		belt = gownBelt("WinterAuroraParts"),
+		ready = true, -- (art/scripts/make_queen_dresses_textures_01.py, ids in default.project.json)
+		strength = 0,
+		breath = 0,
+		breathSeconds = 4.0,
+		tint = Color3.fromRGB(255, 255, 255),
+		shirt = { main = Color3.fromRGB(172, 184, 218), trim = Color3.fromRGB(206, 214, 236) },
+		twoSided = true,
+		plain = { Singlet = Color3.fromRGB(146, 156, 212), Belt = Color3.fromRGB(112, 150, 206), Knees = Color3.fromRGB(82, 86, 160), Wrists = Color3.fromRGB(82, 86, 160), Cloth = Color3.fromRGB(146, 156, 212),
+			Skirt = Color3.fromRGB(158, 152, 212), Boots = Color3.fromRGB(196, 200, 216) },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, -- (not used by a dress)
+		pieces = {},
+		gown = {
+			look = "WinterAuroraParts",
+			rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS },
+			sweet = { share = 0.40, spot = { 72 / ROWS, 1000 / ROWS } },
+			skirt = { flare = 0.66, sides = 0.34, long = 0.13, layers = {
+				{ count = 7, turn = 0, long = 1.0, wide = 1, out = 0, rect = "Petal3", cut = "Tulle" },
+				{ count = 7, turn = 0.5, long = 0.86, wide = 1, out = 0.085, rect = "Petal2", cut = "Tulle" },
+				{ count = 9, turn = 0, long = 0.64, wide = 1, out = 0.16, rect = "Petal1", cut = "Tulle" },
+			} },
+			sleeves = "Long", collar = "Fur", boots = "Fur", sheer = 0.34,
+			blouse = { main = Color3.fromRGB(172, 184, 218), trim = Color3.fromRGB(206, 214, 236) },
+		},
+	},
+	-- BRUNHILD'S DEADLIFT DRESS, THE SWAN MAIDEN: white satin with gold feathers in thread, a feather skirt and shoulders from white through coral to gold
+	SwanMaiden = {
+		look = "SwanMaiden",
+		regal = true,
+		belt = gownBelt("SwanMaidenParts"),
+		ready = true, -- (art/scripts/make_queen_dresses_textures_01.py, ids in default.project.json)
+		strength = 0,
+		breath = 0,
+		breathSeconds = 4.0,
+		tint = Color3.fromRGB(255, 255, 255),
+		shirt = { main = Color3.fromRGB(214, 204, 194), trim = Color3.fromRGB(214, 158, 70) },
+		twoSided = true,
+		plain = { Singlet = Color3.fromRGB(214, 204, 194), Belt = Color3.fromRGB(222, 212, 202), Knees = Color3.fromRGB(206, 196, 186), Wrists = Color3.fromRGB(206, 196, 186), Cloth = Color3.fromRGB(214, 204, 194),
+			Skirt = Color3.fromRGB(222, 180, 150), Boots = Color3.fromRGB(210, 200, 190) },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, -- (not used by a dress)
+		pieces = {},
+		gown = {
+			look = "SwanMaidenParts",
+			rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS },
+			sweet = { share = 0.40, spot = { 72 / ROWS, 1000 / ROWS } },
+			skirt = { flare = 0.52, sides = 0.28, long = 0.12, layers = {
+				{ count = 16, turn = 0.5, long = 1.0, wide = 0.64, out = 0, rect = "Petal3", cut = "Feather" },
+				{ count = 16, turn = 0, long = 0.86, wide = 0.64, out = 0.035, rect = "Petal2", cut = "Feather" },
+				{ count = 15, turn = 0.5, long = 0.72, wide = 0.66, out = 0.075, rect = "Petal2", cut = "Feather" },
+				{ count = 14, turn = 0, long = 0.54, wide = 0.68, out = 0.115, rect = "Petal1", cut = "Feather" },
+				{ count = 13, turn = 0.5, long = 0.36, wide = 0.7, out = 0.15, rect = "Petal1", cut = "Feather" },
+			} },
+			sleeves = "Feather", collar = "Plain", boots = "Turned",
+			blouse = { main = Color3.fromRGB(214, 204, 194), trim = Color3.fromRGB(214, 158, 70) },
 		},
 	},
 	-- Honeycomb (Posy Hexham's Golden Hive set): raised wax walls round deep cells, some full of honey that glows.
@@ -364,6 +581,32 @@ GearSkinConfig.Skins = {
 		},
 	},
 } :: { [string]: Skin }
+
+-- `skins` (MuscleWear.Want.skins) as they are in `lift`'s mode, nil = the default one: the skins that have modes change.
+-- The same table when nothing changes.
+function GearSkinConfig.inMode(skins: { [string]: string }?, lift: string?): { [string]: string }?
+	if skins == nil or lift == nil then
+		return skins
+	end
+	local out: { [string]: string } = {}
+	for kind, name in pairs(skins) do
+		local skin = GearSkinConfig.Skins[name]
+		local mode = if skin and skin.modes then skin.modes[lift] else nil
+		out[kind] = if mode and GearSkinConfig.find(mode) then mode else name
+	end
+	return out
+end
+
+-- Whether any of them changes for a lift.
+function GearSkinConfig.hasModes(skins: { [string]: string }?): boolean
+	for _, name in pairs(skins or {}) do
+		local skin = GearSkinConfig.Skins[name]
+		if skin and skin.modes then
+			return true
+		end
+	end
+	return false
+end
 
 -- The skin with this name once its pictures are uploaded, or nil (the piece is then plain cloth).
 function GearSkinConfig.find(name: string?): Skin?

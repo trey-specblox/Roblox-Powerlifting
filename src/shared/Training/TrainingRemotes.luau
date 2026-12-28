@@ -73,6 +73,8 @@ export type MenuState = {
 	statusLine: string,
 	-- A one-off message: a refusal, the CN cap notice, a data error.
 	notice: string?,
+	-- Sent once ever per player: they just hit the day's limit for the first time (TutorialConfig.Lessons.BurntOut).
+	burntOut: boolean?,
 	cnAvailable: boolean,
 	evToday: number?,
 	evCap: number,

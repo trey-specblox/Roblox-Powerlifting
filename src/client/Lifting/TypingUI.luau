@@ -169,13 +169,13 @@ export type Reporter = (events: { Simulation.TokenEvent }) -> ()
 --[[
 	For an input that reacts to whether each press landed, as a phone's LetterPad does
 	(a flash and a sound). A real keyboard has no use for these. onNext, when given, hears
-	the letter to press next (nil when there is none), so the phone's pad can light that
-	key (user 2026-11-24).
+	the letters still to press in this word, the next one first (nil when there is none), and
+	whether the word has just begun, so the phone's pad can show them and light one (LetterPad).
 ]]
 export type Hooks = {
 	onHit: () -> (),
 	onMiss: () -> (),
-	onNext: ((token: string?) -> ())?,
+	onNext: ((coming: { string }?, newWord: boolean) -> ())?,
 }
 
 type Visuals = {
@@ -251,8 +251,8 @@ local lastWrongCount = 0
 local flashUntil = 0
 -- Correct-key count last seen, to tell the hooks about a new hit.
 local lastCorrectCount = 0
--- The next letter last told to the hooks (onNext), so they hear only changes.
-local lastNextToken: string? = nil
+-- Which letter of the pull was last told to the hooks (onNext; 0 = none), so they hear each one once.
+local lastNextIndex = 0
 
 local function build(instructionText: string): Visuals
 	local gui = Instance.new("ScreenGui")
@@ -641,16 +641,21 @@ local function redraw(delta: number)
 		current.cursor.Visible = false
 	end
 
-	-- The letter to press next, for an input that shows it (the phone's LetterPad lights that key).
+	-- The letter to press next, for an input that shows it (the phone's LetterPad lights a button).
 	if hooks ~= nil and hooks.onNext ~= nil then
-		local nextToken: string? = nil
+		local coming: { string }? = nil
+		local place = 1
 		if activeCue ~= nil and not done and markCurrent then
 			local cue = challenge.cues[activeCue]
-			nextToken = cue and cue.tokens[expected - (cueFirstToken[activeCue] or 1) + 1]
+			place = expected - (cueFirstToken[activeCue] or 1) + 1
+			if cue and cue.tokens[place] then
+				coming = table.move(cue.tokens, place, #cue.tokens, 1, {})
+			end
 		end
-		if nextToken ~= lastNextToken then
-			lastNextToken = nextToken
-			hooks.onNext(nextToken)
+		local nextIndex = if coming then expected else 0
+		if nextIndex ~= lastNextIndex then
+			lastNextIndex = nextIndex
+			hooks.onNext(coming, place == 1)
 		end
 	end
 
@@ -722,7 +727,7 @@ function TypingUI.run(challenge: TypingChallengeType, report: Reporter, hooks: H
 	pendingEvents = {}
 	lastWrongCount = 0
 	lastCorrectCount = 0
-	lastNextToken = nil
+	lastNextIndex = 0
 	flashUntil = 0
 	markCurrent = true
 	phaseClock = os.clock()

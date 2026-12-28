@@ -105,6 +105,25 @@ EntranceConfig.Entrances = {
 		hypeSoundtrack = "rbxassetid://129847098554631",
 		from = "Wukong",
 	},
+	-- The Warrior Queen set's (References/Brunhild Study.md): out of a gate of fire, her shield dragged after her (client Meet/QueenWalk).
+	ThroughTheFire = {
+		name = "THROUGH THE FIRE",
+		walkAnimationId = "rbxassetid://87197265679464",
+		walkSpeed = 3.5,
+		hypeAnimationId = "",
+		hypeSeconds = 2.8,
+		quickSetup = "FireIn",
+		rise = { seconds = 8.3, movesAt = 0.4, short = 6.4, turned = true, aside = 13 },
+		rarity = "Legendary",
+		description = "A ring of fire opens like a gate and you walk out of it. Four worn-out men drag your shield after you. It gets away from them. You stop it with one hand, and you do not look round.",
+		leaveGood = "BeltLeave",
+		leaveMiss = "ShieldLeave",
+		acted = "ThroughTheFire",
+		picture = "rbxassetid://91783735920131",
+		walkSoundtrack = "rbxassetid://138380181978892",
+		hypeSoundtrack = "rbxassetid://112666900244937",
+		from = "Brunhild",
+	},
 	-- The Gold Gale set's (References/Haruki Senpu (Naruto) Study.md): no walk either. The loaders go up in smoke and copies of
 	-- the lifter load the bar (client Meet/SenpuWalk).
 	ManyHands = {
@@ -249,7 +268,7 @@ EntranceConfig.Entrances = {
 
 -- The order they are listed in (the admin panel).
 -- The gear sets' own (won at Hype Man's spin, all Legendary: LoadoutConfig.spinPool; not in Order, so never on a computer lifter).
-EntranceConfig.SetOrder = { "ThroughTheMist", "OnTheBeat", "TheLongDark", "ManyHands", "OneLeap" }
+EntranceConfig.SetOrder = { "ThroughTheMist", "OnTheBeat", "TheLongDark", "ManyHands", "OneLeap", "ThroughTheFire" }
 -- A scene that never hears of its lifter arriving ends itself after this long.
 EntranceConfig.ActedMostSeconds = 45
 
@@ -259,7 +278,7 @@ EntranceConfig.ActedMostSeconds = 45
 -- (`from`: whose set it is, as above: its theme plays on over it, SetThemeConfig)
 -- (`carried`: nothing out of sight: from `movesAt` on the server walks the body back to the waiting spot under the scene, which lasts
 --  as long as the walk does, `seconds` at the most)
-export type Leave = { acted: string, seconds: number, movesAt: number, soundtrack: string?, from: string?, carried: boolean? }
+export type Leave = { acted: string, seconds: number, movesAt: number, soundtrack: string?, from: string?, carried: boolean?, settles: number? } -- (settles: seconds the scene goes on once a carried lifter is there)
 EntranceConfig.Leaves = {
 	-- (not off the platform: the bar back in the rack and out from under it, StationAnimationConfig.QuickReracks)
 	ShadowRack = { acted = "DarkRack", seconds = 2.4, movesAt = 0, soundtrack = "rbxassetid://118257382698987" },
@@ -275,6 +294,12 @@ EntranceConfig.Leaves = {
 	-- on the knees; the scream, the fist; the headband tied again; a smoke bomb
 	-- THE GOLDEN KING SET'S (client Meet/WukongLeaves). The bar back in the rack in two snaps of cloud
 	CloudRack = { acted = "CloudRack", seconds = 2.4, movesAt = 0 },
+	-- (THE WARRIOR QUEEN SET'S: the bar back in the rack in two blooms of flame, client Meet/QueenWalk)
+	FireRack = { acted = "FireRack", seconds = 2.4, movesAt = 0 },
+	-- she walks back at once, and on the way past a strap brings one of the men along on her shoulder (client Meet/QueenLeaves)
+	BeltLeave = { acted = "BeltLeave", from = "Brunhild", seconds = 24, movesAt = 0, carried = true, soundtrack = "rbxassetid://102660559550445" },
+	-- after a miss: asleep on her shield over four men's heads, and tipped onto her feet where she waits (client Meet/QueenFail)
+	ShieldLeave = { acted = "ShieldLeave", from = "Brunhild", seconds = 24, movesAt = 0.35, carried = true, settles = 1.50, soundtrack = "rbxassetid://109171324761492" },
 	-- two fingers to the brow, and gone (user 2026-12-25: "his final yell, then instant transmissions out")
 	CloudLeave = { acted = "CloudLeave", from = "Wukong", seconds = 2.3, movesAt = 0.80, soundtrack = "rbxassetid://80336056587365" },
 	-- the last rock kicked away, and off with the tail lashing
@@ -283,7 +308,7 @@ EntranceConfig.Leaves = {
 } :: { [string]: Leave }
 
 -- The scene over a quick re-rack (above), by the set-up's name (StationAnimationConfig.QuickReracks).
-EntranceConfig.RackScenes = { ShadowStep = "ShadowRack", PuffIn = "PuffRack", LeapIn = "CloudRack" } :: { [string]: string }
+EntranceConfig.RackScenes = { ShadowStep = "ShadowRack", PuffIn = "PuffRack", LeapIn = "CloudRack", FireIn = "FireRack" } :: { [string]: string }
 
 EntranceConfig.Order = {
 	"Default", "Swagger", "ArmUp", "Hype", "Airplane", "Stomp", "RaiseRoof", "CrowdLift", "SuperHeavy", "WarCry",

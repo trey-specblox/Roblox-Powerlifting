@@ -368,8 +368,9 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 	end
 	TweenService:Create(cover, TweenInfo.new(DARK_SECONDS), { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0 }):Play()
 	for _, top in ipairs({ true, false }) do
-		make("Frame", { Name = "Bar", AnchorPoint = Vector2.new(0.5, if top then 0 else 1), Position = UDim2.fromScale(0.5, if top then 0 else 1),
-			Size = UDim2.fromScale(1.2, BAR), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 3, Parent = gui })
+		-- (160 past the edge: a phone's safe area starts below the top of the glass)
+		make("Frame", { Name = "Bar", AnchorPoint = Vector2.new(0.5, if top then 0 else 1), Position = UDim2.new(0.5, 0, if top then 0 else 1, if top then -160 else 160),
+			Size = UDim2.new(1.2, 0, BAR, 160), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 3, Parent = gui })
 	end
 	local function words(name: string, y: number, height: number, colour: Color3): TextLabel
 		local label = make("TextLabel", { Name = name, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5),

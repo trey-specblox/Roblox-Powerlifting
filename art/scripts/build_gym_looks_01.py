@@ -10,6 +10,7 @@
 #                its back, slim orange trousers, wrapped forearms and shins, a lever belt (References/Haruki Senpu (Naruto) Study.md).
 #   KingJacket   Sun Wukong (Goku): a slim sleeveless crimson jacket with jade edges, a stand-up collar and jade knots, a jade
 #                sash with one long end, slim black trousers, white wraps on forearms and shins (References/Sun Wukong Study.md).
+#   QueenDress   Brunhild: a wine red training dress, ivory front, petal skirt edged in gold (References/Brunhild Study.md).
 # The women's are fitted on the game's own 53 kg body, the men's on the 83 kg one; no body is reshaped. The 53 kg body has
 # the same proportions, 0.811 the size, so it is fitted at the big one's size (every tool here works in its studs) and
 # export_outfit_data.py takes it back down (the rig's "fit_scale").
@@ -17,6 +18,7 @@
 #
 #   LOOK=Scrubs blender -b --gpu-backend opengl --python art/scripts/build_gym_looks_01.py
 # writes LOOK_OUT (default art/blender/GymLook_<LOOK>_01.blend). REF_COARSE=1.8 for a quick look.
+import math
 import os
 import sys
 
@@ -24,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import senpu_mark  # noqa: E402
 
 LOOK = os.environ["LOOK"]
-WOMAN = LOOK in ("TrackJacket", "Scrubs", "SpaWrap", "Jersey")
+WOMAN = LOOK in ("QueenDress", "TrackJacket", "Scrubs", "SpaWrap", "Jersey")
 UP = 5.0956 / 4.1322 if WOMAN else 1.0
 os.environ["STAFF_KIND"] = LOOK
 os.environ["STAFF_OUT"] = os.environ.get("LOOK_OUT", r"D:\Powerlifting Roblox\art\blender\GymLook_%s_01.blend" % LOOK)
@@ -809,7 +811,126 @@ def king_jacket():
     trainers((20, 20, 23), (214, 160, 58))
 
 
-BUILD = {"KingJacket": king_jacket, "Shinobi": shinobi, "TrackJacket": track_jacket, "Scrubs": scrubs, "SpaWrap": spa_wrap, "Jersey": jersey, "Hoodie": hoodie, "Varsity": varsity}
+def queen_dress():
+    """Brunhild off the platform (References/Brunhild Study.md): a training dress, wine red with an ivory front, a skirt of two rounds of
+    petals edged in gold, a gold waist with an ivory bow behind, wine tights, ivory trainers. Nothing of her set shows: that is her secret."""
+    WINE, IVORY, GOLD, DEEP = (150, 18, 44), (250, 242, 226), (224, 172, 70), (92, 12, 34)
+    o, T, S = top(NAME, SK, "Bodice", WINE, W - 0.05, 0.040, (0.03, 0.05, 0.03), sleeves=dict(SHORT, segs=[("UpperArm", 0.15, 0.94, 0.34, 0.075)], drape=0.3),
+                  hang_z=SH - 0.45, slope=0.0, drape=0.12, sides=0.0, close=0.35, budget=3600, smooth=3.5)
+    even_out(o, -9.0)
+    J = lambda P: T.outer(P, cut=False)
+    tights, outer, legs = pants("Tights", DEEP, W + 0.02, A + 0.02, 0.022, 0, True, seat_ease=0.022, budget=2600)
+    # the front in ivory, wide at the neck and narrow at the waist, a gold line down each edge
+    side_ = lambda C: np.abs(C[:, 0]) - (0.15 + 0.17 * np.clip((C[:, 2] - W) / (SH - W), 0, 1.2) ** 1.5)
+    ahead = lambda C: np.where(C[:, 1] < 0, 1.0, -1.0)
+    line = paint(o, "FrontLine", GOLD, lambda C: np.where(C[:, 1] < 0, 0.045 - side_(C), -1.0))
+    panel = paint(line, "FrontPanel", IVORY, lambda C: -side_(C)) if line else None
+    bpy.context.view_layer.update()
+    stand_collar("Collar", GOLD, J, (0.03, 0.05, 0.03), 0.040, r=0.034, gap=0.0)
+    cuffs("CuffIvory", IVORY, S, "UpperArm", 0.40, 0.50, thick=0.045)
+    cuffs("CuffGold", GOLD, S, "UpperArm", 0.475, 0.535, thick=0.058)
+    hem_band("Waist", GOLD, J, W - 0.03, W + 0.13, thick=0.030)
+
+    # how far out her hips and tights reach, all the way round and down (never less further down: cloth falls straight)
+    TURNS, DOWNS = 96, 24
+    levels = np.linspace(W + 0.12, HJ - 0.45, DOWNS)
+    angles = np.linspace(-math.pi, math.pi, TURNS, endpoint=False)
+    reach = np.linspace(1.9, 0.05, 260)
+    outline = np.zeros((DOWNS, TURNS))
+    for i, z in enumerate(levels):
+        A2, R2 = np.meshgrid(angles, reach, indexing="ij")
+        P = np.stack([np.sin(A2).ravel() * R2.ravel(), -np.cos(A2).ravel() * R2.ravel(), np.full(A2.size, max(z, HJ - 0.05))], 1).astype(np.float32)
+        f = outer(P)
+        if z > W - 0.10:
+            f = np.minimum(f, J(P))
+        hit = (f < 0).reshape(A2.shape)
+        outline[i] = np.where(hit.any(1), reach[hit.argmax(1)], 0.1)
+        if i:
+            outline[i] = np.maximum(outline[i], outline[i - 1])
+    ring = np.exp(-0.5 * (np.minimum(np.arange(TURNS), TURNS - np.arange(TURNS)) / 5.0) ** 2)
+    ring /= ring.sum()
+    for i in range(DOWNS):
+        soft = np.real(np.fft.ifft(np.fft.fft(outline[i]) * np.fft.fft(ring)))
+        outline[i] = np.maximum(soft, outline[i] - 0.02) if levels[i] < W - 0.12 else np.maximum(soft, outline[i])
+
+    def body_out(a, z):
+        u = ((a + math.pi) / (2 * math.pi) * TURNS) % TURNS
+        v = np.clip((levels[0] - z) / (levels[0] - levels[-1]) * (DOWNS - 1), 0, DOWNS - 1.001)
+        u0, v0 = np.floor(u).astype(int) % TURNS, np.floor(v).astype(int)
+        fu, fv, u1 = u - np.floor(u), v - v0, (u0 + 1) % TURNS
+        return (outline[v0, u0] * (1 - fu) + outline[v0, u1] * fu) * (1 - fv) + (outline[v0 + 1, u0] * (1 - fu) + outline[v0 + 1, u1] * fu) * fv
+
+    def cloth_out(a, z, low, start, flare, count, turn):
+        t = np.clip((W + 0.02 - z) / (W - low), 0, 1.3)
+        on = np.clip(t / 0.22, 0, 1)
+        return body_out(a, z) + 0.012 + (start - 0.012) * on * on * (3 - 2 * on) + flare * t ** 1.15 + 0.060 * t * np.cos((a + turn) * count)
+
+    # the skirt: rounds of petals that stand away from her more and more
+    def round_(item, rgb, low, start, flare, count, turn, budget):
+        def petals(P):
+            a = np.arctan2(P[:, 0], -P[:, 1]) + turn
+            fold = np.cos(a * count)
+            r = np.sqrt(P[:, 0] ** 2 + P[:, 1] ** 2)
+            d = np.abs(r - cloth_out(a - turn, P[:, 2], low, start, flare, count, turn)) * 0.86 - 0.018
+            hem = low + 0.13 * (1 - np.sqrt(np.clip(0.5 + 0.5 * fold, 0, 1)))
+            return smax(d, smax(hem - P[:, 2], P[:, 2] - (W + (0.05 if turn == 0 else -0.14)), 0.01), 0.01)       # (the under one begins inside the upper one)
+        return piece(NAME, item, "LowerTorso", petals, (-2.0, -1.9, low - 0.1), (2.0, 1.9, W + 0.15), rgb, [["LowerTorso"]], budget, 0.013, smooth=3), (low, count, turn)
+    under, how1 = round_("SkirtUnder", IVORY, HJ - 0.44, 0.040, 0.26, 7, math.pi / 7, 2300)
+    over, how2 = round_("SkirtOver", WINE, HJ - 0.18, 0.085, 0.26, 7, 0.0, 2300)
+    # (it moves as the thighs under it do: each point takes the weights of the nearest ones of the tights)
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(tights.data.vertices))
+    for v in tights.data.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    names = [g.name for g in tights.vertex_groups]
+    for o_ in (under, over):
+        o_.vertex_groups.clear()
+        groups = {n: o_.vertex_groups.new(name=n) for n in names}
+        for v in o_.data.vertices:
+            c = v.co.copy()
+            c.z = min(c.z + 0.10, W - 0.02)
+            total = {}
+            for _, index, far in tree.find_n(c, 10):
+                for g in tights.data.vertices[index].groups:
+                    total[names[g.group]] = total.get(names[g.group], 0) + g.weight / (far + 0.05)
+            whole_ = sum(total.values())
+            for n, w in total.items():
+                groups[n].add([v.index], w / whole_, "REPLACE")
+    for o_, item, (low, count, turn) in ((over, "OverEdge", how2), (under, "UnderEdge", how1)):
+        def edge(C, low=low, count=count, turn=turn):
+            fold = np.cos((np.arctan2(C[:, 0], -C[:, 1]) + turn) * count)
+            return low + 0.13 * (1 - np.sqrt(np.clip(0.5 + 0.5 * fold, 0, 1))) + 0.050 - C[:, 2]
+        paint(o_, item, GOLD, edge)
+    bpy.context.view_layer.update()
+    # the bow behind: two loops, a knot and two short ends
+    bz = W + 0.05
+    back = lambda P, far: np.where(P[:, 1] > 0, np.abs(J(np.stack([P[:, 0], P[:, 1], np.maximum(P[:, 2], W + 0.02)], 1)) - far), 9.0)
+
+    def loops(P):
+        x = np.abs(P[:, 0])
+        tall = 0.05 + 0.13 * np.sin(np.clip(x / 0.44, 0, 1) * math.pi * 0.62)
+        d = smax(np.abs(P[:, 2] - bz - 0.05 * x) - tall, smax(x - 0.44, 0.03 - x, 0.02), 0.04)
+        return smax(d, back(P, 0.10 + 0.05 * np.sin(np.clip(x / 0.44, 0, 1) * math.pi)) - 0.032, 0.03)
+
+    def ends(P):
+        t = np.clip((bz - P[:, 2]) / 0.62, 0, 1)
+        x = np.abs(P[:, 0]) - (0.05 + 0.12 * t)
+        d = smax(np.abs(x) - (0.055 + 0.035 * t), smax((bz - 0.62 + np.abs(x) * 0.6) - P[:, 2], P[:, 2] - bz, 0.01), 0.01)
+        a = np.arctan2(P[:, 0], -P[:, 1])
+        r = np.sqrt(P[:, 0] ** 2 + P[:, 1] ** 2)
+        gap = np.abs(r - (cloth_out(a, P[:, 2], HJ - 0.18, 0.085, 0.26, 7, 0.0) + 0.070)) * 0.86 - 0.018
+        return np.where(P[:, 1] > 0, smax(d, gap, 0.01), 9.0)
+    piece(NAME, "BowLoops", "LowerTorso", loops, (-0.6, 0.0, bz - 0.35), (0.6, 1.9, bz + 0.35), IVORY, [["LowerTorso"]], 900, 0.010)
+    piece(NAME, "BowEnds", "LowerTorso", ends, (-0.5, 0.0, bz - 0.8), (0.5, 2.1, bz + 0.1), IVORY, [["LowerTorso"]], 600, 0.010)
+    piece(NAME, "BowKnot", "LowerTorso", lambda P: np.where(P[:, 1] > 0, np.sqrt((P[:, 0] / 1.0) ** 2 + ((P[:, 2] - bz) / 1.15) ** 2 + ((J(P) - 0.11) / 0.9) ** 2) - 0.082, 9.0),
+          (-0.25, 0.0, bz - 0.25), (0.25, 1.9, bz + 0.25), GOLD, [["LowerTorso"]], 320, 0.008)
+    trainers((250, 242, 226), (224, 172, 70))
+    cloth = whole(o, line, panel)
+    print_on(cloth, "BackPrint", "CENTRAL", SH - 0.62, 0.85, back=True, rgb=(250, 242, 226))
+
+
+BUILD = {"QueenDress": queen_dress, "KingJacket": king_jacket, "Shinobi": shinobi, "TrackJacket": track_jacket, "Scrubs": scrubs, "SpaWrap": spa_wrap, "Jersey": jersey, "Hoodie": hoodie, "Varsity": varsity}
 body()
 bpy.data.objects[NAME + "Rig"]["fit_scale"] = 1.0 / UP
 BUILD[LOOK]()

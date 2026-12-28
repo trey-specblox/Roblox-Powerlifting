@@ -93,19 +93,36 @@ function GearStats.crate(id: any): GearStatsConfig.Crate?
 	return nil
 end
 
--- What this crate gives: its rarity by the odds (with the opener's `luck` applied, LuckConfig.rarityOdds: the server
--- passes the player's; 1 or nil = the plain odds), with one of its item's looks. `forced` = this rarity whatever the odds
--- (the admin panel and Studio tests).
-function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: number?, forced: string?): Piece
-	local slotId = crate.slot
+-- The looks this crate's item can come out with at this rarity: the ones kept for it (a Legendary is always a set's piece), else
+-- any ordinary one. Each is as likely as the others.
+function GearStats.crateLooks(crate: GearStatsConfig.Crate, rarity: string): { string }
 	local category: string? = crate.category
 	if category == nil then
 		for _, slot in ipairs(WornGearConfig.Slots) do
-			if slot.id == slotId then
+			if slot.id == crate.slot then
 				category = slot.category
 			end
 		end
 	end
+	local own: { string } = {}
+	local looks: { string } = {}
+	for _, item in ipairs(ShopConfig.Items) do
+		-- (a reward-only look, the TTT singlet, never comes out of a crate)
+		if item.category == category and not item.rewardOnly then
+			if item.onlyRarity == rarity then
+				table.insert(own, item.id)
+			elseif item.onlyRarity == nil then
+				table.insert(looks, item.id)
+			end
+		end
+	end
+	return if #own > 0 then own else looks
+end
+
+-- What this crate gives: its rarity by the odds (with the opener's `luck` applied, LuckConfig.rarityOdds: the server
+-- passes the player's; 1 or nil = the plain odds), with one of its item's looks. `forced` = this rarity whatever the odds
+-- (the admin panel and Studio tests).
+function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: number?, forced: string?): Piece
 	local pick = random:NextNumber()
 	local rarity = GearStatsConfig.Rarities[1].id
 	local odds = LuckConfig.rarityOdds(GearStatsConfig.Rarities, luck or 1)
@@ -120,21 +137,8 @@ function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: numb
 	if forced and GearStats.rarity(forced) then
 		rarity = forced
 	end
-	-- Its look: one kept for this rarity (a Legendary is always a set's piece), else any ordinary one.
-	local own: { string } = {}
-	local looks: { string } = {}
-	for _, item in ipairs(ShopConfig.Items) do
-		-- (a reward-only look, the TTT singlet, never comes out of a crate)
-		if item.category == category and not item.rewardOnly then
-			if item.onlyRarity == rarity then
-				table.insert(own, item.id)
-			elseif item.onlyRarity == nil then
-				table.insert(looks, item.id)
-			end
-		end
-	end
-	local from = if #own > 0 then own else looks
-	return { slot = slotId, rarity = rarity, look = from[random:NextInteger(1, #from)] }
+	local from = GearStats.crateLooks(crate, rarity)
+	return { slot = crate.slot, rarity = rarity, look = from[random:NextInteger(1, #from)] }
 end
 
 -- Whether a saved inventory has passed the coach's test for this suit (GAME_DESIGN §35.12).

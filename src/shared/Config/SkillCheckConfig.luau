@@ -126,7 +126,11 @@ end
 	The shared profile. PROVISIONAL playtest values; see the status note at the top
 	of this file before treating any of them as settled.
 
-	Resulting hit windows, in milliseconds the needle spends inside the target:
+	GENTLER, PASS 5 (user 2026-12-27: "my friends keep struggling at the lifts, even the beginner part"): a slower ring and a
+	wider band. Untrained, the time inside the target is now, in ms (pass 4's in the table below):
+		difficulty   0:670  10:570  20:460  35:330  50:240  65:170  80:120  90:90  100:60
+
+	Pass 4's hit windows, in milliseconds the needle spends inside the target:
 
 		difficulty   attempt   untrained   raw 2.5k   raw 100k
 		        20       67%      229 ms       393        658
@@ -147,6 +151,9 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	-- Degrees per second the needle travels.
 	needleSpeed = {
 		--[[
+			(PASS 5 above: these are pass 4's reasons; its table was
+				0:170  10:200  20:240  35:305  50:400  65:500  80:585  90:645  100:715)
+
 			PLAYTEST PASS 4. Three passes of shrinking the target did not make the
 			check feel harder, because the limiting factor was not the window size
 			but how PREDICTABLE a slow needle is: there is ample time to track it
@@ -163,15 +170,15 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 				0:150  10:175  20:200  35:240  50:280  65:330  80:390  90:440  100:520
 		]]
 		fromDifficulty = linear({
-			{ x = 0, y = 170 },
-			{ x = 10, y = 200 },
-			{ x = 20, y = 240 },
-			{ x = 35, y = 305 },
-			{ x = 50, y = 400 },
-			{ x = 65, y = 500 },
-			{ x = 80, y = 585 },
-			{ x = 90, y = 645 },
-			{ x = 100, y = 715 },
+			{ x = 0, y = 120 },
+			{ x = 10, y = 135 },
+			{ x = 20, y = 160 },
+			{ x = 35, y = 210 },
+			{ x = 50, y = 270 },
+			{ x = 65, y = 335 },
+			{ x = 80, y = 400 },
+			{ x = 90, y = 450 },
+			{ x = 100, y = 510 },
 		}),
 		-- Below 1.0: better technique slows the needle down.
 		fromTechnique = linear({
@@ -193,6 +200,9 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	-- it the execution succeeds, outside it fails.
 	targetArc = {
 		--[[
+			(PASS 5 above; pass 4's table was
+				0:57  10:56  20:55  35:54.5  50:53  65:45  80:37.5  90:31  100:22)
+
 			PLAYTEST PASS 4. Every value here is DERIVED, not chosen: it is the
 			target window multiplied by the new needle speed at that difficulty.
 
@@ -215,15 +225,15 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 				pass 3   0:50  10:49  20:46  35:43  50:37  65:29.7 80:25  90:21  100:16
 		]]
 		fromDifficulty = linear({
-			{ x = 0, y = 57 },
-			{ x = 10, y = 56 },
-			{ x = 20, y = 55 },
-			{ x = 35, y = 54.5 },
-			{ x = 50, y = 53 },
-			{ x = 65, y = 45 },
-			{ x = 80, y = 37.5 },
-			{ x = 90, y = 31 },
-			{ x = 100, y = 22 },
+			{ x = 0, y = 80 },
+			{ x = 10, y = 77 },
+			{ x = 20, y = 74 },
+			{ x = 35, y = 69 },
+			{ x = 50, y = 65 },
+			{ x = 65, y = 57 },
+			{ x = 80, y = 48 },
+			{ x = 90, y = 40.5 },
+			{ x = 100, y = 31 },
 		}),
 		--[[
 			Above 1.0: better technique widens the zone. The 1.80 ceiling is a
@@ -276,13 +286,13 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 				0:1.30  20:1.10  50:0.85  65:0.70  80:0.58  90:0.50  100:0.42
 		]]
 		fromDifficulty = linear({
-			{ x = 0, y = 1.30 },
-			{ x = 20, y = 1.05 },
-			{ x = 50, y = 0.62 },
-			{ x = 65, y = 0.52 },
-			{ x = 80, y = 0.45 },
-			{ x = 90, y = 0.42 },
-			{ x = 100, y = 0.39 },
+			{ x = 0, y = 1.50 },
+			{ x = 20, y = 1.30 },
+			{ x = 50, y = 0.85 },
+			{ x = 65, y = 0.70 },
+			{ x = 80, y = 0.58 },
+			{ x = 90, y = 0.52 },
+			{ x = 100, y = 0.47 },
 		}),
 		fromTechnique = linear({
 			{ x = 10, y = 1.00 },

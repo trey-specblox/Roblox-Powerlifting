@@ -85,6 +85,18 @@ ItemIconConfig.Icons = {
 	wukong_wrist_wraps = "rbxassetid://137445152080073",
 	wukong_form = "rbxassetid://125188386559911",
 	wukong_circlet = "rbxassetid://138495473349304",
+	-- the Warrior Queen set's (the same script, brunhild)
+	brunhild_belt = "rbxassetid://97987167364195",
+	brunhild_singlet = "rbxassetid://136495383203667",
+	brunhild_sleeves = "rbxassetid://99545098602890",
+	brunhild_wrist_wraps = "rbxassetid://112239585441829",
+	brunhild_crown = "rbxassetid://127380874264950",
+	-- the Winter Crate's Christmas gear (the same script, santa)
+	santa_belt = "rbxassetid://122143464100090",
+	santa_sleeves = "rbxassetid://119181889040972",
+	santa_wrist_wraps = "rbxassetid://75010890879190",
+	santa_singlet = "rbxassetid://73008170645566",
+	santa_hat = "rbxassetid://100537207740456",
 } :: { [string]: string }
 
 function ItemIconConfig.icon(itemId: string): string?

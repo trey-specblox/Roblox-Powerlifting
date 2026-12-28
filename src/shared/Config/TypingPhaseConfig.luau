@@ -179,7 +179,12 @@ end
 --[[
 	The shared profile. PROVISIONAL.
 
-	Resulting experience:
+	GENTLER (user 2026-12-27: "the deadlift typing game might be a little too hard because a lot of my friends are just ass at
+	typing"): much more time, less sag, and a wrong letter costs half. Letters a second needed now, the old figures below:
+		50% 0.7   80% 1.1   90% 1.4   100% 1.6   105% 1.9   110% 2.1
+	The words are shorter too (TypingContentConfig), and a phone presses four big letters instead (client LetterPad).
+
+	Experience BEFORE that:
 
 		attempt  diff  target  window  sag  miss | chars | required |  WPM
 		    80%    32      35     8.0  2.0   2.0 |     9 |  1.59/s  |   19
@@ -219,13 +224,13 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	duration = {
 		fromDifficulty = linear({
-			{ x = 0, y = 6.5 },
-			{ x = 32, y = 8.0 },
-			{ x = 45, y = 9.0 },
-			{ x = 65, y = 10.0 },
-			{ x = 80, y = 11.0 },
-			{ x = 95, y = 12.0 },
-			{ x = 100, y = 12.4 },
+			{ x = 0, y = 9.0 },
+			{ x = 32, y = 11.0 },
+			{ x = 45, y = 12.5 },
+			{ x = 65, y = 14.5 },
+			{ x = 80, y = 16.0 },
+			{ x = 95, y = 17.0 },
+			{ x = 100, y = 17.5 },
 		}),
 		minimum = 3.0,
 	},
@@ -239,13 +244,13 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	sagPerSecond = {
 		fromDifficulty = linear({
-			{ x = 0, y = 1.5 },
-			{ x = 32, y = 2.0 },
-			{ x = 45, y = 2.3 },
-			{ x = 65, y = 2.6 },
-			{ x = 80, y = 3.3 },
-			{ x = 95, y = 4.1 },
-			{ x = 100, y = 4.4 },
+			{ x = 0, y = 0.8 },
+			{ x = 32, y = 1.2 },
+			{ x = 45, y = 1.4 },
+			{ x = 65, y = 1.7 },
+			{ x = 80, y = 2.2 },
+			{ x = 95, y = 2.8 },
+			{ x = 100, y = 3.0 },
 		}),
 		minimum = 0.4,
 	},
@@ -272,11 +277,11 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	mistakePenalty = {
 		fromDifficulty = linear({
-			{ x = 0, y = 1.5 },
-			{ x = 32, y = 2.0 },
-			{ x = 65, y = 4.0 },
-			{ x = 95, y = 6.0 },
-			{ x = 100, y = 6.4 },
+			{ x = 0, y = 0.5 },
+			{ x = 32, y = 1.0 },
+			{ x = 65, y = 2.0 },
+			{ x = 95, y = 3.0 },
+			{ x = 100, y = 3.2 },
 		}),
 		minimum = 0.5,
 	},

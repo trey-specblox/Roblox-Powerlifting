@@ -33,6 +33,7 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperations"))
 local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService"))
+local BattlePassService = require(script.Parent:WaitForChild("BattlePassService"))
 
 local DailyRewardService = {}
 
@@ -186,6 +187,7 @@ function DailyRewardService.start()
 		local outcome, claimed = PlayerDataService.claimDailyReward(player, grants, os.time())
 		if outcome == "Claimed" then
 			tellItems(player, grants)
+			BattlePassService.earn(player, { Daily = 1 })
 		end
 		return { outcome = outcome or "Rejected", day = claimed, view = viewFor(player),
 			got = if outcome == "Claimed" then grants else nil }

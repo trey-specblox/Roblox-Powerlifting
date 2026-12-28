@@ -3,6 +3,12 @@
   "tree": {
     "$className": "DataModel",
 
+    "ReplicatedFirst": {
+      "First": {
+        "$path": "src/first"
+      }
+    },
+
     "ReplicatedStorage": {
       "Shared": {
         "$path": "src/shared"
@@ -56,6 +62,15 @@
       },
       "GearLooks": {
         "$className": "Folder",
+        "PlatesSpaceRock": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://125517506241804",
+            "NormalMapContent": "rbxassetid://103464231391693",
+            "RoughnessMapContent": "rbxassetid://85468972023913",
+            "EmissiveMaskContent": "rbxassetid://119942890474348"
+          }
+        },
         "Lava": {
           "$className": "SurfaceAppearance",
           "$properties": {
@@ -88,6 +103,15 @@
             "EmissiveMaskContent": "rbxassetid://102933900629676"
           }
         },
+        "KingBelt": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://71991528748089",
+            "MetalnessMapContent": "rbxassetid://100187646661419",
+            "RoughnessMapContent": "rbxassetid://71617263626861",
+            "EmissiveMaskContent": "rbxassetid://72679421658519"
+          }
+        },
         "KingArmour": {
           "$className": "SurfaceAppearance",
           "$properties": {
@@ -95,6 +119,96 @@
             "MetalnessMapContent": "rbxassetid://110800147687432",
             "RoughnessMapContent": "rbxassetid://130505530162890",
             "EmissiveMaskContent": "rbxassetid://119595474931911"
+          }
+        },
+        "Santa": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://116356829561889",
+            "MetalnessMapContent": "rbxassetid://125784435875332",
+            "RoughnessMapContent": "rbxassetid://123105718749711"
+          }
+        },
+        "SantaParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://132365747514387",
+            "MetalnessMapContent": "rbxassetid://70611857994519",
+            "RoughnessMapContent": "rbxassetid://75403286581771"
+          }
+        },
+        "BarFairyLights": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://110074243416462",
+            "NormalMapContent": "rbxassetid://125315205460087",
+            "RoughnessMapContent": "rbxassetid://110429746149114",
+            "MetalnessMapContent": "rbxassetid://101938303809461",
+            "EmissiveMaskContent": "rbxassetid://139470587710027"
+          }
+        },
+        "RoseQueen": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://110809873855621",
+            "MetalnessMapContent": "rbxassetid://99462583855872",
+            "RoughnessMapContent": "rbxassetid://107291575873236"
+          }
+        },
+        "RoseQueenParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://79236274319216",
+            "MetalnessMapContent": "rbxassetid://104720783692923",
+            "RoughnessMapContent": "rbxassetid://93899496433054"
+          }
+        },
+        "CrystalPrincess": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://134080979712991",
+            "MetalnessMapContent": "rbxassetid://96973820506117",
+            "RoughnessMapContent": "rbxassetid://120734573046987"
+          }
+        },
+        "CrystalPrincessParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://98576860334003",
+            "MetalnessMapContent": "rbxassetid://95260240245784",
+            "RoughnessMapContent": "rbxassetid://139139612711340"
+          }
+        },
+        "WinterAurora": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://107850124107863",
+            "MetalnessMapContent": "rbxassetid://101383562837081",
+            "RoughnessMapContent": "rbxassetid://137530370924619"
+          }
+        },
+        "WinterAuroraParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://81709202940208",
+            "MetalnessMapContent": "rbxassetid://92196759133279",
+            "RoughnessMapContent": "rbxassetid://131886801439121"
+          }
+        },
+        "SwanMaiden": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://129616595112628",
+            "MetalnessMapContent": "rbxassetid://123350436931411",
+            "RoughnessMapContent": "rbxassetid://101426338128197"
+          }
+        },
+        "SwanMaidenParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://105689306272643",
+            "MetalnessMapContent": "rbxassetid://97878039319073",
+            "RoughnessMapContent": "rbxassetid://88325884949420"
           }
         },
         "LivingStone": {

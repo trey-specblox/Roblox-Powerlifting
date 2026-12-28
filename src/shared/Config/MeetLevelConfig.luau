@@ -81,7 +81,8 @@ MeetLevelConfig.Titles = {
 ]]
 MeetLevelConfig.ChampionBadge = {
 	-- The game-wide counter's DataStore and key. NEVER RENAME: the count would start again at 1.
-	CounterStore = "StateChampionCounter",
+	-- (Done once, 2026-12-27, with the reset of every save, PlayerDataService: no badge was left to share a number with.)
+	CounterStore = "StateChampionCounter_2",
 	CounterKey = "Count",
 	-- Studio counts on its own key, so test wins never use up live numbers (Studio numbers can repeat live ones).
 	StudioCounterKey = "StudioCount",

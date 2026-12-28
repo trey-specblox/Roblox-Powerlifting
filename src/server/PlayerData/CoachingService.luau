@@ -90,6 +90,8 @@ end
 	no total: nothing counts), `lines` the result screen's lines (one is added per trial judged).
 ]]
 function CoachingService.meetFinished(player: Player, current: any, lifter: any, totalKg: number?, lines: { string })
+	-- (a new player's first day waits for their first meet, with a total or without: TutorialConfig)
+	PlayerDataService.did(player, "Meet")
 	if totalKg == nil or typeof(current) ~= "table" or typeof(lifter) ~= "table" then
 		return
 	end
@@ -331,6 +333,14 @@ function CoachingService.start()
 		local MeetFigures = require(ServerFolder:WaitForChild("Meet"):WaitForChild("MeetFigures") :: any)
 		local folder = Instance.new("Folder")
 		folder.Name = CoachingConfig.FiguresFolder
+		-- The gym owner's own figure too (user 2026-12-01: the four coaches' approved look), named by his id. First: a new
+		-- player's dream needs him dressed (World/TutorialDream).
+		local owner = CoachingConfig.Owner
+		local _, ownerFigure = MeetFigures.build(folder, "Coach", Vector3.zero, Vector3.new(0, 0, -5), nil,
+			{ tag = owner.title, build = owner.body })
+		if ownerFigure then
+			ownerFigure.Name = CoachingConfig.OwnerId
+		end
 		for _, lift in ipairs(CoachingConfig.Lifts) do
 			local coach = QuestConfig.Coaches[lift]
 			if coach then
@@ -340,13 +350,6 @@ function CoachingService.start()
 					figure.Name = lift
 				end
 			end
-		end
-		-- The gym owner's own figure too (user 2026-12-01: the four coaches' approved look), named by his id.
-		local owner = CoachingConfig.Owner
-		local _, ownerFigure = MeetFigures.build(folder, "Coach", Vector3.zero, Vector3.new(0, 0, -5), nil,
-			{ tag = owner.title, build = owner.body })
-		if ownerFigure then
-			ownerFigure.Name = CoachingConfig.OwnerId
 		end
 		folder.Parent = ReplicatedStorage
 	end)

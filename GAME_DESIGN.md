@@ -2225,13 +2225,17 @@ button for the lifter, for anyone already in that hall, or for anyone lifting in
 **How the lift games are played (user, 2026-11-05; built):** a tap anywhere on a phone or the
 left mouse button on a computer works every press game: the squat's bar, the bench's mashing and
 holds, and every skill check, which also still takes Space. There is no on-screen button to find.
-On a phone the deadlift's letters sit above the keyboard. That keyboard is the game's own, not the
-phone's (user, 2026-11-05: the phone's keys are so small they cause typos): a normal QWERTY layout with
-much taller keys, all 26 letters always in their usual places, and **the key to press next GLOWS, one
-letter at a time** (changed by the user 2026-11-24: "on mobile make it where the letter the lifter needs to press,
-glows, one by one it glows"; until then it was not marked). Same
-words, time limit and penalties as typing on a computer. A computer, or a phone with a real keyboard
-attached, still types as before.
+**A phone's deadlift is four big letters (user, 2026-12-27: friends "are just ass at typing too and they played on mobile",
+"mobile playerse shoulder just have a easier game"; after trying two buttons: "for the mobile keyboard do four letters";
+built):** two under each thumb, the word's own letters in mixed places, and the one to press lights up. Another letter
+counts as a wrong key. Same words, time limit and penalties. It
+replaces the game's own phone keyboard (2026-11-05, glowing key 2026-11-24). A computer, or a phone with a real keyboard
+attached, still types.
+
+**Easier for everyone, more so for beginners (user, 2026-12-27: "my friends keep struggling at the lifts, even the beginner
+part so you might have to make it easier"; built) [PROVISIONAL numbers]:** a longer moment for the final press, fewer
+letters and mashes, a calmer squat marker. A new lifter's difficulty is about half (x0.55 up to a 35 kg Competition Number
+on that lift) and returns to normal at 100 kg.
 
 **Build order** (one step at a time, each tested before the next):
 1. The meet itself: sign-up desk, timer, weigh-in, rounds, referees, placing and
@@ -5409,6 +5413,43 @@ The user wants **lots of cosmetics** that players chase for their own sake
 - **Plate designs and barbell designs:** new. They show on the player's own
   bar when they lift, at the training racks and on the meet platform.
 
+**Plate designs, bar skins and Christmas gear (built 2026-12-27).** User, 2026-12-27: "Make the battlepass 100 tiers, add a few
+crates in the free pass, add more in the premium pass, add bar skins to the crate, and add Christmas's themed gear as well the
+deep freeze should be the exclusive premium skin at the end, you should add like a aura for the deep freeze, like a frozen air
+aura". Blender models with the sizes of the real plates and bar, pictures in `art/plates/` and `art/bars/`:
+- **DEEP FREEZE (ice plates) is the exclusive premium reward at the very end, level 100 [APPROVED]. It has a frozen air aura
+  [APPROVED idea; its look is Claude's until the user has seen it]:** cold air pours off the plates to the floor, thin strands
+  rise from them, snowflakes fall, frost grows on the floor under each side, and there is a quiet ice sound. It stays at the plates and
+  never covers the lifter. Everyone near sees it.
+- **The season's crate, the WINTER CRATE, holds plates, bar skins, Christmas gear AND normal gear. CHANGED BY THE USER, 2026-12-27:**
+  "Make the winter crate give you duplicates, let's make the winter gear rare, so add a normal stuff to the crate, let's make the
+  normal legendaries a little bit less rare for the Christmas crate and make the Christmas stuff the legendary rare drop, and we can
+  add a cool Christmas Santa factory cutscene for the Christmas stuff".
+  - **Duplicates [APPROVED].** Gear you already have comes again as a second piece (wear it or scrap it, 8,000 coins). Plates or a bar
+    you already have can't be used twice, so they pay 8,000 coins [PROVISIONAL].
+  - **Normal gear [APPROVED]**, any item of the five coin crates. Chances [PROVISIONAL]: Common 45%, Uncommon 26%, Rare 14%, Epic 5%,
+    normal Legendary 2% (a coin crate has 1%): a Lava piece, with its own Lava scene.
+  - **Christmas things are the Legendary drop [APPROVED]**, 8% together [PROVISIONAL]: Fresh Baked 0.9, Ugly Sweater 0.8, Yule Log 0.8,
+    Gift Wrapped 0.7, Candy Cane bar 0.7, wraps 0.7, sleeves 0.7, Holly Belt 0.6, Space Rock 0.5, Icicle 0.5, Fairy Lights 0.4,
+    Santa Hat 0.4, Santa Singlet 0.3. About 1.4 of them in a pass's 17 crates; 76% of players with premium get at least one, 34% on the free row.
+  - **Christmas gear has the numbers of a Legendary; the four pieces are the SANTA SET with the same full-set bonus as the Lava set
+    [PROVISIONAL].** The hat is looks only. Its belt is the usual 10 mm lever belt, in holly green leather.
+  - Luck does not change this crate's chances.
+- **THE SANTA FACTORY SCENE [idea APPROVED; look and timing Claude's until the user has seen it].** User: "a north pole and goes inside a
+  huge Christmas factory where you can see the Christmas gear be manufactured", Santa "a jolly happy man". North pole at night, through
+  the big doors, along the line where the gear is pressed, striped and hammered, a giant powerlifter Santa boxes yours ("HO HO HO! You've
+  been lifting ALL year! This one's YOURS!"), the box opens, it lands on you (or your bar), and the light throws you back out of the
+  crate. About 37 seconds. It plays the first time you get each Christmas thing; a repeat lands on the reel. A piece of gear has REPLAY SCENE in
+  the Inventory.
+- The real chances show on WHAT'S INSIDE (in the pass and in the Inventory, before opening) and in the Index.
+  WHAT'S INSIDE lists everything: the Christmas things first, then every normal item from the five coin crates with its own
+  chance (user 2026-12-27: "for the normal gear area, just add all of the normal stuff").
+
+**How they work (players see them once the pass is live).** A plate design changes the plates and collars, a bar skin the bar; never the
+weight, and one of each can be on together. The Inventory's SKINS tab has USE / TAKE OFF; the choice is saved. While its owner is at a
+training rack or on the meet platform their bar has their skins and everyone sees them; the next lifter gets their own, or the
+CENTRAL ones. A new season gets its own crate in `PlateDesignConfig.Crates`.
+
 Open questions:
 
 - How each kind is earned: the Shop, meet rewards, the Gym-Express pass
@@ -5435,6 +5476,9 @@ is a free section and premium section"):**
   exclusive plate design.
 - **Seasonal crates** (for example Christmas crates for Christmas skins) come only from the pass, or are bought
   directly with Robux; **the odds are shown before buying** (Roblox's rule for paid random items).
+  BEFORE PREMIUM IS SOLD: the game must also ask Roblox's PolicyService (`ArePaidRandomItemsRestricted`) and not sell crates
+  (alone or inside premium) to players in countries where paid random items are not allowed. BUILT 2026-12-27: they see no
+  offer, and every crate and celebration spin shows each thing's chance.
 - **After maxing premium:** more coins, crates and similar (the user first wanted bonus gains there; agreed with
   Claude's push-back that paid stat gains would be pay to win). Also **a few skip-cooking-cooldown passes**.
 - **Plate colours:** designs need not keep the IPF plate colours readable (user): the screen above the lifter shows
@@ -5447,11 +5491,36 @@ is a free section and premium section"):**
 - NOTE (Claude): coins and cooking skips from the paid track are not cosmetic; the guardrail above now applies to
   direct lifting power (no stats, CN or gains from the pass).
 
+**BUILT and LIVE since 2026-12-27 (version 2768). The 45-day countdown starts only when the user says the game is released
+(user: "when i say the game is released, then start the countdown of the battlepass event timer").** The numbers and names below
+are Claude's proposals, not approved:
+- **Season 1 "WINTER LIFT"**, 45 days, **100 levels [APPROVED, user 2026-12-27: "Make the battlepass 100 tiers"]** of 500 pass XP
+  each. A new season starts everybody at 0.
+- **Pass XP comes from playing:** first meet of the day 300, every meet finished with a total 200, a good lift 30, winning
+  a meet 150, a coach's quest 250, a gym job 150, a legendary set's quest 400, the daily reward 100, training 10 a minute
+  (300 a day at most). A usual day is about 1,900, nearly four levels, so level 100 takes about 26 such days.
+- **CRATES ON THE ROWS (user, 2026-12-27: "dont have premium give normal crates, give that to the free pass", "make it where the
+  free lifters get the same amount of winter crates", "make sure the premium players can get the free winter crates and their
+  premium golden winter crates"):** 25 season crates on each row, on the same levels: Winter Crates on free, Golden Crates on
+  premium. Gear crates only on the free row. Premium players get both rows.
+- **Free row in all:** 15,000 coins, 15 gear crates, 3 cook skips, **25 Winter Crates**, the title "Winter Lifter".
+- **Premium row in all:** 144,750 coins, 7 cook skips, **25 Golden Crates**, the title "Winter Legend" (level 50), the Deep
+  Freeze plates at level 100. (The coins, cook skips and gear crate count are Claude's: [PROVISIONAL].)
+- **After level 100 (premium):** every 2,000 XP gives 5,000 coins, and every third time a Golden Crate.
+- **TWO CHRISTMAS CRATES (user, 2026-12-27: "a normal christmas crate, and a golden christmas crate, so people who get premium
+  just have a higher chance to get the good loot"):** the Winter Crate is on the free row, the Golden Crate on the premium row
+  and in PREMIUM PLUS. The same things inside, only the chances differ. [PROVISIONAL] chances: a Christmas legendary 20%
+  (Winter Crate 8%), normal gear Legendary 5% (2%), Epic 10% (5%), Rare 20% (14%), Uncommon 25% (26%), Common 20% (45%).
+- **Rewards nobody collected** are paid out as 500 coins each when the season ends (never more than collecting them).
+- **BUYING PREMIUM: BUILT 2026-12-27 (user: "Yes, finish it"). PRICES APPROVED by the user the same day:**
+  **PREMIUM PASS 599 Robux; PREMIUM PLUS 749 Robux** = premium, half the pass at once (50 levels) and 5 event crates ("premium
+  plus lets make it give players half the battlepass, + 5 event crates"). PLUS is sold only up to level 50. Claude's rules, not yet
+  confirmed by the user: premium is for one season; bought twice or too late, it is kept for the next season.
+- Never CN, stats or gains.
+
 Open questions:
 
-- A free track as well as the paid one?
-- How players move up the pass (for example points from training and meets).
-- Season length and price.
+- The price of a season crate bought directly (selling one directly isn't built).
 - Whether exclusive items ever come back.
 
 ### 35.4 The meet ladder: [APPROVED by the user, 2026-10-31; designed in §35.8]
@@ -5930,6 +5999,15 @@ suits each need a worn model made in Blender.
 **The coach says his two lines out loud (user 2026-12-23):** "like someone who sees potential like a scout ... like someone
 waiting for the user to get strong enough and now is the time." Each of the four coaches in his own voice; the answers
 show when he has finished speaking.
+
+### 35.13 The blacksmith, cursed gear: [IDEA, user 2026-12-27; the FIRST UPDATE AFTER RELEASE, not designed, not built]
+The user: "im going to add like a blacksmith type thing where players can go and take normal crate items and do like a curse on
+their gear where it makes another lift harder, but the benefits outweigh the bad. Which will lead to players wanting to unlock
+the good legendaries from the crates." and "the blacksmith idea will be the first update after release".
+- What is decided: normal crate gear only; a curse makes another lift harder; the good side is bigger than the bad side.
+- Why: it gives crates a purpose, so many free crates in the battle pass are fine.
+- To ask before building: what a curse costs, whether it can be taken off, whether the curse is chosen or random (random and
+  paid would need its chances shown), how it counts at meets and for records, and how it sits beside DripStone (§35.12).
 
 ## 36. The State Championship: its own venue (user, 2026-11-01)
 
@@ -8010,6 +8088,8 @@ longevity. These are the user's decisions; the numbers are **[TBD]** until each 
 
 ### 40.3 Unboxing: the user's design (user, 2026-11-19; the LAVA SET is BUILT 2026-12-23, in the project and tested in Studio, not published; design study in References/Unboxing Study.md)
 
+(2026-12-27: the Winter Crate's Christmas things have their own scene, the Santa factory: §35.2.)
+
 The user's decisions after reading the first unboxing study. Numbers and details are **[TBD]** until it is designed.
 
 | Topic | Decision |
@@ -9346,6 +9426,14 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 | Noor | Massage room | Works on a guest's legs | Teal scrubs with a stethoscope, ginger bun, cat-eye glasses |
 | A guest | Massage table | Lies face down (no talk) | Purple tank, shorts, black man bun |
 | Wren | Spa desk, on a low step | Folds a towel | Sage spa wrap with a clay sash, blonde braids, a pink lily |
+| Milo (new, 2026-12-26) | Media Room | Records a show at the microphone | Mustard top, brown hair, headphones |
+| Tess (new, 2026-12-26) | Classroom | Writes in a notebook, stops to think | Mint tank, purple leggings, two afro puffs with braids |
+| Ryo (Ichigo) | THE DOJO (the old Spare Room) | Cuts a straw roll with his great blade | His own set look |
+| Haruki (Naruto) and two copies | Warm-up room | Punch rope-bound posts | His own set look |
+| Sun Wukong | W Chews, by the red carpet | Eats on his cloud, three towers of bowls | His own set look |
+| Brunhild | The brick plaza outside | Presses her stone on one palm | Rose training dress |
+
+**Spread out and busy (user, 2026-12-26; BUILT, the user has not tested it):** "You can keep NPCS inside the gym, just dont have them overlapping ... Where there are multiple rooms without any npcs, you can also start filling in rooms with stuff that the npcs can be doing, like how sun wukong is eating at the cafe, i like that he looks interactive, do that with the other npcs." And: "i dont want our main gym to be loaded with npcs"; they may be in rooms, the Kitchen, W Chews and the plaza; Sun Wukong belongs in W Chews. So: one person or one group per spot, never crowded, each doing something that fits the place.
 
 - **Talking:** "Talk" (E) opens the coaches' dialogue: a greeting, then work first when there is some, their questions, "Bye." (three answers at most).
 - **JOBS (user, 2026-12-23: "give them random quest for the lifter that improves their gains or gives them coins, or gives them stuff like a cooking cooldown skip"):** everyone who talks has three jobs of their own; each UTC day a player gets one of the three from each person, at random. "Need a hand?" shows the job and what it pays, "I'm on it!" takes it. A yellow **!** over a person: they have a job. A green **?**: go there to be paid. The job is on the quest list with how far it is.
@@ -9388,7 +9476,11 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 - **His miss:** "he does a awkward walk back then does his failure animation, lets not have any awkward moments". As the bar wins he goes up in smoke and comes out in front, going down on his knees at once: no walk.
 - **His celebration** is 4.9 seconds (was 9.4). **His exit after a good lift:** "just have it where he walks back to the door on the shoulders of the clones": carried the real way back to the door, no smoke and no cut; there the copies burst and the last steps are his own.
 
-**Three men, three women (user, 2026-12-25):** "Let's do a female anime characters let's do 3 of them, so we have 3 boy bundles 3 girl bundles". The men: Ryo Tachi (Ichigo), Haruki Senpu (Naruto), Sun Wukong. The women are not picked yet. After them the user wants a loading screen, a tutorial, the battle pass finished and the plate weight skins.
+**Three men, three women (user, 2026-12-25):** "Let's do a female anime characters let's do 3 of them, so we have 3 boy bundles 3 girl bundles". The men: Ryo Tachi (Ichigo), Haruki Senpu (Naruto), Sun Wukong. The women: girly, each with a big feat; Claude proposes originals of our own instead of an Erza copy (user, same day: "let's do Ezra, we might just have to make original characters make it girly, anime girls don't really have feats"). The first is **Brunhild**, from the 800-year-old legend, approved 2026-12-25 (`References/Brunhild Study.md`); the other two are not picked yet. **Her gear changes for each lift** (user, 2026-12-25: "make it where the gear changes modes. Like one default mode, then a mode for squat, then bench, then deadlift. fits the character as well"): the four dresses named at the end of this paragraph. **Every set has shapes of its own, never an earlier set's in new colors** (user, 2026-12-25, on her first gear: "this just looks like a recolor of the sun wukong."). **Details are part of the garment, never pieces attached on top of it, and the women's sets must be pretty to girls** (user, 2026-12-25, on her second gear: "it just looks like its glued on", "these sets are not even pretty for a female audience"; the pearl look is dropped). It changes by itself when she takes the bar, a ring of fire runs up her body, and the default is back about 2 seconds after the lift. Looks only: no lift is easier in any mode. [BUILT, NOT PUBLISHED; nothing pays the set yet] After them the user wants a loading screen, a tutorial, the battle pass finished and the plate weight skins. Approved 2026-12-25 ("Build them"): Brunhild wears four dresses that change by themselves, Rose Queen every day, Crystal Princess for the squat, Winter Aurora for the bench, Swan Maiden for the deadlift (`art/ui/women/brunhild_outfits_03.png`). [ALL FOUR BUILT, NOT PUBLISHED] The change itself must match her (user, 2026-12-25: "make sure you make the changing modes for the gear to match the character"): inside the ring of fire each dress brings something of its own, rose petals, crystal splinters, snow or swan feathers, with its own sound [the choice of what flies is Claude's, PROVISIONAL]. **A set's belt matches the set** (user, 2026-12-25, on plain black belts on Brunhild and Sun Wukong: "Yes, theme them"): always the same 10 mm lever belt in shape, size, place and CENTRAL badge, but in the set's own leather and metal; Brunhild's changes with her dress. [BUILT, approved in pictures ("Looks good", 2026-12-25), NOT PUBLISHED]
+
+**Brunhild's scenes (user approved the plan with "Build them", 2026-12-25; details in `References/Brunhild Study.md`):** walk-out THROUGH THE FIRE (she walks out of a gate of fire, four worn-out spotters drag her giant shield after her); an aura AROUND HER (user: "now its just a long flat aura on the floor, it should be around the character"): strands of light streaming up behind her outline from her feet to over her head, ribbons racing round her, a small whirl at her feet and a shape that bursts out of it, by the dress a rose, crystal, snowflake or wheel of feathers; it never lies over her and stays low when she lies on the bench, with white swan feathers falling from above (the user turned a ring of flame down the same day: "its just a calm effect not a vfx aura"); a celebration of about 5 seconds with one shout, a proud battle cry (user's pick, 2026-12-25; four spotters can barely carry her stone, changed by the user from the legend's twelve; she catches it on one hand); the spotters do not vanish afterwards (user 2026-12-25: "the spotters shoudnt disappear, they should like try to walk it out", "it should be like a background thing", "it shoudnt increase or decrease the celebrations ... The character needs to be going back while the spotters are trying to lift it away"): while she walks back at once, they stagger off behind her with the stone, drop it, and run back to their places, with no camera of their own and no added time; a calm exit with a tied-up spotter over her shoulder (built 2026-12-26: no camera of its own, no added time; the other three carry the stone out; he is set down in the warm-up room, still tied); a miss in one shot (built 2026-12-26, user: "Yes, build her miss": the fire goes out, the dress crumbles to a plain singlet, a yawn and an enchanted sleep, still frowning, carried out on her shield by four spotters; in the warm-up room she wakes and her dress is back; no ordinary fail before it, no walk); one theme song that never stops from the walk-out to the exit.
+
+**Brunhild's quests and powers (built 2026-12-26 after "Finish Brunhild"; same rules as the other character sets):** her three moves come from the spin at Hype Man and open her quests at her spot in the plaza: 3 for 3 on the squat in 5 meets (knee sleeves), on the bench in 5 (wrist wraps), on the deadlift in 5 (belt), 9 for 9 in 3 meets (singlet), 10 minutes of cardio (crown, +15 technique on the squat). Every other number is the shared one for a character's set. Her powers after a rep (crystals, northern lights, swan feathers) are looks only.
 
 **Claude's details [PROVISIONAL]:** a character's move is never won twice; once every one of a kind is owned, a Legendary roll lands on the next rarity down, and the card's odds say so. Characters who are not in the gym (Halden) are not in the spin. Replaces the 2026-12-24 morning rule that the jobs gave the moves (§40.3 notes, `References/Anime Sets Work Order.md`).
 
@@ -9419,3 +9511,77 @@ The strongman's boosters, scrap, mystery gifts and cheering are times ten too, a
 **Technique is shown in one bigger unit everywhere** (ten times the real number): gear (Common +10, a character's gear +50, a suit +150), the Stats page and the racks (a new lifter 100, the top just under 1,000). The real strength of everything is unchanged; the tables in §35.12 and §49 give the real numbers. Competition Numbers stay in real kilograms.
 
 **The pace it keeps** (the user's own targets: a dedicated player breaks records in about 2 months, §40.1; a daily player reaches the top rank in about 3 months, §41.2). Checked 2026-12-24 with the live formulas, 59 and 83 kg: record-level strength on about day 60 training fully, meets every day, a coach and a 30% food boost; day 84 without the boosts; day 125 meets only; day 250 training only.
+
+## 51. The loading screen (user, 2026-12-26) [BUILT, not live]
+
+The user: "For the loading screen i think we need to actually make our thumbnail first", then, with the six thumbnails final, "Yes, loading screen next".
+
+**Claude's details [PROVISIONAL]:**
+- The six thumbnails full screen, one at a time in a random order, drifting slowly and fading into each other.
+- The loading bar is our own barbell, used like a loading circle. **DECIDED (user, 2026-12-26):** "the bar keeps adding reds, n then resets back to no reds, like the normal rotating loading circle but for the barbell, no noises", and "make it smooth, not choppy as well". So: red plates slide on in pairs, eight a side, then all slide off, over and over; no kilos, no sound. (Replaces the first bar, which filled as the game loaded.)
+- One short tip at a time. Tips only say what is true in the game now (same facts as the Index).
+- It stays until the lifter is dressed and standing there: at least 3.5 seconds, PLAY NOW after 15, never longer than 45. Nothing opens under it; Daily Rewards comes about 8 seconds after it is gone.
+
+## 52. The opening: the dream and the first day (user, 2026-12-26) [LIVE since version 2737, 2026-12-27]
+
+**DECIDED by the user:** "I want players to immediately be put into a high energy meet, with the gym owner telling him what to do", as "a cutscene cinematic tutorial" ("i dont want it to be so simple i want them excited"). The player is their own future self, at Nationals, the Gym Owner hyped and yelling over the crowd. Then "once there screen flashes i want them to wake up like they were dreaming, i want the character to urgently get up and then the next screen is them infront the gym then for the rest of the gameplay they should play normally then stuff just pops up letting them know what to do". Part one teaches the minigames; part two is "just them playing the game and understanding everything about it like to join a meet, stats, unboxing, cooking". "the game should be very generous at the beginning where the gym owners gives them a lot of free stuff".
+
+**The dream.** One squat, one bench, one deadlift with the real minigames, on their future body (105 kg class, fully trained, gold singlet). The screen shows 400, 280 and 420 kg; the game underneath is as hard as their real first weight. Then champion, a white flash, waking up late in bed, out of the door, in front of the gym. SKIP is always there, and asks first: a warning sound and every reward still to be won, added up; KEEP GOING or SKIP ANYWAY (user 2026-12-27). Skipping the dream costs no reward, and it says so.
+
+**The dream's lifts (user's test, 2026-12-26):** "Squat and bench in normal gear with big normal celebrations, then he transforms into Sun Wukong for the last deadlift" (so it shows what a player can become). "You need to make the lifts more exciting you need to add insane celebrations".
+
+**The first day EXPLAINS (user's test, 2026-12-26):** "this tutorial was very boring and confusing", "this is a tutorial should be clarification not forcing the lifter to just do what you say". The Gym Owner's voice: "Hyped and friendly", clear enough to follow. Besides the small card with an arrow, he explains each thing in short pages with NEXT, a gold box round what he means, and says why he gives every gift.
+
+| Step | What he explains | The gift [PROVISIONAL amounts] |
+|---|---|---|
+| The dream | the three minigames | 2,000 coins |
+| Train at a rack | training raises your numbers; the three kinds of training | 1,000 coins |
+| Look at your stats | the three lifts, the total, technique, THE GOAL (total, ranks, State, Nationals) | 1,000 coins |
+| Open a crate | why gear matters; rarities | the crate (Belt Crate) is free |
+| Lift a Local meet | the attempts, the weight, the suggestions, make or miss, the lights, what a meet pays, gym records | 2,000 coins |
+| Meet the chef at W Chews | a scene: the Gym Owner introduces the chef, why steaks, how cooking works | - |
+| Eat a steak | the boost | 25 steaks, free |
+| Take a job from somebody with a ! | talk, do it, go back, get paid | 5,000 coins and 3 spins |
+
+**The first meet is ALONE (user, 2026-12-26):** "make sure the lifters first meet is alone so you can explain these records, and bonuses". Stepping on any Local floor starts it at once in a hall of its own: no other lifters, no computer lifters, no clock while choosing. It pays as a solo meet does (no titles, gym records or rare drops).
+
+**Also decided in that test:** spotters have the muscle bodies, not cartoon ones; Sun Wukong sits at a table in W Chews; the player leaves the bedroom through the door; wrist wraps look like wraps. **MUSIC** ("we definitely need more music", "You make it now"): a song for the gym, the plaza, W Chews and the meets (MusicConfig), quiet under voices and lifts, silent in cutscenes, with an on/off button beside the coins that is remembered.
+
+**Second test (user, 2026-12-26), decided and built:**
+- **Never silence:** "why would it be just silence while the lifter lifts, also there needs to be music after they lift it cant just be a silence anytime". The meets' song plays through the dream, every lift and after it (louder than before, under the voices only quieter); a set's own song takes over without a gap; the lobby's song is already on while the player wakes up. This replaces "silent in cutscenes" above for the dream.
+- **The gym's music is chill** ("i also dont like the gym music change that, to something chill"): two slow tracks, GymChill and GymNight.
+- **The referee has a voice** for every command: SQUAT, RACK, START, PRESS, RACK, DOWN (deadlift: only DOWN), in the dream, Mock Meets and every meet.
+- **The Golden King does not fly in** for the dream's deadlift ("your already at the bar, so no point in flying"). His giant ape stands in front of the stage's wall, whole.
+- **The steak page** shows what 0, 25 and 250 steaks do to training, as three bars.
+- **Walking is faster:** 22 studs a second (it was 16; MovementConfig) [PROVISIONAL number].
+- **The Gym Owner is in his office** on the main hall's left side. "Can you tell me more?" opens the Index, which "needs to have EVERYTHING USEFUL"; also "How do I get to Nationals?". New Index pages: ROAD TO NATIONALS and STUCK? READ THIS. The first day's last step is visiting him (1,000 coins).
+- **Brunhild stands inside the plaza** (the Community Center building), not outside.
+- **The coach says the teaching pages out loud** ("tutorial has a lot of reading, so add a voice from the coach"): every page is spoken in the Gym Owner's voice, hyped and friendly, with the music quieter under him.
+
+**Third test (user, 2026-12-26), decided and built 2026-12-27:**
+- **A new player has the beginner's body** ("make sure this is not the beginner body its too strong looking").
+- **BURNT OUT instead of explaining "CN today"** ("I changed my mind"): the first time a lift reaches the day's limit, the
+  coach says the lifter is burnt out on it for today, and suggests training single stats at the training racks, or meets for
+  more money. Once per player.
+- **The meet's weight pages** explain the numbers.
+- **The first crate shows a legendary as "???"** with its real odds. (It does not promise one.)
+- **The Gym Owner sits behind a big desk with his legs up**; the coaches' rooms each have something going on ("they cant
+  just be boring").
+- **Songs rotate**: four in the gym, three in the plaza, two in W Chews, three in the meets (MusicConfig.Places).
+
+**Claude's details [PROVISIONAL]:**
+- Only brand-new players get it. (A miss in the dream used to be lifted once more and then went on anyway; since 2026-12-27 it must be made, see "Fourth test".)
+- The step is saved: leaving and coming back carries on. The server pays each gift once.
+- No other window opens by itself during the first day (Daily Rewards keeps its "!").
+- The gifts are given by the server, never asked for by the player's own game.
+- Admin panel: REPLAY TUTORIAL.
+
+**Fourth test (user and friends, 2026-12-27), decided and built [LIVE since version 2752]:**
+- **The dream's lifts must be made** ("make sure the user has to actually complete the lift before moving on"): a miss is
+  tried again, with a tip, and gets easier each time.
+- **The first crate's gold ??? only flashes by** ("it is supposed to just flash by not be in there face").
+- **Leaving the rack is clear** ("people get confused when they are told to start a meet, but they have to click stop
+  training at the rack"): the card says to press STOP TRAINING first and points at it; MEET and TELEPORT also free them.
+- **A path of arrows on the floor** ("change the arrow thing to a path thing", then "that paths ugly make it arrows not just
+  a big square"): separate golden arrows lead to each place, with no strip under them and no light at the end. The
+  small arrow stays only for buttons on the screen.

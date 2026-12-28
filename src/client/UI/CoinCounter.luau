@@ -68,7 +68,7 @@ function CoinCounter.start()
 	local pops = Instance.new("Frame")
 	pops.Name = "Pops"
 	pops.BackgroundTransparency = 1
-	pops.Position = UDim2.fromOffset(CORNER + BADGE_WIDTH + 12, CORNER)
+	pops.Position = UDim2.fromOffset(CORNER + BADGE_WIDTH + 62, CORNER) -- (past the music button, World/MusicPlayer)
 	pops.Size = UDim2.fromOffset(280, BADGE_HEIGHT)
 	pops.Parent = gui
 	gui.Parent = player:WaitForChild("PlayerGui")

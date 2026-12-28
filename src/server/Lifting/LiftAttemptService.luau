@@ -65,6 +65,7 @@ local DifficultyResolver = require(DifficultyFolder:WaitForChild("DifficultyReso
 local ModifierRegistry = require(ModifiersFolder:WaitForChild("ModifierRegistry"))
 local ModifierSet = require(ModifiersFolder:WaitForChild("ModifierSet"))
 local ModifierChannel = require(ModifiersFolder:WaitForChild("ModifierChannel"))
+local NewLifterHelp = require(Shared:WaitForChild("Progression"):WaitForChild("NewLifterHelp"))
 local ScaleChallenge = require(Shared:WaitForChild("Progression"):WaitForChild("ScaleChallenge"))
 local GearStats = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("GearStats"))
 
@@ -585,7 +586,8 @@ end
 	(GAME_DESIGN 33.4). Returns false and the reason when no attempt was started.
 ]]
 function createAttempt(player: Player, liftName: string, requestedPercent: number?, weightKg: number?,
-	onFinished: ((LiftAttempt.AttemptVerdict) -> ())?, isCompetition: boolean, onPhase: PhaseObserver?): (boolean, string?)
+	onFinished: ((LiftAttempt.AttemptVerdict) -> ())?, isCompetition: boolean, onPhase: PhaseObserver?,
+	help: ModifierSet.ModifierSet?): (boolean, string?)
 	local sequence = LiftAttemptConfig.Sequences[liftName]
 	if sequence == nil or not ENABLED_LIFTS[liftName] then
 		return false, "unknown lift " .. tostring(liftName)
@@ -647,7 +649,11 @@ function createAttempt(player: Player, liftName: string, requestedPercent: numbe
 		isCompetition = isCompetition,
 		attemptWeightKg = attemptWeightKg,
 		competitionScaleKg = competitionScale,
+		competitionNumberKg = forecastedMax,
 	})
+	if help then
+		ModifierSet.merge(modifierSnapshot, help)
+	end
 	local scaleChallengeBonus = if isCompetition then ScaleChallenge.bonusFor(attemptWeightKg, competitionScale) else 0
 
 	nextAttemptId += 1
@@ -727,15 +733,16 @@ end
 	either: what a verdict means is the caller's business. `onPhase` (optional)
 	hears each phase start, with how long it can run, and end, with whether it
 	passed (GAME_DESIGN §37.5: the meet's lift animation follows the minigame);
-	it only watches.
+	it only watches. `help` (optional): modifiers for this attempt alone, on top of
+	everything registered (the tutorial's dream).
 ]]
 function LiftAttemptService.startServerAttempt(player: Player, liftName: string, weightKg: number,
-	onFinished: (LiftAttempt.AttemptVerdict) -> (), onPhase: PhaseObserver?): (boolean, string?)
+	onFinished: (LiftAttempt.AttemptVerdict) -> (), onPhase: PhaseObserver?, help: ModifierSet.ModifierSet?): (boolean, string?)
 	if typeof(weightKg) ~= "number" or weightKg ~= weightKg or weightKg <= 0 or weightKg == math.huge then
 		return false, "invalid weight"
 	end
 	-- Every server-started attempt is a meet attempt (the Mock Meet is the only caller).
-	return createAttempt(player, liftName, nil, weightKg, onFinished, true, onPhase)
+	return createAttempt(player, liftName, nil, weightKg, onFinished, true, onPhase, help)
 end
 
 -- Whether the player's own attempt requests (the test keys) are ignored. The Mock Meet blocks them during a meet.
@@ -838,6 +845,8 @@ function LiftAttemptService.start()
 	ModifierRegistry.register(ScaleChallenge.SourceName, ScaleChallenge.producer)
 	-- Worn gear makes every lift a little easier to perform (GAME_DESIGN §35.12).
 	ModifierRegistry.register(GearStats.SourceName, GearStats.producer)
+	-- A new lifter's lifts are easier (user 2026-12-27).
+	ModifierRegistry.register(NewLifterHelp.SourceName, NewLifterHelp.producer)
 
 	set.requestLiftAttempt.OnServerEvent:Connect(onRequestLiftAttempt)
 	set.reportPhaseInput.OnServerEvent:Connect(onReportPhaseInput)

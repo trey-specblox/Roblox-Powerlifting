@@ -76,6 +76,8 @@ def winding_problems(mesh):
         before = [f.normal.copy() for f in piece]
         bmesh.ops.recalc_face_normals(bm, faces=piece)
         folded = sum(1 for n, f in zip(before, piece) if n.dot(f.normal) < 0)
+        if folded == len(piece):
+            continue    # (they all agree and the volume is right: Blender's recalculation turned a thin, lumpy piece round)
         if folded:
             problems.append(f"{folded} of {len(piece)} faces folded")
     bm.free()

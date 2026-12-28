@@ -114,3 +114,5 @@ Three ideas were drawn (`art/ui/wukong/wukong_gear_ideas_03.jpg`); the user: "2,
 - The aura stands beyond the lifter as each screen sees it, so the fire frames them and never covers them.
 - The planned looks at the crowd during the power-up were dropped: the user wants few, smooth camera moves, and the camera had to swing half round to reach them.
 - PERFORMANCE: the end of the power-up is the heaviest picture of all sets (about 45,000 triangles for three seconds, on the screens of players near).
+
+**Belt (user, 2026-12-25: "Yes, theme them"):** no longer plain black. The same 10 mm lever belt in crimson leather, gold clouds from the sides to the back, a jade stone in the middle of the back, gold lever with CENTRAL (`art/scripts/make_set_belts_01.py`, look `KingBelt`). Seen in Studio at 59, 93 and 120 kg.

@@ -36,12 +36,6 @@ Do not reorganize the project without explaining why first.
 
 ## Coding Rules
 
-Use Roblox-compatible Luau.
-
-Prefer modular systems instead of giant scripts.
-
-Use clear names for scripts, modules, functions, variables, RemoteEvents, and RemoteFunctions.
-
 Do not create unnecessary scripts or duplicate existing systems.
 
 Before creating a new system, inspect the existing project for related code.
@@ -78,7 +72,7 @@ Avoid having unrelated scripts independently modify important player data.
 
 Design data structures so future migrations and additional stats can be added safely.
 
-Do not implement DataStore changes carelessly.
+For any change to what is saved: follow the version and migration steps in `src/server/PlayerData/PlayerProfileSchema.luau` so existing saves still load, and test with an old save before calling it done.
 
 ## Remotes
 
@@ -98,7 +92,7 @@ Before making a major architectural change:
 3. Make the smallest reasonable change.
 
 After implementation:
-1. Check for obvious Luau errors.
+1. Run the Luau checker on every changed script (from Bash: `sh "D:/Powerlifting Roblox Extras/RobloxKits/fwjelaa/hooks/scripts/fwjelaa-check.sh" --scan <path>`) and look for errors in the Studio Output.
 2. Tell the user which files were created or modified.
 3. Explain how to test the feature in Roblox Studio.
 4. Mention anything that still needs implementation.
@@ -136,20 +130,20 @@ Roblox draws each face of a mesh from one side only. A piece whose faces point i
 - Build props with `art/scripts/prop_helpers.py` where possible: its `Builder` checks every piece and stops the build if one is inside out or folded.
 - Before exporting or uploading ANY model file, run `blender -b <file>.blend --python art/scripts/check_models.py`. It must end with `CHECK PASSED`. Do not upload a model that fails.
 - Preview new or rebuilt models with backface culling on (as Roblox draws them) before asking the user to approve an upload.
-- Every physical model is made in Blender and uploaded; code only places meshes and puts screens or text on them.
+- Every physical model is made in Blender and uploaded; code only places meshes and puts screens or text on them. Exceptions: coach hair, hats and beards come from the Roblox catalog, and the game builds the muscle bodies and their fitted clothes and gear in code.
 - Performance: `check_models.py` also fails any object over its triangle budget (5,000 by default; a written per-object `tri_budget` for a genuinely big piece: hero pieces such as the meet platform, bar, crate reveal or arena centrepieces may use 10,000-20,000, approved 2026-12-02, GAME_DESIGN §44.3) or over Roblox's 20,000 limit. Reuse one mesh for repeated objects. Decor made with `BuildParts.decor` gets no collision and no touch events, and casts no shadow when it is small or flat. After big changes, run `tools/studio/PerformanceAudit.luau` (read-only) in a Studio play test. Warn the user up front when something costs performance.
 
 ## Development Status Handoff
 
-At the end of every completed development checkpoint, update DEVELOPMENT_STATUS.md to reflect the latest verified commit, completed work, current task, blockers, uncommitted files and next action. Before updating it, verify Git status and do not claim that work is committed unless it actually is. Read DEVELOPMENT_STATUS.md when starting a new development session.
+At the end of every completed development checkpoint, update DEVELOPMENT_STATUS.md to reflect the latest verified commit, completed work, current task, blockers, uncommitted files and next action. Before updating it, verify Git status and do not claim that work is committed unless it actually is. Put the newest entry at the top of "0. NEXT ACTION". When starting a new development session, read the first 120 lines or so (the newest entries) and search the rest for the topic you are working on: the file is over 10,000 lines, too big to read whole.
 
 ## Documentation
 
 - `D:\Powerlifting Roblox` is the user's active Obsidian vault. Obsidian edits these same files, so re-read a document before relying on it.
 - GAME_DESIGN.md is the authoritative source for approved gameplay mechanics. Update it when the user approves a new or changed gameplay decision. Never silently reinterpret or replace an approved decision.
 - DEVELOPMENT_STATUS.md tracks implementation progress and next steps. Update it at checkpoint completion and session handoff.
-- CHARACTER_ART_DIRECTION.md holds the lifter-body art and modeling standards (anatomy, physique categories, Roblox body decisions, quality checklist). Read it before any body, hand, head or physique work; it marks what is APPROVED vs EXPERIMENTAL.
-- `References/Character Animation Quality.md` holds the animation, rigging and equipment-contact quality standards (lift technique, bar and hand contact, per-body corrections, known root causes). Read it before changing any animation, rig or hand target, and check every animation with `art/scripts/anim_qa.py` (all three builds, front/side/back/three-quarter, before/after) before showing it to the user.
+- CHARACTER_ART_DIRECTION.md holds the lifter-body art and modeling standards. Before any body, hand, head or physique work, read its "Muscle body, current rules" line (and the document it names), §1 and both sections numbered 14; before coach work, also §13. The sections in between describe the retired cartoon bodies. It marks what is APPROVED vs EXPERIMENTAL.
+- `References/Character Animation Quality.md` holds the animation, rigging and equipment-contact quality standards (lift technique, bar and hand contact, per-body corrections, known root causes). Read it before changing any animation, rig or hand target, and check every animation on the muscle bodies players wear, not the retired cartoon builds that `art/scripts/anim_qa.py` picks by default: use `art/scripts/muscle_moves/qa_all.py` for moves (README beside it) and `anim_qa.py` with `QA_MUSCLE=1` and `QA_CLASS` for lifts, on a light, a middle and a heavy class, trained and untrained, front/side/back/three-quarter, before/after, before showing it to the user.
 - Verify Git status before claiming anything is committed.
 - Do not create duplicate design documents, and do not synchronize, copy or link folders unless the user asks.
 
@@ -197,7 +191,5 @@ The core lifting systems revolve around:
 Gameplay systems should be designed so additional exercises, equipment, gyms, competitions, progression systems, and content can be added later without rewriting the entire game.
 
 ## Important Rule
-
-Do not attempt to build the entire game from a single prompt.
 
 Implement systems incrementally and keep the existing game playable while development continues.

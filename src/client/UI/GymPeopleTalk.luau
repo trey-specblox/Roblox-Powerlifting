@@ -4,8 +4,8 @@
 	Client / UI
 
 	Talking to the people in the gym (GymPeopleConfig, user 2026-12-23): their "Talk" prompt opens the coaches' dialogue
-	(CoachDialogue.converse) with a greeting and a few questions. The Gym Owner's prompt is about THE INDEX: "What is
-	everything?" opens it (IndexMenu), "Where do I start?" opens it on its first page. Text only.
+	(CoachDialogue.converse) with a greeting and a few questions. The Gym Owner's prompt is about THE INDEX: "Can you tell
+	me more?" opens it (IndexMenu), the others open it on their own page. Text only.
 
 	THEIR JOBS (user 2026-12-23, GymQuestConfig): the first answer is about work whenever there is some: "Need a hand?" takes
 	today's job, "Job's done!" (or "I brought you something." at the one a delivery is for) gets paid. Only the person's id
@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
+local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
@@ -183,21 +184,29 @@ local function talkToOwner(prompt: ProximityPrompt)
 	end
 	local page: string? = nil
 	converse(figure, "Gym Owner", function(say, ask)
-		say("This is my gym. Everything in it is written down in my Index. What do you want to know?")
+		say("Welcome to my office. Anything you don't get about this game, ask me. What's up?")
+		-- (three answers is all the talk has room for: the Index opens on START HERE, "what do I do next")
 		local choice = ask({
-			{ text = "Show me the Index.", value = "Index" },
-			{ text = "Where do I start?", value = "Start" },
+			{ text = "Can you tell me more?", value = "Index" },
+			{ text = "How do I get to Nationals?", value = "Nationals" },
 			{ text = "Bye.", value = "Bye" },
 		})
 		if choice == "Index" then
 			page = "" -- (the page it was last on)
-		elseif choice == "Start" then
-			page = "Start"
+		elseif choice == "Nationals" then
+			page = choice
 		end
 	end)
 	-- (once the talk has closed: two screens never lie over each other)
 	if page then
 		IndexMenu.open(if page == "" then nil else page)
+		-- (the first day's last step, TutorialConfig: the server checks where they stand)
+		if Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute) == "Office" then
+			local request = ReplicatedStorage:FindFirstChild(TutorialConfig.RemoteName)
+			if request and request:IsA("RemoteEvent") then
+				request:FireServer(TutorialConfig.Requests.AskedOwner)
+			end
+		end
 	end
 end
 

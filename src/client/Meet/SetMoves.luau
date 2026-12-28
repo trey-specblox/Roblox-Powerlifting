@@ -30,13 +30,15 @@ export type Scene = {
 	over: boolean?, -- the character's own animation goes on underneath (a walk out); only what the scene poses changes
 	share: number?, -- 0..1, how much of the pose is the scene's (1): a scene can hand the body back to its own animation before it ends
 	fadeOut: number?, -- seconds it takes to end when it is called off (0.25)
+	joins: boolean?, -- it takes over from the scene before it in the very pose that one ended in: no fading in
+	stays: number?, -- so many seconds longer than told, without fading out: the next scene follows (`joins`)
 }
 
 SetMoves.Scenes = {} :: { [string]: (Context) -> Scene }
 
 for _, name in ipairs({ "FerryMoves", "FerryWalk", "FerryFail", "DrumMoves", "DrumWalk", "DrumFail",
 	"EclipseMoves", "EclipseWalk", "EclipseFail", "ShadowLeaves", "SenpuWalk", "SenpuMoves", "SenpuFail", "SenpuLeaves",
-	"WukongWalk", "WukongMoves", "WukongFail", "WukongLeaves" }) do
+	"WukongWalk", "WukongMoves", "WukongFail", "WukongLeaves", "QueenWalk", "QueenMoves", "QueenLeaves", "QueenFail" }) do
 	local scenes = require(script.Parent:WaitForChild(name)) :: any
 	for move, make in pairs(scenes) do
 		SetMoves.Scenes[move] = make

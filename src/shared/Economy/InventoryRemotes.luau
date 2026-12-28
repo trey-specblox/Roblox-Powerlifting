@@ -12,6 +12,8 @@
 			Eat a food item: its boost starts (KitchenConfig's cook-timer rules). The server checks it is theirs.
 		Hold          client -> server (RemoteFunction)  (key: string | false) -> (held: boolean, message: string)
 			Hold an item ("item:3", "piece:12", "shop:belt_black"); the same key again, or false, puts it away (HoldService).
+		WearPlates    client -> server (RemoteFunction)  (designId: string, "" = CENTRAL's own plates, PlateDesignConfig.PlainBar
+			= the plain bar) -> (worn: boolean, message, view?)   The plate design or the bar skin on the player's own bar. The server checks it is theirs.
 		ItemsChanged  server -> client (RemoteEvent)     (view: InventoryView)
 			The items changed on the server (food collected, a medal or trophy won).
 ]]
@@ -21,8 +23,10 @@ local InventoryRemotes = {}
 InventoryRemotes.FOLDER_NAME = "InventoryRemotes"
 
 export type Item = { type: string, qty: number, food: string?, count: number?, hours: number?, level: string?, place: number? }
-export type InventoryView = { items: { [string]: Item } }
-export type RemoteSet = { get: RemoteFunction, use: RemoteFunction, hold: RemoteFunction, changed: RemoteEvent }
+-- `plates`: the plate designs and bar skins owned (and which of a season crate's gear was given), the plates and the bar worn ("" = none).
+export type InventoryView = { items: { [string]: Item }, plates: { owned: { [string]: boolean }, worn: string, bar: string }? }
+export type RemoteSet = { get: RemoteFunction, use: RemoteFunction, hold: RemoteFunction, wearPlates: RemoteFunction,
+	changed: RemoteEvent }
 
 local function child(folder: Instance, className: string, name: string): Instance
 	local existing = folder:FindFirstChild(name)
@@ -48,6 +52,7 @@ function InventoryRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
 		get = child(folder, "RemoteFunction", "GetInventory") :: RemoteFunction,
 		use = child(folder, "RemoteFunction", "Use") :: RemoteFunction,
 		hold = child(folder, "RemoteFunction", "Hold") :: RemoteFunction,
+		wearPlates = child(folder, "RemoteFunction", "WearPlates") :: RemoteFunction,
 		changed = child(folder, "RemoteEvent", "ItemsChanged") :: RemoteEvent,
 	}
 end
@@ -59,6 +64,7 @@ function InventoryRemotes.waitForClient(replicatedStorage: Instance): RemoteSet
 		get = folder:WaitForChild("GetInventory") :: RemoteFunction,
 		use = folder:WaitForChild("Use") :: RemoteFunction,
 		hold = folder:WaitForChild("Hold") :: RemoteFunction,
+		wearPlates = folder:WaitForChild("WearPlates") :: RemoteFunction,
 		changed = folder:WaitForChild("ItemsChanged") :: RemoteEvent,
 	}
 end

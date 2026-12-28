@@ -1,0 +1,382 @@
+--!strict
+--[[
+	TutorialConfig
+	Shared / Config
+
+	THE OPENING: a brand-new player's first minutes (user 2026-12-26, GAME_DESIGN §52). Two parts:
+
+	THE DREAM (Dream below)     the game opens on the last lifts of Nationals: they are their own future self, huge, the
+	                            hall roaring, the Gym Owner yelling what to do. One squat, one bench, one deadlift: the three
+	                            minigames. Winning it, the picture goes white: they wake up in bed, late for their first
+	                            day at the gym, jump up, and stand in front of the gym.
+	THE FIRST DAY (Steps)       from then on they simply play, and one small card at a time says what to do next: train,
+	                            look at their stats, open a crate, lift a real meet (alone, with him), meet the chef, eat a
+	                            steak, help somebody out. The Gym Owner EXPLAINS each of them (Lessons, user 2026-12-26:
+	                            "this is a tutorial should be clarification not forcing the lifter to just do what you
+	                            say") and gives something for every one, saying what it is for.
+
+	One short instruction at a time, a reward for every step, no other window opening by itself meanwhile, and SKIP always
+	there. The step is saved, so leaving and coming back carries on. Server: World/TutorialService (the steps, the gifts),
+	World/TutorialDream (the dream). Client: World/DreamScene, UI/Tutorial.
+]]
+
+local TutorialConfig = {}
+
+-- The plate the Gym Owner pays for.
+TutorialConfig.FreeSteaks = 25
+
+-- `gift`: { coins, crate = a free crate in the inventory, steak = a plate of so many cooked steaks, spins = luck spins }, given by the
+-- server as `giftAt` says: "Start" (the step needs it) or "Done". `says`: the Gym Owner's line as the step begins.
+export type Gift = { coins: number?, crate: boolean?, steak: number?, spins: number? }
+-- `giftWhy`: what the gift is good for, under it. `lesson`: a lesson told as the step begins (Lessons).
+export type Step = { id: string, words: string, gift: Gift?, giftAt: string?, giftText: string?, giftWhy: string?, says: { string }?, lesson: string?,
+	funnel: string }
+
+-- In order; the first is the dream. All amounts [PROVISIONAL].
+TutorialConfig.Steps = {
+	{ id = "Dream", words = "", gift = { coins = 2000 }, giftAt = "Done", giftText = "2,000 COINS", funnel = "Woke up" },
+	{ id = "Train", words = "FOLLOW THE ARROWS TO THE RACK", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
+		giftWhy = "COINS BUY CRATES, STEAKS AND NEW LOOKS", funnel = "First training gain" },
+	{ id = "Stats", words = "OPEN YOUR STATS", says = { "DR11" }, gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
+		giftWhy = "A NEW BELT CRATE COSTS 5,000 AT THE SHOP", funnel = "Opened the stats" },
+	{ id = "Crate", words = "OPEN YOUR FREE CRATE", lesson = "Crate", says = { "DR12" }, gift = { crate = true }, giftAt = "Start",
+		giftText = "A FREE BELT CRATE", giftWhy = "A BETTER BELT MAKES EVERY LIFT EASIER",
+		funnel = "Opened a crate" },
+	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", lesson = "Gear", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
+		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
+	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", says = { "DR14", "DR15" }, funnel = "Met the chef" },
+	{ id = "Steak", words = "EAT YOUR FREE STEAKS", gift = { steak = TutorialConfig.FreeSteaks }, giftAt = "Start", giftText = "25 FREE STEAKS",
+		giftWhy = "+24% TRAINING GAINS FOR 24 HOURS", funnel = "Ate a steak" },
+	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
+		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT HYPE MAN", funnel = "Took a job" },
+	-- (where every question is answered from now on: he stands in his office and opens his Index)
+	{ id = "Office", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
+		giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
+} :: { Step }
+--[[
+	WHAT HE EXPLAINS (user 2026-12-26: "The tutorial explains nothing about the meets at all ... you didnt explain the steaks, or
+	how cooking works either. you didnt explain stats at all, or the goal lifters should be going for"). Each lesson is a few
+	pages of UI/CoachLesson: his face, a heading, one or two sentences, NEXT when the player has read it, and a gold box round
+	what he talks about.
+
+	`mark`: that piece, "Screen/Part" ("Part+Part" = one box round both). `fact`: the page's one number, big and yellow.
+	`says`: his recorded line (CoachVoiceConfig.Lines.Owner), whose words are then the page's; `text` until it is recorded.
+	`shot`: World/ChefIntro's camera for it. `picture`: over the box, "Steaks" (what they do, as bars) or one of BattlePassConfig.Icons.
+]]
+export type Page = { head: string, text: string, says: string?, mark: string?, fact: string?, shot: string?, button: string?, picture: string? }
+TutorialConfig.Lessons = {
+	-- The rack's panel, the first time it opens.
+	Train = {
+		{ head = "GETTING STRONG", says = "DR18", mark = "TrainingMenu/Panel",
+			text = "This is how you get strong! Pick a lift, hit start, and your numbers climb the whole time you train!" },
+		{ head = "THREE WAYS TO TRAIN", says = "DR38", mark = "TrainingMenu/Kinds",
+			text = "Competition Number makes your max go up! Technique makes the bar easier to control! Practice is for trying a lift, just for fun!" },
+	},
+	-- The stats, the first time they open.
+	Stats = {
+		{ head = "YOUR THREE LIFTS", says = "DR19", mark = "Stats/Squat_Name+Deadlift_CN",
+			text = "These are your three lifts! Squat, bench and deadlift. That's the most you can lift today, and training pushes them all up!" },
+		{ head = "YOUR TOTAL", says = "DR20", mark = "Stats/TotalName+Total", fact = "SQUAT + BENCH + DEADLIFT = TOTAL",
+			text = "Add them together and that's your total! In powerlifting, the total is everything!" },
+		{ head = "YOUR TECHNIQUE", says = "DR39", mark = "Stats/Radar+Tab_Technique",
+			text = "This is how well you lift! Better technique makes every lift easier to control, so train it when a weight feels wild!" },
+		-- (user 2026-12-26: "you didnt explain weight")
+		{ head = "YOUR WEIGHT CLASS", says = "DR41", mark = "Stats/Class+Bodyweight",
+			text = "This is your bodyweight, and that's your weight class! You only go up against lifters your own size, so everybody's got a shot!" },
+		{ head = "GETTING BIGGER", says = "DR42", mark = "Stats/WeightGoal", fact = "PICK A CLASS  >  TRAIN  >  GROW",
+			text = "Want to get bigger? Press this and pick a heavier class! Every time you train, you grow a little. A bigger body can lift a whole lot more!" },
+		{ head = "THE GOAL", says = "DR21", fact = "LOCAL  >  REGIONAL  >  STATE  >  NATIONALS",
+			text = "So here's the goal! Build a bigger total, climb the ranks, get into State, and then? Nationals! Just like your dream!" },
+	},
+	-- Before the free crate, and once it is open.
+	Crate = {
+		{ head = "WHY GEAR MATTERS", says = "DR22", picture = "GearCrate",
+			text = "Here's why I'm giving you this! Good gear makes every lift easier, and there's a belt in that crate with your name on it!" },
+	},
+	Gear = {
+		{ head = "WEAR IT", says = "DR23", fact = "RARER GEAR = EASIER LIFTS",
+			text = "Look at that! Wear it whenever you lift! The rarer the gear, the more it helps, and the Shop has plenty more crates!" },
+	},
+	-- After it, once they have seen the gold ??? card in their first crate's reel (UI/CrateOpening; user 2026-12-26: "make sure
+	-- the first crate the lifter opens, shows like a legendary item, have it like a ??? tho").
+	Mystery = {
+		{ head = "THE GOLD ???", says = "DR46", fact = "LEGENDARY = 1 IN 100",
+			text = "Did you see that gold one with the question marks? That's a legendary! They're super rare, and when you finally get one, trust me, you'll know!" },
+	},
+	-- Not in the first day: the first time ever that they hit the day's Competition Number limit (user 2026-12-27: "have coach
+	-- explain to the user that they are burnt out for the day and cant keep training it. Then it recommends them to start
+	-- training the specific stats from the normal training racks, or they can continue doing meets and continue gaining more
+	-- money"). server Training/TrainingStationService says when, with the rack's panel open.
+	BurntOut = {
+		{ head = "YOU'RE BURNT OUT!", says = "DR43", fact = "BACK TO FULL TOMORROW",
+			text = "Whoa, hold up, champ! You're burnt out for today! Your body can't get any stronger from this until tomorrow. That was a great day of work!" },
+		{ head = "TRAIN YOUR TECHNIQUE", says = "DR44", mark = "TrainingMenu/Kinds", fact = "TECHNIQUE HAS NO DAILY LIMIT",
+			text = "But you're not done! Stay at the rack and train your technique! Pick it right here. It never burns you out, and it makes every lift easier!" },
+		{ head = "OR GO LIFT IN A MEET", says = "DR45", fact = "EVERY MEET PAYS COINS", button = "GOT IT",
+			text = "Or go lift in a meet! You can do as many as you want, and every single one pays you more money! So, what's it going to be?" },
+	},
+	-- In the Local room.
+	MeetRoom = {
+		{ head = "THE MEETS", says = "DR24",
+			text = "This is where meets happen! Step on a floor and you're in. Your first one is just you and me, so step right up!" },
+	},
+	-- Their first meet's first choice.
+	MeetChoose = {
+		{ head = "HOW A MEET WORKS", says = "DR25", mark = "LocalMeet/Attempts", fact = "3 LIFTS  x  3 ATTEMPTS",
+			text = "Here's how a meet works! Three lifts, three tries at each one. Your best squat, bench and deadlift make your total!" },
+		{ head = "PICK YOUR WEIGHT", says = "DR26", mark = "LocalMeet/Well+Share_1+Share_8",
+			text = "Pick your weight here! It shows how close you are to your max. Start light and get one in the bank!" },
+		{ head = "NOT SURE?", says = "DR27", mark = "LocalMeet/Need_1+Need_3",
+			text = "Not sure what to pick? Tap one of these! Safe is one you should make. PR is a brand new best!" },
+		{ head = "MAKE IT OR MISS IT", says = "DR28", mark = "LocalMeet/Make+Miss",
+			text = "This is what you get if you make it, and what happens if you don't. Miss all three and your meet is over, so be smart!" },
+		{ head = "LOCK IT IN", says = "DR29", mark = "LocalMeet/Confirm", button = "GOT IT",
+			text = "Happy with it? Lock it in! Then we chalk up and go lift!" },
+	},
+	-- The second attempt.
+	MeetLights = {
+		{ head = "THE THREE LIGHTS", says = "DR30", fact = "2 WHITE LIGHTS = GOOD LIFT", button = "GOT IT",
+			text = "Three judges, three lights! Two whites and the lift counts! Now go a little heavier. Only your best one goes in your total!" },
+	},
+	-- The meet's end.
+	MeetDone = {
+		{ head = "WHAT A MEET PAYS", says = "DR31", mark = "LocalMeet/Card",
+			text = "And that's a meet! Finishing pays, winning pays more, and nine good lifts out of nine pays extra!" },
+		{ head = "GYM RECORDS", says = "DR32", fact = "BREAK A GYM RECORD = BONUS COINS",
+			text = "Next time you lift against real people! Beat the best lift in this gym at your weight, and that's a gym record! Records pay a bonus!" },
+	},
+	-- At W Chews' counter (World/ChefIntro films it).
+	Chef = {
+		{ head = "MEET THE CHEF", says = "DR33", shot = "Both",
+			text = "There you are! I want you to meet somebody! This is our chef, and nobody cooks a steak like this!" },
+		{ head = "WHY STEAKS?", says = "DR34", shot = "Pans", picture = "Steaks", fact = "EAT  >  TRAIN  >  GET STRONGER FASTER",
+			text = "Here's why steaks matter! Eat one and your training makes you stronger, faster! More steaks, bigger boost!" },
+		{ head = "HOW COOKING WORKS", says = "DR35", shot = "Chef", fact = "ORDER  >  WAIT  >  COLLECT  >  EAT  >  TRAIN",
+			text = "Tell the chef how many you want and how long to cook them. They keep cooking even when you're gone!" },
+		{ head = "ON THE HOUSE", says = "DR36", shot = "Owner", button = "THANKS!",
+			text = "These twenty five are on me! Eat up, then go train and watch your numbers fly!" },
+	},
+	Quest = {
+		{ head = "HELPING OUT", says = "DR37", fact = "TALK  >  DO THE JOB  >  GO BACK  >  GET PAID",
+			text = "One more thing! See the mark over somebody's head? They need a hand! Talk to them, do the job, and get paid!" },
+	},
+	Office = {
+		{ head = "ANY QUESTIONS?", says = "DR40", fact = "MAIN HALL  >  LEFT SIDE  >  OFFICE", button = "GOT IT",
+			text = "Still got questions? My office is in the main hall, on the left! Come see me, and I'll tell you about anything in this game!" },
+	},
+} :: { [string]: { Page } }
+
+-- On the player's own screen only: they have seen the gold ??? card in a crate's reel (UI/CrateOpening).
+TutorialConfig.SawMysteryAttribute = "SawMysteryCard"
+
+-- His last words, once every step is done.
+TutorialConfig.LastSays = "DR16"
+
+-- WHERE THE PATH ON THE FLOOR ENDS (World/TutorialGuide), for the steps that send them somewhere.
+-- On top of the steps at W Chews' door (its Enter button is in reach there), till they are in the hall; there, in front of the chef's counter
+-- (from him, toward the door).
+TutorialConfig.ChewsDoor = Vector3.new(-213.5, 4.5, -214.8)
+TutorialConfig.ChefFront = Vector3.new(0, 0, -13)
+-- In the Local room (from LocalRoomConfig.Origin): the front of the middle join zone, straight ahead of the doors.
+TutorialConfig.ZoneSpot = Vector3.new(0, 1, 10)
+
+export type DreamLook = { classKg: number, levels: Vector3, worn: { [string]: string } }
+-- `celebration`: what they do after it (CelebrationConfig). `power`: before it they turn into the Golden King (PowerWorn).
+export type DreamLift = { lift: string, shownKg: number, says: string, celebration: string, power: boolean? }
+TutorialConfig.Dream = {
+	-- The future self: the weight class and training of the body, and what they wear (WornGearConfig slot -> ShopConfig id).
+	Look = {
+		classKg = 105,
+		levels = Vector3.new(1, 1, 1),
+		worn = { Singlet = "singlet_gold", Belt = "belt_black", KneeSleeves = "sleeves_black", WristWraps = "wraps_classic" },
+	} :: DreamLook,
+	-- `shownKg`: the plates on the bar and the number on the screen. The minigame itself is their real first weight.
+	Lifts = {
+		{ lift = "Squat", shownKg = 400, says = "DR2", celebration = "CrouchRoarJump" },
+		{ lift = "Bench", shownKg = 280, says = "DR3", celebration = "WingspanBiceps" },
+		{ lift = "Deadlift", shownKg = 420, says = "DR4", celebration = "TheKingWakes", power = true },
+	} :: { DreamLift },
+	-- BUILD UP TO ONE (user 2026-12-26: squat and bench in normal gear with big celebrations, "then he transforms into Sun Wukong
+	-- for the last deadlift"): the Golden King set over the same body, its song and its celebration, so a
+	-- new player sees what there is to win.
+	PowerWorn = { Singlet = "wukong_singlet", Belt = "wukong_belt", KneeSleeves = "wukong_sleeves", WristWraps = "wukong_wrist_wraps",
+		Outfit = "wukong_form", Accessory = "wukong_circlet" } :: { [string]: string },
+	PowerTheme = "Wukong", -- (SetThemeConfig.Themes)
+	PowerTitle = { over = "THE GOLDEN KING SET", words = "YOU CAN WIN THIS" },
+	-- (seconds from the first tremble to the white in which the clothes change, and the longest it waits for the player's screen)
+	PowerHold = 5.1, -- (he stands there glowing till the Gym Owner's line, 4.9 s, is out)
+	PowerCharge = 1.7,
+	PowerSeconds = 12,
+	Says = { Open = "DR1", Good = "DR5", TwoDown = "DR6", Won = "DR7", Miss = "DR8", Wake = "DR9", Gym = "DR10", Power = "DR17" },
+	-- The minigame's weight: this share of the lift's Competition Number, never under the empty bar.
+	LiftShare = 0.6,
+	-- A lift is tried until it is good (user 2026-12-27: "make sure the user has to actually complete the lift before moving
+	-- on"), each try easier: what is left of the difficulty, and technique lent on top (0-100). The last line for every try after.
+	Help = {
+		{ difficulty = 0.8, technique = 0 },
+		{ difficulty = 0.4, technique = 25 },
+		{ difficulty = 0, technique = 55 },
+		{ difficulty = 0, technique = 90 },
+	} :: { { difficulty: number, technique: number } },
+	-- The server waits this long at most for the player's own screen (a phone that stopped answering).
+	IntroSeconds = 40,
+	WakeSeconds = 30,
+	WinSeconds = 5.6,
+	-- Where they stand after waking up: in front of the gym's door, facing it.
+	GymFront = Vector3.new(0, 6, -58),
+	GymFrontLooks = Vector3.new(0, 6, -37),
+	-- Where the Gym Owner stands then.
+	OwnerFront = Vector3.new(4.5, 6, -45),
+	-- ElevenLabs, 2026-12-26 (art/sounds/dream).
+	Sounds = {
+		Fire = { id = "rbxassetid://98259762065782", volume = 0.7 },
+		Power = { id = "rbxassetid://97146442225709", volume = 1 },
+		Flash = { id = "rbxassetid://129715585322295", volume = 0.9 },
+		Alarm = { id = "rbxassetid://105704378296814", volume = 0.45 },
+		Wake = { id = "rbxassetid://95989346744688", volume = 1 },
+	},
+	-- The music under the whole dream (MusicConfig.Songs), before, during and after every lift, till the Golden King's own; the
+	-- crowd's chant under it (MeetSoundConfig.NationalsChant.Mixes, this share of it); his walk to the bar (EntranceConfig).
+	Music = "MeetRock",
+	MusicVolume = 0.42,
+	Song = "ForTheWin",
+	ChantShare = 0.6,
+	Walk = "Swagger",
+	-- The pictures in the bedroom: over the bed (the dream he fell asleep under) and on the wall.
+	CeilingPicture = "rbxassetid://94366991356446",
+	WallPicture = "rbxassetid://118097363731948",
+	-- The bedroom, far from everything, on their screen only.
+	-- (over the bar they dreamed at: far from where the player stands, the game draws nothing at all)
+	BedroomOver = Vector3.new(0, 220, 0),
+}
+-- What the dream tells the client (RemoteEvent TutorialDream): { phase = one of these, ... }.
+TutorialConfig.DreamRemoteName = "TutorialDream"
+
+-- Player attributes the server sets: the step's id (nil = no tutorial), and where the free rack stands (its CFrame).
+-- DreamAttribute: "Coming" from the moment a new player's save is read, "Ready" once the hall and the body stand (the
+-- loading screen waits for it, first/LoadingScreen), nil once they are awake.
+TutorialConfig.StepAttribute = "TutorialStep"
+TutorialConfig.RackAttribute = "TutorialRack"
+TutorialConfig.DreamAttribute = "TutorialDream"
+
+-- What a client may tell the server (one RemoteEvent). Stats and Chef (their lesson read to its end) are known on the client
+-- only; the server still takes them in order, once each, and checks the chef's distance itself.
+TutorialConfig.RemoteName = "TutorialRequest"
+-- (which crate the free one is: GearStatsConfig.Crates)
+TutorialConfig.CrateId = "Belt"
+TutorialConfig.Requests = { Skip = "Skip", OpenedStats = "OpenedStats", MetChef = "MetChef", AskedOwner = "AskedOwner", DreamNext = "DreamNext", DreamSkip = "DreamSkip" }
+
+-- The hall's middle door: they are sent to the free rack nearest to it.
+TutorialConfig.Door = Vector3.new(0, 0, -4.4)
+
+-- Beside the rack, from its middle: where the player's coach stands (the Gym Owner, on that player's screen only), and the
+-- spot he looks at.
+TutorialConfig.CoachSpot = Vector3.new(6.6, 0, -7)
+TutorialConfig.CoachLooksAt = Vector3.new(0, 0, -5)
+-- Where the lifter stands at the rack: the path ends here.
+TutorialConfig.LiftSpot = Vector3.new(0, 0, -6.2)
+-- How near the chef counts as meeting him (from the front of his counter), and how much farther the server still takes it.
+TutorialConfig.ChefStuds = 18
+TutorialConfig.ChefSpareStuds = 12
+-- How near the Gym Owner in his office they must be for the server to take that they asked him.
+TutorialConfig.OwnerStuds = 24
+-- In the lobby, in front of Riley at the front desk: the job step (Riley has a job for everybody).
+TutorialConfig.FrontDeskAt = Vector3.new(40.7, 2, -30)
+-- In front of the Gym Owner's office door: the last step, until they are by it.
+TutorialConfig.OfficeDoorAt = Vector3.new(91.5, 2, 10.6)
+-- Then in front of his desk (from him).
+TutorialConfig.OwnerFront = Vector3.new(0, 0, -7.5)
+
+-- (art/scripts/make_tutorial_pictures.py; the hand and the tick are the UI kit's)
+TutorialConfig.Images = {
+	Arrow = "rbxassetid://134669310934004",
+	Chevron = "rbxassetid://127353497521333",
+	Hand = "rbxassetid://90044047091720",
+	Check = "rbxassetid://88041685690048",
+}
+
+-- Words. Eight or fewer in an instruction.
+TutorialConfig.Words = {
+	StepUp = "STEP UP TO THE RACK",
+	HoldKey = "HOLD E AT THE RACK",
+	HoldTouch = "HOLD THE BUTTON AT THE RACK",
+	Start = "PRESS START TRAINING",
+	-- (still at the rack when the next thing is somewhere else; the second: with the rack's panel closed)
+	StopFirst = "FIRST, PRESS STOP TRAINING",
+	StopKey = "HOLD E, THEN PRESS STOP TRAINING",
+	StopTouch = "HOLD THE BUTTON, THEN PRESS STOP TRAINING",
+	TalkKey = "PRESS E TO TALK TO HIM",
+	TalkTouch = "TAP THE BUTTON TO TALK TO HIM",
+	Training = "STAY HERE. YOU'RE GETTING STRONGER!",
+	Zone = "WALK ONTO A MEET'S FLOOR",
+	ZoneStart = "PRESS START TO LIFT",
+	Next = "NEXT",
+	CelebrationHead = "CELEBRATIONS: WIN MORE FROM HYPE MAN",
+	GiftHead = "FROM THE GYM OWNER",
+	Skip = "SKIP",
+}
+
+-- SKIP asks first, with a warning sound and everything the player would miss (user 2026-12-27: "whenever a player clicks the
+-- skip button, add a warning ... tell them how much they are missing out on like how much rewards"). Client UI/SkipWarning.
+-- `Day`: the first day's card; what is left of its gifts is gone for good. `Dream`: the dream, which costs no gift: they wait
+-- after it, and it says so.
+TutorialConfig.SkipWarning = {
+	Day = { head = "WAIT! YOU'LL LOSE ALL THIS!", text = "You get this for finishing your first day. Skip, and it's gone for good!",
+		stay = "KEEP GOING", skip = "SKIP ANYWAY" },
+	Dream = { head = "SKIP THE DREAM?", text = "This is where you learn all three lifts! Your free rewards are still waiting after it:",
+		stay = "KEEP LIFTING", skip = "SKIP DREAM" },
+	-- What each reward is for, under its number.
+	Coins = "FOR CRATES, STEAKS AND NEW LOOKS",
+	Crate = "A BETTER BELT MAKES LIFTS EASIER",
+	Steaks = "TRAIN FASTER FOR A WHOLE DAY",
+	Spins = "WIN CELEBRATIONS AND WALK-OUTS",
+	-- (the kitchen machine's buzzer, KitchenConfig.Sounds.Buzzer, high and then low: "uh-oh")
+	Notes = { { at = 0, speed = 1.3 }, { at = 0.34, speed = 0.9 } },
+	Volume = 0.45,
+}
+
+-- How each lift's game is played: its picture (UI/TutorialDemo) and one line, for a mouse and for a finger.
+TutorialConfig.How = {
+	Squat = { key = "Click to lift the white bar. Keep the marker inside it.",
+		touch = "Tap to lift the white bar. Keep the marker inside it." },
+	Bench = { key = "Click as fast as you can. Hold when it says HOLD.",
+		touch = "Tap as fast as you can. Hold when it says HOLD." },
+	Deadlift = { key = "Type the words. Don't stop.", touch = "Press the letter that lights up. Don't stop." },
+}
+-- In the dream after a miss, instead of the above: what to do about the part that was missed (1 the game, 2 the press at the end).
+TutorialConfig.Tips = {
+	Squat = { { key = "Short, quick clicks! Follow the yellow marker with the white bar.", touch = "Short, quick taps! Follow the yellow marker with the white bar." } },
+	Bench = { { key = "Click faster! When it says HOLD, press and keep holding.", touch = "Tap faster! When it says HOLD, press and keep holding." } },
+	Deadlift = { { key = "One letter at a time! Press the big yellow one.", touch = "Watch all four letters! Press the one that lights up." } },
+	End = { key = "Click when the ring closes into the thick white band.", touch = "Tap when the ring closes into the thick white band." },
+} :: { [string]: any }
+TutorialConfig.Words.Again = { over = "NO LIFT", words = "TRY AGAIN!", button = "TRY AGAIN!", easier = "It's easier now." }
+TutorialConfig.HowEnds = { key = "Then click once at NOW!", touch = "Then tap once at NOW!" }
+
+function TutorialConfig.indexOf(id: string?): number?
+	for index, step in ipairs(TutorialConfig.Steps) do
+		if step.id == id then
+			return index
+		end
+	end
+	return nil
+end
+
+-- Everything the Gym Owner still gives from step `id` on, added up. (A gift given as its step begins is theirs already.)
+function TutorialConfig.giftsLeft(id: string?): Gift
+	local now = TutorialConfig.indexOf(id)
+	local coins, spins, steak, crate = 0, 0, 0, false
+	for index = now or math.huge, #TutorialConfig.Steps do
+		local step = TutorialConfig.Steps[index]
+		local gift = step.gift
+		if gift and not (index == now and step.giftAt == "Start") then
+			coins += gift.coins or 0
+			spins += gift.spins or 0
+			steak += gift.steak or 0
+			crate = crate or gift.crate == true
+		end
+	end
+	return { coins = coins, spins = spins, steak = steak, crate = crate }
+end
+
+return TutorialConfig

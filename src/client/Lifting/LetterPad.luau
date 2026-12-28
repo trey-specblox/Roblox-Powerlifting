@@ -3,26 +3,18 @@
 	LetterPad
 	Client / Lifting
 
-	The deadlift's typing pull on a phone (user 2026-11-05: the phone's own keyboard
-	is so small it "causes a lot of fat-fingering"). Takes SequenceInput's place on a
-	touch-only device: the game's own QWERTY keyboard (user: "a normal qwert
-	keyboard"), with much taller keys, so the phone's keyboard never opens.
-	GAME_DESIGN "How the lift games are played".
+	The deadlift's pull on a phone or tablet: FOUR BIG LETTERS, two under each thumb. The one to press lights up; press it, the bar
+	comes up, and the next one lights. (User 2026-12-27: "the deadlift typing game might be a little too hard because a lot of my
+	friends are just ass at typing too and they played on mobile"; two buttons were tried first, then: "for the mobile keyboard
+	do four letters".) It took the place of a whole keyboard (2026-11-05). GAME_DESIGN "How the lift games are played".
 
-	THE SAME LIFT, THE SAME RULES
+	THE SAME LIFT, THE SAME RULES. A button produces the token its letter would when typed, right or wrong, through the same
+	TypingUI.registerToken, and the server replays it exactly as it replays a keyboard's, so nothing here can change a result,
+	and no setting depends on the player saying they are on a phone.
 
-	A press produces the same token a typed letter does, handed to the same
-	TypingUI.registerToken. The server replays those tokens exactly as it replays a
-	keyboard's, so nothing here can change a result, and no setting depends on the
-	player saying they are on a phone.
-
-	Every letter is always in its usual place. The key to press next GLOWS, one by one
-	as the word is typed (user 2026-11-24: "on mobile make it where the letter the
-	lifter needs to press, glows, one by one it glows"; it used to be unmarked). Only
-	on this phone pad: a real keyboard still reads the word off the panel.
-
-	Each key reacts to its own press (InputBegan, not a click), the moment a finger
-	lands, so two thumbs can overlap and a key does not wait for its release.
+	THE LETTERS STAY PUT. The four are dealt at the start of every word, in mixed places: the word's own letters, and others
+	to fill up. A longer word gets new ones only once its next letter is not among them. A button reacts the moment a finger
+	lands (InputBegan), so two thumbs can overlap.
 ]]
 
 local SoundService = game:GetService("SoundService")
@@ -36,91 +28,121 @@ local C = UIStyle.Colours
 
 local LetterPad = {}
 
-local ROWS = { "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" }
--- The top row sets a key's width; the shorter rows are centred under it, as on a real keyboard.
-local COLUMNS = #ROWS[1]
+-- Of the screen, two in each bottom corner where the thumbs already are; the middle stays free to watch the lift through.
+local PADS = 4
+local PAD_WIDTH, PAD_HEIGHT = 0.17, 0.36
+local PAD_MAX_SIZE = Vector2.new(210, 250)
+local EDGE_GAP, PAIR_GAP = 12, 10
+-- See-through while it is not the one to press; its letter stays readable.
+local DARK_TRANSPARENCY, DARK_LETTER = 0.3, 0.25
+local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+-- (a pressed button is a little smaller for a moment)
+local PRESSED_SCALE = 0.93
 
---[[
-	In real screen points, not shrunk by UIStyle.fitToScreen as the panels are: the
-	keys must stay finger-sized on the smallest phone. On a 752 x 390 phone the pad
-	is about 736 x 218, stopping just under the typing panel, so a key is about
-	68 x 67. The maximum keeps a tablet's keys from turning huge.
-]]
-local PAD_HEIGHT_FRACTION = 0.56
-local PAD_MAX_SIZE = Vector2.new(980, 300)
-local BOTTOM_GAP = 6
-local KEY_GAP = 6
-local LETTER_SIZE = 30
--- See-through enough to watch the lift between the letters.
-local KEY_TRANSPARENCY = 0.2
-
-local FLASH_INFO = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local FLASH_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local GLOW_PULSE = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local TAP_VOLUME = 0.3
 local MISS_VOLUME = 0.5
 
-type Key = {
-	button: TextButton,
-	tween: Tween?,
-}
+type Pad = { button: TextButton, stroke: UIStroke, scale: UIScale, tween: Tween?, pulse: Tween?, token: string? }
 
--- The key lit as the next one to press, its pulse and its stroke.
-local GLOW_PULSE = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-local keysByLetter: { [string]: Key } = {}
-local glowing: Key? = nil
-local glowPulse: Tween? = nil
-
+local pads: { Pad } = {}
 local gui: ScreenGui? = nil
 local onToken: ((token: string) -> ())? = nil
-local lastPressed: Key? = nil
 local tapSound: Sound? = nil
 local missSound: Sound? = nil
+-- The letter to press now (nil: none).
+local wanted: string? = nil
+local lastPressed: Pad? = nil
 
--- A key's resting colour: lit if it is the next one to press.
-local function restColour(key: Key): Color3
-	return if glowing == key then UIStyle.LiftColours.Deadlift else C.navyDeep
+local function isLit(pad: Pad): boolean
+	return wanted ~= nil and pad.token == wanted
 end
 
-local function flash(key: Key, colour: Color3)
-	if key.tween then
-		key.tween:Cancel()
+local function restColour(pad: Pad): Color3
+	return if isLit(pad) then UIStyle.LiftColours.Deadlift else C.navyDeep
+end
+
+local function paint(pad: Pad)
+	local on = isLit(pad)
+	if pad.tween then
+		pad.tween:Cancel()
+		pad.tween = nil
 	end
-	key.button.BackgroundColor3 = colour
-	local tween = TweenService:Create(key.button, FLASH_INFO, { BackgroundColor3 = restColour(key) })
-	key.tween = tween
+	if pad.pulse then
+		pad.pulse:Cancel()
+		pad.pulse = nil
+	end
+	pad.button.BackgroundColor3 = restColour(pad)
+	pad.button.BackgroundTransparency = if on then 0 else DARK_TRANSPARENCY
+	pad.button.Text = if pad.token then string.upper(pad.token) else ""
+	pad.button.TextTransparency = if on then 0 else DARK_LETTER
+	pad.stroke.Thickness = if on then 6 else 2
+	pad.stroke.Transparency = if on then 0 else 0.5
+	if on then
+		pad.pulse = TweenService:Create(pad.stroke, GLOW_PULSE, { Transparency = 0.7 })
+		;(pad.pulse :: Tween):Play()
+	end
+end
+
+local function flash(pad: Pad, colour: Color3)
+	if pad.tween then
+		pad.tween:Cancel()
+	end
+	pad.button.BackgroundColor3 = colour
+	local tween = TweenService:Create(pad.button, FLASH_INFO, { BackgroundColor3 = restColour(pad) })
+	pad.tween = tween
 	tween:Play()
 end
 
-local function makeKey(pad: Frame, letter: string, position: UDim2)
+local function makePad(parent: Instance, index: number)
+	-- (1 and 2 from the left edge, 3 and 4 up to the right one)
+	local right = index > PADS / 2
+	local steps = if right then PADS - index else index - 1 -- how many buttons lie between it and its edge
+	local side = if right then -1 else 1
 	local button = Instance.new("TextButton")
-	button.Name = "Key" .. letter
-	button.AnchorPoint = Vector2.new(0.5, 0.5)
-	button.Position = position
-	button.Size = UDim2.new(1 / COLUMNS, -KEY_GAP, 1 / #ROWS, -KEY_GAP)
-	button.BackgroundColor3 = C.navyDeep
-	button.BackgroundTransparency = KEY_TRANSPARENCY
+	button.Name = "Letter" .. index
+	button.AnchorPoint = Vector2.new(if right then 1 else 0, 1)
+	button.Position = UDim2.new((if right then 1 else 0) + side * steps * PAD_WIDTH, side * (EDGE_GAP + steps * PAIR_GAP), 1, -EDGE_GAP)
+	button.Size = UDim2.fromScale(PAD_WIDTH, PAD_HEIGHT)
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
 	button.FontFace = UIStyle.heading()
 	button.TextColor3 = C.white
-	button.TextSize = LETTER_SIZE
-	button.Text = letter
-	button.Parent = pad
-	UIStyle.stroke(button, C.white, 2)
+	button.TextScaled = true
+	button.Text = ""
+	button.Parent = parent
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop, padding.PaddingBottom = UDim.new(0.2, 0), UDim.new(0.2, 0)
+	padding.Parent = button
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = PAD_MAX_SIZE
+	limit.Parent = button
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 22)
+	corner.Parent = button
+	local stroke = UIStyle.stroke(button, C.white, 2)
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local scale = Instance.new("UIScale")
+	scale.Parent = button
 
-	local key: Key = { button = button, tween = nil }
-	keysByLetter[letter] = key
+	local pad: Pad = { button = button, stroke = stroke, scale = scale, tween = nil, pulse = nil, token = nil }
+	pads[index] = pad
+	paint(pad)
 	button.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
 			return
 		end
 		local send = onToken
-		if send == nil then
+		local token = pad.token
+		if send == nil or wanted == nil or token == nil then
 			return
 		end
-		lastPressed = key
-		flash(key, UIStyle.LiftColours.Deadlift)
-		send(letter)
+		lastPressed = pad
+		scale.Scale = PRESSED_SCALE
+		TweenService:Create(scale, FLASH_INFO, { Scale = 1 }):Play()
+		send(token)
 	end)
 end
 
@@ -145,60 +167,48 @@ local function playSound(sound: Sound?)
 	end
 end
 
-local function unglow()
-	local key = glowing
-	glowing = nil
-	if glowPulse then
-		glowPulse:Cancel()
-		glowPulse = nil
+-- Four letters, in mixed places: those of `coming` first (the next one is its first), then others.
+local function deal(coming: { string })
+	local letters: { string } = {}
+	local function add(letter: string)
+		if #letters < PADS and table.find(letters, letter) == nil then
+			table.insert(letters, letter)
+		end
 	end
-	if key then
-		-- Fades back (a press's flash was heading for the lit colour: it is replaced, not left to finish).
-		if key.tween then
-			key.tween:Cancel()
-		end
-		local fade = TweenService:Create(key.button, FLASH_INFO, { BackgroundColor3 = C.navyDeep })
-		key.tween = fade
-		fade:Play()
-		key.button.BackgroundTransparency = KEY_TRANSPARENCY
-		key.button.TextColor3 = C.white
-		local stroke = key.button:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			stroke.Color = C.white
-			stroke.Thickness = 2
-			stroke.Transparency = 0
-		end
+	for _, letter in ipairs(coming) do
+		add(letter)
+	end
+	while #letters < PADS do
+		local pick = math.random(1, #ALPHABET)
+		add(string.sub(ALPHABET, pick, pick))
+	end
+	for index = PADS, 2, -1 do
+		local other = math.random(1, index)
+		letters[index], letters[other] = letters[other], letters[index]
+	end
+	for index, pad in ipairs(pads) do
+		pad.token = letters[index]
 	end
 end
 
 --[[
-	Lights the key for `token` as the next one to press (nil: none). Called by TypingUI
-	(Hooks.onNext) each time the letter to press changes.
+	The next letter to press is the first of `coming`, which holds all that are left of this word (nil: nothing to press now).
+	`newWord`: it is the word's first. Called by TypingUI (Hooks.onNext) for every new letter, the second L of PULL too.
 ]]
-function LetterPad.next(token: string?)
-	local key = if token then keysByLetter[string.upper(token)] else nil
-	if key == glowing then
-		return
+function LetterPad.next(coming: { string }?, newWord: boolean)
+	local letter = if coming then coming[1] else nil
+	wanted = letter
+	if coming and letter then
+		local there = false
+		for _, pad in ipairs(pads) do
+			there = there or pad.token == letter
+		end
+		if newWord or not there then
+			deal(coming)
+		end
 	end
-	unglow()
-	if key == nil then
-		return
-	end
-	glowing = key
-	if key.tween then
-		key.tween:Cancel()
-	end
-	key.button.BackgroundColor3 = UIStyle.LiftColours.Deadlift
-	key.button.BackgroundTransparency = 0
-	key.button.TextColor3 = C.ink
-	local stroke = key.button:FindFirstChildOfClass("UIStroke")
-	if stroke then
-		stroke.Color = C.white
-		stroke.Thickness = 4
-		-- The glow: its white edge pulses.
-		stroke.Transparency = 0
-		glowPulse = TweenService:Create(stroke, GLOW_PULSE, { Transparency = 0.7 })
-		glowPulse:Play()
+	for _, pad in ipairs(pads) do
+		paint(pad)
 	end
 end
 
@@ -208,17 +218,16 @@ function LetterPad.isWanted(): boolean
 end
 
 function LetterPad.promptText(): string
-	return "TAP THE LETTERS - KEEP THE BAR MOVING"
+	return "PRESS THE LETTER THAT LIGHTS UP!"
 end
 
 --[[
-	Builds the keyboard, hidden. Call once.
+	Builds the four buttons, hidden. Call once.
 ]]
 function LetterPad.mount(parent: Instance)
 	if gui ~= nil then
 		return
 	end
-
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "LetterPad"
 	screen.ResetOnSpawn = false
@@ -227,30 +236,9 @@ function LetterPad.mount(parent: Instance)
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.DisplayOrder = 100
 	screen.Enabled = false
-
-	local pad = Instance.new("Frame")
-	pad.Name = "Pad"
-	pad.AnchorPoint = Vector2.new(0.5, 1)
-	pad.Position = UDim2.new(0.5, 0, 1, -BOTTOM_GAP)
-	pad.Size = UDim2.new(1, -16, PAD_HEIGHT_FRACTION, 0)
-	pad.BackgroundTransparency = 1
-	pad.Parent = screen
-
-	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = PAD_MAX_SIZE
-	limit.Parent = pad
-
-	for rowIndex, row in ipairs(ROWS) do
-		local indent = (COLUMNS - #row) / 2
-		for index = 1, #row do
-			makeKey(
-				pad,
-				string.sub(row, index, index),
-				UDim2.fromScale((indent + index - 0.5) / COLUMNS, (rowIndex - 0.5) / #ROWS)
-			)
-		end
+	for index = 1, PADS do
+		makePad(screen, index)
 	end
-
 	screen.Parent = parent
 	gui = screen
 	tapSound = makeSound("Hit", TAP_VOLUME)
@@ -258,25 +246,29 @@ function LetterPad.mount(parent: Instance)
 end
 
 --[[
-	Shows the keyboard for one pull.
+	Shows the buttons for one pull.
 ]]
 function LetterPad.start(send: (token: string) -> ())
 	local screen = gui
 	if screen == nil then
-		warn("[LetterPad] start() called before mount(); no letters can be tapped")
+		warn("[LetterPad] start() called before mount(); nothing can be pressed")
 		return
 	end
 	onToken = send
 	lastPressed = nil
+	wanted = nil
+	for _, pad in ipairs(pads) do
+		pad.token = nil
+	end
 	screen.Enabled = true
 end
 
--- The last press was the right letter. Called by TypingUI.
+-- The last press was the lit letter. Called by TypingUI.
 function LetterPad.hit()
 	playSound(tapSound)
 end
 
--- The last press was a wrong letter. Called by TypingUI.
+-- The last press was another letter. Called by TypingUI.
 function LetterPad.miss()
 	if lastPressed then
 		flash(lastPressed, C.red)
@@ -285,13 +277,13 @@ function LetterPad.miss()
 end
 
 --[[
-	Hides the keyboard. Safe to call when it is not showing, so every way out of a lift
+	Hides the buttons. Safe to call when they are not showing, so every way out of a lift
 	can call it.
 ]]
 function LetterPad.stop()
 	onToken = nil
 	lastPressed = nil
-	unglow()
+	LetterPad.next(nil, false)
 	if gui then
 		gui.Enabled = false
 	end

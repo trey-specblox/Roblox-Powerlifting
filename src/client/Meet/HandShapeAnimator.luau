@@ -48,6 +48,12 @@ local OPEN = "Open"
 local ARRIVAL_SECONDS = 20
 local ALL_SHAPES = table.clone(HandShapeConfig.Shapes)
 table.insert(ALL_SHAPES, OPEN)
+-- THE FIST OF A SLEEVED ARM (2026-12-27). Roblox draws a whole arm in its UPPER ARM's colour, whatever the hand's own
+-- Color says. Under a long sleeve the arm's pieces take the shirt's colour (MuscleWear, which marks them), so the body's
+-- own fist came out blue in a blue shirt. Such a body shows a copy of its fist that is no part of the arm.
+local OWN_FIST = "OwnFist"
+local TINTED_ATTRIBUTE = "MuscleWearSkin" -- (MuscleWear's SKIN: on a piece that wears the cloth's colour)
+table.insert(ALL_SHAPES, OWN_FIST)
 
 -- A hand piece on or off. A body kept out of sight until its clothes can be drawn (MuscleWearGate) stays so: the piece
 -- only learns how it will look when it is shown. (Until 2026-12-23 both scripts wrote Transparency: hands floated without
@@ -61,10 +67,45 @@ local function setSeen(part: BasePart, seen: boolean)
 	end
 end
 
+-- The copy of the body's own fist on `side`, made the first time a sleeved arm needs it.
+local function ownFist(watch: Watch, side: string): boolean
+	local arm = watch.character:FindFirstChild(side .. "UpperArm")
+	if arm == nil or arm:GetAttribute(TINTED_ATTRIBUTE) == nil then
+		return false
+	end
+	local name = OWN_FIST .. "_" .. side
+	if watch.folder:FindFirstChild(name) then
+		return true
+	end
+	local hand = watch.character:FindFirstChild(side .. "Hand")
+	if hand == nil or not hand:IsA("MeshPart") then
+		return false
+	end
+	local fist = hand:Clone()
+	fist:ClearAllChildren()
+	fist.Name = name
+	fist.Transparency = 1
+	fist.Anchored = false
+	fist.Massless = true
+	fist.CanCollide, fist.CanTouch, fist.CanQuery = false, false, false
+	for key in pairs(fist:GetAttributes()) do
+		fist:SetAttribute(key, nil)
+	end
+	local weld = Instance.new("WeldConstraint")
+	fist.CFrame = hand.CFrame
+	weld.Part0, weld.Part1 = hand, fist
+	weld.Parent = fist
+	fist.Parent = watch.folder
+	return true
+end
+
 -- Shows `shape` (nil = the open hand) on `side`.
 local function show(watch: Watch, side: string, shape: string?)
 	if shape and watch.folder:FindFirstChild(shape .. "_" .. side) == nil then
 		shape = nil -- (that piece has not reached this player yet, or this body has none: the body's own hand meanwhile)
+	end
+	if shape == nil and ownFist(watch, side) then
+		shape = OWN_FIST
 	end
 	if watch.shown[side] == shape then
 		return

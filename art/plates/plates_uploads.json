@@ -1,0 +1,74 @@
+{
+ "about": "The plate designs (GAME_DESIGN \u00a735.2; the user picked Deep Freeze as the premium pass's last reward 2026-12-27; the other three are for the season crate). Upload: python art/scripts/upload_group_images.py art/plates/plates_uploads.json",
+ "models": {
+  "Plates_DeepFreeze": {
+   "file": "art/plates/Ice/Plates_Ice_01.glb",
+   "ids": {
+    "model": "rbxassetid://115625545992239"
+   }
+  },
+  "Plates_FreshBaked": {
+   "file": "art/plates/Cookies/Plates_Cookies_01.glb",
+   "ids": {
+    "model": "rbxassetid://115747763579970"
+   }
+  },
+  "Plates_SpaceRock": {
+   "file": "art/plates/Meteor/Plates_Meteor_01.glb",
+   "ids": {
+    "model": "rbxassetid://121429310238095"
+   }
+  },
+  "Plates_UglySweater": {
+   "file": "art/plates/Sweater/Plates_Sweater_01.glb",
+   "ids": {
+    "model": "rbxassetid://130162092834945"
+   }
+  }
+ },
+ "images": {
+  "Icon_DeepFreeze": {
+   "file": "art/ui/plates/icon_DeepFreeze.png",
+   "ids": {
+    "image": "rbxassetid://70516677952526"
+   }
+  },
+  "Icon_FreshBaked": {
+   "file": "art/ui/plates/icon_FreshBaked.png",
+   "ids": {
+    "image": "rbxassetid://138789402013315"
+   }
+  },
+  "Icon_SpaceRock": {
+   "file": "art/ui/plates/icon_SpaceRock.png",
+   "ids": {
+    "image": "rbxassetid://97995894902933"
+   }
+  },
+  "Icon_UglySweater": {
+   "file": "art/ui/plates/icon_UglySweater.png",
+   "ids": {
+    "image": "rbxassetid://81910355370956"
+   }
+  },
+  "Icon_GoldenWinterCrate": {
+   "file": "art/ui/plates/icon_GoldenWinterCrate.png",
+   "ids": {
+    "image": "rbxassetid://131078755593347"
+   }
+  },
+  "Icon_WinterCrate": {
+   "file": "art/ui/plates/icon_WinterCrate.png",
+   "ids": {
+    "image": "rbxassetid://134888683607207"
+   }
+  },
+  "SpaceRock_Glow": {
+   "file": "art/plates/Meteor/Plates_Meteor_01_Glow.png",
+   "ids": {
+    "image": "rbxassetid://119942890474348"
+   },
+   "why": "a .glb's own glow picture arrives as the broken id 6 and the whole model turns grey, so StationVisuals puts ServerStorage.GearLooks.PlatesSpaceRock (default.project.json) on it instead"
+  }
+ }
+}

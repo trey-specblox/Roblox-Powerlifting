@@ -2,7 +2,7 @@
 per set, from the first second of the walk-out to the end of the way off, over the lift and the celebration. It starts as the
 walk-out's own music did (its hits fall where they did) and then goes round a loop nobody can hear the join of.
 
-    uv run --no-project --with numpy --with soundfile python art/scripts/make_set_themes.py [Wukong|Senpu|Ryo]
+    uv run --no-project --with numpy --with soundfile python art/scripts/make_set_themes.py [Wukong|Senpu|Ryo|Brunhild]
 reads each set's Takes, writes <set folder>/Theme.ogg and prints the loop (src/shared/Config/SetThemeConfig.luau).
 """
 import pathlib
@@ -21,6 +21,8 @@ THEMES = {
     "Wukong": ("CloudKing", "music_1", [(0.10, 0.35, 5.80), (5.85, 11.48, 30.46)], 12.28),
     "Senpu": ("GoldGale", "music_1", [(0.32, 0.0, 19.46)], 7.45),
     "Ryo": ("LastEclipse", "music_2", [(0.0, 0.76, 17.58)], 3.99),
+    # (her big hit falls on the gate of fire opening, 0.95)
+    "Brunhild": ("WarriorQueen", "music_1", [(0.0, 18.15, 40.92)], 22.74),
 }
 JOIN = 0.12  # seconds of cross-fade at the join
 

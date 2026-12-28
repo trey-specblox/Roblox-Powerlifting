@@ -16,10 +16,11 @@
 			unopened (user 2026-11-29: "When a player buys a crate I want them to have to go to
 			inventory, and press on the crate to open it"). The server checks the crate, the
 			coins and the counter; the client only says which crate.
-		OpenCrateItem  client -> server  (itemId: string) -> (ok, message, pieceId?, piece?, crateId?)
+		OpenCrateItem  client -> server  (itemId: string) -> (ok, message, pieceId?, piece?, crateId?, prize?)
 			Asks to open one unopened crate from the Inventory, anywhere. The server checks the
 			item is the player's crate and rolls what is inside itself (from that crate, with
-			their luck); the client only says which item.
+			their luck); the client only says which item. A season crate (plate designs, PlateDesignConfig.Crates)
+			answers with `prize` { design?, coins? } instead of a piece.
 
 	The Shop's gear models for the menu's previews are copied by the server
 	into ReplicatedStorage[PREVIEWS_NAME] (the templates live in ServerStorage), and the

@@ -30,6 +30,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local DailyRewardConfig = require(Config:WaitForChild("DailyRewardConfig"))
+local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
 local RareStrongmanConfig = require(Config:WaitForChild("RareStrongmanConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
@@ -1023,17 +1024,18 @@ function DailyRewardsMenu.start()
 		if answer then
 			setView(answer)
 		end
+		-- (counted from when the loading screen is gone: the player sees the gym first)
+		while player:GetAttribute("LoadingScreen") == true do
+			task.wait(0.5)
+		end
 		task.wait(math.max(0, DailyRewardConfig.AutoOpenSeconds - 2))
+		-- (not on a new player's first day: one thing at a time, UI/Tutorial; the button's "!" stays. Studio 2026-12-26: it
+		-- opened in the Local room on their way to their first meet)
+		if TutorialConfig.indexOf(player:GetAttribute(TutorialConfig.StepAttribute)) then
+			return
+		end
 		local function free(): boolean
-			for _, name in ipairs({ "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel",
-				"MeetPicker", "Quests" }) do
-				local screen = player.PlayerGui:FindFirstChild(name)
-				local panel = screen and (screen:FindFirstChild("Panel") or screen:FindFirstChild("Screen"))
-				if panel and panel:IsA("GuiObject") and panel.Visible then
-					return false
-				end
-			end
-			return not MenuKeys.screenBusy() and MenuKeys.allowed(false) and gui.Enabled
+			return not MenuKeys.menuOpen() and not MenuKeys.screenBusy() and MenuKeys.allowed(false) and gui.Enabled
 				and player:GetAttribute("LocalMeetHall") == nil
 		end
 		-- (busy: it waits for them, a minute at most; the button's "!" says it either way. Studio 2026-12-21: it opened over

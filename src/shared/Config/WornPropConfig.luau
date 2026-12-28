@@ -55,12 +55,22 @@ local SENPU = 106369331092548 -- art/blender/SenpuProps_01.blend, art/scripts/bu
 local WUKONG = 107246286119506 -- art/blender/WukongProps_01.blend, art/scripts/build_wukong_props_01.py
 local PEACHES = 92504241371512 -- art/blender/WukongProps_02.blend, art/scripts/build_wukong_props_02.py
 local KING = 87294895355821 -- art/blender/WukongScene_01.blend, art/scripts/build_wukong_scene_01.py
+local QUEENSCENE = 113876620621053 -- art/blender/QueenScene_01.blend, art/scripts/build_queen_scene_01.py
+local QUEENSTONE = 79432640547271 -- art/blender/QueenStone_01.blend, art/scripts/build_queen_stone_01.py
+local QUEENSTRAP = 99217519459962 -- art/blender/QueenStrap_01.blend, art/scripts/build_queen_strap_01.py
+local QUEENPOWERS = 107796308180744 -- art/blender/QueenPowers_01.blend, art/scripts/build_queen_powers_01.py
+local QUEEN = 127332947449331 -- art/blender/QueenHair_01.blend, art/scripts/build_queen_hair_01.py
+local TRAINING = 94874543204973 -- art/blender/TrainingProps_01.blend, art/scripts/build_training_props_01.py
+local BEDROOM = 129952942944182 -- art/blender/DreamBedroom_01.blend, art/scripts/build_dream_bedroom_01.py
+local OFFICE = 80214398201395 -- art/blender/OwnerOffice_01.blend, art/scripts/build_owner_office_01.py
+local SANTA = 132361568206698 -- art/blender/SantaHat_01.blend, art/scripts/build_santa_hat_01.py
 local HIVE = 104762738718896 -- art/blender/HiveProps_01.blend, art/scripts/build_hive_props_01.py
 
 local WOOD = Enum.Material.SmoothPlastic
 local WET = Enum.Material.SmoothPlastic
 local CLOTH = Enum.Material.Plastic
 
+local OFFICE_LOOKS = { Wood = WOOD, Gold = Enum.Material.Metal, Plate = Enum.Material.Metal, Leather = CLOTH, Things = WOOD, Cloth = CLOTH }
 local INKED = { Ink = Enum.Material.Neon, Rim = Enum.Material.Neon }
 
 WornPropConfig.Props = {
@@ -120,6 +130,10 @@ WornPropConfig.Props = {
 	GaleDome = { asset = SENPU, turned = true, at = Vector3.new(20, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Lines = Enum.Material.Neon } },
 	GaleCoil = { asset = SENPU, turned = true, at = Vector3.new(24, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Ribbon = Enum.Material.Neon } },
 	FloorWhirl = { asset = SENPU, turned = true, at = Vector3.new(28, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Lines = Enum.Material.Neon } },
+	-- BRUNHILD'S HAIR AND CROWN: the braid and the crown stay on during a lift, the long waves are put away (they would lie through the bar)
+	QueenBraid = { asset = QUEEN, turned = true, at = Vector3.new(0, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Hair = CLOTH } },
+	QueenLocks = { asset = QUEEN, turned = true, at = Vector3.new(5, 0, 0), place = "Hair", scale = 1, tuck = true, materials = { Hair = CLOTH } },
+	QueenCrown = { asset = QUEEN, turned = true, at = Vector3.new(10, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Gold = Enum.Material.Metal, Ruby = Enum.Material.Glass } },
 	-- THE KING'S SET (Sun Wukong (Goku))
 	MonkeyHair = { asset = WUKONG, turned = true, at = Vector3.new(0, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Hair = CLOTH } },
 	MonkeyFire = { asset = WUKONG, turned = true, at = Vector3.new(5, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Hair = CLOTH },
@@ -136,9 +150,51 @@ WornPropConfig.Props = {
 	KingMountain = { asset = KING, turned = true, at = Vector3.new(24, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Rock = CLOTH, Cracks = Enum.Material.Neon } },
 	MountainRocks = { asset = KING, turned = true, at = Vector3.new(42, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { All = CLOTH } },
 	FloorSlabs = { asset = KING, turned = true, at = Vector3.new(58, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { All = CLOTH } },
+	-- (Brunhild's scenes: her shield, the gate of fire, the flames that shut round her; two of them stand at minus their place in the .blend)
+	QueenShield = { asset = QUEENSCENE, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false,
+		materials = { Enamel = Enum.Material.SmoothPlastic, Gold = Enum.Material.Metal, Ivory = Enum.Material.SmoothPlastic, Wood = WOOD } },
+	QueenGate = { asset = QUEENSCENE, turned = true, at = Vector3.new(-14, 0, 0), place = "Scene", scale = 1, tuck = false,
+		materials = { Flames = Enum.Material.Neon, Hoop = Enum.Material.Neon, Veil = Enum.Material.Neon } },
+	QueenFlames = { asset = QUEENSCENE, turned = true, at = Vector3.new(-28, 0, 0), place = "Scene", scale = 1, tuck = false,
+		materials = { Outer = Enum.Material.Neon, Inner = Enum.Material.Neon } },
+	QueenStone = { asset = QUEENSTONE, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false,
+		materials = { Rock = Enum.Material.Rock, Quartz = Enum.Material.Glass } },
+	QueenStrap = { asset = QUEENSTRAP, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false,
+		materials = { Leather = Enum.Material.Leather, Gold = Enum.Material.Metal } },
+	QueenLash = { asset = QUEENSTRAP, turned = true, at = Vector3.new(-6, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Leather = Enum.Material.Leather } },
+	-- (what rises round her with the weight: client World/QueenPowers)
+	QueenBloom = { asset = QUEENPOWERS, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Quartz = Enum.Material.Glass } },
+	QueenPlume = { asset = QUEENPOWERS, turned = true, at = Vector3.new(-6, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Feather = Enum.Material.SmoothPlastic } },
+	-- (what the people in the gym train and work with: GymPeopleConfig. StrawTop has the stand's own zero: one whole roll together)
+	StrawStand = { asset = TRAINING, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Straw = CLOTH, Rope = CLOTH, Wood = WOOD } },
+	StrawTop = { asset = TRAINING, turned = true, at = Vector3.new(-5, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Straw = CLOTH, Rope = CLOTH } },
+	PunchPost = { asset = TRAINING, turned = true, at = Vector3.new(-10, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Wood = WOOD, Rope = CLOTH } },
+	BladeRack = { asset = TRAINING, turned = true, at = Vector3.new(-17, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Wood = WOOD, Swords = WOOD } },
+	Notebook = { asset = TRAINING, turned = true, at = Vector3.new(-24, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Paper = CLOTH } },
+	Pencil = { asset = TRAINING, turned = true, at = Vector3.new(-27, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Wood = WOOD } },
+	-- (the Gym Owner's office and what the coaches work with in their rooms: World/OwnerOffice, UpstairsRooms, CoachRoomsConfig)
+	OwnerDesk = { asset = OFFICE, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	OwnerChair = { asset = OFFICE, turned = true, at = Vector3.new(-16, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	OwnerRug = { asset = OFFICE, turned = true, at = Vector3.new(-32, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	OwnerWall = { asset = OFFICE, turned = true, at = Vector3.new(-48, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	BigTrophy = { asset = OFFICE, turned = true, at = Vector3.new(-60, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	Popcorn = { asset = OFFICE, turned = true, at = Vector3.new(-66, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	Marker = { asset = OFFICE, turned = true, at = Vector3.new(-70, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	ChalkStick = { asset = OFFICE, turned = true, at = Vector3.new(-73, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	PolishCloth = { asset = OFFICE, turned = true, at = Vector3.new(-76, 0, 0), place = "Scene", scale = 1, tuck = false, materials = OFFICE_LOOKS },
+	-- (the bedroom a new player wakes up in: client World/DreamScene, GAME_DESIGN §52)
+	Bedroom = { asset = BEDROOM, turned = true, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
+	BedBlanket = { asset = BEDROOM, turned = true, at = Vector3.new(-40, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
+	BedHeap = { asset = BEDROOM, turned = true, at = Vector3.new(-55, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
+	BedClock = { asset = BEDROOM, turned = true, at = Vector3.new(-65, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
+	BedPhone = { asset = BEDROOM, turned = true, at = Vector3.new(-70, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
+	BedDoor = { asset = BEDROOM, turned = true, at = Vector3.new(-80, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Shell = WOOD, Wood = WOOD, Cloth = CLOTH, Things = WOOD, Glow = Enum.Material.Neon } },
 	KingAura = { asset = KING, turned = true, at = Vector3.new(70, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Outer = Enum.Material.Neon, Inner = Enum.Material.Neon } },
 	KingRing = { asset = KING, turned = true, at = Vector3.new(80, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Crest = Enum.Material.Neon } },
 	CloudCurl = { asset = KING, turned = true, at = Vector3.new(90, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Cloud = CLOTH } },
+	-- (the Santa set, out of the Winter Crate)
+	SantaHat = { asset = SANTA, turned = true, at = Vector3.new(0, 0, 0), place = "HeadTop", scale = 0.86, tuck = false,
+		materials = { Velvet = CLOTH, Fur = CLOTH, Pom = CLOTH } },
 	-- THE GOLDEN HIVE SET (Posy Hexham)
 	GreatDipper = { asset = HIVE, at = Vector3.new(-4.0, 3.5, 0), place = "Back", scale = 0.80, tuck = true, upright = true,
 		materials = { Shaft = WOOD, Head = WOOD, Honey = WET, Ribbon = Enum.Material.Fabric } },

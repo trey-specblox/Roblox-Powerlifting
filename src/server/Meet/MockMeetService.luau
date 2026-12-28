@@ -472,6 +472,18 @@ local function runAttempt(player: Player, visit: Visit, lift: string, attemptNum
 			LocalMeetRemotes.createOnServer(ReplicatedStorage).sound:FireAllClients(cue, at)
 		end
 	end
+	-- The head referee's command, `after` so many seconds (his voice and his clap, as at a real meet).
+	local commands = LocalMeetConfig.RefereeCommands[lift]
+	local function command(line: string?, after: number?)
+		if line then
+			task.delay(after or 0, function()
+				if stillIn(player, visit) then
+					barSound("Clap")
+					barSound(MeetSoundConfig.RefereeCues[line])
+				end
+			end)
+		end
+	end
 	local function hold(seconds: number): boolean
 		if seconds > 0 then
 			waitFor(player, visit, seconds, function()
@@ -500,6 +512,7 @@ local function runAttempt(player: Player, visit: Visit, lift: string, attemptNum
 				return false
 			end
 		end
+		command(commands.phases[1])
 		local ok, problem = LiftAttemptService.startServerAttempt(player, lift, weightKg, function(result)
 			verdict = result
 		end, function(event: string, index: number, _count: number, seconds: number?, passed: boolean?)
@@ -509,6 +522,9 @@ local function runAttempt(player: Player, visit: Visit, lift: string, attemptNum
 			if event == "start" then
 				failedPart = index
 				MeetLiftAnimation.phase(handle, index, seconds, false)
+				if index > 1 then
+					command(commands.phases[index])
+				end
 			elseif passed then
 				MeetLiftAnimation.progress(handle, index, 1)
 			end
@@ -538,6 +554,9 @@ local function runAttempt(player: Player, visit: Visit, lift: string, attemptNum
 			else StationAnimationConfig.failFor(lift, failedPart, PlayerDataService.getFailStyle(player, attemptNumber))
 		local finishSeconds = MeetLiftAnimation.finish(handle, good, fail)
 		local barCue = MeetSoundConfig.endOfLiftCue(lift, good, failedPart, weightKg)
+		if good then
+			command(commands.good, if commands.goodAtLockout then LocalMeetConfig.DownAtLockoutSeconds else finishSeconds)
+		end
 		if good and lift == "Deadlift" then
 			task.delay(finishSeconds, function()
 				if stillIn(player, visit) then

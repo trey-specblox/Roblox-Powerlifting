@@ -275,7 +275,8 @@ end
 --[[
 	Tells one player's client what to show. `notice` is a one-off message.
 ]]
-local function sendState(player: Player, notice: string?)
+-- `burntOut`: they just hit the day's limit for the first time ever, and the coach is to explain it (tellIfBurntOut).
+local function sendState(player: Player, notice: string?, burntOut: boolean?)
 	local set = remotes
 	if set == nil or player.Parent ~= Players then
 		return
@@ -336,6 +337,7 @@ local function sendState(player: Player, notice: string?)
 		primary = if selection then selection.primary else nil,
 		statusLine = TrainingStationRules.statusLine(session),
 		notice = notice,
+		burntOut = burntOut,
 		cnAvailable = readCN(player) == "Available",
 		evToday = evToday,
 		evCap = ProgressionConfig.DailyTraining.DailyCapEV,
@@ -353,6 +355,21 @@ local function sendState(player: Player, notice: string?)
 end
 
 local CAP_NOTICE = TrainingStationRules.CAP_REACHED_MESSAGE .. "\n" .. TrainingStationRules.CAP_REACHED_HINT
+
+--[[
+	THE DAY'S LIMIT (user 2026-12-27: "once a lifter first time hits the CN limit, lets have coach explain to the user that
+	they are burnt out for the day"). The first time ever, the rack's panel opens by itself, so he can point at the technique
+	training in it (TutorialConfig.Lessons.BurntOut, played by client Training/TrainingMenuController); after that only the
+	short notice shows.
+]]
+local function sendBurntOut(player: Player)
+	local first = PlayerDataService.tellBurntOut(player)
+	local session = TrainingStationRules.sessionOf(registry, player)
+	if first and session and not session.menuOpen then
+		TrainingStationRules.openMenu(registry, player, session.stationId, nil, os.clock())
+	end
+	sendState(player, CAP_NOTICE, first)
+end
 
 local MENU_REFUSAL_TEXT: { [string]: string } = {
 	InvalidStation = "That is not a training rack.",
@@ -460,6 +477,16 @@ local function logCredit(player: Player, report: TrainingStationRules.CreditRepo
 	)
 end
 
+-- STOP: what they trained so far counts, and the rack is free (they are known to be at it).
+local function stopTraining(player: Player, reason: string)
+	local stationId, credit = TrainingStationRules.stopTraining(registry, player, os.clock(), true,
+		TrainingStationConfig.MaxCreditSecondsPerTick, gatewayFor(player))
+	if credit then
+		logCredit(player, credit)
+	end
+	afterRelease(player, stationId, reason)
+end
+
 --[[
 	Handles a settlement: ends the occupancy on a fatal gateway result.
 	Returns false if the player no longer holds a rack.
@@ -509,6 +536,9 @@ end
 -- THE PROMPT: AUTHORIZING THE MENU
 --------------------------------------------------------------------------------
 
+-- THE FIRST DAY (World/TutorialService) hears of a training tick that paid.
+local onGain: ((player: Player) -> ())? = nil
+
 local function onPromptTriggered(player: Player, station: Station)
 	if not allowRequest(player) then
 		return
@@ -547,7 +577,11 @@ local function onPromptTriggered(player: Player, station: Station)
 	refreshSign(station)
 
 	local session = TrainingStationRules.sessionOf(registry, player)
-	sendState(player, if session and session.state == "StoppedAtCNCap" then CAP_NOTICE else nil)
+	if session and session.state == "StoppedAtCNCap" then
+		sendBurntOut(player)
+	else
+		sendState(player)
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -597,7 +631,11 @@ local function onStart(player: Player, session: TrainingStationRules.Session, se
 		refreshSign(station)
 	end
 
-	sendState(player, notice)
+	if report.decision == "CNCapReached" then
+		sendBurntOut(player)
+	else
+		sendState(player, notice)
+	end
 end
 
 --[[
@@ -689,18 +727,7 @@ local function onMenuRequest(player: Player, ...: any)
 	end
 
 	if request.action == "Stop" then
-		local stationId, credit = TrainingStationRules.stopTraining(
-			registry,
-			player,
-			os.clock(),
-			true,
-			TrainingStationConfig.MaxCreditSecondsPerTick,
-			gatewayFor(player)
-		)
-		if credit then
-			logCredit(player, credit)
-		end
-		afterRelease(player, stationId, "stopped")
+		stopTraining(player, "stopped")
 		return
 	end
 
@@ -757,7 +784,14 @@ local function tickOccupants()
 
 		if handleCredit(player, report) then
 			refreshSign(station)
-			sendState(player, if report.stoppedAtCap then CAP_NOTICE else nil)
+			if report.stoppedAtCap then
+				sendBurntOut(player)
+			else
+				sendState(player)
+			end
+			if onGain and report.status == "Credited" then
+				onGain(player)
+			end
 		end
 	end
 end
@@ -870,6 +904,21 @@ end
 	RackSpawner) and starts the tick loop. Call once, from the server entry
 	point, AFTER PlayerDataService.start().
 ]]
+-- They pressed MEETS or TELEPORT while at a rack (TeleportService, user 2026-12-27: "people get confused when they are told to
+-- start a meet, but they have to click stop training at the rack"): the same as STOP first, so what they trained counts.
+function TrainingStationService.stepAway(player: Player)
+	local session = TrainingStationRules.sessionOf(registry, player)
+	local station = if session then stations[session.stationId] else nil
+	if station == nil then
+		return
+	end
+	if presenceFailure(player, station) == nil then
+		stopTraining(player, "going somewhere else")
+	else
+		endTraining(player, "going somewhere else")
+	end
+end
+
 -- Takes the player off any rack, training or practising: their meet is starting (LocalMeetService). Safe if they aren't on one.
 function TrainingStationService.letGo(player: Player, notice: string?)
 	GymPractice.stop(player)
@@ -884,6 +933,30 @@ function TrainingStationService.trainingLift(player: Player): string?
 		return nil
 	end
 	return session.selection.lift
+end
+
+function TrainingStationService.setOnGain(heard: (player: Player) -> ())
+	onGain = heard
+end
+
+-- The rack this player holds, or nil.
+function TrainingStationService.rackOf(player: Player): PVInstance?
+	local session = TrainingStationRules.sessionOf(registry, player)
+	local station = if session then stations[session.stationId] else nil
+	return if station then station.instance :: any else nil
+end
+
+-- The nearest rack to `position` nobody is on, or nil.
+function TrainingStationService.freeRackNear(position: Vector3): PVInstance?
+	local best: PVInstance?, bestAway = nil, math.huge
+	for stationId, station in pairs(stations) do
+		local rack = station.instance :: any
+		local away = (rack:GetPivot().Position - position).Magnitude
+		if registry.occupantByStation[stationId] == nil and away < bestAway then
+			best, bestAway = rack, away
+		end
+	end
+	return best
 end
 
 function TrainingStationService.start()

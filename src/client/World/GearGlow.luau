@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 
 local ChakraCloak = require(script.Parent:WaitForChild("ChakraCloak"))
+local QueenAura = require(script.Parent:WaitForChild("QueenAura"))
 
 local GearGlow = {}
 
@@ -298,6 +299,15 @@ function GearGlow.start()
 								end
 							end
 						end
+						if skin and skin.regal and near and part.Name == "MuscleSinglet" and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
+							local figure = part:FindFirstAncestorOfClass("Model")
+							while figure and figure:FindFirstChild("UpperTorso") == nil do
+								figure = figure:FindFirstAncestorOfClass("Model")
+							end
+							if figure then
+								QueenAura.keep(figure, part, if (part.Position - eye).Magnitude < FAR then 1 else 0.5, STEP_SECONDS)
+							end
+						end
 						local smokeRate = SMOKE_ON[part.Name]
 						if smokeRate then
 							local smoke = part:FindFirstChild("Smoke")
@@ -342,6 +352,7 @@ function GearGlow.start()
 					end
 				end
 				stepOutlines(worn, eye)
+				QueenAura.tidy()
 			end
 		end
 	end)

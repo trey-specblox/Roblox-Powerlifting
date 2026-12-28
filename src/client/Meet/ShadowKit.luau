@@ -124,7 +124,7 @@ function ShadowKit.bursts(folder: Instance, k: number): Bursts
 end
 
 -- Cracks running out from one point of the floor: `out` 0..1 how far they have run, `glow` 0..1 how bright.
-function ShadowKit.cracks(folder: Instance, k: number, seed: number): (Vector3, number, number) -> ()
+function ShadowKit.cracks(folder: Instance, k: number, seed: number, colour: Color3?): (Vector3, number, number) -> ()
 	local rays, joints = 9, 3
 	local dice = Random.new(seed)
 	local parts: { { part: Part, from: Vector3, to: Vector3, starts: number, ends: number, wide: number } } = {}
@@ -135,7 +135,7 @@ function ShadowKit.cracks(folder: Instance, k: number, seed: number): (Vector3, 
 			local a = angle + dice:NextNumber(-0.42, 0.42)
 			local to = at + V(math.cos(a), 0, math.sin(a)) * reach / joints
 			local part = Tools.spot(folder, "Crack", V(0.1, 0.05, 1))
-			part.Color, part.Material = GOLD, Enum.Material.Neon
+			part.Color, part.Material = colour or GOLD, Enum.Material.Neon
 			table.insert(parts, { part = part, from = at, to = to, starts = (j - 1) / joints, ends = j / joints, wide = (0.24 - 0.06 * j) * k })
 			at = to
 		end

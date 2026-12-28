@@ -18,9 +18,9 @@
 	GameTriesPerDay spins a day on a free wheel. Every request is rate limited and needs the lifter in the back room.
 	Nothing is staked, anywhere (Roblox bans simulated gambling).
 
-	NOT BUILT: the Robux SPIN NOW (LuckConfig.SpinProductId is 0). It needs the user's Developer Product, one receipt
-	handler for the whole game (MarketplaceService.ProcessReceipt can only have one), and the PolicyService check for
-	paid random items; ProfileOperations.addLuckSpins(..., false) is the operation it will call.
+	NOT BUILT: the Robux SPIN NOW (LuckConfig.SpinProductId is 0). It needs the user's Developer Product, a
+	ReceiptService.sell for it (the game's one receipt handler), and PolicyCheck before it is offered (a paid random item);
+	ProfileOperations.addLuckSpins(..., false) is the operation it will call.
 
 	PERFORMANCE: no loop; one small record per player while a game is being played.
 ]]

@@ -12,6 +12,10 @@ require(script:WaitForChild("Economy"):WaitForChild("SpawnHide")).start()
 -- (the bodies' shapes are read in the background while the world is built, so the first player's body needn't wait)
 require(script:WaitForChild("Economy"):WaitForChild("MuscleBody")).readAhead()
 
+-- (before the first character: how fast everybody walks)
+game:GetService("StarterPlayer").CharacterWalkSpeed =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MovementConfig")).WalkSpeed
+
 local PlayerDataFolder = script:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 
@@ -153,6 +157,10 @@ LuckService.start()
 
 -- The Daily Rewards screen (GAME_DESIGN §47): the login calendar, the playtime tiers and their claims.
 require(script:WaitForChild("Economy"):WaitForChild("DailyRewardService")).start()
+-- The battle pass (GAME_DESIGN §35.3): pass XP, claims. Studio only until BattlePassConfig.Live.
+require(script:WaitForChild("Economy"):WaitForChild("BattlePassService")).start()
+-- Everything sold for Robux is given by one receipt handler: started after the services that sell something.
+require(script:WaitForChild("Economy"):WaitForChild("ReceiptService")).start()
 
 -- The Shop: cosmetic gear bought with coins at the Shop's counter (the server checks every purchase).
 local ShopService = require(script:WaitForChild("Economy"):WaitForChild("ShopService"))
@@ -171,6 +179,8 @@ require(script:WaitForChild("Economy"):WaitForChild("SetSceneProps")).start()
 task.spawn(require(script:WaitForChild("World"):WaitForChild("GymPeople")).start)
 -- The giant and the place of the Lava set's cutscene (GAME_DESIGN §40.3), after them.
 task.spawn(require(script:WaitForChild("World"):WaitForChild("LavaForgeStage")).start)
+-- ...and Santa and his factory, for the Winter Crate's (GAME_DESIGN §35.2).
+task.spawn(require(script:WaitForChild("World"):WaitForChild("SantaFactoryStage")).start)
 -- ...and the jobs they give (GymQuestConfig).
 require(script:WaitForChild("World"):WaitForChild("GymQuestService")).start()
 
@@ -198,3 +208,9 @@ LiftAttemptService.start()
 	player data, because every tick goes through the data gateway.
 ]]
 TrainingStationService.start()
+
+-- The music button's choice, kept with the save.
+require(PlayerDataFolder:WaitForChild("MusicSettingService")).start()
+
+-- A brand-new player's first day (GAME_DESIGN §52): after the racks and practice it uses.
+require(WorldFolder:WaitForChild("TutorialService")).start()

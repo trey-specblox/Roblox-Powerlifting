@@ -36,6 +36,28 @@ local HANG, WAIST, DOWN, AHEAD = WukongKit.HANG, WukongKit.WAIST, WukongKit.DOWN
 
 local WukongMoves = {}
 
+-- How far the great one reaches behind his middle, and his chest before it, at size 1 (measured: SetSceneProps' KingGiant).
+local KING_BACK, KING_CHEST = 2.95, 1.9
+
+-- How far behind the lifter the first real wall or screen stands (people, racks and the unseen fences don't count); nil = none near.
+local function wallBehind(base: CFrame, size: number, skip: { Instance }): number?
+	local params = RaycastParams.new()
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, skip
+	local from = base * CFrame.new(0, 6 * size, 0)
+	for _ = 1, 24 do
+		local hit = Workspace:Blockcast(from, V(7 * size, 9 * size, 0.4), base:VectorToWorldSpace(V(0, 0, 34)), params)
+		if hit == nil then
+			return nil
+		end
+		local by = hit.Instance.Size
+		if math.max(by.X, by.Z) >= 8 and by.Y >= 5 and string.find(hit.Instance.Name, "Fence") == nil then
+			return hit.Distance - 0.6
+		end
+		params:AddToFilter(hit.Instance)
+	end
+	return nil
+end
+
 local function TheKingWakes(context: any): any
 	local figure: Model, body, base: CFrame, folder: Folder = context.figure, context.body, context.base, context.folder
 	local k: number = context.size
@@ -87,6 +109,13 @@ local function TheKingWakes(context: any): any
 		local roof = Workspace:Raycast(base * V(0, 6 * k, 3 * k), UP * 40, params)
 		if roof then
 			great = math.clamp((roof.Position.Y - base.Y) / 11.2, 1.25 * k, great)
+		end
+		-- (whole, before the wall: his back and mane stood in the stage's wall at Nationals, user 2026-12-26 "the big monster
+		-- thing behind u is behind the wall, and gets covered". He comes nearer first, and is smaller only where that is not enough)
+		local room = wallBehind(base, great, { figure, folder })
+		if room then
+			great = math.clamp((room - 1.0 * k) / (KING_BACK + KING_CHEST), 1.25 * k, great)
+			behind = math.min(behind, room - KING_BACK * great)
 		end
 	end
 

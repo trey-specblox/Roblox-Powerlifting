@@ -73,7 +73,7 @@ TypingContentConfig.Tiers = {
 	{
 		name = "Medium",
 		-- Roughly a 90% attempt.
-		minimumDifficulty = 45,
+		minimumDifficulty = 60,
 		words = {
 			"BRACE",
 			"DRIVE",
@@ -90,7 +90,7 @@ TypingContentConfig.Tiers = {
 	{
 		name = "Long",
 		-- Roughly a 105% attempt.
-		minimumDifficulty = 80,
+		minimumDifficulty = 90,
 		words = {
 			"TIGHTEN",
 			"SQUEEZE",

@@ -145,6 +145,7 @@ local Once = {
 	EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig")),
 	QuestService = require(PlayerDataFolder:WaitForChild("QuestService")),
 	GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig")),
+	BattlePassService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BattlePassService")),
 }
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
@@ -304,6 +305,9 @@ type Meet = {
 	rewards: boolean,
 	-- One real player and computer lifters, not paying in full: the reduced rewards (§37.2).
 	solo: boolean,
+	-- A new player's first meet (user 2026-12-26: "make sure the lifters first meet is alone so you can explain these
+	-- records, and bonuses"): nobody else lifts, and nothing hurries them while their coach explains (client FirstMeetLesson).
+	first: boolean?,
 	-- Each real lifter's place among the real lifters only (key -> place): what rewards go by (§37.2).
 	rewardPlaces: { [number]: number },
 	-- Its level (MeetLevelConfig, GAME_DESIGN §35.8): "Local", "Regional" or "State".
@@ -336,6 +340,8 @@ type Hall = {
 	nationals: boolean,
 	-- A room zone's meet is being started in this hall (LocalMeetService.startZoneMeet).
 	starting: boolean?,
+	-- The meet about to start here is a new player's first one (GAME_DESIGN §52): alone with their coach.
+	firstMeet: boolean?,
 }
 
 -- Filled when the venue is built; empty until then.
@@ -805,6 +811,7 @@ local function sendState(lifter: Lifter, phase: string, extra: { [string]: any }
 		-- What the panels need to say what each place pays (client MeetChoiceMath; display only).
 		level = if lifter.hall.meet then (lifter.hall.meet :: Meet).level else nil,
 		solo = if lifter.hall.meet then (lifter.hall.meet :: Meet).solo else nil,
+		firstMeet = if lifter.hall.meet then (lifter.hall.meet :: Meet).first else nil,
 	}
 	if extra then
 		for key, value in pairs(extra) do
@@ -1122,6 +1129,16 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	end
 	GainNews.send(player, "Quest", questGains)
 	Once.QuestService.tell(player, questProgress)
+	-- The battle pass (GAME_DESIGN §35.3): a meet finished with a total, its good lifts, the win, the day's first meet.
+	if totalKg then
+		local passXp = Once.BattlePassService.earn(player, { Meet = 1, FirstMeet = 1, GoodLift = goodLiftCount(lifter),
+			-- (the WIN is 1st in the whole field, computer lifters too: `place` is among the real players only, so a lone
+			-- player in 3rd was paid for a win; Studio 2026-12-27)
+			MeetWin = if current.places[lifter.key] and current.places[lifter.key].place == 1 then 1 else 0 })
+		if passXp > 0 then
+			table.insert(lines, string.format("+%d battle pass XP", passXp))
+		end
+	end
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		if cnOutcomes[lift] == "Raised" and cnAfter[lift] then
 			table.insert(lines, string.format("%s CN %.1f → %.1f kg", lift, lifter.competitionNumber[lift], cnAfter[lift]))
@@ -1414,8 +1431,8 @@ local COMMAND_BEAT_SECONDS = 0.6
 local UNRACK_ALLOWANCE_SECONDS = 10
 -- How far through the failing part a computer lifter's miss stops (§37.5: its fail animation takes over there).
 local CPU_FAIL_SHARE = 0.6
--- From the start of a good deadlift's finish to its lockout (StationAnimationConfig.MeetStages: 2.2 -> 2.9 s).
-local DOWN_AT_LOCKOUT_SECONDS = 0.7
+-- From the start of a good deadlift's finish to its lockout.
+local DOWN_AT_LOCKOUT_SECONDS = LocalMeetConfig.DownAtLockoutSeconds
 -- The live minigame progress (visual only): at most one update this often per player is used.
 local PROGRESS_MIN_GAP_SECONDS = 0.05
 
@@ -1476,6 +1493,8 @@ local function coachWalk(lifter: Lifter, final: CFrame, onArrive: ((coach: Model
 	if coach == nil or lifter.player == nil then
 		return
 	end
+	-- (a scene on the lifter's screen looks where nobody will stand: client World/SceneCamera.people)
+	coach:SetAttribute("WalksTo", final.Position)
 	-- Their own line through the doorway or past the banner, beside the lifter's (user 2026-11-07).
 	local way = lifter.platform.coachWay
 	local wallZ = way[1].Z
@@ -1922,11 +1941,12 @@ local function soundCue(lifter: Lifter, cue: string, volume: number?)
 	end
 end
 
--- The head referee's command: the line on the lifter's screen and a clap the hall can hear.
+-- The head referee's command: the line on the lifter's screen, a clap and his voice for the whole hall.
 local function refereeCommand(lifter: Lifter, line: string?)
 	LocalMeetVenue.refereeSays(lifter.platform, line)
 	if line then
 		soundCue(lifter, "Clap")
+		soundCue(lifter, MeetSoundConfig.RefereeCues[line])
 	end
 end
 
@@ -3175,7 +3195,8 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 		end
 	end
 	local chooseStarted = os.clock()
-	local chooseEnds = chooseStarted + LocalMeetConfig.ChooseSeconds
+	local chooseSeconds = if current.first then LocalMeetConfig.FirstMeetChooseSeconds else LocalMeetConfig.ChooseSeconds
+	local chooseEnds = chooseStarted + chooseSeconds
 	-- The State meet (user 2026-11-06): everyone chooses, wherever they are, then the rack lifts in turn, lightest bar first, each
 	-- chalking up when their turn comes.
 	local turns = current.hall.state
@@ -3196,7 +3217,8 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 	end
 	-- Puts the weight choice on a player's screen with the race as it stands, and the coach's word on it.
 	local function offerChoice(lifter: Lifter, minKg: number, maxKg: number, default: number)
-		local secondsLeft = math.max(1, chooseEnds - os.clock())
+		-- (no clock on a first meet: they are still reading)
+		local secondsLeft = if current.first then nil else math.max(1, chooseEnds - os.clock())
 		if bombed(lifter) then
 			-- No total any more: no race to show.
 			sendState(lifter, "Choose", { lift = lift, attemptNumber = attemptNumber, minKg = minKg, maxKg = maxKg,
@@ -3256,7 +3278,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 			end
 		end
 	end
-	waitUntil(LocalMeetConfig.ChooseSeconds, function()
+	waitUntil(chooseSeconds, function()
 		local everyone = true
 		for _, lifter in ipairs(choosing) do
 			if stillLifting(lifter) and lifter.chosenKg == nil then
@@ -3269,7 +3291,8 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 						lifter.chosenKg = kg
 						task.spawn(announceAttempt, current, lifter, lift, kg)
 						sendState(lifter, "Waiting", { lift = lift, attemptNumber = attemptNumber, declaredKg = kg,
-							note = string.format("%s kg declared. Waiting for the other lifters to choose.", kgText(kg)),
+							note = string.format(if current.first then "%s kg declared. Chalk up!"
+								else "%s kg declared. Waiting for the other lifters to choose.", kgText(kg)),
 							chalk = choosingChalk(lifter) })
 						refreshRaces()
 					elseif lifter.player then
@@ -4290,7 +4313,7 @@ local function finishMeet(current: Meet)
 					end
 				end
 			end
-			if current.solo and result.total then
+			if current.solo and result.total and not current.first then
 				table.insert(saved, "Alone with computer lifters: no titles, gym records or rare drops")
 			end
 			if result.total and player.Parent then
@@ -5136,11 +5159,12 @@ local function tryStartMeet(hall: Hall)
 	local realCount = #current.lifters
 	local forceSolo = RunService:IsStudio() and Workspace:GetAttribute("ForceSoloMeet") == true
 	-- (State is real players only, so it always pays in full.)
-	current.rewards = hall.state or (realCount >= rewardMinimumLifters() and not forceSolo)
+	current.first = hall.firstMeet
+	current.rewards = hall.state or (realCount >= rewardMinimumLifters() and not forceSolo and not current.first)
 	current.solo = not current.rewards
 	-- Computer lifters fill the empty spots (§37.2).
 	local fillTo = math.min(LocalMeetConfig.FillToLifters, LocalMeetConfig.MaxLifters, #v.platforms)
-	if realCount < fillTo and not hall.state then
+	if realCount < fillTo and not hall.state and not current.first then
 		local templates: { ComputerLifters.Template } = {}
 		for _, real in ipairs(current.lifters) do
 			table.insert(templates, { classLabel = real.classLabel, bodyweightKg = real.bodyweightKg,
@@ -5919,7 +5943,8 @@ function LocalMeetService.freeHalls(): number
 	return count
 end
 
-function LocalMeetService.startZoneMeet(players: { Player }, level: string, returnTo: CFrame): boolean
+-- `first`: a new player's first meet, alone (Meet.first).
+function LocalMeetService.startZoneMeet(players: { Player }, level: string, returnTo: CFrame, first: boolean?): boolean
 	local free: Hall? = nil
 	for _, hall in ipairs(halls) do
 		if not hall.state and not hall.nationals and hall.meet == nil and not hall.starting then
@@ -5932,6 +5957,7 @@ function LocalMeetService.startZoneMeet(players: { Player }, level: string, retu
 	end
 	local hall = free
 	hall.starting = true
+	hall.firstMeet = first
 	for _, player in ipairs(players) do
 		removeSignUp(player)
 		zoneLink.returnTo[player] = returnTo
@@ -5946,7 +5972,7 @@ function LocalMeetService.startZoneMeet(players: { Player }, level: string, retu
 		if not ok then
 			warn("[LocalMeetService] zone meet start failed: " .. tostring(problem))
 		end
-		hall.starting = nil
+		hall.starting, hall.firstMeet = nil, nil
 		-- (anyone who did not make it in stays out of the list: they can join a zone again)
 		table.clear(hall.signUps)
 		for _, player in ipairs(players) do

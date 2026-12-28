@@ -1,0 +1,29 @@
+{
+ "about": "The tutorial's pictures (make_tutorial_pictures.py): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Tutorial_Arrow": {
+   "file": "art/ui/tutorial/tutorial_arrow_01.png",
+   "ids": {
+    "image": "rbxassetid://134669310934004"
+   }
+  },
+  "Tutorial_Chevron": {
+   "file": "art/ui/tutorial/tutorial_chevron_01.png",
+   "ids": {
+    "image": "rbxassetid://127353497521333"
+   }
+  },
+  "Tutorial_Hand": {
+   "file": "art/ui/tutorial/tutorial_hand_01.png",
+   "ids": {
+    "image": "rbxassetid://90044047091720"
+   }
+  },
+  "Tutorial_Check": {
+   "file": "art/ui/tutorial/tutorial_check_01.png",
+   "ids": {
+    "image": "rbxassetid://88041685690048"
+   }
+  }
+ }
+}

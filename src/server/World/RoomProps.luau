@@ -30,7 +30,6 @@ local StarterGymConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitFo
 local WeightClassConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("WeightClassConfig"))
 local CardioRhythmConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CardioRhythmConfig"))
 local MockMeetConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MockMeetConfig"))
-local QuestConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("QuestConfig"))
 local GymRecordsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GymRecordsConfig"))
 local ShopConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ShopConfig"))
 local CelebrationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CelebrationConfig"))
@@ -1562,39 +1561,6 @@ FURNISH.StaffRoom = function(kit)
 	put("Plant", "SBarPlant", 1, hw - 1.8, D - 1.8, 0.06, "-d")
 end
 
-FURNISH.Office = function(kit)
-	local hw, D = kit.W / 2, kit.D
-	desk(kit, "Desk", -5, 5, D - 7, D - 4.5)
-	monitor(kit, "Monitor", 0, D - 6.4)
-	chair(kit, "Chair", 0, D - 2.8, "-d")
-	local right = kit.wall("right")
-	shelving(kit, right, "Bookshelf", 8, 20, 1.4, 8, 4, looks.Wood, books(kit, right, "Bookshelf"))
-	local left = kit.wall("left")
-	-- The filing cabinet (on its old block, now hidden) and the clock are BackRooms_01 models, or blocks.
-	local officeProps = propsFor({ "FilingCabinet", "WallClock" })
-	local filing = left.block("Filing", 10, 14, 0, 2, 0, 4.5, looks.LockerBody)
-	if officeProps then
-		hidden(filing)
-		wallProp(kit, officeProps, left, "Filing_Model", "FilingCabinet", 10, 14, 0, 2.1, 0, 4.5, { Body = looks.LockerBody })
-		-- The clock's middle 9 up (its bounds reach 0.81 round it, 0.185 off the wall).
-		wallProp(kit, officeProps, kit.wall("back"), "Clock", "WallClock", -0.81, 0.81, 0, 0.185, 8.19, 9.81)
-	else
-		for drawer = 1, 2 do
-			left.item("Filing_Seam_" .. drawer, 10.2, 13.8, 2, 2.03, drawer * 1.5 - 0.03, drawer * 1.5 + 0.03, looks.Gadget)
-			left.item("Filing_Handle_" .. drawer, 11.5, 12.5, 2, 2.12, drawer * 1.5 + 0.5, drawer * 1.5 + 0.62, looks.Stainless)
-		end
-		kit.cylinder("Clock", 0, D - 0.075, 9, 0.15, 1.6, "d", looks.Whiteboard)
-	end
-	plant(kit, "Plant_1", -hw + 1.5, D - 1.5)
-	plant(kit, "Plant_2", hw - 1.5, 1.5)
-	-- The guide board over the desk: what the Index room used to explain (user, 2026-10-26: the
-	-- Office took over its "learn the game" job; GAME_DESIGN §27).
-	local back = kit.wall("back")
-	local guide = back.item("Guide", -6, 6, 0, 0.1, 4.2, 8.0, looks.Whiteboard)
-	writing(guide, back.out, "LEARN THE GAME", { "COMPETITION NUMBER", "COMPETITION SCALE", "TECHNIQUE STATS",
-		"WEIGHT CLASSES", "THE MEET LADDER" }, WHITE, INK)
-end
-
 --[[
 	The open dumbbell & machine zone (StarterGymConfig.OpenToHall; user
 	2026-10-26: the Dumbbells, Machines and Index rooms opened into the hall).
@@ -2720,49 +2686,6 @@ FURNISH.SupplementBar = function(kit)
 	end
 end
 
-FURNISH.Coach = function(kit)
-	local hw, D = kit.W / 2, kit.D
-	local back = kit.wall("back")
-	-- The whiteboard's frame and tray and the laptop are BackRooms_01 models, or blocks.
-	local coachProps = propsFor({ "WhiteboardFrame", "Laptop" })
-	if coachProps then
-		wallProp(kit, coachProps, back, "Whiteboard_Frame", "WhiteboardFrame", -7.15, 7.15, 0, 0.5, 3.3, 8.65)
-	else
-		back.item("Whiteboard_Frame", -7.15, 7.15, 0, 0.12, 3.35, 8.65, looks.Stainless)
-		back.item("Whiteboard_Tray", -4, 4, 0.15, 0.5, 3.3, 3.45, looks.Stainless)
-	end
-	local board = back.item("Whiteboard", -7, 7, 0, 0.15, 3.5, 8.5, looks.Whiteboard)
-	writing(board, back.out, "TRAINING PLAN", { "Mon   Squat 5x5 @ 75%", "Wed   Bench 5x5 @ 75%",
-		"Fri   Deadlift 3x5 @ 80%", "Next meet: 6 weeks" }, WHITE, INK)
-	for index, a in ipairs({ -6, -2, 2, 6 }) do
-		chair(kit, "Chair_" .. index, a, D - 9, "+d")
-	end
-	desk(kit, "Desk", hw - 3.5, hw - 0.5, 10, 16)
-	if coachProps then
-		-- Facing the desk chair; its bounds reach 0.14 further toward the screen (+a) than the base's middle.
-		propItem(kit, coachProps, "Laptop", "Laptop", 1, hw - 2.1 + 0.14, 13, 3, "-a")
-	else
-		kit.item("Laptop", hw - 2.8, hw - 1.4, 12, 14, 3, 3.08, looks.Gadget)
-		kit.item("Laptop_Screen", hw - 1.4, hw - 1.3, 12, 14, 3.08, 4.3, looks.Gadget)
-	end
-	chair(kit, "DeskChair", hw - 5, 13, "+a")
-	plant(kit, "Plant_1", -hw + 1.5, D - 1.5)
-	plant(kit, "Plant_2", -hw + 1.5, 1.5)
-	-- (The three lift coaches are in the other upstairs rooms since 2026-12-23: UpstairsRooms, CoachRoomsConfig.)
-	-- The gym owner beside his desk (user 2026-12-02: give him a spot in the gym), facing the door like the coaches.
-	-- Measured 2026-12-02: the desk spans a 27.2-30.2, d 10-16 and the desk chair d 12-14; at a = 24, d = 18.5 the
-	-- Owner's widest body (4.31 studs across, about 2.4 deep) clears the desk by 1.1 sideways and 1.3 in depth, and
-	-- the deadlift coach (a = 12) by over 7 studs. No prompt: he gives no quest.
-	local owner = kit.item("CoachSpot_Owner", 23, 25, 17.5, 19.5, 0.06, 0.16, looks.Glass)
-	owner.Transparency = 1
-	owner.CanCollide = false
-	owner.CanQuery = false
-	owner.CanTouch = false
-	owner:SetAttribute("Room", "Coach")
-	owner:SetAttribute("Facing", kit.toward("-d"))
-	owner:AddTag(QuestConfig.CoachSpotTag)
-end
-
 --[[
 	The Mock Meet Room (user 2026-10-27): the gym's check-in for a mock meet. A
 	red runway leads from the door to the check-in desk at the back; the desk's
@@ -3076,7 +2999,7 @@ function RoomProps.build(model: Model): number
 		-- (its own file: this one is close to Luau's 200-locals limit)
 		require(script.Parent:WaitForChild("UpstairsRooms")).add(FURNISH :: any, { propsFor = propsFor, propItem = propItem,
 			clad = clad, hidden = hidden, writing = writing, plant = plant, neonSign = neonSign, shelving = shelving, books = books,
-			paintLooks = paintLooks })
+			paintLooks = paintLooks, wallProp = wallProp, chair = chair, desk = desk })
 	end
 	local rooms = model:FindFirstChild("Rooms")
 	if rooms == nil then
@@ -3539,7 +3462,7 @@ local function frontLetters(front: FrontKit, name: string, a0: number, a1: numbe
 end
 
 --[[
-	Office (the gym manager's office and help point): dark walnut panels (the
+	Office (the gym owner's office and help point): dark walnut panels (the
 	builder's face) with grooves and a brass rail, a frosted window with white
 	blinds right of the door (no seeing in), brass wall lamps either side of
 	the door, a brass name plate, a framed "HELP POINT" sign and a planter.
@@ -3588,12 +3511,12 @@ FRONT.Office = function(front)
 	front.item("Window_Sill", w0 - 0.35, w1 + 0.35, 0.06, 0.5, y0 - 0.2, y0, looks.Stainless)
 	-- The name plate and the framed help-point sign, left of the door.
 	local plate = front.item("NamePlate", -8.4, -5.4, 0.06, 0.12, 4.5, 5.3, looks.Brass)
-	plaque(plate, front.toward("+d"), "GYM MANAGER", looks.Brass.color, Color3.fromRGB(40, 28, 18))
+	plaque(plate, front.toward("+d"), "GYM OWNER", looks.Brass.color, Color3.fromRGB(40, 28, 18))
 	front.item("HelpPoint_Frame", -12.6, -7.8, 0.06, 0.14, 5.9, 8.9, looks.Brass)
 	local sign = front.item("HelpPoint", -12.4, -8.0, 0.14, 0.18, 6.1, 8.7, looks.Whiteboard)
 	-- The Office took over the Index room's "learn the game" job (user, 2026-10-26).
 	writing(sign, front.toward("+d"), "HELP POINT & GUIDE", { "NEW HERE? QUESTIONS?", "LEARN THE GAME INSIDE",
-		"ASK THE GYM MANAGER" }, Color3.fromRGB(236, 224, 196), Color3.fromRGB(40, 28, 18))
+		"ASK THE GYM OWNER" }, Color3.fromRGB(236, 224, 196), Color3.fromRGB(40, 28, 18))
 	local props = propsFor({ "WallSconce", "WallPlanter", "SBarPlant" })
 	if props == nil then
 		return

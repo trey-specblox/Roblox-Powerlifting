@@ -70,9 +70,11 @@ local PlayerProfileSchema = {}
 	35: ranks and feat titles; version 36: the cook timer; version 37: inventory
 	items: food, medals, trophies; version 38: coaching; version 39: coach bond points and the deadlift style; version
 	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
-	today's playtime rewards; version 42: the gym people's jobs and the cook skips).
+	today's playtime rewards; version 42: the gym people's jobs and the cook skips; version 47: the first day's step
+	and the battle pass (`battlePass`: a save without one gets the template's, by Reconcile); version 48: what was bought
+	with Robux (`purchases`)).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 46
+PlayerProfileSchema.CURRENT_VERSION = 48
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -660,6 +662,34 @@ export type DailyRewards = {
 	coinBoosts: { [string]: number },
 }
 
+-- THE BATTLE PASS (GAME_DESIGN §35.3; what each field is: PassOperations, which is the only writer). Never strength.
+export type BattlePass = {
+	season: number,
+	xp: number,
+	premium: boolean,
+	free: { [string]: boolean },
+	paid: { [string]: boolean },
+	bonus: number,
+	dayKey: string,
+	trainXp: number,
+	metToday: boolean,
+	waiting: number,
+}
+
+--[[
+	What was bought with Robux (version 48, PurchaseOperations; ReceiptService writes it).
+		receipts      Roblox's ids of the purchases already given, newest last: the same one is never given twice
+		premium       battle pass premiums paid for and not used yet; plus: the same for PREMIUM PLUS. Used by the
+		              season being played, else kept for the next one
+		crates        crate id -> how many paid ones are still owed (the inventory was full)
+	NEVER CLEAR THESE in a data reset: players paid for them.
+]]
+export type Purchases = { receipts: { string }, premium: number, plus: number, crates: { [string]: number } }
+
+-- The plate designs and bar skins (PlateDesignConfig, PlateOperations): id -> when it was given, and the plates and the bar
+-- worn ("" = CENTRAL's own).
+export type Plates = { owned: { [string]: number }, worn: string, bar: string }
+
 --[[
 	THE GYM PEOPLE'S JOBS (version 42, user 2026-12-23; GymQuestConfig, GAME_DESIGN §48).
 
@@ -728,12 +758,22 @@ export type ProfileData = {
 	dailyRewards: DailyRewards,
 	-- The gym people's jobs (version 42).
 	gymQuests: GymQuests,
+	-- The battle pass this season (2026-12-27; BattlePassConfig). Missing in older saves: Reconcile fills it from the template.
+	battlePass: BattlePass,
+	purchases: Purchases,
+	-- The plate designs owned and worn (2026-12-27). Missing in older saves: Reconcile fills it from the template.
+	plates: Plates,
 	-- The set quests (version 43; GymQuestConfig.Lines): person id -> the step they are on, how far along it is, and its
 	-- state ("Offer", "Active", "Ready"; step past the last = all done). Kept for good.
 	setQuests: { [string]: { step: number, progress: number, state: string } },
 	-- Spins at Hype Man since the last Legendary, per kind ("Entrance", "Celebration", "Fail"; version 44). The next one is
 	-- sure at CelebrationConfig.Spin.sureWithin.
 	spinPity: { [string]: number },
+	-- The first day (version 47; TutorialConfig.Steps): the step a new player is on, and whether it is over (done or skipped).
+	tutorial: { step: number, done: boolean },
+	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
+	-- `burntOutTold`: the coach has told them, once ever, what the day's training limit is (TutorialConfig.Lessons.BurntOut).
+	settings: { musicOff: boolean, burntOutTold: boolean },
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -942,8 +982,14 @@ local template: ProfileData = {
 	-- Nothing claimed yet, no playtime counted.
 	dailyRewards = { streakDay = 0, lastClaimDayKey = "", playDayKey = "", playSeconds = 0, playClaimed = {}, coinBoosts = {} },
 	gymQuests = { dayKey = "", paid = 0, jobs = {} },
+	-- season 0: not started; the first pass XP starts the season in BattlePassConfig.
+	battlePass = { season = 0, xp = 0, premium = false, free = {}, paid = {}, bonus = 0, dayKey = "", trainXp = 0, metToday = false, waiting = 0 },
+	purchases = { receipts = {}, premium = 0, plus = 0, crates = {} },
+	plates = { owned = {}, worn = "", bar = "" },
 	setQuests = {},
 	spinPity = {},
+	tutorial = { step = 1, done = false },
+	settings = { musicOff = false, burntOutTold = false },
 
 	meta = {
 		--[[
@@ -2695,6 +2741,38 @@ migrations[45] = function(data: ProfileData)
 	for _, field in ipairs({ "coins", "earnedTotal", "spentTotal" }) do
 		if isUsableCoinCount(wallet[field]) then
 			wallet[field] = math.min(wallet[field] * 10, CoinConfig.MaxBalance)
+		end
+	end
+end
+
+--[[
+	Version 46 -> 47: the first day (2026-12-26, TutorialConfig). Whoever has a save from before it knows the game: it is
+	over for them. Only a brand-new save (the template) starts it. IDEMPOTENT.
+]]
+migrations[46] = function(data: ProfileData)
+	(data :: any).tutorial = { step = 1, done = true }
+end
+
+--[[
+	Version 47 -> 48: what was bought with Robux (2026-12-27). Nothing was on sale before, so everyone starts with nothing
+	bought. REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[47] = function(data: ProfileData)
+	local bought = (data :: any).purchases
+	if typeof(bought) ~= "table" then
+		bought = {}
+		;(data :: any).purchases = bought
+	end
+	if typeof(bought.receipts) ~= "table" then
+		bought.receipts = {}
+	end
+	if typeof(bought.crates) ~= "table" then
+		bought.crates = {}
+	end
+	for _, field in ipairs({ "premium", "plus" }) do
+		local n = bought[field]
+		if typeof(n) ~= "number" or n ~= n or n < 0 or n == math.huge then
+			bought[field] = 0
 		end
 	end
 end

@@ -4,15 +4,14 @@
 	Client / World
 
 	What the coaches do in their upstairs rooms (user 2026-12-23: "doing something some type of animation";
-	CoachRoomsConfig says who does what): teaching at the chalkboard, posing for the camera, watching the meet on the
-	sofa, showing off the trophies, warm-up squats, going over the plan. Each player's screen moves them (visual only), and
+	CoachRoomsConfig says who does what): posing for the camera and warm-up squats here; the desk, the boards, the cup and
+	the sofa, where the hands are on something, in CoachRoomMoves. Each player's screen moves them (visual only), and
 	only while they are near.
 
 	A movement is a list of poses with a time each; between two poses every joint eases from one to the next, so nothing
 	jumps. A pose turns joints, in degrees, from standing with the arms down: x swings a limb forward, z out to its own
 	side, y turns it round itself (a "z" or "y" is mirrored for the left side). The squats are worked out from the
-	coach's own legs, with the feet kept exactly where they stand. The hands never touch anything, so the poses fit every
-	coach's build. The other people in the gym (GymPeople) are moved here too, by GymPeopleMoves.
+	coach's own legs, with the feet kept exactly where they stand. The other people in the gym (GymPeople) are moved here too, by GymPeopleMoves.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -23,6 +22,8 @@ local Workspace = game:GetService("Workspace")
 local CoachRoomsConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CoachRoomsConfig"))
 
 local GymPeopleMoves = require(script.Parent:WaitForChild("GymPeopleMoves"))
+local CoachRoomMoves = require(script.Parent:WaitForChild("CoachRoomMoves"))
+local MeetReplayTV = require(script.Parent:WaitForChild("MeetReplayTV"))
 
 local CoachActivities = {}
 
@@ -36,52 +37,24 @@ type Step = { hold: number, ease: number, pose: Pose }
 local JOINTS = { RS = "RightShoulder", RE = "RightElbow", RW = "RightWrist", LS = "LeftShoulder", LE = "LeftElbow",
 	LW = "LeftWrist", Waist = "Waist", Neck = "Neck" }
 
-local TALK_A = { RS = V(28, -18, 12), RE = V(78, 0, 0), LS = V(6, 0, 6), LE = V(12, 0, 0), Neck = V(0, 14, 0), Waist = V(0, 4, 0) }
-local TALK_B = { RS = V(40, 6, 24), RE = V(52, 0, 0), LS = V(6, 0, 6), LE = V(12, 0, 0), Neck = V(-3, -16, 0), Waist = V(0, -5, 0) }
 -- Both arms up in a double biceps: the upper arms level, the forearms up and a little in.
 local BICEPS = { RS = V(0, -90, 92), RE = V(118, 0, 0), LS = V(0, -90, 92), LE = V(118, 0, 0), Neck = V(4, 0, 0), Waist = V(3, 0, 0) }
 local SIDE_LOOK = table.clone(BICEPS)
 SIDE_LOOK.Neck = V(2, 28, 0)
--- The clipboard held up in the left hand, its face to him.
-local READING = { LS = V(16, 0, 8), LE = V(62, 80, 0), RS = V(4, 0, 6), RE = V(16, 0, 0), Neck = V(-18, 16, 0) }
 
 local MOVES: { [string]: { Step } } = {
-	-- Beside the chalkboard (on his left): explains, then points his open hand at it, and looks back at the class.
-	Teach = {
-		{ hold = 1.2, ease = 0.8, pose = TALK_A }, { hold = 0.8, ease = 0.6, pose = TALK_B },
-		{ hold = 1.0, ease = 0.6, pose = TALK_A },
-		{ hold = 2.4, ease = 0.9, pose = { RS = V(20, 0, 78), RE = V(22, 0, 0), LS = V(6, 0, 6), LE = V(12, 0, 0),
-			Neck = V(0, -42, 0), Waist = V(0, -14, 0) } },
-		{ hold = 1.2, ease = 0.8, pose = TALK_B },
-	},
 	-- In front of the press wall: a double biceps held for the camera, a look to the side, then he shakes it out.
 	Film = {
 		{ hold = 1.6, ease = 0.7, pose = {} }, { hold = 2.2, ease = 0.9, pose = BICEPS }, { hold = 1.8, ease = 0.7, pose = SIDE_LOOK },
 		{ hold = 0.5, ease = 0.7, pose = { RS = V(-8, 0, 14), LS = V(-8, 0, 14), RE = V(14, 0, 0), LE = V(14, 0, 0), Neck = V(-6, 0, 0) } },
 		{ hold = 0.4, ease = 0.4, pose = { RS = V(14, 0, 10), LS = V(14, 0, 10), RE = V(20, 0, 0), LE = V(20, 0, 0) } },
 	},
-	-- On the sofa, hands on the thighs: watches the TV, a look round, a nod at a good lift.
-	Relax = {
-		{ hold = 3.0, ease = 1.0, pose = { Neck = V(4, 0, 0) } }, { hold = 0.2, ease = 0.35, pose = { Neck = V(-10, 0, 0) } },
-		{ hold = 0.2, ease = 0.35, pose = { Neck = V(6, 0, 0) } }, { hold = 0.2, ease = 0.35, pose = { Neck = V(-9, 0, 0) } },
-		{ hold = 2.6, ease = 0.8, pose = { Neck = V(3, 0, 0) } }, { hold = 1.6, ease = 1.0, pose = { Neck = V(0, 34, 0) } },
-		{ hold = 2.0, ease = 1.1, pose = { Neck = V(2, -12, 0) } },
-	},
-	-- Among the trophies: shows the cases on one side, then the podium on the other.
-	Admire = {
-		{ hold = 1.4, ease = 0.9, pose = { Neck = V(4, 0, 0) } },
-		{ hold = 2.2, ease = 1.0, pose = { LS = V(24, 0, 66), LE = V(26, 0, 0), Neck = V(4, 40, 0), Waist = V(0, 12, 0) } },
-		{ hold = 1.0, ease = 0.9, pose = TALK_A },
-		{ hold = 2.2, ease = 1.0, pose = { RS = V(24, 0, 66), RE = V(26, 0, 0), Neck = V(4, -40, 0), Waist = V(0, -12, 0) } },
-		{ hold = 1.0, ease = 0.9, pose = TALK_B },
-	},
-	-- At his desk: reads his clipboard, looks up at the board, reads on.
-	Plan = {
-		{ hold = 3.6, ease = 1.0, pose = READING },
-		{ hold = 1.8, ease = 0.9, pose = { LS = V(18, 0, 6), LE = V(48, 70, 0), RS = V(4, 0, 6), RE = V(12, 0, 0), Neck = V(4, -36, 0), Waist = V(0, -8, 0) } },
-		{ hold = 2.6, ease = 0.9, pose = READING }, { hold = 1.6, ease = 0.9, pose = { Neck = V(2, 18, 0), LS = V(8, 0, 6), LE = V(20, 0, 0) } },
-	},
 }
+
+local FILM_SECONDS = 0
+for _, step in ipairs(MOVES.Film) do
+	FILM_SECONDS += step.ease + step.hold
+end
 
 -- Warm-up squats: this many, each this long, then a breather with the arms swinging.
 local SQUATS, SQUAT_SECONDS, REST_SECONDS = 5, 2.8, 7
@@ -209,6 +182,18 @@ local function step(figure: Figure, now: number)
 		squat(figure, depth, math.sin(t * 2.4), swing)
 	elseif MOVES[figure.activity] then
 		play(figure, MOVES[figure.activity], t)
+		if figure.activity == "Film" then
+			-- (the photographer's flash: twice in the pose, once on the look to the side)
+			for key, at in pairs({ One = 3.9, Two = 5.0, Three = 6.9 }) do
+				if CoachRoomMoves.once(figure :: any, key, t, FILM_SECONDS, at) then
+					CoachRoomMoves.snap(figure :: any)
+				end
+			end
+		end
+	elseif CoachRoomMoves.Moves[figure.activity] then
+		CoachRoomMoves.Moves[figure.activity](figure :: any, t, function(pose)
+			setPose(figure, pose, pose, 1, math.sin(t * 1.7))
+		end)
 	elseif GymPeopleMoves.Moves[figure.activity] then
 		GymPeopleMoves.Moves[figure.activity](figure, t, function(pose)
 			setPose(figure, pose, pose, 1, math.sin(t * 1.7))
@@ -244,6 +229,7 @@ end
 local CLOSE_STUDS, HALF_RATE_STUDS = 22, 70
 local frame = 0
 function CoachActivities.start()
+	MeetReplayTV.start()
 	for _, model in ipairs(CollectionService:GetTagged(CoachRoomsConfig.ActivityTag)) do
 		task.spawn(add, model)
 	end

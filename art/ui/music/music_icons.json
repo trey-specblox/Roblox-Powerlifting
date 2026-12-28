@@ -1,0 +1,11 @@
+{
+ "about": "The music on/off button's picture: Music_Glossy from the user's UI-Icon-Pack (free to use, user 2026-12-19). Upload: python art/scripts/upload_group_images.py art/ui/music/music_icons.json",
+ "images": {
+  "MusicNote": {
+   "file": "art/ui/music/icon_music.png",
+   "ids": {
+    "image": "rbxassetid://110163202273411"
+   }
+  }
+ }
+}

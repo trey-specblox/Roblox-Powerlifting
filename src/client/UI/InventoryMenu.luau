@@ -33,10 +33,13 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
+local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
 local KitchenConfig = require(ConfigFolder:WaitForChild("KitchenConfig"))
 local RareStrongmanConfig = require(ConfigFolder:WaitForChild("RareStrongmanConfig"))
 local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
+local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
+local BattlePassConfig = require(ConfigFolder:WaitForChild("BattlePassConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
@@ -50,6 +53,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
+local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local CrateOpening = require(script.Parent:WaitForChild("CrateOpening"))
 local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
@@ -75,6 +79,10 @@ local FOOD_COLOUR = Color3.fromRGB(255, 150, 90)
 local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 226), Color3.fromRGB(214, 138, 74) }
 -- (CRATES in MISC's place, user 2026-11-29: bought crates wait here to be opened; MISC held nothing)
 local CATEGORIES = { "ALL", "GEAR", "CRATES", "FOOD", "BOOSTS", "TROPHIES", "CLOTHES" }
+-- (the plate designs' and bar skins' tab, once there is a way to get one: they come from the battle pass)
+if PlateDesignConfig.any() and BattlePassConfig.open() then
+	table.insert(CATEGORIES, #CATEGORIES, "SKINS")
+end
 -- The crate tiles' picture: the gear crate render (the battle pass's uploaded one; art/ui/battlepass/icon_gear_crate.png).
 local CRATE_PICTURE = "rbxassetid://95599503509689" -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; was the Blender render rbxassetid://83647025798504)
 -- The equipment figure (art/scripts/draw_inventory_body_01.py; uploaded, art/ui/hudbar/hud_bar_icons.json).
@@ -95,6 +103,7 @@ type Entry = {
 	shop: any?,
 	item: any?,
 	itemId: string?,
+	plates: PlateDesignConfig.Design?,
 	rank: number, -- for sorting: best first
 }
 
@@ -299,6 +308,28 @@ function InventoryMenu.start()
 		TextSize = SIZES.small, TextColor3 = C.white, Text = "REPLAY SCENE", ZIndex = 5, Visible = false, Parent = desc })
 	UIFancy.corner(replayButton, UDim.new(0, 8))
 	UIStyle.stroke(replayButton, C.yellow, 1.5, 0.2)
+	-- On a phone the menu is under half size and these words came out 7 pixels high (Studio 2026-12-27; a crate's chances
+	-- must be readable). There they are bigger and start where the picture was: the picked tile right above shows it too.
+	-- A Legendary keeps its picture, for the REPLAY button on it.
+	if UIStyle.isTouchOnly() then
+		for _, label in ipairs({ descSub, descBody, status }) do
+			label.TextScaled = true
+			make("UITextSizeConstraint", { MaxTextSize = 26, Parent = label })
+		end
+		local function layOut()
+			local left = if replayButton.Visible then 170 else 14
+			local width = 610 - left
+			descPreview.Visible = replayButton.Visible
+			descName.Position, descName.Size = UDim2.fromOffset(left, 6), UDim2.fromOffset(width, 34)
+			descSub.Position, descSub.Size = UDim2.fromOffset(left, 40), UDim2.fromOffset(width, 26)
+			descBody.Position = UDim2.fromOffset(left, 68)
+			descBody.Size = UDim2.fromOffset(width, if status.Text == "" then 92 else 64)
+			status.Position, status.Size = UDim2.fromOffset(left, 134), UDim2.fromOffset(width, 28)
+		end
+		replayButton:GetPropertyChangedSignal("Visible"):Connect(layOut)
+		status:GetPropertyChangedSignal("Text"):Connect(layOut)
+		layOut()
+	end
 	local replayPiece: GearStats.Piece? = nil
 	local holdKey: string? = nil
 	local primaryAction: (() -> ())? = nil
@@ -364,18 +395,30 @@ function InventoryMenu.start()
 	end
 
 	local function previewFor(parent: GuiObject, entry: Entry)
-		if entry.piece or entry.shop then
+		if entry.plates then
+			if entry.plates.picture then
+				make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = entry.plates.picture, ScaleType = Enum.ScaleType.Fit,
+					Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.92, 0.94), Parent = parent })
+			else
+				local label = UIStyle.text(parent, "Plates", UDim2.fromScale(0.05, 0.2), UDim2.fromScale(0.9, 0.6), SIZES.heading, entry.colour,
+					UIStyle.heading())
+				label.Text = "PLATES"
+				label.TextXAlignment = Enum.TextXAlignment.Center
+				label.TextScaled = true
+			end
+		elseif entry.piece or entry.shop then
 			local look = if entry.piece then ShopConfig.find(entry.piece.look) else entry.shop
 			if look then
 				GearPreview.build(parent, look, UDim2.fromOffset(2, 2), UDim2.new(1, -4, 1, -4))
 			end
 		elseif entry.item and entry.item.type == "Crate" then
-			-- the crate picture on a glow of the crate's own colour
+			-- the crate picture on a glow of the crate's own colour (a season crate has its own picture)
+			local season = PlateDesignConfig.crate(entry.item.crate)
 			local glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.55),
 				Size = UDim2.fromScale(0.8, 0.6), BackgroundColor3 = entry.colour, BackgroundTransparency = 0.55, BorderSizePixel = 0,
 				Parent = parent })
 			UIFancy.corner(glow, UDim.new(0.5, 0))
-			make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = CRATE_PICTURE, ScaleType = Enum.ScaleType.Fit,
+			make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = if season then season.picture else CRATE_PICTURE, ScaleType = Enum.ScaleType.Fit,
 				Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.92), Parent = parent })
 		elseif entry.item and entry.item.type == "Food" then
 			modelPreview(parent, if entry.item.food == "Meal" then "MeetMeal" else "BigSteak")
@@ -435,6 +478,16 @@ function InventoryMenu.start()
 				end
 			end
 		end
+		local plates = itemsView and itemsView.plates
+		if plates then
+			for index, design in ipairs(PlateDesignConfig.Designs) do
+				-- (a season crate's gear is a piece in GEAR)
+				if plates.owned[design.id] and design.kind ~= "Gear" then
+					table.insert(list, { key = "plates:" .. design.id, category = "SKINS", name = if design.kind == "Bar" then PlateDesignConfig.fullName(design) else design.name, colour = design.colour,
+						qty = 1, plates = design, rank = 900 - index })
+				end
+			end
+		end
 		for id, item in pairs(if itemsView then itemsView.items else {}) do
 			if item.type == "Food" then
 				local meal = item.food == "Meal"
@@ -442,7 +495,7 @@ function InventoryMenu.start()
 					if meal then (if item.count == 1 then "MEET MEAL" else "MEET MEALS") else (if item.count == 1 then "STEAK" else "STEAKS")), colour = FOOD_COLOUR, qty = item.qty, item = item, itemId = id,
 					rank = 2000 + (item.count or 0) })
 			elseif item.type == "Crate" then
-				local crate = GearStats.crate(item.crate)
+				local crate: { name: string, colour: Color3 }? = PlateDesignConfig.crate(item.crate) or GearStats.crate(item.crate)
 				if crate then
 					table.insert(list, { key = "item:" .. id, category = "CRATES", name = crate.name,
 						colour = crate.colour:Lerp(Color3.new(1, 1, 1), 0.45), qty = item.qty, item = item, itemId = id, rank = 4000 })
@@ -535,6 +588,33 @@ function InventoryMenu.start()
 		end
 	end
 
+	-- Whether these plates or this bar skin are on the player's own bar.
+	local function onTheBar(design: PlateDesignConfig.Design): boolean
+		local plates = itemsView and itemsView.plates
+		return plates ~= nil and (if design.kind == "Bar" then plates.bar else plates.worn) == design.id
+	end
+
+	-- Puts a plate design or a bar skin on the player's own bar ("" = the CENTRAL plates back, PlainBar = the plain bar).
+	local function wearPlates(id: string)
+		if asking then
+			return
+		end
+		asking = true
+		local ok, worn, message, view = pcall(function()
+			return itemRemotes.wearPlates:InvokeServer(id)
+		end)
+		asking = false
+		if ok then
+			if typeof(view) == "table" then
+				itemsView = view
+			end
+			say(if typeof(message) == "string" then message else "", worn == true)
+			refreshAll()
+		else
+			say("That didn't go through. Try again.", false)
+		end
+	end
+
 	local function eat(itemId: string)
 		if asking then
 			return
@@ -578,19 +658,26 @@ function InventoryMenu.start()
 		end
 		asking = true
 		say("Opening...")
-		local ok, done, message, pieceId, piece, crateId = pcall(function()
+		-- (their first ever: its reel shows what a legendary looks like)
+		local first = player:GetAttribute(TutorialConfig.StepAttribute) == "Crate" or (gearView ~= nil and next(gearView.pieces) == nil)
+		local ok, done, message, pieceId, piece, crateId, prize = pcall(function()
 			return shopRemotes.openItem:InvokeServer(itemId)
 		end)
 		asking = false
+		local season = if ok and done and typeof(prize) == "table" then PlateDesignConfig.crate(crateId) else nil
 		local crate = if ok then GearStats.crate(crateId) else nil
-		if not (ok and done and typeof(pieceId) == "string" and typeof(piece) == "table" and crate) then
+		if season == nil and not (ok and done and typeof(pieceId) == "string" and typeof(piece) == "table" and crate) then
 			say(if ok and typeof(message) == "string" then message else "That crate didn't open. Try again.", false)
 			return
 		end
 		say("")
 		selectedKey = nil
 		holder.Visible = false
-		CrateOpening.play(crate, pieceId, piece)
+		if season then
+			CrateOpening.playSeason(season, prize :: any)
+		else
+			CrateOpening.play(crate :: any, pieceId :: any, piece :: any, first)
+		end
 		-- (read again for the next time the screen opens: the crate is used up and the piece is new)
 		pcall(function()
 			gearView = gearRemotes.get:InvokeServer() or gearView
@@ -609,7 +696,7 @@ function InventoryMenu.start()
 		primaryAction, secondaryAction = nil, nil
 		replayPiece = if entry then entry.piece else nil
 		replayButton.Visible = replayPiece ~= nil and LegendaryReveal.canReplay(replayPiece)
-		holdButton.Visible = entry ~= nil and not (entry.item and (entry.item.type == "Crate" or entry.item.type == "Booster"))
+		holdButton.Visible = entry ~= nil and entry.plates == nil and not (entry.item and (entry.item.type == "Crate" or entry.item.type == "Booster"))
 		holdKey = if entry then entry.key else nil
 		if entry then
 			local holding = player:GetAttribute("HeldItem") == entry.key
@@ -628,7 +715,27 @@ function InventoryMenu.start()
 		descName.Text = entry.name .. (if entry.qty > 1 then string.format("  x%d", entry.qty) else "")
 		descName.TextColor3 = entry.colour
 		local gear = gearView
-		if entry.piece and entry.pieceId and gear then
+		if entry.plates then
+			local design = entry.plates
+			local bar = design.kind == "Bar"
+			descSub.Text = if bar then "BAR SKIN" else "PLATE DESIGN"
+			descBody.Text = design.blurb .. (if bar then "\nThe bar you lift, in the gym and at meets. Everyone sees it. Looks only."
+				else "\nThe plates on your bar, in the gym and at meets. Everyone sees them. Looks only.")
+			primary.Visible = true
+			if onTheBar(design) then
+				primary.Text, primary.BackgroundColor3 = "IN USE", C.empty
+				secondary.Visible = true
+				secondary.Text = "TAKE OFF"
+				secondaryAction = function()
+					wearPlates(if bar then PlateDesignConfig.PlainBar else "")
+				end
+			else
+				primary.Text, primary.BackgroundColor3 = "USE", C.yellow
+				primaryAction = function()
+					wearPlates(design.id)
+				end
+			end
+		elseif entry.piece and entry.pieceId and gear then
 			local piece = entry.piece
 			local rarity = GearStats.rarity(piece.rarity)
 			local slotLabel = ""
@@ -745,6 +852,8 @@ function InventoryMenu.start()
 			end
 		elseif entry.item and entry.item.type == "Crate" and entry.itemId then
 			local crate = GearStats.crate(entry.item.crate)
+			local season = PlateDesignConfig.crate(entry.item.crate)
+			local owned = if itemsView and itemsView.plates then itemsView.plates.owned else {}
 			local pieces = 0
 			if gear then
 				for _ in pairs(gear.pieces) do
@@ -754,6 +863,21 @@ function InventoryMenu.start()
 			descSub.Text = "UNOPENED CRATE  ·  HELPS " .. (if crate then GearStats.liftsText(crate.slot) else "")
 			descBody.Text = string.format("Open it to see what you get: any rarity from Common to Legendary. Your gear: %d / %d.",
 				pieces, GearStatsConfig.MaxPieces)
+			if season then
+				-- (the real chances now, before it is opened)
+				local have = 0
+				for _, entry in ipairs(season.designs) do
+					have += if owned[entry.id] then 1 else 0
+				end
+				descSub.Text = "UNOPENED CRATE  ·  GEAR, PLATES AND BARS"
+				descBody.Text = string.format("Mostly normal gear. %s of the time: a Christmas legendary. You have %d of %d. Your gear: %d / %d.",
+					PlateDesignConfig.percent(PlateDesignConfig.ownOdds(season)), have, #season.designs, pieces, GearStatsConfig.MaxPieces)
+				secondary.Visible = true
+				secondary.Text = "WHAT'S INSIDE"
+				secondaryAction = function()
+					CrateInside.show(season, owned)
+				end
+			end
 			primary.Visible = true
 			primary.Text, primary.BackgroundColor3 = "OPEN", Color3.fromRGB(120, 230, 90)
 			primaryAction = function()
@@ -895,6 +1019,7 @@ function InventoryMenu.start()
 				local tile = make("TextButton", { Name = entry.key, Text = "", AutoButtonColor = true, BackgroundColor3 = C.navy,
 					BorderSizePixel = 0, LayoutOrder = order, Parent = grid })
 				UIFancy.corner(tile, UDim.new(0, 8))
+				tile:SetAttribute("Category", entry.category) -- (UI/Tutorial points at the free crate and steaks)
 				UIStyle.stroke(tile, entry.colour, if selected then 4 else 2, 0)
 				make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.navy, C.navyDeep), Parent = tile })
 				local art = make("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4),
@@ -913,9 +1038,10 @@ function InventoryMenu.start()
 				local worn = gear ~= nil and ((entry.pieceId ~= nil and entry.slot ~= nil and gear.wearingPieces[entry.slot :: string] == entry.pieceId)
 					or (entry.shop ~= nil and entry.slot ~= nil and gear.wearing[entry.slot :: string] == entry.shop.id
 						and gear.wearingPieces[entry.slot :: string] == nil))
-				if worn then
+				local onBar = entry.plates ~= nil and onTheBar(entry.plates)
+				if worn or onBar then
 					local badge = UIStyle.text(tile, "Worn", UDim2.fromOffset(6, 2), UDim2.new(1, -10, 0, 20), SIZES.small, C.yellow, UIStyle.heading())
-					badge.Text = "WORN"
+					badge.Text = if onBar then "ON YOUR BAR" else "WORN"
 				end
 				tile.Activated:Connect(function()
 					selectedKey = entry.key
@@ -930,6 +1056,7 @@ function InventoryMenu.start()
 				elseif category == "BOOSTS" then "No experiments yet. The rare strongman sells them on the beach, when he shows up."
 				elseif category == "TROPHIES" then "No medals or trophies yet. Finish top 3 at a meet."
 				elseif category == "GEAR" then "No gear yet. Open a crate at the Shop."
+				elseif category == "SKINS" then "No plates or bars yet. The battle pass has them."
 				else "Nothing here yet. Gear from crates, food from W Chews and your medals all land here."
 		end
 	end
@@ -972,6 +1099,13 @@ function InventoryMenu.start()
 	InventoryMenu._refreshAll = function()
 		refreshAll()
 	end
+
+	-- (dark words on the dark "WORN" button couldn't be read, Studio 2026-12-27)
+	local function primaryWords()
+		primary.TextColor3 = if primary.BackgroundColor3 == C.empty then C.white else C.ink
+	end
+	primary:GetPropertyChangedSignal("BackgroundColor3"):Connect(primaryWords)
+	primaryWords()
 
 	for name, button in pairs(categoryButtons) do
 		button.Activated:Connect(function()

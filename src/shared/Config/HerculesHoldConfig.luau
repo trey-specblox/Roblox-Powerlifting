@@ -59,8 +59,8 @@ HerculesHoldConfig.PromptDistance = 10
 -- The saved board (TimedLeaderboard: one ordered store, key = UserId, value = tenths of a second).
 -- CHANGING THE STORE NAME STARTS THE BOARD FROM EMPTY.
 HerculesHoldConfig.Leaderboard = {
-	AllTimeStore = "HerculesHold_AllTime",
-	WeeklyStorePrefix = "HerculesHold_Week_",
+	AllTimeStore = "HerculesHold_AllTime_2", -- (reset 2026-12-27 with every save: PlayerDataService)
+	WeeklyStorePrefix = "HerculesHold_2_Week_",
 	StudioPrefix = "Studio_",
 	TopCount = 10,
 	TicksPerSecond = 10,

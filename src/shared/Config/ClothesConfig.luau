@@ -176,6 +176,10 @@ ClothesConfig.FolderName = "Outfit"
 --   * a body with no clothes on yet (just spawned, just grown) carries BareAttribute = true and FigureTag, and is
 --     kept out of sight until its first outfit is drawn.
 ClothesConfig.OldFolderName = "OutfitOld"
+-- Clothes a player's lifter will need at one exact moment (Brunhild's plain singlet when she misses) are sent to the players'
+-- games long before it, in a folder of this name in ReplicatedStorage, one child per player (named by UserId): a piece that is
+-- lost on the way is found and made again before anybody waits for it (server MuscleWear.sendAhead, client MuscleWearGate).
+ClothesConfig.AheadFolderName = "WearAhead"
 ClothesConfig.OutfitTag = "MuscleWearOutfit"
 ClothesConfig.FigureTag = "MuscleWearFigure"
 ClothesConfig.BareAttribute = "MuscleWearBare"

@@ -1,0 +1,97 @@
+{
+ "about": "The Winter Crate's bar skins and the Gift Wrapped plates (GAME_DESIGN 35.2, user 2026-12-27: 'add bar skins to the crate'). Upload: python art/scripts/upload_group_images.py art/bars/bars_uploads.json",
+ "models": {
+  "Bar_CandyCane": {
+   "file": "art/bars/CandyCane/Bar_CandyCane_01.glb",
+   "ids": {
+    "model": "rbxassetid://117105596880723"
+   }
+  },
+  "Bar_FairyLights": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01.glb",
+   "ids": {
+    "model": "rbxassetid://79137792418686"
+   }
+  },
+  "Bar_Icicle": {
+   "file": "art/bars/Icicle/Bar_Icicle_01.glb",
+   "ids": {
+    "model": "rbxassetid://96542945342889"
+   }
+  },
+  "Bar_YuleLog": {
+   "file": "art/bars/YuleLog/Bar_YuleLog_01.glb",
+   "ids": {
+    "model": "rbxassetid://103419871040908"
+   }
+  },
+  "Plates_GiftWrapped": {
+   "file": "art/plates/Gift/Barbell_Xmas_01.glb",
+   "ids": {
+    "model": "rbxassetid://97926552834611"
+   }
+  }
+ },
+ "images": {
+  "Icon_BarCandyCane": {
+   "file": "art/ui/plates/icon_BarCandyCane.png",
+   "ids": {
+    "image": "rbxassetid://127261005697354"
+   }
+  },
+  "Icon_BarFairyLights": {
+   "file": "art/ui/plates/icon_BarFairyLights.png",
+   "ids": {
+    "image": "rbxassetid://78567508179617"
+   }
+  },
+  "Icon_BarIcicle": {
+   "file": "art/ui/plates/icon_BarIcicle.png",
+   "ids": {
+    "image": "rbxassetid://106966421073545"
+   }
+  },
+  "Icon_BarYuleLog": {
+   "file": "art/ui/plates/icon_BarYuleLog.png",
+   "ids": {
+    "image": "rbxassetid://73171673727416"
+   }
+  },
+  "Icon_GiftWrapped": {
+   "file": "art/ui/plates/icon_GiftWrapped.png",
+   "ids": {
+    "image": "rbxassetid://131552260968601"
+   }
+  },
+  "FairyLights_Color": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01_Color.png",
+   "ids": {
+    "image": "rbxassetid://110074243416462"
+   }
+  },
+  "FairyLights_Normal": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01_Normal.png",
+   "ids": {
+    "image": "rbxassetid://125315205460087"
+   }
+  },
+  "FairyLights_Roughness": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01_Roughness.png",
+   "ids": {
+    "image": "rbxassetid://110429746149114"
+   }
+  },
+  "FairyLights_Metal": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01_Metal.png",
+   "ids": {
+    "image": "rbxassetid://101938303809461"
+   }
+  },
+  "FairyLights_Glow": {
+   "file": "art/bars/FairyLights/Bar_FairyLights_01_Glow.png",
+   "ids": {
+    "image": "rbxassetid://139470587710027"
+   }
+  }
+ }
+}

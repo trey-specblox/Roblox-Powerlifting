@@ -69,6 +69,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local PlayerProfileSchema = require(script.Parent.PlayerProfileSchema)
 local ProfileOperations = require(script.Parent.ProfileOperations)
+local PlateOperations = require(script.Parent.PlateOperations)
 local GainNews = require(script.Parent.GainNews)
 
 --[[
@@ -87,6 +88,8 @@ type Connection = { Disconnect: (self: Connection) -> () }
 
 type Profile = {
 	Data: PlayerProfileSchema.ProfileData,
+	LastSavedData: any,
+	Save: (self: Profile) -> (),
 	OnSessionEnd: { Connect: (self: any, listener: () -> ()) -> Connection },
 	IsActive: (self: Profile) -> boolean,
 	Reconcile: (self: Profile) -> (),
@@ -112,8 +115,15 @@ local PlayerDataService = {}
 	unreachable under the previous name. Treat it as permanent once the game is
 	live. If a wipe is ever genuinely wanted, that is the moment to change it, on
 	purpose, and to say so in the commit message.
+
+	RESET ONCE, ON PURPOSE (user, 2026-12-27: "can you reset the game data", then "Reset and publish"): everyone starts over
+	and gets the tutorial. The saves from before are still in "PlayerData". The same day the gym records, the treadmill,
+	Hercules and Champions Walk boards and the State Champion count got new names too (each ends in "_2").
+
+	ONCE ANYTHING IS SOLD FOR ROBUX a new name would also take away what players PAID for (`purchases`, and premium in
+	`battlePass`): a reset after that must carry those two over from the old store.
 ]]
-local STORE_NAME = "PlayerData"
+local STORE_NAME = "PlayerData_2"
 
 -- Profile keys are namespaced so a UserId can never collide with another key.
 local KEY_PREFIX = "Player_"
@@ -258,6 +268,26 @@ function PlayerDataService.start()
 		task.spawn(onPlayerAdded, player)
 	end
 
+	-- STUDIO TESTS ONLY: Workspace attribute StudioNearlyBurntOut = true, set once a lifter has started training, leaves
+	-- them seconds away from the day's limit (the coach's burnt-out talk; hours of training otherwise).
+	if RunService:IsStudio() then
+		Workspace:GetAttributeChangedSignal("StudioNearlyBurntOut"):Connect(function()
+			if Workspace:GetAttribute("StudioNearlyBurntOut") ~= true then
+				return
+			end
+			local Shared = ReplicatedStorage:WaitForChild("Shared")
+			local cap = require(Shared:WaitForChild("Config"):WaitForChild("ProgressionConfig")).DailyTraining.DailyCapEV
+			local spent = cap - 0.002
+			for _, player in ipairs(Players:GetPlayers()) do
+				PlayerDataService.update(player, function(data)
+					local hours = (data :: any).trainingTimeToday
+					hours.Squat, hours.Bench, hours.Deadlift = require(Shared:WaitForChild("Progression"):WaitForChild("TrainingEfficiency")).hoursToReach(spent), 0, 0
+					data.cnAllowance.spentToday = spent
+				end)
+			end
+		end)
+	end
+
 	log("started")
 end
 
@@ -345,6 +375,37 @@ function PlayerDataService.update(
 		return false
 	end
 
+	return true
+end
+
+--[[
+	Saves now and waits until what is really in the DataStore passes `test` (ReceiptService: a purchase counts as given only
+	then). Yields. A save that fails is tried again every SAVE_AGAIN_SECONDS for as long as they are here; if they leave, their
+	last save is still waited for. False: their session ended without it.
+]]
+local SAVE_AGAIN_SECONDS, LAST_SAVE_SECONDS = 15, 60
+function PlayerDataService.savedWith(player: Player, test: (saved: any) -> boolean): boolean
+	local profile = profiles[player]
+	if profile == nil then
+		return false
+	end
+	local saveAt = 0
+	local endedAt: number? = nil
+	while not test(profile.LastSavedData) do
+		local now = os.clock()
+		if profile:IsActive() then
+			if now >= saveAt then
+				saveAt = now + SAVE_AGAIN_SECONDS
+				profile:Save()
+			end
+		else
+			endedAt = endedAt or now
+			if now - (endedAt :: number) > LAST_SAVE_SECONDS then
+				return false
+			end
+		end
+		task.wait(0.25)
+	end
 	return true
 end
 
@@ -467,10 +528,85 @@ function PlayerDataService.addCoins(player: Player, amount: number, reason: stri
 end
 
 --[[
+	THE FIRST DAY (TutorialConfig, GAME_DESIGN §52). The step this player is on, or nil when it is over or their save isn't
+	loaded. SERVER-ONLY writes: TutorialService decides every step.
+]]
+function PlayerDataService.getTutorialStep(player: Player): number?
+	local data = activeData(player, "getTutorialStep")
+	local tutorial = data and (data :: any).tutorial
+	if typeof(tutorial) ~= "table" or tutorial.done ~= false or typeof(tutorial.step) ~= "number" then
+		return nil
+	end
+	return tutorial.step
+end
+
+function PlayerDataService.setTutorialStep(player: Player, step: number, done: boolean): boolean
+	return PlayerDataService.update(player, function(data)
+		(data :: any).tutorial = { step = step, done = done }
+	end)
+end
+
+-- The music on/off button's choice (MusicSettingService).
+function PlayerDataService.isMusicOff(player: Player): boolean
+	local data = activeData(player, "isMusicOff")
+	local settings = data and (data :: any).settings
+	return typeof(settings) == "table" and settings.musicOff == true
+end
+
+function PlayerDataService.setMusicOff(player: Player, off: boolean): boolean
+	return PlayerDataService.update(player, function(data)
+		(data :: any).settings.musicOff = off
+	end)
+end
+
+-- True once ever per player: the coach has yet to tell them about the day's training limit, and now does.
+function PlayerDataService.tellBurntOut(player: Player): boolean
+	local data = activeData(player, "tellBurntOut")
+	local settings = data and (data :: any).settings
+	if typeof(settings) ~= "table" or settings.burntOutTold == true then
+		return false
+	end
+	return PlayerDataService.update(player, function(kept)
+		(kept :: any).settings.burntOutTold = true
+	end)
+end
+
+-- The first day's gifts (ProfileOperations.giveCrateItem / giveFoodItem): the item's id, or nil.
+function PlayerDataService.giveCrateItem(player: Player, crateId: string): string?
+	local data = activeData(player, "giveCrateItem")
+	return if data then ProfileOperations.giveCrateItem(data, crateId) else nil
+end
+
+function PlayerDataService.giveFoodItem(player: Player, steaks: number): string?
+	local data = activeData(player, "giveFoodItem")
+	return if data then ProfileOperations.giveFoodItem(data, steaks) else nil
+end
+
+-- What it waits for: `did` is called where a player really did it ("Crate" opened, "Steak" eaten, "Meet" finished), and
+-- TutorialService hears it.
+local didCallback: ((player: Player, what: string) -> ())? = nil
+function PlayerDataService.onDid(callback: (player: Player, what: string) -> ())
+	didCallback = callback
+end
+function PlayerDataService.did(player: Player, what: string)
+	if didCallback then
+		task.spawn(didCallback, player, what)
+	end
+end
+
+--[[
 	DAILY AND PLAYTIME REWARDS (GAME_DESIGN §47, DailyRewardService). SERVER-ONLY: the caller resolved the grants from
 	DailyRewardConfig (a "Random" crate picked on the server); no client value reaches here. Coin grants tell the coin
 	screens like any other coins.
 ]]
+-- Coins a named update() has just added to the save, told to the coin screens (the battle pass, BattlePassService).
+function PlayerDataService.coinsShown(player: Player, amount: number, reason: string)
+	local data = activeData(player, "coinsShown")
+	if data then
+		coinsChanged(player, amount, ProfileOperations.getCoins(data), reason)
+	end
+end
+
 local function tellRewardCoins(player: Player, data: any, grants: { any }, reason: string)
 	for _, grant in ipairs(grants) do
 		if grant.kind == "Coins" then
@@ -708,9 +844,9 @@ end
 --[[
 	THE INVENTORY'S ITEMS (GAME_DESIGN §42): food collected from the chef, medals and trophies.
 ]]
-function PlayerDataService.getInventory(player: Player): { items: { [string]: ProfileOperations.Item } }?
+function PlayerDataService.getInventory(player: Player): { items: { [string]: ProfileOperations.Item }, plates: PlateOperations.View }?
 	local data = activeData(player, "getInventory")
-	return if data then { items = ProfileOperations.getItems(data) } else nil
+	return if data then { items = ProfileOperations.getItems(data), plates = PlateOperations.view(data) } else nil
 end
 
 -- The finished cook, from the chef into the inventory. Returns the outcome and the item's id.
@@ -738,6 +874,7 @@ function PlayerDataService.useItem(player: Player, id: string): (ProfileOperatio
 	if outcome == "Eaten" then
 		print(string.format("[PlayerDataService] %s ate item %s: +%.1f%% %s", player.Name, id, percent :: number,
 			if kind == "Meal" then "meet gains" else "training"))
+		PlayerDataService.did(player, "Steak")
 	end
 	return outcome, percent, kind
 end
@@ -1325,8 +1462,28 @@ function PlayerDataService.openCrateItem(player: Player, id: string, piece: any,
 	if outcome == "Opened" then
 		print(string.format("[PlayerDataService] %s opened crate item %s: piece %s, %s %s (%s)", player.Name, id, tostring(pieceId),
 			tostring(piece.rarity), tostring(piece.slot), tostring(piece.look)))
+		PlayerDataService.did(player, "Crate")
 	end
 	return outcome, pieceId
+end
+
+-- Opens a season crate: what came out and its crate, or nil when it isn't theirs, couldn't be given or ("Full") has no room.
+-- `ordinary` makes an ordinary piece of a rarity (PlateOperations.openCrate).
+function PlayerDataService.openPlateCrate(player: Player, id: string, pick: number, ordinary: (rarity: string) -> any): (PlateOperations.Prize?, string?, "Full"?)
+	local data = activeData(player, "openPlateCrate")
+	if data == nil then
+		return nil, nil
+	end
+	local prize, crate, full = PlateOperations.openCrate(data, id, os.time(), pick, ordinary)
+	if prize == nil or crate == nil then
+		return nil, nil, full
+	end
+	print(string.format("[PlayerDataService] %s opened season crate %s: %s", player.Name, crate.id,
+		(prize.design or string.format("%s %s", tostring(prize.piece.rarity), tostring(prize.piece.look))) .. (if prize.again then " again" else "")))
+	if prize.coins then
+		coinsChanged(player, prize.coins, ProfileOperations.getCoins(data), "Season crate")
+	end
+	return prize, crate.id
 end
 
 function PlayerDataService.openFreeCrate(player: Player, piece: any, maxPieces: number)

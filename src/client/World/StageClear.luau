@@ -88,7 +88,7 @@ function StageClear.later(back: () -> ())
 	end)
 end
 
--- (`keep`: a screen that stays, by name)
+-- (`keep`: a screen that stays, by name; so does one with the attribute "StaysInScenes")
 function StageClear.screens(keep: string?): () -> ()
 	settle()
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -100,7 +100,7 @@ function StageClear.screens(keep: string?): () -> ()
 		table.insert(all, gui)
 	end
 	for _, gui in ipairs(all) do
-		if gui.Name ~= "SceneBlack" and gui.Name ~= keep and (gui:IsA("ScreenGui") or gui:IsA("BillboardGui")) and gui.Enabled then
+		if gui.Name ~= "SceneBlack" and gui.Name ~= keep and gui:GetAttribute("StaysInScenes") ~= true and (gui:IsA("ScreenGui") or gui:IsA("BillboardGui")) and gui.Enabled then
 			wanted[gui] = LIFT_PANELS[gui.Name] == nil or nil
 			gui.Enabled = false
 			-- (their own code may turn them on or off meanwhile: what it wants is kept for when the scene is over)

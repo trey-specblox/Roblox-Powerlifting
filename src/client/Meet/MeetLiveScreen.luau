@@ -158,11 +158,11 @@ local function drawControl(body: Frame, height: number, lift: string, challenge:
 	local trackX, trackWidth = 60, 110
 	local track = frame(body, "Track", trackX, 0, trackWidth, height, C.navyDeep)
 	edge(track, C.white, 2)
-	local bar = frame(track, "Bar", 6, 0, trackWidth - 12, height * (challenge.barHeight or 0.3), colour)
+	local bar = frame(track, "Bar", 6, 0, trackWidth - 12, height * (challenge.barHeight or 0.3), C.white) -- (white with a coloured marker, as ControlUI)
 	bar.AnchorPoint = Vector2.new(0, 0.5)
-	bar.BackgroundTransparency = 0.3
+	bar.BackgroundTransparency = 0.15
 	edge(bar, C.white, 1, 0.2)
-	local marker = frame(track, "Marker", -8, 0, trackWidth + 16, 7, C.white)
+	local marker = frame(track, "Marker", -8, 0, trackWidth + 16, 7, colour)
 	marker.AnchorPoint = Vector2.new(0, 0.5)
 	marker.ZIndex = 2
 	edge(marker, C.ink, 2)
@@ -187,11 +187,11 @@ local function drawControl(body: Frame, height: number, lift: string, challenge:
 			-- 0 is the bottom of the track.
 			bar.Position = UDim2.fromOffset(6, (1 - shown.bar) * height)
 			marker.Position = UDim2.fromOffset(-8, (1 - shown.marker) * height)
-			marker.BackgroundColor3 = if wanted.inside then C.white else C.red
+			marker.BackgroundColor3 = if wanted.inside then colour else C.red
 			fill.Size = UDim2.fromOffset(36, shown.meter * height)
 			reading.Text = string.format("CONTROL  %d%%", math.floor(wanted.meter * 100))
 			onBar.Text = if wanted.inside then "MARKER ON THE BAR" else "MARKER OFF THE BAR"
-			onBar.TextColor3 = if wanted.inside then C.white else C.red
+			onBar.TextColor3 = if wanted.inside then colour else C.red
 		end,
 		freeze = function() end,
 	}

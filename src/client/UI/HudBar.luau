@@ -405,6 +405,28 @@ function HudBar.setLabel(id: string, text: string?, colour: Color3?)
 	end
 end
 
+-- A small red count on a button's top right corner (rewards waiting to be claimed), or none (0).
+function HudBar.setBadge(id: string, count: number)
+	for _, entry in ipairs(entries) do
+		if entry.options.id == id then
+			local badge = entry.button:FindFirstChild("Count")
+			if badge == nil and count > 0 then
+				badge = make("Frame", { Name = "Count", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -8, 0, 6),
+					Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(224, 40, 48), BorderSizePixel = 0, ZIndex = 4,
+					Parent = entry.button })
+				UIFancy.corner(badge, UDim.new(0.5, 0))
+				UIFancy.outline(badge, 2, INK)
+				make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = HEAVY,
+					Text = "", TextColor3 = WHITE, TextSize = 18, ZIndex = 5, Parent = badge })
+			end
+			if badge then
+				(badge :: any).Visible = count > 0;
+				(badge :: any).Text.Text = if count > 99 then "99" else tostring(count)
+			end
+		end
+	end
+end
+
 --[[
 	Where the bar's buttons are on the screen, for a screen keeping clear of them: the top of the tiles in pixels from the
 	screen's top edge (whatever the screen's inset), and their left and right edges; nil while the bar isn't showing.

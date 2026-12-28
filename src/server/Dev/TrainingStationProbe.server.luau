@@ -625,8 +625,8 @@ do
 	check("the status reads the exact cap message",
 		TrainingStationRules.statusLine(sessionOf(registry, "P")) == TrainingStationRules.CAP_REACHED_MESSAGE,
 		TrainingStationRules.statusLine(sessionOf(registry, "P")))
-	check("the cap message says Daily CN Limit Reached and Training Stopped",
-		string.find(TrainingStationRules.CAP_REACHED_MESSAGE, "Daily CN Limit Reached", 1, true) ~= nil
+	check("the cap message says Burnt Out For Today and Training Stopped",
+		string.find(TrainingStationRules.CAP_REACHED_MESSAGE, "Burnt Out For Today", 1, true) ~= nil
 			and string.find(TrainingStationRules.CAP_REACHED_MESSAGE, "Training Stopped", 1, true) ~= nil)
 	check("the hint tells the player to choose Technique manually",
 		string.find(TrainingStationRules.CAP_REACHED_HINT, "Technique", 1, true) ~= nil)

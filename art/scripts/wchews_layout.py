@@ -116,6 +116,9 @@ for n, (x, y) in enumerate(TABLES):
     put("WcTable", x, y)
     put("WcPendant", x, y, FRONT_HEIGHT - 7.0 * 1.8, 0, 1.8)
     for c in range(4):
+        # (two chairs left out at Sun Wukong's table: his cloud is pulled up there, GymPeopleConfig, user 2026-12-26)
+        if (x, y) == (24, -96) and c < 2:
+            continue
         a = math.radians(45 + 90 * c)
         # The chair's front (-y) is the way the sitter faces: toward the table.
         put("WcChair", x + 3.7 * math.cos(a), y + 3.7 * math.sin(a), 0, math.degrees(a) - 90, 1.0, 1 + n % 3)

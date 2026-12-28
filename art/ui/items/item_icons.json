@@ -404,6 +404,66 @@
    "ids": {
     "image": "rbxassetid://138495473349304"
    }
+  },
+  "Item_brunhild_belt": {
+   "file": "art/ui/items/item_brunhild_belt.png",
+   "ids": {
+    "image": "rbxassetid://97987167364195"
+   }
+  },
+  "Item_brunhild_singlet": {
+   "file": "art/ui/items/item_brunhild_singlet.png",
+   "ids": {
+    "image": "rbxassetid://136495383203667"
+   }
+  },
+  "Item_brunhild_sleeves": {
+   "file": "art/ui/items/item_brunhild_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://99545098602890"
+   }
+  },
+  "Item_brunhild_wrist_wraps": {
+   "file": "art/ui/items/item_brunhild_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://112239585441829"
+   }
+  },
+  "Item_brunhild_crown": {
+   "file": "art/ui/items/item_brunhild_crown.png",
+   "ids": {
+    "image": "rbxassetid://127380874264950"
+   }
+  },
+  "Item_santa_belt": {
+   "file": "art/ui/items/item_santa_belt.png",
+   "ids": {
+    "image": "rbxassetid://122143464100090"
+   }
+  },
+  "Item_santa_sleeves": {
+   "file": "art/ui/items/item_santa_sleeves.png",
+   "ids": {
+    "image": "rbxassetid://119181889040972"
+   }
+  },
+  "Item_santa_wrist_wraps": {
+   "file": "art/ui/items/item_santa_wrist_wraps.png",
+   "ids": {
+    "image": "rbxassetid://75010890879190"
+   }
+  },
+  "Item_santa_singlet": {
+   "file": "art/ui/items/item_santa_singlet.png",
+   "ids": {
+    "image": "rbxassetid://73008170645566"
+   }
+  },
+  "Item_santa_hat": {
+   "file": "art/ui/items/item_santa_hat.png",
+   "ids": {
+    "image": "rbxassetid://100537207740456"
+   }
   }
  }
 }

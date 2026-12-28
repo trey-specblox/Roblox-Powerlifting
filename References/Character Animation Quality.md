@@ -730,7 +730,8 @@ over, and over, and over again"):
    accessories. You put them on it should be over the shirt it should not delete or make something underneath
    disappear"). Putting on a singlet, belt or suit never cuts, hides or removes any part of the tee or body under it;
    the tee stays whole (its crew neck shows) and the gear sits outside it with clearance in EVERY pose, bending with it
-   (same skin weights), never torn / inside-out / z-fighting at its edges.
+   (same skin weights), never torn / inside-out / z-fighting at its edges. A shirt is the player's choice (user 2026-12-27): shirtless is
+   fine, but a singlet is required at meets. This rule applies whenever a shirt is worn; the bench shirt replaces the tee.
 17. **Clothes and gear count as the body for clipping** (user 2026-11-16: "phasing of the elbows and hands" through
    the singlet and tee in celebrations and walk-outs). anim_qa's arm_in_body limits (0.15 / 0.26 into the BARE body)
    let hands sink through the clothes; contact moves (claps at the chest, hands on hips/belly/belt, slaps) are judged

@@ -381,6 +381,36 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		local ok, message = PlayerDataService.adminRefillDaily(target)
 		return ok, target.Name .. ": " .. message
 	end,
+	-- REPLAY TUTORIAL (2026-12-26, for testing): the player's first day from the start (its coins are paid again).
+	ReplayTutorial = function(_player: Player, value: any): (boolean, string)
+		local target, problem = targetOf(value)
+		if target == nil then
+			return false, problem
+		end
+		local service = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("TutorialService") :: any)
+		if not service.restart(target) then
+			return false, target.Name .. ": their save hasn't loaded, or they are in the dream right now."
+		end
+		return true, target.Name .. ": the tutorial starts again."
+	end,
+	-- THE BATTLE PASS (2026-12-27, for testing): { userId, what = "Premium" (on or off) | "Levels" (five more) |
+	-- "Reset" (level 0, nothing claimed) }.
+	BattlePass = function(_player: Player, value: any): (boolean, string)
+		local target, problem = targetOf(value)
+		if target == nil then
+			return false, problem
+		end
+		local service = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("BattlePassService") :: any)
+		local ok
+		if value.what == "Premium" then
+			ok = service.togglePremium(target)
+		elseif value.what == "Levels" then
+			ok = service.addLevels(target, 5)
+		elseif value.what == "Reset" then
+			ok = service.setLevel(target, 0)
+		end
+		return ok == true, target.Name .. (if ok then ": battle pass changed." else ": the battle pass wasn't changed.")
+	end,
 	-- SKIP ALL COOLDOWNS (user 2026-11-23): every wait the player has, at once (ProfileOperations.adminSkipCooldowns lists
 	-- the save's; the Mock Meet's wait is kept by its service). Every new cooldown adds its skip here.
 	SkipCooldowns = function(_player: Player, value: any): (boolean, string)

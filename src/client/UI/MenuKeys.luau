@@ -46,14 +46,21 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local LiftAttemptController = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptController"))
+local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 
 local MenuKeys = {}
+
+-- The loading screen is up (ReplicatedFirst, LoadingScreen): no menu opens under it.
+local function loadingScreen(): boolean
+	return Players.LocalPlayer:GetAttribute("LoadingScreen") == true
+end
 
 -- The side menus' screens (their ScreenGui names): ADMIN, MEETS, COINS, STATS, TELEPORT, GEAR, EMOTES, and the shop.
 -- Also the boost and luck chips (BoostBar, "Boosts"), the cow's luck screen ("Luck") and the quest tracker.
 local apply: () -> ()
 local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Ranks",
-	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue", "DailyRewards", "Quests", "Index" }
+	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue", "DailyRewards", "Quests", "Index",
+	"Tutorial", "TutorialArrow" }
 
 -- Panels that sit at the bottom of the screen, where the bottom menu bar is: ScreenGui name -> "" (the screen being on
 -- with anything in it showing) or the name of the frame in it that is the panel (a screen that stays on all game and
@@ -61,10 +68,13 @@ local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport",
 local BAR_BLOCKERS: { [string]: string } = {
 	MockMeet = "", LocalMeet = "", LocalMeetWarmUp = "", NationalsMeetUI = "", TrainingMenu = "Panel", Luck = "Picks",
 	Kitchen = "", SuitCutscene = "", ChefLine = "", ChefSceneSkip = "", CardioRhythm = "",
-	LocalRoomZone = "Panel",
+	LocalRoomZone = "Panel", Dream = "LiftPanel",
 }
 -- What steps aside for them: the bottom menu bar and the boost / luck chips.
 local BAR_SCREENS = { "HudBar", "Boosts" }
+-- And on a phone, for the rack's panel only: it is as wide as the screen there and reached the buttons on the left and the
+-- SESSION GAINS card on the right (Studio 2026-12-27).
+local PHONE_RACK_SCREENS = if UIStyle.isTouchOnly() then { "DailyRewards", "Quests", "QuestTracker", "Gains" } else {}
 
 -- Off the screen for the whole of a meet, not only the turn (user 2026-12-20, the meet's screen was too crowded; coins
 -- earned meanwhile show beside the meet's own strip, MeetStrip).
@@ -92,6 +102,7 @@ local watchers: { [ScreenGui]: RBXScriptConnection } = {}
 function MenuKeys.allowed(gameProcessed: boolean): boolean
 	return not gameProcessed and UserInputService:GetFocusedTextBox() == nil
 		and not LiftAttemptController.isAttemptActive() and not onTurn and not choosing
+		and not loadingScreen()
 end
 
 -- Whether the lifter is on their turn at a meet (the side menus are hidden).
@@ -99,10 +110,34 @@ function MenuKeys.isOnTurn(): boolean
 	return onTurn
 end
 
+-- Whether a lift is going on, and whether the scene of that name (setScene) is.
+function MenuKeys.isLifting(): boolean
+	return lifting
+end
+
+function MenuKeys.inScene(name: string): boolean
+	return scenes[name] ~= nil
+end
+
 -- Whether something else has the player's screen now: their turn, a lift, a talk, a cutscene, or a panel at the bottom (a
 -- rack's panel, the treadmill game, a meet's screen). A screen that opens by itself waits for this (Daily Rewards).
 function MenuKeys.screenBusy(): boolean
-	return onTurn or lifting or talking or film or barBlocked or choosing
+	return onTurn or lifting or talking or film or barBlocked or choosing or loadingScreen()
+end
+
+-- Whether a full menu is open (its screen's Panel or Screen).
+local FULL_MENUS = { "Shop", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel", "MeetPicker",
+	"Quests", "Index", "DailyRewards", "AdminPanel" }
+function MenuKeys.menuOpen(): boolean
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, name in ipairs(FULL_MENUS) do
+		local screen = playerGui and playerGui:FindFirstChild(name)
+		local panel = screen and (screen:FindFirstChild("Panel") or screen:FindFirstChild("Screen"))
+		if panel and panel:IsA("GuiObject") and panel.Visible then
+			return true
+		end
+	end
+	return false
 end
 
 -- The weight chooser opened (`on`), or closed / was folded away.
@@ -152,13 +187,20 @@ function apply()
 		for _, name in ipairs(BAR_SCREENS) do
 			off[name] = true
 		end
+		local rack = playerGui:FindFirstChild("TrainingMenu")
+		local panel = rack and rack:FindFirstChild(BAR_BLOCKERS.TrainingMenu, true)
+		if panel and panel:IsA("GuiObject") and panel.Visible then
+			for _, name in ipairs(PHONE_RACK_SCREENS) do
+				off[name] = true
+			end
+		end
 	end
 	if next(inMeet) ~= nil then
 		for _, name in ipairs(HIDDEN_IN_MEET) do
 			off[name] = true
 		end
 	end
-	for _, list in ipairs({ HIDDEN_ON_TURN, BAR_SCREENS }) do
+	for _, list in ipairs({ HIDDEN_ON_TURN, BAR_SCREENS, PHONE_RACK_SCREENS }) do
 		for _, name in ipairs(list) do
 			local gui = playerGui:FindFirstChild(name)
 			if gui == nil or not gui:IsA("ScreenGui") then

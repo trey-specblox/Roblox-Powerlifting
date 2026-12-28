@@ -59,6 +59,13 @@ end
 
 MeetSoundConfig.Cues = {
 	Clap = cue("rbxassetid://117883845964473", 0.5, 14, 60, 2, 0, "Own work, made by make_meet_sounds.py"),
+	-- The head referee's commands, out loud (user 2026-12-26: "you should be able to hear SQUAT, RACK, and START, PRESS, RACK, and
+	-- DOWN"; art/scripts/make_referee_voice.py). An empty id = not recorded yet: its clap and its words stand alone.
+	RefSquat = cue("rbxassetid://103104964471236", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: SQUAT!"),
+	RefRack = cue("rbxassetid://106035806275189", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: RACK!"),
+	RefStart = cue("rbxassetid://92502916099428", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: START!"),
+	RefPress = cue("rbxassetid://92150912363280", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: PRESS!"),
+	RefDown = cue("rbxassetid://97053135749300", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: DOWN!"),
 	BarRack = cue("rbxassetid://86935138704030", 1, 16, 80, 2, 0, "Sonniss layers (Borg Sound, Gym weights), made by make_meet_sounds.py"),
 	-- The plates' hit gets louder and deeper with the weight, and carries further across the hall. All four volumes stay
 	-- equal: the loudness is in the files, so the bar's own noise after the hit sounds the same at every weight.
@@ -365,6 +372,15 @@ MeetSoundConfig.NationalsChant = {
 	FadeInSeconds = 1.5,
 	FadeOutSeconds = 0.9,
 }
+
+-- The referee's voice for each line of LocalMeetConfig.RefereeCommands.
+MeetSoundConfig.RefereeCues = {
+	["SQUAT!"] = "RefSquat",
+	["RACK!"] = "RefRack",
+	["START!"] = "RefStart",
+	["PRESS!"] = "RefPress",
+	["DOWN!"] = "RefDown",
+} :: { [string]: string }
 
 -- Those of these cues that have a sound.
 local function withSounds(cues: { string }): { string }

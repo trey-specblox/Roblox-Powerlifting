@@ -106,6 +106,8 @@ local function hold(figure: Model, held: GymPeopleConfig.Hold)
 	end
 end
 
+GymPeople.hold = hold -- (QuestService: what a coach works with)
+
 -- Lays a standing figure face down on a table `top` high, its middle over `at`, its head toward `head`.
 local function lieDown(figure: Model, at: Vector3, top: number, head: Vector3)
 	local pivot = figure:GetPivot()
@@ -123,8 +125,10 @@ local function lieDown(figure: Model, at: Vector3, top: number, head: Vector3)
 end
 
 local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Person)
+	local outside = GymPeopleConfig.Places[person.room]
 	local region = rooms:FindFirstChild("Room_" .. person.room)
-	local room = if region and region:IsA("BasePart") then frameOf(region) else nil
+	local room: Room? = if outside then { origin = outside.at, across = outside.inward:Cross(Vector3.yAxis), inward = outside.inward }
+		elseif region and region:IsA("BasePart") then frameOf(region) else nil
 	if room == nil then
 		warn("[GymPeople] no room for " .. person.id)
 		return
@@ -178,6 +182,10 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 			return
 		end
 	end
+	if outside then
+		-- (always on every player's screen's side: the QUESTS menu's portrait is made from the figure, however far away it is)
+		figure.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end
 	for _, held in ipairs(person.holds or {}) do
 		hold(figure, held)
 	end
@@ -191,23 +199,35 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 			box.Parent = folder
 		end
 	end
-	local lays = person.lays
 	local own = figure:FindFirstChild("HumanoidRootPart")
-	if lays and lays.scale and own and own:IsA("BasePart") then
-		-- (one of the sets' own props, standing in the room: carried by the still figure's own root)
+	for _, lays in ipairs(person.lays or {}) do
 		local spot = place(room, lays.a, lays.d, lays.y)
-		for _, part in pairs(WornProps.make(lays.item, lays.scale, own,
-			own.CFrame:ToObjectSpace(CFrame.lookAt(spot, spot + toward(room, lays.facing))), folder)) do
-			part:SetAttribute("Tuck", nil)
-			part.CastShadow = part.Size.Magnitude > 3
-		end
-	elseif lays then
-		local copy = RoomProps.propCopy(lays.item, lays.colourway)
-		if copy then
-			local spot = place(room, lays.a, lays.d, lays.y)
-			copy:PivotTo(CFrame.lookAt(spot, spot + toward(room, lays.facing)))
-			copy.Name = person.id .. "_" .. lays.item
-			copy.Parent = folder
+		local stood = CFrame.lookAt(spot, spot + toward(room, lays.facing))
+		if lays.scale and own and own:IsA("BasePart") then
+			-- (one of the sets' own props, standing in the room: carried by the still figure's own root, in a model of its own
+			-- so its moves can find it: GymPeopleMoves tips a post, slides a cut top off)
+			local group = Instance.new("Model")
+			group.Name = person.id .. "_" .. lays.item
+			for _, part in pairs(WornProps.make(lays.item, lays.scale, own, own.CFrame:ToObjectSpace(stood), group)) do
+				part:SetAttribute("Tuck", nil)
+				part.CastShadow = part.Size.Magnitude > 3
+			end
+			if lays.solid then
+				local block = Instance.new("Part")
+				block.Name, block.Transparency, block.Anchored = "Solid", 1, true
+				block.CanTouch, block.CanQuery, block.CastShadow = false, false, false
+				block.Size = lays.solid
+				block.CFrame = stood * CFrame.new(0, lays.solid.Y / 2, 0)
+				block.Parent = group
+			end
+			group.Parent = folder
+		else
+			local copy = RoomProps.propCopy(lays.item, lays.colourway or 1)
+			if copy then
+				copy:PivotTo(stood)
+				copy.Name = person.id .. "_" .. lays.item
+				copy.Parent = folder
+			end
 		end
 	end
 	if person.activity then

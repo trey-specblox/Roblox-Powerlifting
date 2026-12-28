@@ -297,7 +297,13 @@ function MeetEntrance.carry(character: Model, id: string, door: Vector3?, walk: 
 	end
 	task.delay(leave.seconds, over)
 	task.wait(leave.movesAt)
-	walk(over)
+	walk(function()
+		-- (put down where they wait: the scene ends a moment after they are there)
+		if leave.settles then
+			task.wait(leave.settles)
+		end
+		over()
+	end)
 end
 
 -- Where the walk out ends for `entrance`: at `final`, or a few steps short of it (coming from `from`) when a quick set-up

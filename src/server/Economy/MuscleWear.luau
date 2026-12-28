@@ -27,7 +27,6 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
-local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -40,6 +39,7 @@ local MuscleCoat = require(script.Parent:WaitForChild("MuscleCoat"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 local MuscleGearFit = require(script.Parent:WaitForChild("MuscleGearFit"))
 local MuscleGearLimbs = require(script.Parent:WaitForChild("MuscleGearLimbs"))
+local MuscleGown = require(script.Parent:WaitForChild("MuscleGown"))
 local MuscleSkin = require(script.Parent:WaitForChild("MuscleSkin"))
 local WornProps = require(script.Parent:WaitForChild("WornProps"))
 
@@ -61,7 +61,8 @@ export type Want = {
 	print: any?,
 	-- a plain shirt: style "Tee", "LongSleeve" or "Tank" (ClothesConfig ids), its cloth and its collar / hems; or none.
 	-- Worn loose by itself, pulled in under a belt, close under a singlet (a tank is not drawn under a singlet).
-	top: { style: string, main: Color3, trim: Color3 }?,
+	-- `print`: a picture on its chest and its back (MuscleGear.buildPrint), the spotters' CENTRAL.
+	top: { style: string, main: Color3, trim: Color3, print: any? }?,
 	-- sneakers: the upper, the sole, the toe cap / heel tab / collar, the lace strip; or none (bare feet)
 	shoes: { [string]: Color3 }?,
 	-- skins (GearSkinConfig, by band: Singlet, Belt, Knees, Wrists): a glowing picture round that piece, or none
@@ -87,6 +88,9 @@ local BELT_CLEAR_BARE, BELT_CLEAR_CLOTH = 0.02, 0.045 -- the belt's inner face o
 local COTTON = Enum.Material.Plastic
 local SERIAL = "MuscleWearSerial" -- on the character: the latest request wins
 local OLD_KEEP = 8 -- (3 until 2026-12-24, MuscleWearGate READY_MAX_OVER_OLD) seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
+-- (a piece lost on the way is made again and the outfit put on again, MuscleWear.again: the one still on show meanwhile was
+--  gone after 8 seconds and the lifter with it for two, Studio 2026-12-26. So each new outfit gives those before it their time again)
+local OLD_KEEP_MOST = 24
 local TINT_AFTER = 0.6 -- seconds after the swap before legs or arms take their new cloth's colour (see dress)
 local CLEAR_NOTICE = 0.15 -- seconds between the news that a body's clothes are coming off and their going
 local BARE_MAX = 12 -- seconds a body cleared of its clothes (regrow) is marked bare at most, should no dress follow
@@ -367,10 +371,18 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 	local singletSkin = if cut == "singlet" and t.rest.UpperTorso then MuscleSkin.of(skins.Singlet) else nil
 	-- (a skinned singlet's rocks stop at the belt worn over it)
 	local underBelt: { number }? = nil
-	if singletSkin and belt then
+	-- (a dress is drawn round the place of a belt, worn or not)
+	local gown = if singletSkin then singletSkin.gown else nil
+	local waistBelt = belt
+	if gown and waistBelt == nil then
+		waistBelt = fitOnce(string.format("%s|belt%.3f", body, beltClear), function()
+			return MuscleGearFit.belt(t.body, t.rest, jointAt, beltClear)
+		end)
+	end
+	if singletSkin and waistBelt then
 		local low, high = math.huge, -math.huge
-		for i = 2, #belt.points, 3 do
-			low, high = math.min(low, belt.points[i]), math.max(high, belt.points[i])
+		for i = 2, #waistBelt.points, 3 do
+			low, high = math.min(low, waistBelt.points[i]), math.max(high, waistBelt.points[i])
 		end
 		underBelt = { low - 0.02, high + 0.02 }
 	end
@@ -409,6 +421,42 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		return nil, nil, nil
 	end
 	cloth.Parent = folder
+	-- A PART OF A DRESS (MuscleGown): made once for a body, then copied.
+	-- (`clear`: how much of what is under it shows through)
+	local function gownPiece(name: string, anchor: string, joints: { string }, plain: Color3, build: () -> MuscleGown.Made?, helpers: any?, clear: number?)
+		local skin = singletSkin
+		if skin == nil or gown == nil or not alive() then
+			return
+		end
+		local part, partCentre = copyOf(string.format("%s|%s|%s|%s", body, cut, skins.Singlet, name), function(): (MeshPart?, Vector3)
+			local ok, made = pcall(build)
+			if not ok then
+				warn("[MuscleWear] " .. name .. " failed: " .. tostring(made))
+				return nil, Vector3.zero
+			elseif made == nil then
+				return nil, Vector3.zero
+			end
+			return MuscleSkin.dress(made :: MuscleGown.Made, skin, gown.look, plain, joints, MuscleGear.bindPlaces(joints, t.rest, helpers))
+		end)
+		if part then
+			part.Name = name
+			part.Transparency = clear or 0
+			if attach(part, partCentre, anchor, joints, helpers) then
+				part.Parent = folder
+			else
+				part:Destroy()
+			end
+		end
+	end
+	local chestAt = t.rest.UpperTorso
+	local chestFrame = if chestAt then { at = chestAt.Position, down = -chestAt.UpVector, front = chestAt.LookVector, outer = chestAt.RightVector } else nil
+	if gown and gown.skirt and chestFrame and underBelt then
+		local skirtJoints = { "LowerTorso", "RightUpperLeg", "LeftUpperLeg" }
+		local band = underBelt
+		gownPiece("MuscleSkirt", "LowerTorso", skirtJoints, (singletSkin :: any).plain.Skirt or want.main, function()
+			return MuscleGown.skirt(fitted.singlet, skirtJoints, chestFrame, band, gown, jointAt.LeftHip)
+		end)
+	end
 	-- The chest print (2026-12-19): a thin printed copy of the singlet's front, on the same joints (MuscleGear.buildPrint).
 	local printSpec = want.print
 	local chestRest = t.rest.UpperTorso
@@ -512,7 +560,10 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 	local wrists = want.wrists
 	if wrists then
 		local body0 = wrists.Body or Color3.fromRGB(22, 22, 24)
-		local palette = { Body = body0, Stripes = wrists.Stripes or body0, Tail = wrists.Tail or body0 }
+		-- (a turn's edge: a shade off the cloth, lighter on a dark wrap, darker on a light one)
+		local _h, _s, light = body0:ToHSV()
+		local palette = { Body = body0, Stripes = wrists.Stripes or body0, Tail = wrists.Tail or body0,
+			Seam = body0:Lerp(if light < 0.4 then Color3.new(1, 1, 1) else Color3.new(), if light < 0.4 then 0.08 else 0.22) }
 		for _, side in ipairs({ "Left", "Right" }) do
 			limb(side .. "WristWrap", "wrist" .. side, function()
 				return MuscleGearLimbs.wrist(t.body, t.rest, t.joints :: any, side)
@@ -559,7 +610,11 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		local palette = { Body = top.main, Trim = top.trim }
 		if fittedTop and alive() then
 			local ft = fittedTop
-			local part, topCentre = copyOf(string.format("%s|%s%s", topKey, hex(top.main), hex(top.trim)), function()
+			local part, topCentre = copyOf(string.format("%s|%s%s%s", topKey, hex(top.main), hex(top.trim), if gown then skins.Singlet else ""), function()
+				if gown and gown.sleeves and singletSkin and chestFrame then
+					return MuscleSkin.dress(MuscleGown.cover(ft.singlet, chestFrame, gown.rects.Blouse, {}), singletSkin, gown.look, gown.blouse.main, ft.joints,
+						MuscleGear.bindPlaces(ft.joints, t.rest, ft.helpers))
+				end
 				return MuscleGear.build(ft.singlet, palette, ft.joints, MuscleGear.bindPlaces(ft.joints, t.rest, ft.helpers))
 			end)
 			if part then
@@ -571,8 +626,67 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 					part:Destroy()
 				end
 			end
+			local onIt = top.print
+			if onIt and chestRest and chestPiece and chestPiece:IsA("BasePart") then
+				local chestSize = chestPiece.Size
+				for way, turned in ipairs({ CFrame.identity, CFrame.Angles(0, math.pi, 0) }) do
+					local printed, printCentre = copyOf(string.format("%s|topprint%d|%s", topKey, way, onIt.image), function()
+						return MuscleGear.buildPrint(ft.singlet, "Body", chestRest * turned, chestSize, onIt, ft.joints,
+							MuscleGear.bindPlaces(ft.joints, t.rest, ft.helpers))
+					end)
+					if printed then
+						printed.TextureContent = Content.fromUri(onIt.image)
+						-- (the picture has the shirt's own colour behind its letters: a mesh's picture has no see-through)
+						printed.Color, printed.Material = Color3.new(1, 1, 1), COTTON
+						if attach(printed, printCentre, "LowerTorso", ft.joints, ft.helpers) then
+							printed.Parent = folder
+						else
+							printed:Destroy()
+						end
+					end
+				end
+			end
 		end
-		if style ~= "Tank" then
+		if gown and gown.sleeves then
+			for _, side in ipairs({ "Left", "Right" }) do
+				local long = gown.sleeves == "Long"
+				local style_ = if long then "LongSleeve" else "Tee"
+				local sleeve = fitOnce(body .. "|sleeve" .. style_ .. side, function()
+					return MuscleGearLimbs.sleeve(t.body, t.rest, t.joints :: any, side, style_)
+				end)
+				if sleeve and long then
+					-- (see-through, it ends just inside the wrist wrap: over the wrap, the wrap's own pattern showed in it)
+					local ends: number? = nil
+					local wrap = if want.wrists then fitOnce(body .. "|wrist" .. side, function()
+						return MuscleGearLimbs.wrist(t.body, t.rest, t.joints :: any, side)
+					end) else nil
+					if wrap then
+						local first = math.huge
+						for i = 1, #wrap.piece.points, 3 do
+							first = math.min(first, (Vector3.new(wrap.piece.points[i], wrap.piece.points[i + 1], wrap.piece.points[i + 2]) - sleeve.frame.at):Dot(sleeve.frame.down))
+						end
+						ends = first + 0.14
+					end
+					gownPiece(side .. "Sleeve", side .. "UpperArm", sleeve.joints, gown.blouse.main, function()
+						return MuscleGown.cover(sleeve.piece, sleeve.frame, gown.rects.Satin, { Trim = gown.spots.Gold }, nil, nil, ends)
+					end, sleeve.helpers, gown.sheer)
+				elseif sleeve and gown.sleeves ~= "Puff" then
+					gownPiece(side .. "Sleeve", side .. "UpperArm", sleeve.joints, gown.blouse.main, function()
+						return MuscleGown.cap(sleeve.piece, sleeve.frame, gown, gown.sleeves :: string)
+					end)
+				elseif sleeve then
+					gownPiece(side .. "Sleeve", side .. "UpperArm", sleeve.joints, gown.blouse.main, function()
+						return MuscleGown.puff(sleeve.piece, sleeve.frame, gown)
+					end)
+				end
+			end
+			if gown.collar and fittedTop then
+				local ft = fittedTop
+				gownPiece("MuscleCollar", "UpperTorso", { "UpperTorso" }, gown.blouse.main, function()
+					return MuscleGown.collar(ft.singlet, jointAt.Neck, gown)
+				end)
+			end
+		elseif style ~= "Tank" then
 			for _, side in ipairs({ "Left", "Right" }) do
 				limb(side .. "Sleeve", "sleeve" .. style .. side, function()
 					return MuscleGearLimbs.sleeve(t.body, t.rest, t.joints :: any, side, style)
@@ -591,7 +705,11 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			local shoe: MuscleGearLimbs.Stiff? = fitOnce(body .. "|shoe" .. side, function()
 				return MuscleGearLimbs.shoe(t.body, t.rest, t.joints :: any, side)
 			end)
-			if shoe and alive() then
+			if shoe and gown and gown.boots then
+				gownPiece(side .. "Sneaker", shoe.on, shoe.joints, (singletSkin :: any).plain.Boots or upper, function()
+					return MuscleGown.boot(shoe.piece, MuscleGearLimbs.around(t.body, t.rest, side .. "LowerLeg"), gown)
+				end)
+			elseif shoe and alive() then
 				local fittedShoe = shoe
 				local part, shoeCentre = copyOf(string.format("%s|shoe%s|%s%s%s%s", body, side, hex(palette.Upper), hex(palette.Sole),
 					hex(palette.Trim), hex(palette.Lace)), function()
@@ -642,7 +760,8 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 			end
 			local under = { { points = lower.points, past = if singletSkin then 0.09 else 0.01 } }
 			if belt then
-				table.insert(under, { points = belt.points, past = if MuscleSkin.of(skins.Belt) then 0.09 else 0.01 })
+				local beltSkin = MuscleSkin.of(skins.Belt) -- (a set's own belt is no thicker than a plain one)
+				table.insert(under, { points = belt.points, past = if beltSkin and beltSkin.belt == nil then 0.09 else 0.01 })
 			end
 			return MuscleCoat.fit({ piece = shell.singlet, joints = shell.joints, helpers = shell.helpers }, sleeves :: any, jointAt, arms,
 				under, MuscleCoat.skin(t.body, t.rest, { "LowerTorso", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }), coat.cut)
@@ -683,7 +802,7 @@ local function make(character: Model?, t: MuscleBody.Templates, coach: any, clas
 		return nil, nil, nil
 	end
 	return folder, if cut == "joggers" then want.main else nil,
-		if top and not shirt and top.style == "LongSleeve" then top.main else nil
+		if top and not shirt and top.style == "LongSleeve" and gown == nil then top.main else nil -- (under a sheer sleeve: her own skin)
 end
 
 --[[
@@ -703,6 +822,115 @@ function MuscleWear.warm(character: Model, t: MuscleBody.Templates, classKg: num
 		(folder :: Folder):Destroy()
 	elseif not ok then
 		warn("[MuscleWear] warm failed: " .. tostring(folder))
+	end
+end
+
+--[[
+	Makes, ahead of time, the pieces of `want` for the body `character` has now, and puts nothing on anyone: gear with modes
+	(LifterBodyService, GearModes) changes at the bar at once instead of after seconds of fitting. Yields.
+]]
+local function makeAhead(character: Model, want: Want): Folder?
+	local levels = character:GetAttribute(ClothesConfig.MuscleStatsAttribute)
+	local classKg = character:GetAttribute(ClothesConfig.MuscleClassAttribute)
+	local t = if typeof(levels) == "Vector3" and typeof(classKg) == "number" then MuscleBody.templatesFor(levels.X, levels.Y, levels.Z, classKg) else nil
+	if t == nil then
+		return nil
+	end
+	MuscleBody.letPlayersFirst()
+	local ok, folder = pcall(make, nil, t, nil, classKg, want, function()
+		return character.Parent ~= nil and lastWant[character] ~= nil
+	end)
+	if ok and folder then
+		return folder
+	elseif not ok then
+		warn("[MuscleWear] prepare failed: " .. tostring(folder))
+	end
+	return nil
+end
+function MuscleWear.prepare(character: Model, want: Want)
+	local folder = makeAhead(character, want)
+	if folder then
+		folder:Destroy()
+	end
+end
+
+-- The same for clothes that will be needed at one exact moment (ClothesConfig.AheadFolderName): the pieces are also sent to the
+-- players' games now, and stay there until the next ones or until `character` is gone.
+local ahead: { [Model]: { folder: Folder, want: Want, asked: number } } = {}
+local function putAhead(character: Model, want: Want, asked: number)
+	local folder = makeAhead(character, want)
+	local player = Players:GetPlayerFromCharacter(character)
+	if folder == nil then
+		return
+	elseif player == nil or character.Parent == nil then
+		folder:Destroy()
+		return
+	end
+	local all = ReplicatedStorage:FindFirstChild(ClothesConfig.AheadFolderName)
+	if all == nil then
+		all = Instance.new("Folder")
+		;(all :: Instance).Name = ClothesConfig.AheadFolderName
+		;(all :: Instance).Parent = ReplicatedStorage
+	end
+	-- (only the cloth itself: nothing in it is worn)
+	local sent: { [any]: boolean } = {}
+	for _, piece in ipairs(folder:GetChildren()) do
+		local made = piece:GetAttribute(MADE)
+		if made == nil or not piece:IsA("MeshPart") then
+			piece:Destroy()
+		else
+			piece:ClearAllChildren()
+			piece.Anchored = true
+			sent[made] = true
+		end
+	end
+	local before = ahead[character]
+	if before then
+		local same = #before.folder:GetChildren() == #folder:GetChildren()
+		for _, piece in ipairs(before.folder:GetChildren()) do
+			same = same and sent[piece:GetAttribute(MADE)] == true
+		end
+		before.want = want
+		if same then
+			folder:Destroy()
+			return
+		end
+		before.folder:Destroy()
+	else
+		character.Destroying:Once(function()
+			local last = ahead[character]
+			ahead[character] = nil
+			if last then
+				last.folder:Destroy()
+			end
+		end)
+	end
+	ahead[character] = { folder = folder, want = want, asked = asked }
+	folder.Name = tostring(player.UserId)
+	folder.Parent = all
+end
+function MuscleWear.sendAhead(character: Model, want: Want)
+	putAhead(character, want, 0)
+end
+-- The player's own game says that `names` of those never reached it: made anew, a few times at most.
+local AHEAD_AGAIN = 4
+function MuscleWear.aheadAgain(character: Model, names: { string })
+	local have = ahead[character]
+	if have == nil or have.asked >= AHEAD_AGAIN then
+		return
+	end
+	local any = false
+	for _, name in ipairs(names) do
+		local piece = have.folder:FindFirstChild(name)
+		local made = piece and piece:GetAttribute(MADE)
+		local key = if typeof(made) == "number" then madeKeys[made] else nil
+		if key then
+			any = true
+			built.forget(key)
+		end
+	end
+	if any then
+		putAhead(character, have.want, have.asked + 1)
 	end
 end
 
@@ -746,6 +974,26 @@ function MuscleWear.again(character: Model, names: { string }): boolean
 	lastAgain[character] = now
 	task.spawn(MuscleWear.dress, character, want)
 	return true
+end
+
+local oldUntil: { [Instance]: { ends: number, last: number } } = {}
+local function keepOld(character: Model, old: Instance)
+	local now = os.clock()
+	for _, other in ipairs(character:GetChildren()) do
+		local time = oldUntil[other]
+		if time then
+			time.ends = math.min(now + OLD_KEEP, time.last)
+		end
+	end
+	local time = { ends = now + OLD_KEEP, last = now + OLD_KEEP_MOST }
+	oldUntil[old] = time
+	task.spawn(function()
+		while old.Parent ~= nil and os.clock() < time.ends do
+			task.wait(math.max(time.ends - os.clock(), 0.05))
+		end
+		oldUntil[old] = nil
+		old:Destroy()
+	end)
 end
 
 function MuscleWear.dress(character: Model, want: Want): boolean
@@ -811,7 +1059,7 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 	if old then
 		old.Name = ClothesConfig.OldFolderName
 		old.Archivable = false
-		Debris:AddItem(old, OLD_KEEP)
+		keepOld(character, old)
 	end
 	-- (the legs under joggers and the arms under a long sleeve take the cloth's colour; every other time they get their
 	--  skin back: see LEGS above. The skin comes back AT ONCE, hidden under the outfit still on; a new colour goes on

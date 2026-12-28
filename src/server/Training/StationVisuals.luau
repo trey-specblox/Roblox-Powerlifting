@@ -30,7 +30,9 @@
 	The lifter's position is StationPoses' job.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local InsertService = game:GetService("InsertService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -41,6 +43,7 @@ local StationLayout = require(script.Parent.StationLayout)
 local LifterBodyService = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local MuscleBody = require(script.Parent.Parent:WaitForChild("Economy"):WaitForChild("MuscleBody"))
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
+local PlateDesignConfig = require(Shared:WaitForChild("Config"):WaitForChild("PlateDesignConfig"))
 local MuscleLiftAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleLiftAnimations"))
 
 local StationVisuals = {}
@@ -146,9 +149,166 @@ local function wantedTemplate(): Instance?
 	return barbell02() or (folder and folder:FindFirstChild(BARBELL_TEMPLATE))
 end
 
+--[[
+	THE PLATE DESIGNS (PlateDesignConfig, GAME_DESIGN §35.2): the plates and collars of the bar somebody lifts are cloned
+	from the design they wear instead of the bar's own template; the bar itself stays the same. A design's model is loaded
+	as soon as somebody in the server wears it, and copied to ReplicatedStorage (PlateDesignConfig.ReadyFolder) so every
+	client fetches its pictures before a lift (client World/SkinPreload): without that it was plain white for its first
+	seconds on a bar (Studio 2026-12-27). Until it arrives (or if it can't) they have the CENTRAL plates.
+	PERFORMANCE: one template for each design in use, and the same number of parts on the bar as before.
+
+	THE BAR SKINS (`kind` "Bar") work the same way for the bar itself: one mesh, BarSkin, goes on with the load, and the plain
+	bar's own parts stay where they are, unseen, because clients find the bar by its Bar_Shaft.
+]]
+local designAsked: { [string]: boolean } = {}
+-- A design that didn't load is asked for again after this long, the next time somebody steps up wearing it.
+local DESIGN_RETRY_SECONDS = 30
+-- Every part a load can need. A design without one of them would leave a gap on the bar, so it is not used.
+local LOAD_PARTS = { "Collar_Lock" }
+for _, plate in ipairs(BarLoad.Plates) do
+	table.insert(LOAD_PARTS, plate.part)
+end
+
+local BAR_SKIN_PART = "BarSkin"
+
+-- What a design's template is called in the templates folder.
+local function templateName(design: PlateDesignConfig.Design): string
+	return (if design.kind == "Bar" then "Bar_" else "Plates_") .. design.id
+end
+
+local function wholeDesign(design: PlateDesignConfig.Design, template: Instance): boolean
+	if design.kind == "Bar" then
+		return template:FindFirstChild(BAR_SKIN_PART) ~= nil
+	end
+	for _, name in ipairs(LOAD_PARTS) do
+		local part = template:FindFirstChild(name)
+		if part == nil or not part:IsA("BasePart") then
+			return false
+		end
+	end
+	return true
+end
+
+local function loadDesign(design: PlateDesignConfig.Design, folder: Instance)
+	task.delay(DESIGN_RETRY_SECONDS, function()
+		if folder:FindFirstChild(templateName(design)) == nil then
+			designAsked[design.id] = nil
+		end
+	end)
+	local ok, loaded = pcall(function()
+		return InsertService:LoadAsset(design.assetId :: number)
+	end)
+	if not ok or typeof(loaded) ~= "Instance" then
+		warn(string.format("[StationVisuals] design %s could not be loaded: %s", design.id, tostring(loaded)))
+		return
+	end
+	local template = Instance.new("Model")
+	template.Name = templateName(design)
+	local looks = ServerStorage:FindFirstChild("GearLooks")
+	local own = design.look and looks and looks:FindFirstChild(design.look)
+	if design.look and own == nil then
+		warn(string.format("[StationVisuals] no look %s for the design %s", design.look, design.id))
+	end
+	for _, part in ipairs(loaded:GetDescendants()) do
+		if part:IsA("MeshPart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+			if own and own:IsA("SurfaceAppearance") then
+				if surface then
+					surface:Destroy()
+				end
+				surface = own:Clone()
+				surface.EmissiveStrength = design.glow or 1
+				surface.Parent = part
+			end
+			if surface and design.tint then
+				surface.Color = design.tint
+			end
+			if design.kind == "Bar" then
+				part.Name = BAR_SKIN_PART
+			end
+			part.Parent = template
+		end
+	end
+	template:SetAttribute("Rise", design.rise)
+	loaded:Destroy()
+	if not wholeDesign(design, template) then
+		warn(string.format("[StationVisuals] design %s arrived without all their parts; not used", design.id))
+		template:Destroy()
+		return
+	end
+	template.Parent = folder
+	local ready = ReplicatedStorage:FindFirstChild(PlateDesignConfig.ReadyFolder)
+	if ready == nil then
+		ready = Instance.new("Folder")
+		;(ready :: Folder).Name = PlateDesignConfig.ReadyFolder
+		;(ready :: Folder).Parent = ReplicatedStorage
+	end
+	template:Clone().Parent = ready
+	-- (whoever is at a bar with them on gets them now)
+	for rack, info in pairs(table.clone(shown)) do
+		if info.lifter then
+			StationVisuals.show(rack, info.lift, info.noRack, info.lifter)
+		end
+	end
+end
+
+-- A design's template, or nil while it isn't here (it is then asked for).
+local function templateOf(design: PlateDesignConfig.Design): Instance?
+	local folder = ServerStorage:FindFirstChild(BARBELL_FOLDER)
+	if design.assetId == nil or folder == nil then
+		return nil
+	end
+	local made = folder:FindFirstChild(templateName(design))
+	if made == nil and not designAsked[design.id] then
+		designAsked[design.id] = true
+		task.spawn(loadDesign, design, folder)
+	end
+	return made
+end
+
+-- Puts a design's model where the clients can copy it (PlateDesignConfig.ReadyFolder), for the scene a season crate plays with it.
+function StationVisuals.fetchDesign(design: PlateDesignConfig.Design)
+	templateOf(design)
+end
+
+-- The template of the plates `player` wears (or with BarAttribute, of their bar skin), or nil for the bar's own; and its design.
+local function designOf(player: Player?, attribute: string): (Instance?, PlateDesignConfig.Design?)
+	local design = player and PlateDesignConfig.find(player:GetAttribute(attribute))
+	if design == nil or design.assetId == nil then
+		return nil, nil
+	end
+	return templateOf(design), design
+end
+
+local function designFor(lifter: Model?, attribute: string): (Instance?, PlateDesignConfig.Design?)
+	return designOf(if lifter then Players:GetPlayerFromCharacter(lifter) else nil, attribute)
+end
+
+-- What a player wears is loaded when they put it on (or join with it on), not when they step up to a bar.
+local function watchSkins(player: Player)
+	for _, attribute in ipairs({ PlateDesignConfig.Attribute, PlateDesignConfig.BarAttribute }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			designOf(player, attribute)
+		end)
+		designOf(player, attribute)
+	end
+end
+Players.PlayerAdded:Connect(watchSkins)
+for _, player in ipairs(Players:GetPlayers()) do
+	task.spawn(watchSkins, player)
+end
+
 type Barbell = {
 	model: Model,
 	template: Instance,
+	-- The plate design its load is made from; nil = the template's own plates.
+	design: Instance?,
+	-- The bar skin on it; nil = the plain bar.
+	skin: Instance?,
 	shaft: BasePart,
 	-- Each part with its place relative to the bar's centre. The first `fixed` are the bar itself, the rest its load.
 	parts: { { part: BasePart, offset: CFrame } },
@@ -230,21 +390,37 @@ local function addToBar(barbell: Barbell, source: BasePart, offset: CFrame, size
 	table.insert(barbell.parts, { part = part, offset = offset })
 end
 
+-- The plain bar's own parts seen, or not seen while a bar skin is on.
+local function showPlainBar(barbell: Barbell, seen: boolean)
+	for index = 1, barbell.fixed do
+		barbell.parts[index].part.Transparency = if seen then 0 else 1
+	end
+end
+
 -- Takes the old load off and puts on the one for `kg`. Does nothing if that is what is on it.
-local function setLoad(barbell: Barbell, load: BarLoad.Load)
-	if barbell.kg == load.kg then
+local function setLoad(barbell: Barbell, load: BarLoad.Load, design: Instance?, skin: Instance?)
+	if barbell.kg == load.kg and barbell.design == design and barbell.skin == skin then
 		return
 	end
 	barbell.kg = load.kg
+	barbell.design = design
+	barbell.skin = skin
 	barbell.restRadius = load.restRadius
 	for index = #barbell.parts, barbell.fixed + 1, -1 do
 		barbell.parts[index].part:Destroy()
 		barbell.parts[index] = nil
 	end
-	local template = barbell.template
+	local bar = skin and skin:FindFirstChild(BAR_SKIN_PART)
+	if skin and bar and bar:IsA("BasePart") then
+		addToBar(barbell, bar, CFrame.new(0, skin:GetAttribute("Rise") or 0, 0))
+	end
+	showPlainBar(barbell, bar == nil)
+	local template: Instance = design or barbell.template
 	-- (Barbell_02's plates have a lettered face, toward -X in the mesh: the ones on the +X sleeve turn round, so both
 	-- ends show their faces outward. Barbell_01's plates are the same both ways.)
-	local faced = template.Name == BARBELL_02_TEMPLATE
+	local faced = design ~= nil or template.Name == BARBELL_02_TEMPLATE
+	-- (what the bar's line runs through in this template: a design has no shaft of its own, its plates are centred on it)
+	local line = (if design then design:FindFirstChild("Plate_25") else barbell.shaft) :: BasePart
 	for _, side in ipairs({ 1, -1 }) do
 		local x = BarLoad.SleeveStart
 		local turn = if faced and side == 1 then CFrame.Angles(0, math.pi, 0) else CFrame.identity
@@ -267,7 +443,7 @@ local function setLoad(barbell: Barbell, load: BarLoad.Load)
 			-- The collar's round part is on the bar's line; its lever makes the mesh's middle sit a little above that.
 			-- (Barbell_02's collar is modelled for its thicker sleeve: full size; Barbell_01's was scaled down)
 			local scale = if faced then 1 else BarLoad.CollarScale
-			local lift = barbell.shaft.CFrame:ToObjectSpace(collar.CFrame).Y * scale
+			local lift = line.CFrame:ToObjectSpace(collar.CFrame).Y * scale
 			-- (the new collar, 2026-12-08, has a front: its knurled wheel goes against the plates and its label ring faces
 			-- the bar's end, so the one on the +X sleeve turns round like the plates do)
 			addToBar(barbell, collar, CFrame.new(side * (x + collar.Size.X / 2), lift, 0) * turn,
@@ -474,12 +650,15 @@ function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: b
 	-- (the bar's template is part of the look: a rack built with Barbell_01 gets Barbell_02 once the muscle body is on
 	-- and that template has arrived, and goes back when it is off)
 	local template = wantedTemplate()
+	local design, plates = designFor(lifter, PlateDesignConfig.Attribute)
+	local skin = designFor(lifter, PlateDesignConfig.BarAttribute)
+	shown[rack] = { lift = lift, noRack = noRackForDeadlift, lifter = lifter }
 	local look = (lift or "Free") .. "|" .. (if template then template.Name else "") .. "|" .. string.format("%.3f", raise)
+		.. (if design then "|" .. design.Name else "") .. (if skin then "|" .. skin.Name else "")
 	if lastLook[rack] == look then
 		return
 	end
 	lastLook[rack] = look
-	shown[rack] = { lift = lift, noRack = noRackForDeadlift, lifter = lifter }
 	forgetWhenDestroyed(rack)
 
 	-- First, so that coming back from it the bench below still gets the look of the new lift.
@@ -525,6 +704,16 @@ function StationVisuals.show(rack: Instance, lift: string?, noRackForDeadlift: b
 		end
 	end
 	if barbell then
+		-- (this lifter's own plates, or the CENTRAL ones back after somebody who had theirs)
+		setLoad(barbell, BarLoad.forKg(barbell.kg), design, skin)
+		-- (what the air round it does: every client draws it, World/PlateAura)
+		local aura = if design and plates then plates.aura else nil
+		barbell.model:SetAttribute(PlateDesignConfig.AuraAttribute, aura)
+		if aura then
+			CollectionService:AddTag(barbell.model, PlateDesignConfig.AuraAttribute)
+		else
+			CollectionService:RemoveTag(barbell.model, PlateDesignConfig.AuraAttribute)
+		end
 		local floorZ = if lift == "Deadlift" then (StationLayout.deadliftZ(rack, layout)) else nil
 		local centre = if floorZ
 			then Vector3.new(0, BarLoad.FullPlateRadius, floorZ)
@@ -550,7 +739,7 @@ function StationVisuals.loadBar(rack: Instance, kg: number)
 	local barbell = barbells[rack]
 	if barbell then
 		local before = barbell.restRadius
-		setLoad(barbell, BarLoad.forKg(kg))
+		setLoad(barbell, BarLoad.forKg(kg), barbell.design, barbell.skin)
 		if barbell.restRadius ~= before then
 			placeBlocks(rack, barbell)
 		end

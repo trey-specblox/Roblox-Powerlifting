@@ -126,6 +126,48 @@
    "ids": {
     "image": "rbxassetid://123724188119541"
    }
+  },
+  "KingBelt_Colour": {
+   "file": "art/ui/wukong/king_belt_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://123821670526714"
+    },
+    {
+     "image": "rbxassetid://101713871354459"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://71991528748089"
+   }
+  },
+  "KingBelt_Metal": {
+   "file": "art/ui/wukong/king_belt_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://140097583317942"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://100187646661419"
+   }
+  },
+  "KingBelt_Rough": {
+   "file": "art/ui/wukong/king_belt_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://123305563728986"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://71617263626861"
+   }
+  },
+  "KingBelt_Glow": {
+   "file": "art/ui/wukong/king_belt_glow.png",
+   "ids": {
+    "image": "rbxassetid://72679421658519"
+   }
   }
  },
  "models": {

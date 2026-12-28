@@ -12,7 +12,7 @@
 	Every prompt this client sees is switched to the Custom style (a local
 	change only), so Roblox's default bubble never shows and this draws one
 	instead: a navy tile with a white edge, a yellow key cap with the key (E,
-	the gamepad button, or TAP on touch), the action in heavy italic and the
+	the gamepad button, or HOLD / TAP on touch), the action in heavy italic and the
 	object above it, and a yellow bar along the bottom that fills while the
 	key is held. On touch the tile itself is the button: pressing it holds the
 	prompt, releasing lets go.
@@ -38,7 +38,8 @@ local started = false
 -- The key shown on the cap.
 local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInputType): string
 	if inputType == Enum.ProximityPromptInputType.Touch then
-		return "TAP"
+		-- (what the finger must do: "TAP" on a button that has to be held left new players tapping, 2026-12-27)
+		return if prompt.HoldDuration > 0 then "HOLD" else "TAP"
 	elseif inputType == Enum.ProximityPromptInputType.Gamepad then
 		return (string.gsub(prompt.GamepadKeyCode.Name, "^Button", ""))
 	end
@@ -88,7 +89,7 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 		UIStyle.heading(), Enum.TextXAlignment.Center)
 	capText.Text = keyText(prompt, inputType)
 	if #capText.Text > 1 then
-		capText.TextSize = SIZES.small
+		capText.TextSize = if #capText.Text > 3 then SIZES.small - 2 else SIZES.small
 	end
 
 	local object = UIStyle.text(tile, "Object", UDim2.fromOffset(64, 8), UDim2.new(1, -72, 0, 18), SIZES.small, C.muted)

@@ -141,7 +141,7 @@ PowerPhaseConfig.HoldReleaseToleranceSeconds = 0.08
 	defiance, and charging for them would punish normal play. Past this the player
 	has clearly chosen to keep clicking.
 ]]
-PowerPhaseConfig.HoldPressGraceSeconds = 0.20
+PowerPhaseConfig.HoldPressGraceSeconds = 0.40
 
 --[[
 	Clock budget added per hold on top of the hold itself, covering reaction time.
@@ -172,7 +172,11 @@ end
 --[[
 	The shared profile. PROVISIONAL.
 
-	Resulting experience at StartControl 0:
+	GENTLER (user 2026-12-27: "my friends keep struggling at the lifts"): a quarter more time and a third less decay, and
+	clicking through a hold costs less. Presses a second needed now, with the old figures in the table below:
+		50% 1.4   80% 2.1   90% 2.8   100% 3.7   105% 4.2   110% 4.6
+
+	Experience at StartControl 0 BEFORE that:
 
 		attempt  diff  thresh  active  decay | required | holds  hold | budget
 		    80%    32      35     5.0    4.0 |   2.75/s |     2  0.65 |  7.20
@@ -213,14 +217,14 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	duration = {
 		fromDifficulty = linear({
-			{ x = 0, y = 4.0 },
-			{ x = 20, y = 4.6 },
-			{ x = 32, y = 5.0 },
-			{ x = 45, y = 6.0 },
-			{ x = 65, y = 7.0 },
-			{ x = 80, y = 8.0 },
-			{ x = 95, y = 9.0 },
-			{ x = 100, y = 9.3 },
+			{ x = 0, y = 5.0 },
+			{ x = 20, y = 5.8 },
+			{ x = 32, y = 6.3 },
+			{ x = 45, y = 7.5 },
+			{ x = 65, y = 8.8 },
+			{ x = 80, y = 10.0 },
+			{ x = 95, y = 11.2 },
+			{ x = 100, y = 11.6 },
 		}),
 		minimum = 1.5,
 	},
@@ -234,14 +238,14 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	decay = {
 		fromDifficulty = linear({
-			{ x = 0, y = 2.4 },
-			{ x = 20, y = 3.4 },
-			{ x = 32, y = 4.0 },
-			{ x = 45, y = 6.7 },
-			{ x = 65, y = 10.0 },
-			{ x = 80, y = 12.4 },
-			{ x = 95, y = 14.4 },
-			{ x = 100, y = 15.0 },
+			{ x = 0, y = 1.4 },
+			{ x = 20, y = 2.1 },
+			{ x = 32, y = 2.7 },
+			{ x = 45, y = 4.6 },
+			{ x = 65, y = 6.8 },
+			{ x = 80, y = 8.5 },
+			{ x = 95, y = 10.0 },
+			{ x = 100, y = 10.4 },
 		}),
 		fromTechnique = linear({
 			{ x = 10, y = 1.00 },
@@ -341,8 +345,9 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	holdPressPenalty = {
 		fromDifficulty = linear({
-			{ x = 0, y = 6.0 },
-			{ x = 100, y = 6.0 },
+			{ x = 0, y = 2.0 },
+			{ x = 45, y = 3.5 },
+			{ x = 100, y = 5.0 },
 		}),
 		fromTechnique = linear({
 			{ x = 10, y = 1.00 },

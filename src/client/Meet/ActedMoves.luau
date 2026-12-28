@@ -112,6 +112,7 @@ function ActedMoves.play(move: string, startedAt: number, seconds: number, figur
 		return false
 	end
 	local scene = made :: SetMoves.Scene
+	local joined = old ~= nil and scene.joins == true
 	loadPictures(folder)
 	local function clock(): number
 		local held = if RunService:IsStudio() then Workspace:GetAttribute(HOLD) else nil
@@ -149,7 +150,7 @@ function ActedMoves.play(move: string, startedAt: number, seconds: number, figur
 	stepping = RunService.PreSimulation:Connect(function(dt: number)
 		local t = clock()
 		-- (also when the body is swapped for a grown one meanwhile: its old joints are gone)
-		if figure.Parent == nil or root.Parent == nil or t > seconds + 0.05 or body.joints.LeftShoulder.Parent == nil
+		if figure.Parent == nil or root.Parent == nil or t > seconds + (scene.stays or 0) + 0.05 or body.joints.LeftShoulder.Parent == nil
 			or body.joints.Root.Parent == nil then
 			stop()
 			return
@@ -160,7 +161,7 @@ function ActedMoves.play(move: string, startedAt: number, seconds: number, figur
 		elseif seen and calledOff == nil and not (RunService:IsStudio() and Workspace:GetAttribute(HOLD) ~= nil) then
 			calledOff = os.clock()
 		end
-		local share = math.clamp(t / FADE_IN, 0, 1) * math.clamp((seconds - t) / FADE_OUT, 0, 1)
+		local share = (if joined then 1 else math.clamp(t / FADE_IN, 0, 1)) * math.clamp((seconds + (scene.stays or 0) - t) / FADE_OUT, 0, 1)
 		if calledOff then
 			share = math.min(share, 1 - (os.clock() - calledOff) / (scene.fadeOut or 0.25))
 			if share <= 0 then
@@ -176,6 +177,11 @@ function ActedMoves.play(move: string, startedAt: number, seconds: number, figur
 		body:finish(share * share * (3 - 2 * share))
 		if RunService:IsStudio() then
 			Workspace:SetAttribute("ActedCost", (os.clock() - began) * 1000) -- (thousandths of a second this frame took)
+			if Workspace:GetAttribute(HOLD) ~= nil and good then
+				local eye, aim, lens = scene.view(math.max(t, 0))
+				Workspace:SetAttribute("ActedView", CFrame.lookAt(eye, aim)) -- (a frozen scene, seen from its own camera)
+				Workspace:SetAttribute("ActedLens", lens or 50)
+			end
 		end
 		if not good then
 			warn("[ActedMoves] " .. move .. " stopped: " .. tostring(problem))

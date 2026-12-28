@@ -33,6 +33,7 @@ local EntranceConfig = require(Shared:WaitForChild("Config"):WaitForChild("Entra
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local StationAnimationConfig = require(Shared:WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
 local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
+local PlateDesignConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("PlateDesignConfig"))
 local EmoteConfig = require(Shared:WaitForChild("Config"):WaitForChild("EmoteConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
@@ -201,6 +202,8 @@ local function ordered(): { [string]: { Item } }
 	return lists
 end
 local LISTS = ordered()
+-- Opened from the spinner: each thing's chance on the next spin, by id.
+local chances: { [string]: number }? = nil
 local ORDER = LISTS.Celebration
 
 -- Plays the chosen one on the copy, again and again until another is chosen or the viewer closes.
@@ -260,6 +263,7 @@ local function show()
 	local colour = rarityColour(celebration.rarity)
 	current.name.Text = string.upper(celebration.name)
 	current.rarity.Text = if celebration.rarity == "Default" then "DEFAULT  ·  EVERYONE'S" else string.upper(celebration.rarity)
+		.. (if chances then "  ·  " .. PlateDesignConfig.exact(chances[celebration.id] or 0) .. " OF SPINS" else "")
 	current.rarity.TextColor3 = colour
 	current.facts.Text = celebration.facts
 	current.about.Text = celebration.description
@@ -316,13 +320,15 @@ local function fillList(list: ScrollingFrame, rows: { [string]: TextButton })
 		chip.BorderSizePixel = 0
 		chip.BackgroundColor3 = rarityColour(celebration.rarity)
 		chip.Parent = row
-		local label = UIStyle.text(row, "Name", UDim2.fromOffset(14, 0), UDim2.new(1, -130, 1, 0), SIZES.small, C.white,
+		local label = UIStyle.text(row, "Name", UDim2.fromOffset(14, 0), UDim2.new(1, if chances then -92 else -130, 1, 0), SIZES.small, C.white,
 			UIStyle.font(Enum.FontWeight.Bold))
 		label.Text = string.upper(celebration.name)
 		label.TextYAlignment = Enum.TextYAlignment.Center
 		local tag = UIStyle.text(row, "Tag", UDim2.new(1, -122, 0, 0), UDim2.new(0, 114, 1, 0), SIZES.small,
 			rarityColour(celebration.rarity), UIStyle.font(Enum.FontWeight.Bold), Enum.TextXAlignment.Right)
-		tag.Text = string.upper(celebration.rarity)
+		-- (with chances: those, in the rarity's colour; the rarity's name is beside the figure)
+		tag.Text = if chances and celebration.rarity ~= "Default" then PlateDesignConfig.exact(chances[celebration.id] or 0)
+			else string.upper(celebration.rarity)
 		tag.TextYAlignment = Enum.TextYAlignment.Center
 		tag.TextWrapped = false
 		row.Activated:Connect(function()
@@ -474,7 +480,7 @@ end
 	(the spin screen's SEE ALL) without them. `whenClosed` runs on CLOSE (back to the spin screen). `listKind`:
 	"Entrance" lists the walk-outs (the spin screen's WALK-OUTS tab); otherwise the celebrations.
 ]]
-function CelebrationViewer.open(admin: boolean?, whenClosed: (() -> ())?, listKind: string?)
+function CelebrationViewer.open(admin: boolean?, whenClosed: (() -> ())?, listKind: string?, spinChances: { [string]: number }?)
 	if actionRemote == nil then
 		actionRemote = AdminRemotes.waitForClient(ReplicatedStorage).action
 	end
@@ -483,8 +489,9 @@ function CelebrationViewer.open(admin: boolean?, whenClosed: (() -> ())?, listKi
 	local wanted = if listKind and LISTS[listKind] then listKind else "Celebration"
 	local current = screen or build()
 	screen = current
-	if wanted ~= kind then
+	if wanted ~= kind or spinChances ~= chances then
 		kind = wanted
+		chances = spinChances
 		ORDER = LISTS[kind]
 		fillList(current.list, current.rows)
 	end
@@ -500,7 +507,7 @@ function CelebrationViewer.open(admin: boolean?, whenClosed: (() -> ())?, listKi
 	placeCamera()
 	show()
 	if not asAdmin then
-		current.status.Text = "A spin can land on any of these but the Default and the EARNED ones."
+		current.status.Text = "Its chance on your next spin (rounded)."
 	end
 	if not hasFigure then
 		current.status.Text = "No character to show yet: open it again once you've spawned."

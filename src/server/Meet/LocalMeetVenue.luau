@@ -1398,7 +1398,7 @@ function LocalMeetVenue.staffPlatform(platform: Platform)
 	local skins = LocalMeetConfig.ComputerLifters.SkinColours
 	for index = 1, #SPOTTER_ROLES do
 		local skin = skins[(platform.index + index * 2) % #skins + 1]
-		local spotter = MeetFigures.buildSpotter(platform.staff, skin, liftAt, liftAt)
+		local spotter = MeetFigures.buildSpotter(platform.staff, skin, liftAt - Vector3.zAxis * 0.01, liftAt, index)
 		if spotter then
 			spotter:SetAttribute("Role", SPOTTER_ROLES[index])
 			local rack = platform.rack

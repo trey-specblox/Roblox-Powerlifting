@@ -44,6 +44,8 @@ local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local UIFancy = require(UIFolder:WaitForChild("UIFancy"))
 local HudBar = require(UIFolder:WaitForChild("HudBar"))
+local UIScreen = require(UIFolder:WaitForChild("UIScreen"))
+local PromptController = require(UIFolder:WaitForChild("PromptController"))
 
 local make = UIFancy.make
 
@@ -578,6 +580,7 @@ function MeetPicker.build(): Picker
 		drawAll()
 		say(nil)
 		screen.Visible = true
+		UIScreen.took(screen) -- (one full menu at a time: it opened on top of the others, Studio 2026-12-27)
 		HudBar.setMenuOpen("MeetPicker", true)
 		scroller.CanvasPosition = Vector2.zero
 		backdrop.BackgroundTransparency = 1
@@ -601,10 +604,14 @@ function MeetPicker.build(): Picker
 	end
 
 	close = function()
-		if not screen.Visible then
+		screen.Visible = false
+	end
+	-- (closed by its X, or by another full menu opening: UIScreen.took)
+	screen:GetPropertyChangedSignal("Visible"):Connect(function()
+		PromptController.hide("Menu Meets", screen.Visible)
+		if screen.Visible then
 			return
 		end
-		screen.Visible = false
 		HudBar.setMenuOpen("MeetPicker", false)
 		stepAside(false)
 		if blur then
@@ -617,7 +624,7 @@ function MeetPicker.build(): Picker
 			holder.Position = UDim2.fromOffset(0, sy)
 			sy += holder.Size.Y.Offset + SECTION_GAP
 		end
-	end
+	end)
 
 	closeButton.MouseEnter:Connect(function()
 		tween(closeScale, 0.12, { Scale = 1.06 }, Enum.EasingStyle.Back)

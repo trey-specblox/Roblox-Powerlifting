@@ -24,9 +24,9 @@
 
 	No change to DifficultyResolver, ParameterMapper, or any minigame.
 
-	ONE SOURCE IS REGISTERED: the Competition Scale challenge (ScaleChallenge,
-	GAME_DESIGN 33.4), by LiftAttemptService.start, and it only contributes to meet
-	attempts. Equipment, height, origins and coaches all have undefined
+	REGISTERED by LiftAttemptService.start: the Competition Scale challenge
+	(ScaleChallenge, GAME_DESIGN 33.4; meet attempts only), worn gear (GearStats) and
+	the help for new lifters (NewLifterHelp). Equipment, height, origins and coaches all have undefined
 	magnitudes, and Q4 forbids inventing them. Each registers itself when it is
 	built, with its numbers in its own config.
 ]]
@@ -57,6 +57,8 @@ export type ModifierContext = {
 	-- The attempt's bar weight and the lift's Competition Scale (0 = unproven), in kg.
 	attemptWeightKg: number?,
 	competitionScaleKg: number?,
+	-- The lift's Competition Number, in kg (NewLifterHelp).
+	competitionNumberKg: number?,
 }
 
 -- (context) -> modifiers contributed by this source

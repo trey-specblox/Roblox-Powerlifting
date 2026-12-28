@@ -242,9 +242,9 @@ end
 -- PLAYER-FACING TEXT
 --------------------------------------------------------------------------------
 
-TrainingStationRules.CAP_REACHED_MESSAGE = "Daily CN Limit Reached \u{2014} Training Stopped."
+TrainingStationRules.CAP_REACHED_MESSAGE = "You're Burnt Out For Today \u{2014} Training Stopped."
 TrainingStationRules.CAP_REACHED_HINT =
-	"Choose Technique Stats and press Start Training to keep training. CN returns at 00:00 UTC."
+	"Train your Technique Stats, or go lift in a meet. Your body is fresh again at 00:00 UTC."
 TrainingStationRules.CN_INELIGIBLE_MESSAGE =
 	"Competition Number training isn't available for your weight class. Technique training is."
 TrainingStationRules.SELECTING_MESSAGE = "Choose what to train, then press Start Training."

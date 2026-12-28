@@ -32,6 +32,7 @@ local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperatio
 local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 local CardioMachineService = require(script.Parent:WaitForChild("CardioMachineService"))
+local BattlePassService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BattlePassService"))
 
 local GymQuestService = {}
 
@@ -222,6 +223,9 @@ function GymQuestService.start()
 			end
 			outcome = ProfileOperations.takeGymJob(data, personId, GymQuestConfig.offer(personId, player.UserId, now // DAY), now)
 		end)
+		if outcome == "Taken" then
+			PlayerDataService.did(player, "Quest") -- (a new player's last step, TutorialService)
+		end
 		local view = viewOf(player)
 		tell(player, view)
 		return { outcome = outcome, view = view }
@@ -240,6 +244,9 @@ function GymQuestService.start()
 				return { outcome = "TooFar" }
 			end
 			local result = PlayerDataService.paySetQuest(player, personId)
+			if result == "Paid" then
+				BattlePassService.earn(player, { SetQuest = 1 })
+			end
 			local fresh = viewOf(player)
 			tell(player, fresh)
 			return { outcome = result or "Rejected", view = fresh }
@@ -253,6 +260,7 @@ function GymQuestService.start()
 		end
 		local outcome, grants = PlayerDataService.payGymJob(player, personId)
 		if outcome == "Paid" then
+			BattlePassService.earn(player, { GymJob = 1 })
 			for _, grant in ipairs(grants or {}) do
 				if grant.kind == "Booster" then
 					InventoryService.changed(player)

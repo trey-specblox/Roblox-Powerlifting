@@ -97,9 +97,11 @@ local COLUMN = {
 	total = 304, totalWidth = 62,
 	points = 370, pointsWidth = 84,
 }
--- The MEETS list. A phone shrinks every screen to under half size, so its buttons are drawn a little larger to be tappable.
+-- The MEETS list. A phone shrinks every screen to under half size, so there it is drawn bigger and its rows scroll (all
+-- seven at once had 7 point words, Studio 2026-12-27).
 local ON_PHONE = UIStyle.isTouchOnly()
-local LIST_SCALE = if ON_PHONE then 1.15 else 1
+local LIST_SCALE = if ON_PHONE then 1.7 else 1
+local LIST_PHONE_HEIGHT = 470
 local LIST_WIDTH = 560 * LIST_SCALE
 local LIST_TOP = 50 * LIST_SCALE
 local LIST_ROW_HEIGHT = 58 * LIST_SCALE
@@ -230,7 +232,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- ------------------------------------------------ the MEETS list
 	local cardHolder, card = UIStyle.panel(gui, "Card", UDim2.fromOffset(LEFT, CARD_TOP),
 		-- Room for the NATIONALS row too (fitCard shortens the card while it isn't shown).
-		UDim2.fromOffset(LIST_WIDTH, LIST_TOP + (MEET_COUNT + 1) * LIST_ROW_HEIGHT + LIST_FOOT))
+		UDim2.fromOffset(LIST_WIDTH, if ON_PHONE then LIST_PHONE_HEIGHT else LIST_TOP + (MEET_COUNT + 1) * LIST_ROW_HEIGHT + LIST_FOOT))
 	UIStyle.titleTag(cardHolder, "Tag", "MEETS", UDim2.fromOffset(-14, -24), UDim2.fromOffset(180, 40), nil, "star")
 	-- On a phone it is closed in the hall, where it stood over a quarter of the view (Studio 2026-12-21): the + opens it.
 	-- The MEETS button elsewhere always shows it open (setMode).
@@ -259,9 +261,25 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	UIStyle.stroke(strip, C.ink, 2)
 	local allowance = UIStyle.label(card, "Allowance", UDim2.fromOffset(18, 26 * LIST_SCALE),
 		UDim2.new(1, -36, 0, 18 * LIST_SCALE), C.ink, UIStyle.heading())
+	-- What the rows stand on, and where the first one starts: the card itself, or on a phone a list that scrolls.
+	local list: GuiObject, rowsTop = card, LIST_TOP
+	local scroller: ScrollingFrame? = nil
+	if ON_PHONE then
+		local made = Instance.new("ScrollingFrame")
+		made.Name = "List"
+		made.BackgroundTransparency = 1
+		made.BorderSizePixel = 0
+		made.Position = UDim2.fromOffset(0, LIST_TOP)
+		made.Size = UDim2.new(1, 0, 1, -LIST_TOP - LIST_FOOT)
+		made.ScrollingDirection = Enum.ScrollingDirection.Y
+		made.ScrollBarThickness = 5
+		made.ScrollBarImageColor3 = C.yellow
+		made.Parent = card
+		list, rowsTop, scroller = made, 0, made
+	end
 	-- a dark board row behind each meet
 	local function rowBack(name: string, y: number): Frame
-		local back = UIStyle.frame(card, name, UDim2.fromOffset(8, y + 2 * LIST_SCALE), UDim2.new(1, -16, 0, LIST_ROW_HEIGHT - 4 * LIST_SCALE),
+		local back = UIStyle.frame(list, name, UDim2.fromOffset(8, y + 2 * LIST_SCALE), UDim2.new(1, -16, 0, LIST_ROW_HEIGHT - 4 * LIST_SCALE),
 			Color3.fromRGB(20, 22, 28))
 		back.ZIndex = 0
 		local round = Instance.new("UICorner")
@@ -273,47 +291,59 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	type ListRow = { title: TextLabel, flap: Flap, status: TextLabel, signUp: TextButton, spectate: TextButton }
 	local listRows: { ListRow } = {}
 	for index = 1, MEET_COUNT do
-		local y = LIST_TOP + (index - 1) * LIST_ROW_HEIGHT
+		local y = rowsTop + (index - 1) * LIST_ROW_HEIGHT
 		local right = LIST_WIDTH - 14
 		local textWidth = LIST_WIDTH - 2 * (LIST_BUTTON_WIDTH + LIST_GAP) - 30
 		local buttonY = y + (LIST_ROW_HEIGHT - LIST_BUTTON_HEIGHT) / 2
 		rowBack("Row_" .. index, y)
 		-- (the title label stays, hidden: the flap letters show it)
-		local title = UIStyle.label(card, "Title_" .. index, UDim2.fromOffset(18, y + 4 * LIST_SCALE),
+		local title = UIStyle.label(list, "Title_" .. index, UDim2.fromOffset(18, y + 4 * LIST_SCALE),
 			UDim2.fromOffset(textWidth, 23 * LIST_SCALE), C.white, UIStyle.heading())
 		title.Visible = false
 		listRows[index] = {
 			title = title,
-			flap = flapWord(card, "Flap_" .. index, 16, y + 5 * LIST_SCALE, FLAP_CELLS),
-			status = UIStyle.label(card, "Status_" .. index, UDim2.fromOffset(18, y + 35 * LIST_SCALE),
+			flap = flapWord(list, "Flap_" .. index, 16, y + 5 * LIST_SCALE, FLAP_CELLS),
+			status = UIStyle.label(list, "Status_" .. index, UDim2.fromOffset(18, y + 35 * LIST_SCALE),
 				UDim2.fromOffset(textWidth, 18 * LIST_SCALE), C.muted),
-			signUp = UIStyle.button(card, "SignUp_" .. index, "SIGN UP",
+			signUp = UIStyle.button(list, "SignUp_" .. index, "SIGN UP",
 				UDim2.fromOffset(right - 2 * LIST_BUTTON_WIDTH - LIST_GAP, buttonY),
 				UDim2.fromOffset(LIST_BUTTON_WIDTH, LIST_BUTTON_HEIGHT), "primary", function()
 					handlers.signUp(index)
 				end),
-			spectate = UIStyle.button(card, "Spectate_" .. index, "SPECTATE",
+			spectate = UIStyle.button(list, "Spectate_" .. index, "SPECTATE",
 				UDim2.fromOffset(right - LIST_BUTTON_WIDTH, buttonY),
 				UDim2.fromOffset(LIST_BUTTON_WIDTH, LIST_BUTTON_HEIGHT), "outline", function()
 					handlers.spectate(index)
 				end),
 		}
 	end
+	-- A row with one button gives its line the other button's room (State's "WALK INTO THE WAITING AREA" shrank to nothing).
+	for _, row in ipairs(listRows) do
+		local function fitStatus()
+			local buttons = if row.signUp.Visible then 2 else 1
+			local size = UDim2.fromOffset(LIST_WIDTH - buttons * (LIST_BUTTON_WIDTH + LIST_GAP) - 30, 18 * LIST_SCALE)
+			if row.status.Size ~= size then
+				row.status.Size = size
+			end
+		end
+		row.signUp:GetPropertyChangedSignal("Visible"):Connect(fitStatus)
+		fitStatus()
+	end
 	-- The NATIONALS row under the meets: one button (on the right), so its words have the second button's room too.
-	local nationalsY = LIST_TOP + MEET_COUNT * LIST_ROW_HEIGHT
+	local nationalsY = rowsTop + MEET_COUNT * LIST_ROW_HEIGHT
 	local nationalsTextWidth = LIST_WIDTH - (LIST_BUTTON_WIDTH + LIST_GAP) - 30
 	local nationalsButtonY = nationalsY + (LIST_ROW_HEIGHT - LIST_BUTTON_HEIGHT) / 2
 	-- What the button does now (sign up / take off, or leave).
 	local nationalsLeaving = false
 	local nationalsBack = rowBack("Row_Nationals", nationalsY)
-	local nationalsTitle = UIStyle.label(card, "Title_Nationals", UDim2.fromOffset(18, nationalsY + 4 * LIST_SCALE),
+	local nationalsTitle = UIStyle.label(list, "Title_Nationals", UDim2.fromOffset(18, nationalsY + 4 * LIST_SCALE),
 		UDim2.fromOffset(nationalsTextWidth, 23 * LIST_SCALE), C.yellow, UIStyle.heading())
-	local nationalsFlap = flapWord(card, "Flap_Nationals", 16, nationalsY + 5 * LIST_SCALE, FLAP_CELLS)
+	local nationalsFlap = flapWord(list, "Flap_Nationals", 16, nationalsY + 5 * LIST_SCALE, FLAP_CELLS)
 	local nationalsRow = {
 		title = nationalsTitle,
-		status = UIStyle.label(card, "Status_Nationals", UDim2.fromOffset(18, nationalsY + 35 * LIST_SCALE),
+		status = UIStyle.label(list, "Status_Nationals", UDim2.fromOffset(18, nationalsY + 35 * LIST_SCALE),
 			UDim2.fromOffset(nationalsTextWidth, 18 * LIST_SCALE), C.muted),
-		button = UIStyle.button(card, "SignUp_Nationals", "SIGN UP",
+		button = UIStyle.button(list, "SignUp_Nationals", "SIGN UP",
 			UDim2.fromOffset(LIST_WIDTH - 14 - LIST_BUTTON_WIDTH, nationalsButtonY),
 			UDim2.fromOffset(LIST_BUTTON_WIDTH, LIST_BUTTON_HEIGHT), "primary", function()
 				if nationalsLeaving then
@@ -329,6 +359,10 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- The card is as tall as its rows: the meets, and the NATIONALS row when it shows.
 	local function fitCard(withNationals: boolean)
 		local rows = MEET_COUNT + (if withNationals then 1 else 0)
+		if scroller then
+			scroller.CanvasSize = UDim2.fromOffset(0, rows * LIST_ROW_HEIGHT)
+			return
+		end
 		local height = UDim2.new(1, 0, 0, LIST_TOP + rows * LIST_ROW_HEIGHT + LIST_FOOT)
 		for _, name in ipairs({ "Body", "Back" }) do
 			local piece = cardHolder:FindFirstChild(name)
@@ -415,6 +449,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local liftingNow = false
 	local inVenueNow = false
 	local listOpenNow = false
+	local atStateNow = false
 	local clearView = false
 	local inZoneNow = false
 	ui.setMode = function(inVenue: boolean, lifting: boolean, listOpen: boolean)
@@ -467,13 +502,18 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 			end
 			return
 		end
+		-- (on a phone the State arena's own meet is below the fold: the list starts there)
+		if scroller and (inStateArena == true) ~= atStateNow then
+			atStateNow = inStateArena == true
+			scroller.CanvasPosition = Vector2.new(0, if atStateNow then 10000 else 0)
+		end
 		local raises = {}
 		for _, lift in ipairs(MeetConfig.LiftOrder) do
 			local percent = lobby.allowancePercent and lobby.allowancePercent[lift]
 			table.insert(raises, string.format("%s %s", string.sub(lift, 1, 1),
 				if percent then string.format("+%.1f%%", percent) else "—"))
 		end
-		allowance.Text = "CN RAISE LEFT  " .. table.concat(raises, "  ·  ")
+		allowance.Text = "STRENGTH GAIN LEFT  " .. table.concat(raises, "  ·  ")
 		for index, row in ipairs(listRows) do
 			local meet = lobby.meets[index]
 			row.signUp.Visible = meet ~= nil and not liftingNow

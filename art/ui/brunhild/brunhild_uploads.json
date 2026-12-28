@@ -1,0 +1,948 @@
+{
+ "about": "Brunhild, the warrior queen of the old legend (References/Brunhild Study.md): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Quartz_Colour": {
+   "file": "art/ui/brunhild/quartz_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://128033761255888"
+    },
+    {
+     "image": "rbxassetid://106259145980913"
+    },
+    {
+     "image": "rbxassetid://128032972077043"
+    },
+    {
+     "image": "rbxassetid://76081479320950"
+    },
+    {
+     "image": "rbxassetid://74749947576972"
+    },
+    {
+     "image": "rbxassetid://133886119224467"
+    },
+    {
+     "image": "rbxassetid://102638003753947"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://74440572343927"
+   }
+  },
+  "Quartz_Glow": {
+   "file": "art/ui/brunhild/quartz_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://76668770689122"
+    },
+    {
+     "image": "rbxassetid://98493251925971"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://93206628802656"
+   }
+  },
+  "Quartz_Rough": {
+   "file": "art/ui/brunhild/quartz_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://121507774254081"
+    },
+    {
+     "image": "rbxassetid://75750391029173"
+    },
+    {
+     "image": "rbxassetid://98654525814610"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://105259861993208"
+   }
+  },
+  "Queen_Colour": {
+   "file": "art/ui/brunhild/queen_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://115605912831986"
+    },
+    {
+     "image": "rbxassetid://107045676820551"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://97920143513517"
+   }
+  },
+  "Queen_Metal": {
+   "file": "art/ui/brunhild/queen_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://87274931570537"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://130322321194580"
+   }
+  },
+  "Queen_Rough": {
+   "file": "art/ui/brunhild/queen_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://102058789312128"
+    },
+    {
+     "image": "rbxassetid://100805070347919"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://92933820437353"
+   }
+  },
+  "Queen_Glow": {
+   "file": "art/ui/brunhild/queen_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://106369260923143"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://108358800885163"
+   }
+  },
+  "Pearl_Colour": {
+   "file": "art/ui/brunhild/pearl_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://85693236982022"
+    },
+    {
+     "image": "rbxassetid://76815611216093"
+    },
+    {
+     "image": "rbxassetid://121265804601984"
+    },
+    {
+     "image": "rbxassetid://102957227019217"
+    },
+    {
+     "image": "rbxassetid://138499894298770"
+    },
+    {
+     "image": "rbxassetid://120671931551401"
+    },
+    {
+     "image": "rbxassetid://79600849172199"
+    },
+    {
+     "image": "rbxassetid://79563563270475"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://107918481499563"
+   }
+  },
+  "Pearl_Metal": {
+   "file": "art/ui/brunhild/pearl_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://134914822841056"
+    },
+    {
+     "image": "rbxassetid://110598937950908"
+    },
+    {
+     "image": "rbxassetid://75252788653401"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://132359322705526"
+   }
+  },
+  "Pearl_Rough": {
+   "file": "art/ui/brunhild/pearl_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://89637682673271"
+    },
+    {
+     "image": "rbxassetid://98582764151354"
+    },
+    {
+     "image": "rbxassetid://136183914678561"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://88242111597503"
+   }
+  },
+  "Pearl_Glow": {
+   "file": "art/ui/brunhild/pearl_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://139357095832792"
+    },
+    {
+     "image": "rbxassetid://130048568986470"
+    },
+    {
+     "image": "rbxassetid://86764637917979"
+    },
+    {
+     "image": "rbxassetid://126829127204936"
+    },
+    {
+     "image": "rbxassetid://109589765226156"
+    },
+    {
+     "image": "rbxassetid://73678563519926"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://93406013200440"
+   }
+  },
+  "Swan_Colour": {
+   "file": "art/ui/brunhild/swan_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://120042083145619"
+    },
+    {
+     "image": "rbxassetid://78025216847414"
+    },
+    {
+     "image": "rbxassetid://109882750001675"
+    },
+    {
+     "image": "rbxassetid://72722090470580"
+    },
+    {
+     "image": "rbxassetid://135046512004519"
+    },
+    {
+     "image": "rbxassetid://122538441094211"
+    },
+    {
+     "image": "rbxassetid://98773826233406"
+    },
+    {
+     "image": "rbxassetid://122021506710702"
+    },
+    {
+     "image": "rbxassetid://122315016535938"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://85563546122253"
+   }
+  },
+  "Swan_Metal": {
+   "file": "art/ui/brunhild/swan_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://122664223324360"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://92199391874973"
+   }
+  },
+  "Swan_Rough": {
+   "file": "art/ui/brunhild/swan_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://81164409547008"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://123878875270419"
+   }
+  },
+  "Swan_Glow": {
+   "file": "art/ui/brunhild/swan_glow.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://102408840898886"
+    },
+    {
+     "image": "rbxassetid://85489110605442"
+    },
+    {
+     "image": "rbxassetid://92403858177805"
+    },
+    {
+     "image": "rbxassetid://72924210629349"
+    },
+    {
+     "image": "rbxassetid://120074564201731"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://136147900087275"
+   }
+  },
+  "RoseBody_Colour": {
+   "file": "art/ui/brunhild/rose_body_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://82640037567193"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://110809873855621"
+   }
+  },
+  "RoseBody_Metal": {
+   "file": "art/ui/brunhild/rose_body_metal.png",
+   "ids": {
+    "image": "rbxassetid://99462583855872"
+   }
+  },
+  "RoseBody_Rough": {
+   "file": "art/ui/brunhild/rose_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://107291575873236"
+   }
+  },
+  "RoseParts_Colour": {
+   "file": "art/ui/brunhild/rose_parts_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://86366947495469"
+    },
+    {
+     "image": "rbxassetid://137502606618446"
+    },
+    {
+     "image": "rbxassetid://116571622994369"
+    },
+    {
+     "image": "rbxassetid://72913655776719"
+    },
+    {
+     "image": "rbxassetid://84095191203225"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://79236274319216"
+   }
+  },
+  "RoseParts_Metal": {
+   "file": "art/ui/brunhild/rose_parts_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://91322519509043"
+    },
+    {
+     "image": "rbxassetid://70712540356365"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://104720783692923"
+   }
+  },
+  "RoseParts_Rough": {
+   "file": "art/ui/brunhild/rose_parts_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://91045683965445"
+    },
+    {
+     "image": "rbxassetid://73094088354471"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://93899496433054"
+   }
+  },
+  "CrystalBody_Colour": {
+   "file": "art/ui/brunhild/crystal_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://134080979712991"
+   }
+  },
+  "CrystalBody_Metal": {
+   "file": "art/ui/brunhild/crystal_body_metal.png",
+   "ids": {
+    "image": "rbxassetid://96973820506117"
+   }
+  },
+  "CrystalBody_Rough": {
+   "file": "art/ui/brunhild/crystal_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://120734573046987"
+   }
+  },
+  "CrystalParts_Colour": {
+   "file": "art/ui/brunhild/crystal_parts_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://84554835581756"
+    },
+    {
+     "image": "rbxassetid://78340390809068"
+    },
+    {
+     "image": "rbxassetid://71974746318201"
+    },
+    {
+     "image": "rbxassetid://102731984599635"
+    },
+    {
+     "image": "rbxassetid://108308619174592"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://98576860334003"
+   }
+  },
+  "CrystalParts_Metal": {
+   "file": "art/ui/brunhild/crystal_parts_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://137566956845421"
+    },
+    {
+     "image": "rbxassetid://78623197713466"
+    },
+    {
+     "image": "rbxassetid://104273009103913"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://95260240245784"
+   }
+  },
+  "CrystalParts_Rough": {
+   "file": "art/ui/brunhild/crystal_parts_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://120580236551107"
+    },
+    {
+     "image": "rbxassetid://97366190796172"
+    },
+    {
+     "image": "rbxassetid://90420297177214"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://139139612711340"
+   }
+  },
+  "AuroraBody_Colour": {
+   "file": "art/ui/brunhild/aurora_body_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://95469155113957"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://107850124107863"
+   }
+  },
+  "AuroraBody_Metal": {
+   "file": "art/ui/brunhild/aurora_body_metal.png",
+   "ids": {
+    "image": "rbxassetid://101383562837081"
+   }
+  },
+  "AuroraBody_Rough": {
+   "file": "art/ui/brunhild/aurora_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://137530370924619"
+   }
+  },
+  "AuroraParts_Colour": {
+   "file": "art/ui/brunhild/aurora_parts_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://128266010063589"
+    },
+    {
+     "image": "rbxassetid://80489309861112"
+    },
+    {
+     "image": "rbxassetid://99453607483780"
+    },
+    {
+     "image": "rbxassetid://130856071247419"
+    },
+    {
+     "image": "rbxassetid://123535363382379"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://81709202940208"
+   }
+  },
+  "AuroraParts_Metal": {
+   "file": "art/ui/brunhild/aurora_parts_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://88100631884041"
+    },
+    {
+     "image": "rbxassetid://107672550969885"
+    },
+    {
+     "image": "rbxassetid://132805554081031"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://92196759133279"
+   }
+  },
+  "AuroraParts_Rough": {
+   "file": "art/ui/brunhild/aurora_parts_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://118367564868385"
+    },
+    {
+     "image": "rbxassetid://135113004399647"
+    },
+    {
+     "image": "rbxassetid://100891488119386"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://131886801439121"
+   }
+  },
+  "SwanBody_Colour": {
+   "file": "art/ui/brunhild/swan_body_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://118252829433146"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://129616595112628"
+   }
+  },
+  "SwanBody_Metal": {
+   "file": "art/ui/brunhild/swan_body_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://140553370925184"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://123350436931411"
+   }
+  },
+  "SwanBody_Rough": {
+   "file": "art/ui/brunhild/swan_body_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://92486967670987"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://101426338128197"
+   }
+  },
+  "SwanParts_Colour": {
+   "file": "art/ui/brunhild/swan_parts_colour.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://86221928171940"
+    },
+    {
+     "image": "rbxassetid://110145572466972"
+    },
+    {
+     "image": "rbxassetid://131202872618650"
+    },
+    {
+     "image": "rbxassetid://74871425189683"
+    },
+    {
+     "image": "rbxassetid://124773356294154"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://105689306272643"
+   }
+  },
+  "SwanParts_Metal": {
+   "file": "art/ui/brunhild/swan_parts_metal.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://73074893678692"
+    },
+    {
+     "image": "rbxassetid://138288318291462"
+    },
+    {
+     "image": "rbxassetid://89645389815643"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://97878039319073"
+   }
+  },
+  "SwanParts_Rough": {
+   "file": "art/ui/brunhild/swan_parts_rough.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://71462515050446"
+    },
+    {
+     "image": "rbxassetid://100206814310425"
+    },
+    {
+     "image": "rbxassetid://130649257496668"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://88325884949420"
+   }
+  },
+  "Flourish_Petals": {
+   "file": "art/ui/brunhild/flourish_petals.png",
+   "ids": {
+    "image": "rbxassetid://101526096130294"
+   }
+  },
+  "Flourish_Shards": {
+   "file": "art/ui/brunhild/flourish_shards.png",
+   "ids": {
+    "image": "rbxassetid://71873512080266"
+   }
+  },
+  "Flourish_Flakes": {
+   "file": "art/ui/brunhild/flourish_flakes.png",
+   "ids": {
+    "image": "rbxassetid://135052290070119"
+   }
+  },
+  "Flourish_Feathers": {
+   "file": "art/ui/brunhild/flourish_feathers.png",
+   "ids": {
+    "image": "rbxassetid://115610749584245"
+   }
+  },
+  "Queen_Flame": {
+   "file": "art/ui/brunhild/queen_flame.png",
+   "ids": {
+    "image": "rbxassetid://86752356757546"
+   }
+  },
+  "QueenAura_Slashes": {
+   "file": "art/ui/brunhild/queen_slashes.png",
+   "ids": {
+    "image": "rbxassetid://84336007984324"
+   }
+  },
+  "QueenAura_Ink": {
+   "file": "art/ui/brunhild/queen_ink.png",
+   "ids": {
+    "image": "rbxassetid://120707020901127"
+   }
+  },
+  "QueenAura_PulseRose": {
+   "file": "art/ui/brunhild/queen_pulse_rose.png",
+   "ids": {
+    "image": "rbxassetid://117421426041479"
+   }
+  },
+  "QueenAura_PulseCrystal": {
+   "file": "art/ui/brunhild/queen_pulse_crystal.png",
+   "ids": {
+    "image": "rbxassetid://82749098169945"
+   }
+  },
+  "QueenAura_PulseSnow": {
+   "file": "art/ui/brunhild/queen_pulse_snow.png",
+   "ids": {
+    "image": "rbxassetid://97849321292066"
+   }
+  },
+  "QueenAura_PulseSwan": {
+   "file": "art/ui/brunhild/queen_pulse_swan.png",
+   "ids": {
+    "image": "rbxassetid://134212473449620"
+   }
+  },
+  "QueenAura_Streak": {
+   "file": "art/ui/brunhild/queen_streak.png",
+   "ids": {
+    "image": "rbxassetid://74495837590559"
+   }
+  },
+  "QueenAura_Glint": {
+   "file": "art/ui/brunhild/queen_glint.png",
+   "ids": {
+    "image": "rbxassetid://136440687367523"
+   }
+  },
+  "QueenAura_Wisps": {
+   "file": "art/ui/brunhild/queen_wisps.png",
+   "ids": {
+    "image": "rbxassetid://113734777376785"
+   }
+  },
+  "Queen_Veil": {
+   "file": "art/ui/brunhild/queen_veil.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://127895496017471"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://137015027916207"
+   }
+  },
+  "Brunhild_Face": {
+   "file": "art/images/BrunhildFace01.png",
+   "ids": {
+    "image": "rbxassetid://81121387532522"
+   }
+  },
+  "Move_ThroughTheFire": {
+   "file": "art/ui/brunhild/move_through_the_fire.png",
+   "ids": {
+    "image": "rbxassetid://91783735920131"
+   }
+  },
+  "Move_TheQueensStone": {
+   "file": "art/ui/brunhild/move_the_queens_stone.png",
+   "ids": {
+    "image": "rbxassetid://113471865903677"
+   }
+  },
+  "Move_TheFireGoesOut": {
+   "file": "art/ui/brunhild/move_the_fire_goes_out.png",
+   "ids": {
+    "image": "rbxassetid://128355984432411"
+   }
+  }
+ },
+ "sounds": {
+  "Brunhild_GearChange": {
+   "file": "art/sounds/brunhild/gear_change_01.wav",
+   "about": "ElevenLabs sound effects v3, 2026-12-25: the gear changes mode",
+   "ids": {
+    "audio": "rbxassetid://128882051173491"
+   }
+  },
+  "Brunhild_ChangePetals": {
+   "file": "art/sounds/brunhild/change_petals_01.wav",
+   "about": "ElevenLabs sound effects v3, 2026-12-25: what comes with that dress",
+   "ids": {
+    "audio": "rbxassetid://130422564349144"
+   }
+  },
+  "Brunhild_ChangeCrystal": {
+   "file": "art/sounds/brunhild/change_crystal_01.wav",
+   "about": "ElevenLabs sound effects v3, 2026-12-25: what comes with that dress",
+   "ids": {
+    "audio": "rbxassetid://106285643393085"
+   }
+  },
+  "Brunhild_ChangeSnow": {
+   "file": "art/sounds/brunhild/change_snow_01.wav",
+   "about": "ElevenLabs sound effects v3, 2026-12-25: what comes with that dress",
+   "ids": {
+    "audio": "rbxassetid://87527959956331"
+   }
+  },
+  "Brunhild_ChangeWings": {
+   "file": "art/sounds/brunhild/change_wings_01.wav",
+   "about": "ElevenLabs sound effects v3, 2026-12-25: what comes with that dress",
+   "ids": {
+    "audio": "rbxassetid://118021899647718"
+   }
+  },
+  "Queen_Theme": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/Theme.ogg",
+   "about": "her theme (ElevenLabs music), walk-out to exit, 2026-12-25",
+   "ids": {
+    "audio": "rbxassetid://111107943903698"
+   }
+  },
+  "Queen_ThroughTheFire": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/ThroughTheFire_fx.ogg",
+   "about": "the walk-out's effects, 2026-12-25",
+   "ids": {
+    "audio": "rbxassetid://138380181978892"
+   }
+  },
+  "Queen_FireArrive": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/FireArrive_fx.ogg",
+   "about": "under the bar, 2026-12-25",
+   "ids": {
+    "audio": "rbxassetid://112666900244937"
+   }
+  },
+  "Queen_FireBloom": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/FireBloom_fx.ogg",
+   "about": "flame petals, 2026-12-25",
+   "ids": {
+    "audio": "rbxassetid://107622438778550"
+   }
+  },
+  "Queen_Stone": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/TheQueensStone_fx.ogg",
+   "about": "her celebration: the stone carried in, tossed, caught, her one battle cry, given back (no music) (ElevenLabs, 2026-12-25)",
+   "replaced": [
+    {
+     "audio": "rbxassetid://136411783403101"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://74966829553685"
+   }
+  },
+  "Queen_StoneStrain": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/StoneStrain_fx.ogg",
+   "about": "the four men walk the stone out (ElevenLabs, 2026-12-25)",
+   "ids": {
+    "audio": "rbxassetid://113742840127648"
+   }
+  },
+  "Queen_StoneDrop": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/StoneDrop_fx.ogg",
+   "about": "it falls, and into petals (ElevenLabs, 2026-12-25)",
+   "ids": {
+    "audio": "rbxassetid://133945232953076"
+   }
+  },
+  "Queen_BeltLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/BeltLeave_fx.ogg",
+   "about": "her way off after a good lift: the strap cracks, and the man on her shoulder complains (ElevenLabs, 2026-12-26)",
+   "replaced": [
+    {
+     "audio": "rbxassetid://104693854691122"
+    },
+    {
+     "audio": "rbxassetid://108474554646885"
+    },
+    {
+     "audio": "rbxassetid://114222665155237"
+    }
+   ],
+   "ids": {
+    "audio": "rbxassetid://102660559550445"
+   }
+  },
+  "Queen_BeltSit": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/BeltSit_fx.ogg",
+   "about": "she lets the tied man down, and he complains again (ElevenLabs, 2026-12-26)",
+   "ids": {
+    "audio": "rbxassetid://136870254196970"
+   }
+  },
+  "Queen_FireFail": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/FireFail_fx.ogg",
+   "about": "her miss: the fire goes out, a yawn, the shield is caught (ElevenLabs, 2026-12-26)",
+   "ids": {
+    "audio": "rbxassetid://136210142964574"
+   }
+  },
+  "Queen_ShieldLeave": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/ShieldLeave_fx.ogg",
+   "about": "she is carried out on it, snoring (ElevenLabs, 2026-12-26)",
+   "ids": {
+    "audio": "rbxassetid://109171324761492"
+   }
+  },
+  "Queen_ShieldDown": {
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/ShieldDown_fx.ogg",
+   "about": "they put her down where she waits (ElevenLabs, 2026-12-26)",
+   "ids": {
+    "audio": "rbxassetid://103619354669293"
+   }
+  },
+  "Queen_PowerSquat": {
+   "about": "they put her down where she waits (ElevenLabs, 2026-12-26)",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/PowerSquat_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://100500668250156"
+   }
+  },
+  "Queen_PowerBench": {
+   "about": "they put her down where she waits (ElevenLabs, 2026-12-26)",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/PowerBench_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://110586135360175"
+   }
+  },
+  "Queen_PowerDeadlift": {
+   "about": "they put her down where she waits (ElevenLabs, 2026-12-26)",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/WarriorQueen/PowerDeadlift_fx.ogg",
+   "ids": {
+    "audio": "rbxassetid://86431516802699"
+   }
+  }
+ },
+ "models": {
+  "QueenHair_01": {
+   "file": "art/exports/QueenHair_01.glb",
+   "about": "her hair, braid and crown (art/scripts/build_queen_hair_01.py)",
+   "replaced": [
+    {
+     "model": "rbxassetid://99820682955678"
+    },
+    {
+     "model": "rbxassetid://114777031416713"
+    },
+    {
+     "model": "rbxassetid://94439616069111"
+    }
+   ],
+   "ids": {
+    "model": "rbxassetid://127332947449331"
+   }
+  },
+  "QueenScene_01": {
+   "file": "art/exports/QueenScene_01.glb",
+   "about": "her shield, the fire gate and the flame petals (art/scripts/build_queen_scene_01.py)",
+   "replaced": [
+    {
+     "model": "rbxassetid://108320970675017"
+    },
+    {
+     "model": "rbxassetid://125288557282821"
+    },
+    {
+     "model": "rbxassetid://98471321252870"
+    }
+   ],
+   "ids": {
+    "model": "rbxassetid://113876620621053"
+   }
+  },
+  "QueenStone_01": {
+   "file": "art/exports/QueenStone_01.glb",
+   "about": "her stone for the celebration (art/scripts/build_queen_stone_01.py)",
+   "ids": {
+    "model": "rbxassetid://79432640547271"
+   }
+  },
+  "QueenStrap_01": {
+   "file": "art/exports/QueenStrap_01.glb",
+   "about": "the strap she ties a man up with (art/scripts/build_queen_strap_01.py)",
+   "ids": {
+    "model": "rbxassetid://99217519459962"
+   }
+  },
+  "QueenPowers_01": {
+   "file": "art/exports/QueenPowers_01.glb",
+   "ids": {
+    "model": "rbxassetid://107796308180744"
+   }
+  }
+ },
+ "not_used": {
+  "Queen_FloorFire": "rbxassetid://114254222181824",
+  "Queen_FloorRose": "rbxassetid://101078027325419"
+ },
+ "replaced": {
+  "QueenAura_Wisps_1": "rbxassetid://105749460639563"
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "about": "The spotters' shirt print (MeetFigures.buildSpotter): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Spotter_Print": {
+   "file": "art/ui/spotters/spotter_print.png",
+   "ids": {
+    "image": "rbxassetid://96618814935629"
+   },
+   "replaced_by": "Spotter_Print_02 (the shirt's own red behind the letters: a mesh's picture has no see-through)"
+  },
+  "Spotter_Print_02": {
+   "file": "art/ui/spotters/spotter_print_02.png",
+   "ids": {
+    "image": "rbxassetid://85989827211649"
+   }
+  }
+ }
+}

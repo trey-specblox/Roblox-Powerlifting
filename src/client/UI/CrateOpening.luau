@@ -14,10 +14,15 @@
 		              the animation Crate_Open, GearStatsConfig.CrateOpen; the crate starts in the hands).
 		              Until the animation is uploaded the crate drops in by itself instead (CrateIntro).
 		THE REEL      gear cards race past a marker and slow onto the prize (the reel the Shop had, §35.12): display only,
-		              the other cards rolled on the same odds, so it never fakes a near miss.
+		              the other cards rolled on the same odds, so it never fakes a near miss. A legendary goes by as
+		              a gold "???"; a player's first crate shows them one first, with its odds (REEL.Mystery).
 		A LEGENDARY   the light is its set's colour, and instead of the reel its set's cutscene plays and it is on your lifter
 		              (LegendaryReveal).
 		THE RESULT    the piece's picture, rarity, name and stats, with WEAR, SCRAP and CLOSE.
+
+	A SEASON CRATE (playSeason; PlateDesignConfig.Crates) opens the same way: mostly ordinary gear on its reel, its own things
+	the gold "???". The first of each of those plays the season's own scene (LegendaryReveal); one they have had before
+	stops on the reel: gear is a second piece, plates or a bar pay coins.
 
 	No free skip: the decision is that skipping the basic opening comes only with the skip pass (§40.3, not built yet).
 	While it plays the player stands still and the other screens step aside (MenuKeys.setTalking), and the camera is the
@@ -35,16 +40,21 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
+local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
+local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
+local BattlePassConfig = require(ConfigFolder:WaitForChild("BattlePassConfig"))
 local MuscleMoveAnimations = require(ConfigFolder:WaitForChild("MuscleMoveAnimations"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
+local InventoryRemotes = require(EconomyFolder:WaitForChild("InventoryRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local GearPreview = require(script.Parent:WaitForChild("GearPreview"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
+local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local CrateBurst = require(script.Parent:WaitForChild("CrateBurst"))
@@ -170,6 +180,8 @@ local function buildScreen(): Screen
 			sounds[name] = make("Sound", { Name = name, SoundId = id, Volume = 0.8, Parent = gui })
 		end
 	end
+	-- (a legendary's own sound, small and high: the gold ??? going by)
+	sounds.Glint = make("Sound", { Name = "Glint", SoundId = GearStatsConfig.Sounds.Big, Volume = 0.35, PlaybackSpeed = 1.7, Parent = gui })
 	return { gui = gui, flash = flash, shade = shade, panel = panel, scale = scale, title = title, window = window, strip = strip,
 		marker = marker, result = result, sounds = sounds }
 end
@@ -204,8 +216,25 @@ local function backOut(u: number): number
 	return 1 + (over + 1) * (u - 1) ^ 3 + over * (u - 1) ^ 2
 end
 
+-- What the world's crate needs to know of any crate: whose labels it has, and its colour.
+-- `trim` = a season crate's own colour for the corners, with its panels made of `material` (a gear crate's corners are yellow).
+type Look = { id: string, colour: Color3, trim: Color3?, material: Enum.Material? }
+
+local function paintCrate(part: BasePart, piece: string, crate: Look)
+	if piece == "Body" or piece == "Lid" then
+		part.Color = crate.colour
+	elseif crate.trim and (piece == "Yellow" or piece == "LidYellow") then
+		part.Color = crate.trim
+	else
+		return
+	end
+	if crate.material then
+		part.Material = crate.material
+	end
+end
+
 -- The crate drops in front of the character, rattles, unlatches and opens, then the light fills the screen. Yields.
-local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
+local function worldOpening(s: Screen, crate: Look)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local template = ReplicatedStorage:FindFirstChild(ShopRemotes.CRATE_MODEL_NAME)
@@ -240,13 +269,11 @@ local function worldOpening(s: Screen, crate: GearStatsConfig.Crate)
 				local hinge = Vector3.new(0, part.Position.Y - part.Size.Y / 2 + 0.08, part.Position.Z + part.Size.Z / 2)
 				table.insert(latches, { part = part, base = part.CFrame, hinge = hinge, delay = if piece == "LatchLeft" then 0 else INTRO.LatchGap })
 			elseif string.sub(piece, 1, 3) == "Lid" then
-				if piece == "Lid" then
-					part.Color = crate.colour
-				end
+				paintCrate(part, piece, crate)
 				table.insert(lid, { part = part, base = part.CFrame })
 			else
+				paintCrate(part, piece, crate)
 				if piece == "Body" then
-					part.Color = crate.colour
 					body = part
 				end
 				table.insert(still, { part = part, base = part.CFrame })
@@ -413,7 +440,7 @@ type CrateParts = {
 	centre: Vector3,
 	bottom: number,
 }
-local function buildCrate(crate: GearStatsConfig.Crate, scale: number): CrateParts?
+local function buildCrate(crate: Look, scale: number): CrateParts?
 	local template = ReplicatedStorage:FindFirstChild(ShopRemotes.CRATE_MODEL_NAME)
 	if template == nil or not template:IsA("Model") then
 		return nil
@@ -448,13 +475,11 @@ local function buildCrate(crate: GearStatsConfig.Crate, scale: number): CratePar
 				local hinge = Vector3.new(0, part.Position.Y - part.Size.Y / 2 + 0.08 * scale, part.Position.Z + part.Size.Z / 2)
 				table.insert(parts.latches, { part = part, base = part.CFrame, hinge = hinge, delay = if piece == "LatchLeft" then 0 else INTRO.LatchGap })
 			elseif string.sub(piece, 1, 3) == "Lid" then
-				if piece == "Lid" then
-					part.Color = crate.colour
-				end
+				paintCrate(part, piece, crate)
 				table.insert(parts.lid, { part = part, base = part.CFrame })
 			else
+				paintCrate(part, piece, crate)
 				if piece == "Body" then
-					part.Color = crate.colour
 					body = part
 				end
 				table.insert(parts.still, { part = part, base = part.CFrame })
@@ -555,7 +580,7 @@ end
 
 -- The character lifts the crate, sets it down and unlocks it (GearStatsConfig.CrateOpen), then the light fills the
 -- screen. Yields. Returns false (nothing done) when it can't play, so the drop-in plays instead.
-local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animation: Animation, legendary: Color3?): (boolean, CrateBurst.Crate?)
+local function characterOpening(s: Screen, crate: Look, animation: Animation, legendary: LegendaryReveal.Prize?): (boolean, CrateBurst.Crate?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -574,7 +599,7 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 		ContentProvider:PreloadAsync({ animation })
 	end)
 	if legendary then
-		LegendaryReveal.fetch()
+		LegendaryReveal.fetch(legendary)
 	end
 	local gripLeft, gripRight, handWidth = measureGrip(character, animation)
 	local template = ReplicatedStorage:FindFirstChild(ShopRemotes.CRATE_MODEL_NAME)
@@ -742,7 +767,8 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 			middle = Vector3.new(middle.X, floorY, middle.Z),
 			size = size,
 			ahead = ahead,
-			colour = legendary,
+			colour = LegendaryReveal.colourOf(legendary),
+			tracks = LegendaryReveal.crateTracks(legendary),
 		}
 		kept = one
 		CrateBurst.pullIn(one, character, nearEye, mid, function(view: CFrame)
@@ -764,6 +790,8 @@ local function characterOpening(s: Screen, crate: GearStatsConfig.Crate, animati
 end
 
 -- ---------------------------------------------------------------- the reel
+local fillerRandom = Random.new()
+
 local function reelCard(s: Screen, index: number, piece: GearStats.Piece): (Frame?, UIStroke?)
 	local rarity = GearStats.rarity(piece.rarity)
 	local look = ShopConfig.find(piece.look)
@@ -784,18 +812,66 @@ local function reelCard(s: Screen, index: number, piece: GearStats.Piece): (Fram
 	return card, edge
 end
 
-local fillerRandom = Random.new()
+-- The gold ??? card: what every legendary in a reel looks like. The crate's own legendary as a dark shape, "???" over it.
+-- (`picture`: a season crate's own thing instead)
+local function mysteryCard(s: Screen, index: number, crate: GearStatsConfig.Crate, picture: string?): (Frame?, UIStroke?)
+	local piece = GearStats.roll(fillerRandom, crate, 1, "Legendary")
+	local rarity, look = GearStats.rarity("Legendary"), ShopConfig.find(piece.look)
+	if rarity == nil or look == nil then
+		return nil, nil
+	end
+	local card = UIStyle.frame(s.strip, "Card_" .. index, UDim2.fromOffset((index - 1) * (REEL.CardWidth + REEL.Gap), 8),
+		UDim2.fromOffset(REEL.CardWidth, REEL.CardHeight), rarity.colour)
+	card.Visible = false
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 92, 24)), Parent = card })
+	local edge = UIStyle.stroke(card, C.white, 3, 0)
+	if picture then
+		make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = picture, ImageColor3 = Color3.new(0, 0, 0), ImageTransparency = 0.25,
+			ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, REEL.CardHeight - 66), Parent = card })
+	else
+		local shown = GearPreview.build(card, look, UDim2.fromOffset(6, 6), UDim2.new(1, -12, 0, REEL.CardHeight - 62))
+		shown.BackgroundTransparency = 1
+		shown.ImageColor3 = Color3.new(0, 0, 0)
+		for _, one in ipairs(shown:GetDescendants()) do
+			if one:IsA("ImageLabel") then
+				one.ImageColor3, one.ImageTransparency = Color3.new(0, 0, 0), 0.25
+			end
+		end
+	end
+	local words = UIFancy.words(card, "Mystery", UDim2.fromOffset(0, 34), UDim2.new(1, 0, 0, 84), 78, 5, UIFancy.White)
+	words.Text, words.ZIndex = REEL.Mystery.Words, 4
+	local name = UIFancy.words(card, "Name", UDim2.new(0, 4, 1, -50), UDim2.new(1, -8, 0, 38), 24, 3, UIFancy.White)
+	name.Text, name.ZIndex = "LEGENDARY", 4
+	return card, edge
+end
 
--- Spins the strip onto `prize`. Yields until it has stopped.
-local function runReel(s: Screen, crate: GearStatsConfig.Crate, prize: GearStats.Piece)
+
+-- The card of plates, a bar or a piece of gear (a season crate's reel).
+local function plateCard(s: Screen, index: number, design: PlateDesignConfig.Design): (Frame?, UIStroke?)
+	local card = UIStyle.frame(s.strip, "Card_" .. index, UDim2.fromOffset((index - 1) * (REEL.CardWidth + REEL.Gap), 8),
+		UDim2.fromOffset(REEL.CardWidth, REEL.CardHeight), C.navyDeep:Lerp(design.colour, 0.22))
+	card.Visible = false
+	local edge = UIStyle.stroke(card, design.colour, 1, 0.5)
+	make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = PlateDesignConfig.pictureOf(design) or "", ScaleType = Enum.ScaleType.Fit,
+		Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 0, REEL.CardHeight - 66), Parent = card })
+	local name = UIStyle.text(card, "Name", UDim2.new(0, 8, 1, -54), UDim2.new(1, -16, 0, 36), SIZES.small, C.white, UIStyle.heading())
+	name.Text = design.name
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	UIStyle.frame(card, "Bar", UDim2.new(0, 0, 1, -12), UDim2.new(1, 0, 0, 12), design.colour)
+	return card, edge
+end
+
+-- Spins the strip onto the prize's card. Yields until it has stopped. `cardAt` makes card `index`, the prize's at
+-- REEL.PrizeAt. `first`: a player's first crate, in which a gold ??? card goes by.
+local function runReel(s: Screen, title: string, cardAt: (index: number) -> (Frame?, UIStroke?), first: boolean?)
 	local step = REEL.CardWidth + REEL.Gap
-	s.title.Text = crate.name
+	s.title.Text = title
 	s.strip:ClearAllChildren()
 	s.window.Visible, s.marker.Visible, s.result.Visible = true, true, false
 	local cards: { Frame } = {}
 	local prizeEdge: UIStroke? = nil
 	for index = 1, REEL.Cards do
-		local card, edge = reelCard(s, index, if index == REEL.PrizeAt then prize else GearStats.roll(fillerRandom, crate))
+		local card, edge = cardAt(index)
 		if card then
 			cards[index] = card
 		end
@@ -813,32 +889,40 @@ local function runReel(s: Screen, crate: GearStatsConfig.Crate, prize: GearStats
 	local firstShown, lastShown = 1, 0
 	local function place(x: number)
 		s.strip.Position = UDim2.fromOffset(x, 0)
-		local first = math.max(1, math.floor(-x / step) + 1)
+		local from = math.max(1, math.floor(-x / step) + 1)
 		local last = math.min(REEL.Cards, math.floor((windowWidth - x) / step) + 1)
-		if first ~= firstShown or last ~= lastShown then
+		if from ~= firstShown or last ~= lastShown then
 			for index = firstShown, lastShown do
-				if cards[index] and (index < first or index > last) then
+				if cards[index] and (index < from or index > last) then
 					cards[index].Visible = false
 				end
 			end
-			for index = first, last do
+			for index = from, last do
 				if cards[index] then
 					cards[index].Visible = true
 				end
 			end
-			firstShown, lastShown = first, last
+			firstShown, lastShown = from, last
 		end
 	end
-	place(0)
+	local startX = 0
+	place(startX)
 	local started = os.clock()
 	local lastCard, lastTick = 0, 0
 	while true do
 		local u = math.min(1, (os.clock() - started) / REEL.Seconds)
-		local x = endX * (1 - (1 - u) ^ 4) -- fast at first, then a long slow finish
+		local x = startX + (endX - startX) * (1 - (1 - u) ^ 4) -- fast at first, then a long slow finish
 		place(x)
 		local passing = math.floor((windowWidth / 2 - x) / step)
 		if passing ~= lastCard then
 			lastCard = passing
+			-- (the gold ??? going by under the marker: a glint and a high ring, and it is gone)
+			local mystery = first and table.find(REEL.Mystery.Cards, passing + 1) ~= nil
+			if mystery then
+				player:SetAttribute(TutorialConfig.SawMysteryAttribute, true)
+				UIMotion.sparkle(s.window, UDim2.fromScale(0.5, 0.35), 5, C.yellow)
+				play(s, "Glint")
+			end
 			if os.clock() - lastTick >= 1 / REEL.TicksPerSecond then
 				lastTick = os.clock()
 				play(s, "Tick")
@@ -858,9 +942,23 @@ local function runReel(s: Screen, crate: GearStatsConfig.Crate, prize: GearStats
 	s.strip:ClearAllChildren()
 end
 
+-- Card `index` of a gear crate's reel: the prize in its place, the rest rolled on the same odds, every legendary a ???.
+local function gearCards(s: Screen, crate: GearStatsConfig.Crate, prize: GearStats.Piece, first: boolean?)
+	return function(index: number): (Frame?, UIStroke?)
+		local piece = if index == REEL.PrizeAt then prize else GearStats.roll(fillerRandom, crate)
+		local mystery = index ~= REEL.PrizeAt
+			and (piece.rarity == "Legendary" or (first and table.find(REEL.Mystery.Cards, index) ~= nil))
+		if mystery then
+			return mysteryCard(s, index, crate)
+		end
+		return reelCard(s, index, piece)
+	end
+end
+
 -- ---------------------------------------------------------------- the result
 -- Shows the piece with WEAR / SCRAP / CLOSE. Yields until CLOSE (or the piece was scrapped).
-local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
+-- `title`: the panel's words, else YOU GOT.
+local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, title: string?)
 	local rarity = GearStats.rarity(piece.rarity)
 	local look = ShopConfig.find(piece.look)
 	if rarity == nil or look == nil then
@@ -870,7 +968,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 	s.window.Visible, s.marker.Visible = false, false
 	s.result:ClearAllChildren()
 	s.result.Visible = true
-	s.title.Text = "YOU GOT"
+	s.title.Text = title or "YOU GOT"
 	local art = make("Frame", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 62), Size = UDim2.fromOffset(420, 180), Parent = s.result })
 	local shown = GearPreview.build(art, look, UDim2.fromScale(0, 0), UDim2.fromScale(1, 1))
@@ -920,6 +1018,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 		note.Text = if ok and typeof(message) == "string" then message else "That didn't go through. Try again."
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
+			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
 		end
 	end)
 	local sureUntil = 0
@@ -946,6 +1045,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 		note.Text = if ok and typeof(message) == "string" then message else "That didn't go through. Try again."
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
+			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
 		end
 	end)
 	close.Activated:Connect(function()
@@ -956,6 +1056,39 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece)
 	end
 	if edge then
 		edge.Color = C.yellow
+	end
+end
+
+-- What the server says a season crate held (server PlateOperations.Prize).
+export type SeasonPrize = { design: string?, again: boolean?, coins: number?, pieceId: string?, piece: GearStats.Piece? }
+
+-- Plates or a bar they already had, and the coins it paid. Yields until CLOSE.
+local function showRepeat(s: Screen, crate: PlateDesignConfig.Crate, design: PlateDesignConfig.Design)
+	s.window.Visible, s.marker.Visible = false, false
+	s.result:ClearAllChildren()
+	s.result.Visible = true
+	s.title.Text = "YOU ALREADY HAVE THIS"
+	local art = make("ImageLabel", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 58), Size = UDim2.fromOffset(200, 200), ScaleType = Enum.ScaleType.Fit,
+		Image = PlateDesignConfig.pictureOf(design) or "", Parent = s.result })
+	UIMotion.pop(art, 0, 0.5)
+	local function line(name: string, y: number, height: number, text: string, colour: Color3, size: number, heading: boolean)
+		local label = UIStyle.text(s.result, name, UDim2.fromOffset(20, y), UDim2.new(1, -40, 0, height), size, colour,
+			if heading then UIStyle.heading() else nil)
+		label.Text = text
+		label.TextXAlignment = Enum.TextXAlignment.Center
+	end
+	line("Name", 258, 30, PlateDesignConfig.fullName(design), design.colour, SIZES.body, true)
+	line("Coins", 288, 40, "+" .. PlateDesignConfig.repeatText(crate), C.yellow, SIZES.heading, true)
+	play(s, "Big")
+	UIMotion.sparkle(s.result, UDim2.new(0.5, 130, 0, 90), 6, design.colour)
+	local closed = false
+	UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, -95, 0, PANEL_H - 66), UDim2.fromOffset(190, 46), "primary", function()
+		closed = true
+	end)
+	UIMotion.hoverAll(s.result)
+	while not closed and s.gui.Enabled do
+		task.wait(0.05)
 	end
 end
 
@@ -997,42 +1130,99 @@ local function staged(show: (s: Screen) -> ())
 	busy = false
 end
 
+-- The crate opened in the world, by the character or (without the animation) by itself. `prize` = a Legendary with a scene.
+local function openInWorld(s: Screen, crate: Look, prize: LegendaryReveal.Prize?): CrateBurst.Crate?
+	local animation = openAnimation()
+	local opened, kept = false, nil :: CrateBurst.Crate?
+	if animation then
+		opened, kept = characterOpening(s, crate, animation, prize)
+	end
+	if not opened then
+		worldOpening(s, crate)
+	end
+	return kept
+end
+
+-- A Legendary's scene and unlock, in place of the reel.
+local function showLegendary(s: Screen, prize: LegendaryReveal.Prize, kept: CrateBurst.Crate?)
+	LegendaryReveal.play(prize, function()
+		s.flash.Visible = false
+	end, kept)
+	if kept then
+		kept.model:Destroy()
+	end
+	if player.Character then
+		SceneFigure.show(player.Character) -- (whatever happened, they are seen again)
+	end
+end
+
+-- The reel's panel comes up behind the light, which then fades off it.
+local function panelUp(s: Screen)
+	s.shade.BackgroundTransparency = 0.35
+	s.panel.Visible = true
+	TweenService:Create(s.flash, TweenInfo.new(INTRO.FadeSeconds), { BackgroundTransparency = 1 }):Play()
+end
+
 --[[
 	Plays the whole opening of `crate`, landing on `piece` (already saved by the server as `pieceId`). Yields until the
-	player closes the result. Does nothing while another opening is playing.
+	player closes the result. Does nothing while another opening is playing. `first`: the player's first crate ever.
 ]]
-function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece)
+function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece, first: boolean?)
 	staged(function(s: Screen)
-		local set = if LegendaryReveal.isFor(piece) then GearStats.setOf(piece.look) else nil
-		s.flash.BackgroundColor3 = if set then set.colour else FLASH_COLOUR
-		local animation = openAnimation()
-		local opened, kept = false, nil :: CrateBurst.Crate?
-		if animation then
-			opened, kept = characterOpening(s, crate, animation, if set then set.colour else nil)
-		end
-		if not opened then
-			worldOpening(s, crate)
-		end
-		if set then
-			LegendaryReveal.play(pieceId, piece, function()
-				s.flash.Visible = false
-			end, kept)
-			if kept then
-				kept.model:Destroy()
-			end
-			if player.Character then
-				SceneFigure.show(player.Character) -- (whatever happened, they are seen again)
-			end
+		local prize: LegendaryReveal.Prize? = if LegendaryReveal.isFor(piece) then { pieceId = pieceId, piece = piece } else nil
+		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else FLASH_COLOUR
+		local kept = openInWorld(s, crate, prize)
+		if prize then
+			showLegendary(s, prize, kept)
 			return
 		end
-		-- The reel comes up behind the light, which then fades off it.
-		s.shade.BackgroundTransparency = 0.35
-		s.panel.Visible = true
-		local fade = TweenService:Create(s.flash, TweenInfo.new(INTRO.FadeSeconds), { BackgroundTransparency = 1 })
-		fade:Play()
-		runReel(s, crate, piece)
+		panelUp(s)
+		runReel(s, crate.name, gearCards(s, crate, piece, first), first)
 		s.flash.Visible = false
 		showResult(s, pieceId, piece)
+	end)
+end
+
+--[[
+	Opens a season crate onto `prize` (already saved by the server). The reel's other cards are rolled on the crate's own
+	chances, every Legendary and every one of its own things a "???". Yields until the player closes the result.
+]]
+function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPrize)
+	staged(function(s: Screen)
+		local design = PlateDesignConfig.find(won.design)
+		local prize: LegendaryReveal.Prize? = nil
+		if design and not won.again then
+			prize = { pieceId = won.pieceId, piece = won.piece, design = design }
+		elseif design == nil and won.piece and LegendaryReveal.isFor(won.piece) then
+			prize = { pieceId = won.pieceId, piece = won.piece }
+		end
+		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else crate.colour:Lerp(Color3.new(1, 1, 1), 0.6)
+		local kept = openInWorld(s, crate, prize)
+		if prize then
+			showLegendary(s, prize, kept)
+			return
+		end
+		panelUp(s)
+		runReel(s, crate.name, function(index: number): (Frame?, UIStroke?)
+			if index == REEL.PrizeAt then
+				if design then
+					return plateCard(s, index, design)
+				end
+				return reelCard(s, index, won.piece :: GearStats.Piece)
+			end
+			local from = GearStatsConfig.Crates[fillerRandom:NextInteger(1, #GearStatsConfig.Crates)]
+			local own, rarity = PlateDesignConfig.roll(crate, fillerRandom:NextNumber())
+			if own or rarity == "Legendary" then
+				return mysteryCard(s, index, from, if own then PlateDesignConfig.pictureOf(own) else nil)
+			end
+			return reelCard(s, index, GearStats.roll(fillerRandom, from, 1, rarity))
+		end)
+		s.flash.Visible = false
+		if design and won.coins then
+			showRepeat(s, crate, design)
+		elseif won.pieceId and won.piece then
+			showResult(s, won.pieceId, won.piece, if won.again then "YOU GOT ANOTHER" else nil)
+		end
 	end)
 end
 

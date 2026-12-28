@@ -105,8 +105,8 @@ CardioRhythmConfig.Leaderboard = {
 	-- Times are saved in tenths of a second (an ordered store holds whole numbers).
 	TicksPerSecond = 10,
 	-- CHANGING THESE NAMES STARTS THE BOARDS FROM EMPTY (the old times stay in the old store).
-	AllTimeStore = "RhythmBest_AllTime",
-	WeeklyStorePrefix = "RhythmBest_Week_", -- + the Monday's date, e.g. RhythmBest_Week_2026-10-26
+	AllTimeStore = "RhythmBest_AllTime_2", -- (reset 2026-12-27 with every save: PlayerDataService)
+	WeeklyStorePrefix = "RhythmBest_2_Week_", -- + the Monday's date, e.g. RhythmBest_2_Week_2026-12-28
 	-- In Studio with API access on, the boards use these names in front, so test runs never reach the live boards.
 	StudioPrefix = "Studio_",
 	RefreshSeconds = 60, -- read both top 10s again

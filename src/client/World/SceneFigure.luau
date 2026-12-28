@@ -179,10 +179,13 @@ local MOODS = {
 	scream = { ["*LipCornerDown"] = 1, JawDrop = 0.7, ["*LipStretcher"] = 1, ["*LowerLipDepressor"] = 1, ["*EyeUpperLidRaiser"] = 1, Corrugator = 1 },
 	wince = { ["*EyeClosed"] = 1, ["*LipCornerDown"] = 1, ["*LipStretcher"] = 1, ["*BrowLowerer"] = 1, ["*UpperLipRaiser"] = 1, ["*LowerLipDepressor"] = 1, JawDrop = 0.3 },
 	settled = { ["*EyeClosed"] = 1, ["*LipCornerPuller"] = 0.2 },
+	asleep = { ["*EyeClosed"] = 1, ["*BrowLowerer"] = 1, ["*LipCornerDown"] = 0.7 }, -- (and still frowning)
+	yawn = { ["*EyeClosed"] = 0.85, JawDrop = 1, ["*InnerBrowRaiser"] = 0.8 },
 	grit = { ["*LipStretcher"] = 0.8, ["*LowerLipDepressor"] = 0.9, ["*UpperLipRaiser"] = 0.7, ["*LipCornerDown"] = 0.5, ["*BrowLowerer"] = 1, ["*CheekRaiser"] = 0.6 },
 	inhale = { JawDrop = 0.55, Funneler = 0.6, ["*InnerBrowRaiser"] = 0.4 },
 	blow = { Pucker = 1, Funneler = 0.9, ["*CheekPuff"] = 1, JawDrop = 0.15, ["*BrowLowerer"] = 0.4 },
 	proud = { ["*LipCornerPuller"] = 0.7, ["*OuterBrowRaiser"] = 0.5, ["*CheekRaiser"] = 0.4 },
+	awe = { JawDrop = 0.75, ["*LipCornerPuller"] = 0.35, ["*EyeUpperLidRaiser"] = 1, ["*InnerBrowRaiser"] = 0.8, ["*OuterBrowRaiser"] = 0.8 },
 	joy = { ["*LipCornerPuller"] = 1, JawDrop = 0.6, ["*OuterBrowRaiser"] = 0.8 },
 } :: { [string]: { [string]: number } }
 local MOVES: { string } = {}

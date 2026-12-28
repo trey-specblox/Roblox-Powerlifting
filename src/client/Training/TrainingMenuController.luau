@@ -7,7 +7,7 @@
 	the game's one look (user 2026-10-28: the rack menu as a "select your goal"
 	panel): a navy grid panel titled SELECT YOUR GOAL with the rack's name,
 	sections WHAT TO TRAIN // LIFT // PRIMARY STAT with outline buttons (the
-	chosen one yellow), the details, START (yellow) and STOP (red), and EXIT.
+	chosen one yellow), the details, START (yellow) and STOP TRAINING (red), and EXIT.
 	The small status strip at the top shows while the player holds a rack
 	with the menu closed. Only the look changed in the restyle: every request,
 	the state handling and the texts' meaning are as before.
@@ -46,7 +46,11 @@ local TrainingFolder = Shared:WaitForChild("Training")
 local TrainingRemotes = require(TrainingFolder:WaitForChild("TrainingRemotes"))
 local TrainingStationRules = require(TrainingFolder:WaitForChild("TrainingStationRules"))
 
-local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
+
+local UIFolder = script.Parent.Parent:WaitForChild("UI")
+local CoachLesson = require(UIFolder:WaitForChild("CoachLesson"))
+local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -55,6 +59,12 @@ local TrainingMenuController = {}
 local PANEL_WIDTH, PANEL_HEIGHT = 660, 640 -- the height is the largest; the panel shrinks to fit (refreshMenu)
 local CONTENT_PADDING = 30 + 18 -- the content's top and bottom padding
 local LIST_GAP = 8
+-- A phone (Studio 2026-12-27: the tall panel shrank to 6 and 7 point words there, and its longer lines were cut): the panel
+-- lies down, the choices on the left, what they mean and the buttons on the right. PHONE_SCALE: drawn that much bigger than
+-- fitToScreen would, inside a clear frame it sizes (as the admin panel's PhoneRoom).
+local TOUCH = UIStyle.isTouchOnly()
+local PHONE_WIDTH, PHONE_HEIGHT, PHONE_SCALE = 1120, 400, 1.6
+local PHONE_LEFT = 470 -- the choices' width
 
 local NOTICE_SECONDS = 8
 
@@ -134,7 +144,7 @@ local function makeHeading(parent: Instance, text: string, order: number): Frame
 	row.LayoutOrder = order
 	row.Parent = parent
 	local width = 14 * #text + 10
-	UIStyle.sectionHead(row, "Text", text, UDim2.fromOffset(0, 2), width, PANEL_WIDTH - 60, "bar")
+	UIStyle.sectionHead(row, "Text", text, UDim2.fromOffset(0, 2), width, if TOUCH then PHONE_LEFT else PANEL_WIDTH - 60, "bar")
 	return row
 end
 
@@ -238,31 +248,55 @@ local function buildGui(player: Player)
 	UIStyle.fitToScreen(gui) -- shrink on short screens so nothing overlaps
 
 	-- The panel, centred; its title tag SELECT YOUR GOAL and the rack's name; EXIT under its right corner.
-	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
+	local room: Instance = gui
+	if TOUCH then
+		local wrap = Instance.new("Frame")
+		wrap.Name = "PhoneRoom"
+		wrap.BackgroundTransparency = 1
+		wrap.AnchorPoint = Vector2.new(0.5, 0.5)
+		wrap.Position = UDim2.fromScale(0.5, 0.5)
+		wrap.Size = UDim2.fromOffset(PHONE_WIDTH * PHONE_SCALE, (PHONE_HEIGHT + 40) * PHONE_SCALE)
+		wrap.Parent = gui
+		room = wrap
+	end
+	local holder, body = UIStyle.panel(room, "Panel", UDim2.fromScale(0.5, 0.5),
+		if TOUCH then UDim2.fromOffset(PHONE_WIDTH, PHONE_HEIGHT) else UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
+	if TOUCH then
+		local bigger = Instance.new("UIScale")
+		bigger.Name = "PhoneScale"
+		bigger.Scale = PHONE_SCALE
+		bigger.Parent = holder
+	end
 	panel = holder
 	UIStyle.titleTag(holder, "Tag", "SELECT YOUR GOAL", UDim2.fromOffset(-16, -28), UDim2.fromOffset(330, 48), nil, "chevron")
 	UIStyle.exitButton(holder, "Exit", "EXIT", UDim2.new(1, -150, 1, 18), function()
 		send("Close")
 	end)
 
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.BackgroundTransparency = 1
-	content.Size = UDim2.fromScale(1, 1)
-	content.Parent = body
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 30)
-	padding.PaddingBottom = UDim.new(0, 18)
-	padding.PaddingLeft = UDim.new(0, 26)
-	padding.PaddingRight = UDim.new(0, 26)
-	padding.Parent = content
-
-	local list = Instance.new("UIListLayout")
-	list.Padding = UDim.new(0, LIST_GAP)
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Parent = content
+	local function column(name: string, x: number, width: UDim): Frame
+		local made = Instance.new("Frame")
+		made.Name = name
+		made.BackgroundTransparency = 1
+		made.Position = UDim2.fromOffset(x, 0)
+		made.Size = UDim2.new(width, UDim.new(1, 0))
+		made.Parent = body
+		local padding = Instance.new("UIPadding")
+		padding.PaddingTop = UDim.new(0, 30)
+		padding.PaddingBottom = UDim.new(0, 18)
+		padding.PaddingLeft = UDim.new(0, 26)
+		padding.PaddingRight = UDim.new(0, 26)
+		padding.Parent = made
+		local list = Instance.new("UIListLayout")
+		list.Padding = UDim.new(0, LIST_GAP)
+		list.SortOrder = Enum.SortOrder.LayoutOrder
+		list.Parent = made
+		return made
+	end
+	local content = column("Content", 0, if TOUCH then UDim.new(0, PHONE_LEFT + 52) else UDim.new(1, 0))
+	-- (what the choices mean, and the buttons: under them, or beside them on a phone)
+	local side = if TOUCH then column("Side", PHONE_LEFT + 26, UDim.new(1, -PHONE_LEFT - 26)) else content
 
 	titleLabel = makeLabel(content, "Training Rack", 26, 1)
 	titleLabel.TextColor3 = C.yellow
@@ -271,6 +305,7 @@ local function buildGui(player: Player)
 
 	makeHeading(content, "WHAT TO TRAIN", 2)
 	local categoryRow = makeRow(content, 56, 3)
+	categoryRow.Name = "Kinds" -- (TutorialConfig.Lessons marks it)
 	categoryButtons.CN = makeButton(categoryRow, "Competition Number", 1 / 3, 1)
 	categoryButtons.Technique = makeButton(categoryRow, "Technique Stats", 1 / 3, 2)
 	categoryButtons.Practice = makeButton(categoryRow, "Practice Lifts", 1 / 3, 3)
@@ -303,27 +338,27 @@ local function buildGui(player: Player)
 	primaryHeading.FontFace = UIStyle.heading()
 	primaryRow = makeRow(content, 42, 7)
 
-	choiceLabel = makeLabel(content, "", 28, 8)
+	choiceLabel = makeLabel(side, "", 28, 8)
 	choiceLabel.FontFace = UIStyle.font(Enum.FontWeight.Bold)
-	currentLabel = makeLabel(content, "", 28, 9)
+	currentLabel = makeLabel(side, "", 28, 9)
 	currentLabel.TextColor3 = C.muted
-	todayLabel = makeLabel(content, "", 40, 10)
+	todayLabel = makeLabel(side, "", 40, 10)
 	todayLabel.TextSize = SIZES.small
 	todayLabel.TextColor3 = C.muted
 
-	techniqueLabel = makeLabel(content, "", 96, 11)
+	techniqueLabel = makeLabel(side, "", if TOUCH then 84 else 96, 11)
 	techniqueLabel.TextSize = SIZES.small
 	techniqueLabel.TextColor3 = C.white
 
-	noticeLabel = makeLabel(content, "", 28, 12)
+	noticeLabel = makeLabel(side, "", 28, 12)
 	noticeLabel.TextColor3 = C.yellow
 	noticeLabel.Visible = false
 
-	local actionRow = makeRow(content, 48, 13)
+	local actionRow = makeRow(side, 48, 13)
 	startButton = UIStyle.button(actionRow, "Start", "START TRAINING", UDim2.new(), UDim2.new(0.55, -10, 1, 0), "primary",
 		function() end)
 	startButton.LayoutOrder = 1
-	stopButton = UIStyle.button(actionRow, "Stop", "STOP", UDim2.new(), UDim2.new(0.45, -10, 1, 0), "danger", function() end)
+	stopButton = UIStyle.button(actionRow, "Stop", "STOP TRAINING", UDim2.new(), UDim2.new(0.45, -10, 1, 0), "danger", function() end)
 	stopButton.LayoutOrder = 2
 	-- Close is the EXIT button under the panel; this hidden one keeps the old reference working.
 	local closeButton = makeButton(actionRow, "Close", 0, 3)
@@ -348,7 +383,8 @@ local function buildGui(player: Player)
 	end)
 
 	-- Small status strip shown while the player holds a rack with the menu closed.
-	statusBar = UIStyle.text(gui, "TrainingStatusBar", UDim2.new(0.5, 0, 0, 10), UDim2.fromOffset(680, 76), SIZES.body,
+	statusBar = UIStyle.text(gui, "TrainingStatusBar", UDim2.new(0.5, 0, 0, 10),
+		if TOUCH then UDim2.fromOffset(820, 96) else UDim2.fromOffset(680, 76), if TOUCH then 25 else SIZES.body,
 		C.white, UIStyle.font(Enum.FontWeight.Bold), Enum.TextXAlignment.Center)
 	statusBar.AnchorPoint = Vector2.new(0.5, 0)
 	statusBar.BackgroundTransparency = 0.1
@@ -365,18 +401,27 @@ end
 -- SHOWING STATE
 --------------------------------------------------------------------------------
 
+-- How much of the day's strength training is used up. (Said in plain words, user 2026-12-26: "i dont think the tutorial explains
+-- what CN today is supposed to mean"; it was "CN today: 0.000 / 4.00 EV".)
+local function dayShare(state: TrainingRemotes.MenuState): string
+	return if state.evToday and state.evCap > 0
+		then string.format("%d%%", math.floor(math.clamp(state.evToday / state.evCap, 0, 1) * 100 + 0.5)) else "?"
+end
+
 local function todayText(state: TrainingRemotes.MenuState): string
-	local ev = if state.evToday then string.format("%.3f", state.evToday) else "?"
+	if not state.cnAvailable then
+		local left = 86400 - os.time() % 86400 -- (the new day: midnight UTC)
+		return string.format("Your Competition Number can go up again in %dh %dm.\nTechnique training and meets still work!",
+			left // 3600, left % 3600 // 60)
+	end
 	local hours = state.liftHoursToday
 	local liftHours = if hours and hours[chosenLift] then string.format("%.2f h", hours[chosenLift]) else "?"
 
 	return string.format(
-		"CN today: %s / %.2f EV (all lifts)  |  %s today: %s%s",
-		ev,
-		state.evCap,
+		"Trained today: %s  (at 100%% you're burnt out until tomorrow)  |  %s: %s",
+		dayShare(state),
 		chosenLift,
-		liftHours,
-		if state.cnAvailable then "" else "\nDaily CN limit reached. CN returns at 00:00 UTC."
+		liftHours
 	)
 end
 
@@ -456,7 +501,7 @@ refreshMenu = function()
 		setChosen(button, mode == chosenMode)
 	end
 	categoryButtons.CN.Text = if state and not state.cnAvailable
-		then "CN\n(daily limit reached)"
+		then "Comp Number\n(burnt out today)"
 		else "Competition Number"
 
 	for lift, button in pairs(liftButtons) do
@@ -478,6 +523,9 @@ refreshMenu = function()
 
 	local choice = describeChoice(chosenMode, chosenLift, if technique then chosenPrimary else nil)
 	choiceLabel.Text = "Your choice: " .. choice
+	-- (both stats named: one line more, or the last words were cut)
+	choiceLabel.Size = UDim2.new(1, 0, 0, if technique then 48 else 28)
+	todayLabel.Size = UDim2.new(1, 0, 0, 40)
 
 	if state then
 		titleLabel.Text = if state.stationId
@@ -492,23 +540,33 @@ refreshMenu = function()
 			else todayText(state)
 		techniqueLabel.Text = techniqueText(state)
 		techniqueLabel.Visible = not practice and (technique or isTrainingTechnique(state))
-		stopButton.Visible = state.occupying
+		-- (nothing to stop while they are still choosing: then EXIT leaves the rack)
+		stopButton.Visible = state.occupying and state.sessionState ~= "Selecting"
 	end
 
 	startButton.AutoButtonColor = not (technique and chosenPrimary == nil)
 	startButton.BackgroundTransparency = if technique and chosenPrimary == nil then 0.5 else 0
 
-	-- The panel fits what is showing (the technique rows come and go), staying centred.
-	local content = panel:FindFirstChild("Content", true)
-	if content then
+	-- The panel fits what is showing (the technique rows come and go), staying centred. (A phone's is as tall as the taller of
+	-- its two sides, and a notice takes the place of what is being trained now.)
+	currentLabel.Visible = not (TOUCH and noticeLabel.Visible)
+	local tallest = 0
+	for _, name in ipairs({ "Content", "Side" }) do
+		local column = panel:FindFirstChild(name, true)
+		if column == nil then
+			continue
+		end
 		local height, count = CONTENT_PADDING, 0
-		for _, child in ipairs(content:GetChildren()) do
+		for _, child in ipairs(column:GetChildren()) do
 			if child:IsA("GuiObject") and child.Visible then
 				height += child.Size.Y.Offset
 				count += 1
 			end
 		end
-		panel.Size = UDim2.fromOffset(PANEL_WIDTH, height + LIST_GAP * math.max(0, count - 1))
+		tallest = math.max(tallest, height + LIST_GAP * math.max(0, count - 1))
+	end
+	if tallest > 0 then
+		panel.Size = UDim2.fromOffset(if TOUCH then PHONE_WIDTH else PANEL_WIDTH, tallest)
 	end
 end
 
@@ -529,6 +587,18 @@ local function showNotice(notice: string?)
 	end
 end
 
+-- The coach explains the day's limit, once ever (the server says when; the panel is open, set to technique as he points at it).
+local function explainBurntOut()
+	task.spawn(function()
+		while CoachLesson.isOpen() do
+			task.wait(0.2)
+		end
+		chosenMode = "Technique"
+		refreshMenu()
+		CoachLesson.play(TutorialConfig.Lessons.BurntOut)
+	end)
+end
+
 local function onState(state: TrainingRemotes.MenuState)
 	lastState = state
 
@@ -547,15 +617,16 @@ local function onState(state: TrainingRemotes.MenuState)
 
 	-- While practising, the PRACTICE card is the player's screen.
 	local practising = state.sessionState == "Practising"
+	-- (a new player's first day has its own card there, UI/Tutorial)
 	statusBar.Visible = state.occupying and not state.open and not practising
+		and Players.LocalPlayer:GetAttribute("TutorialStep") == nil
 	statusBar.Text = string.format(
-		"%s\n%sCN today: %s / %.2f EV  \u{2014}  hold [E] at your rack for the menu",
+		"%s\n%sTrained today: %s  \u{2014}  " .. (if TOUCH then "hold your rack's button for the menu" else "hold [E] at your rack for the menu"),
 		if state.sessionState == "Training"
 			then describeChoice(state.mode, state.lift, state.primary)
 			else state.statusLine,
 		if isTrainingTechnique(state) then "Technique increasing: " .. sessionGainsText(state) .. "\n" else "",
-		if state.evToday then string.format("%.3f", state.evToday) else "?",
-		state.evCap
+		dayShare(state)
 	)
 
 	if state.notice then
@@ -575,6 +646,9 @@ local function onState(state: TrainingRemotes.MenuState)
 	end
 
 	refreshMenu()
+	if state.burntOut then
+		explainBurntOut()
+	end
 end
 
 --------------------------------------------------------------------------------

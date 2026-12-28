@@ -271,7 +271,8 @@ end
 -- The on-screen thumbstick and jump button: gone during a lift, so a tap anywhere reaches the minigame and nothing covers it.
 local function setTouchControls(enabled: boolean)
 	if UserInputService.TouchEnabled then
-		GuiService.TouchControlsEnabled = enabled
+		-- (never in the opening dream: a film, client World/DreamScene)
+		GuiService.TouchControlsEnabled = enabled and Players.LocalPlayer.PlayerGui:FindFirstChild("Dream") == nil
 	end
 end
 
@@ -364,6 +365,11 @@ local function onPresentPhase(payload: any)
 	setTouchControls(false)
 
 	local challenge = payload.challenge
+	-- (a new player's dream shows the huge bar's number, never their own light weight: World/DreamScene)
+	local dreamKg = Players.LocalPlayer:GetAttribute("DreamShownKg")
+	if typeof(dreamKg) == "number" then
+		challenge.attemptWeightKg = dreamKg
+	end
 	LiftJuice.beginPhase(challenge.phase, challenge.intensityPercent)
 
 	setBanner(
@@ -426,7 +432,7 @@ local function onPresentPhase(payload: any)
 		]]
 		local hooks: TypingUI.Hooks? = nil
 		if LetterPad.isWanted() then
-			-- A phone's own keyboard is too small to type on in time (user 2026-11-05).
+			-- No typing on a phone: four big letters (user 2026-12-27).
 			LetterPad.start(TypingUI.registerToken)
 			hooks = { onHit = LetterPad.hit, onMiss = LetterPad.miss, onNext = LetterPad.next }
 		else
@@ -505,7 +511,7 @@ local function onAnnounceAttemptResult(payload: any)
 	setStatus(string.format(
 		"%s  %.1f kg  (%.0f%%)%s",
 		payload.liftName,
-		payload.attemptWeightKg,
+		(Players.LocalPlayer:GetAttribute("DreamShownKg") :: number?) or payload.attemptWeightKg,
 		payload.attemptPercent * 100,
 		if payload.failedPhase then "  -  failed " .. payload.failedPhase else ""
 	))

@@ -136,6 +136,28 @@ local function isIn(person: Person, at: Vector3, more: number): boolean
 	return math.abs(off.Y) < person.tall + more and Vector2.new(off.X, off.Z).Magnitude < person.wide + more
 end
 
+-- Everyone about but the player's own body, `skip` left out: `room(spot)` = the studs from there to the nearest one's edge.
+-- (someone on their way counts where they are going too: the coach walked right into the picture, Studio 2026-12-26)
+function SceneCamera.people(skip: { Instance }): (Vector3) -> number
+	local people = peopleAbout()
+	return function(spot: Vector3): number
+		local least = 99
+		for _, person in ipairs(people) do
+			if person.root.Parent and not table.find(skip, person.model :: Instance) then
+				local off = spot - person.root.Position
+				if math.abs(off.Y) < 12 then
+					least = math.min(least, Vector2.new(off.X, off.Z).Magnitude - person.wide)
+				end
+				local goes = person.model:GetAttribute("WalksTo")
+				if typeof(goes) == "Vector3" and math.abs(spot.Y - goes.Y) < 12 then
+					least = math.min(least, Vector2.new(spot.X - goes.X, spot.Z - goes.Z).Magnitude - person.wide)
+				end
+			end
+		end
+		return least
+	end
+end
+
 -- Whether someone stands on the straight way from `a` to `b` (the player's own body does not count).
 local function someoneBetween(a: Vector3, b: Vector3, people: { Person }): boolean
 	local steps = math.clamp(math.ceil((b - a).Magnitude), 1, 28)
@@ -286,6 +308,14 @@ function SceneCamera.take(view: View): (number, number?) -> ()
 		keepLensClear(letGoSeconds + 4, people)
 	end
 	return giveBack
+end
+
+-- New people have come into the scene since its shot began: they too stay clear of the lens (a spotter running in filled the
+-- whole picture, bench miss in Studio 2026-12-26).
+function SceneCamera.someoneCame()
+	if shot then
+		keepLensClear(60, peopleAbout())
+	end
 end
 
 -- What is on the screen now, a scene's shot included: for a scene that starts from there instead of cutting.

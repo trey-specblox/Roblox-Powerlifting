@@ -28,7 +28,11 @@
 		pass 4   fill multiplier 1.0 -> 1.5
 		pass 5   fill multiplier 1.5 -> 3.0
 
-	Where that leaves a 100% attempt by a lifter with no Control at all:
+	GENTLER, PASS 6 (user 2026-12-27: "my friends keep struggling at the lifts, even the beginner part so you might have
+	to make it easier"): bar 150 -> 180 px, start 35 -> 45, the marker a fifth slower and turning less often, the drain a
+	quarter smaller. The figures below and in the table are the older pass 5's, kept to go back to.
+
+	Where pass 5 left a 100% attempt by a lifter with no Control at all:
 
 		150 px bar on a 400 px track          (37.5% of the track)
 		marker at 230 px/s, retargeting ~0.9s
@@ -116,9 +120,11 @@ ControlPhaseConfig.TrackHeightPx = 400
 	between 75 and 325. A bar resting at either end still covers the very edge of
 	the track, so no marker position is unreachable.
 
-	History: 80 px (pass 1), 110 px (pass 2).
+	PASS 6 (2026-12-27): 180 px, 45% of the track.
+
+	History: 80 px (pass 1), 110 px (pass 2), 150 px (pass 3).
 ]]
-ControlPhaseConfig.BarHeightPx = 150
+ControlPhaseConfig.BarHeightPx = 180
 
 --[[
 	BAR PHYSICS.
@@ -154,7 +160,7 @@ ControlPhaseConfig.FixedTimestepSeconds = 1 / 60
 	without being enough to coast on.
 ]]
 ControlPhaseConfig.MaxProgress = 100
-ControlPhaseConfig.StartingProgress = 35
+ControlPhaseConfig.StartingProgress = 45
 
 --[[
 	PLAYTEST PASS 5: meter charge speed, doubled again.
@@ -240,7 +246,7 @@ end
 --[[
 	The shared profile. PROVISIONAL playtest values.
 
-	Resulting experience at Control 0:
+	Experience at Control 0 BEFORE pass 6 (2026-12-27, gentler):
 
 		diff  marker   retarget  hold   drain   fail-from   min % on
 		       px/s        s       s    pts/s    start s     target
@@ -258,7 +264,7 @@ end
 ]]
 local defaultProfile: ParameterMapper.MinigameSpec = {
 	--[[
-		Success marker travel speed. The GAME_DESIGN.md anchors, used exactly.
+		Success marker travel speed: the GAME_DESIGN.md anchors (100 / 180 / 280 / 400), a fifth slower since pass 6.
 
 		NOTE: there is deliberately no fromTechnique curve here. The Control stat
 		must not slow the marker down, because marker speed is the one thing that
@@ -268,12 +274,12 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	markerSpeed = {
 		fromDifficulty = linear({
-			{ x = 0, y = 70 },
-			{ x = 20, y = 100 },
-			{ x = 50, y = 180 },
-			{ x = 80, y = 280 },
-			{ x = 95, y = 400 },
-			{ x = 100, y = 450 },
+			{ x = 0, y = 50 },
+			{ x = 20, y = 75 },
+			{ x = 50, y = 140 },
+			{ x = 80, y = 225 },
+			{ x = 95, y = 320 },
+			{ x = 100, y = 360 },
 		}),
 		minimum = 40,
 	},
@@ -281,13 +287,13 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	-- Seconds between the marker choosing a new position. Shorter is harder.
 	retargetInterval = {
 		fromDifficulty = linear({
-			{ x = 0, y = 2.00 },
-			{ x = 20, y = 1.60 },
-			{ x = 50, y = 1.10 },
-			{ x = 65, y = 0.90 },
-			{ x = 80, y = 0.72 },
-			{ x = 95, y = 0.55 },
-			{ x = 100, y = 0.50 },
+			{ x = 0, y = 2.40 },
+			{ x = 20, y = 1.95 },
+			{ x = 50, y = 1.35 },
+			{ x = 65, y = 1.10 },
+			{ x = 80, y = 0.88 },
+			{ x = 95, y = 0.68 },
+			{ x = 100, y = 0.62 },
 		}),
 		--[[
 			Above 1.0: better Control means fewer direction changes to react to.
@@ -350,13 +356,13 @@ local defaultProfile: ParameterMapper.MinigameSpec = {
 	]]
 	drainRate = {
 		fromDifficulty = linear({
-			{ x = 0, y = 10 },
-			{ x = 20, y = 13 },
-			{ x = 50, y = 17 },
-			{ x = 65, y = 20 },
-			{ x = 80, y = 23 },
-			{ x = 95, y = 27 },
-			{ x = 100, y = 28 },
+			{ x = 0, y = 6 },
+			{ x = 20, y = 9 },
+			{ x = 50, y = 13 },
+			{ x = 65, y = 15 },
+			{ x = 80, y = 17.5 },
+			{ x = 95, y = 21 },
+			{ x = 100, y = 22 },
 		}),
 		minimum = 2,
 	},

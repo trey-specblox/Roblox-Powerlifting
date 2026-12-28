@@ -84,8 +84,10 @@ local ROCK, EMBER, MOLTEN = rgb(30, 26, 24), rgb(150, 28, 12), rgb(255, 118, 22)
 local SHADOW, BANDAGE, SHADOWRIM = rgb(14, 14, 20), rgb(96, 110, 122), rgb(120, 100, 255) -- Ryo Tachi's set
 local LACQUER, DRUMSKIN, DRUMBRASS, PLUM = rgb(168, 24, 104), rgb(224, 208, 174), rgb(196, 148, 68), rgb(66, 28, 74) -- the Full Volume set
 local NIGHT, GALE, FLAME = rgb(22, 22, 26), rgb(255, 184, 40), rgb(236, 104, 16) -- Haruki Senpu's set
+local REGAL, IVORY = rgb(150, 16, 34), rgb(250, 242, 224) -- Brunhild's set
 local KINGGOLD, CRIMSON = rgb(214, 146, 40), rgb(168, 12, 20) -- Sun Wukong's set
 local WAX, HONEY, LINEN, MEADOW = rgb(232, 180, 88), rgb(246, 158, 24), rgb(228, 214, 182), rgb(84, 134, 66) -- the Golden Hive set
+local SANTA_RED, SNOW, HOLLY, SANTA_GOLD = rgb(150, 16, 26), rgb(214, 212, 208), rgb(14, 78, 44), rgb(218, 158, 60) -- the Winter Crate's Santa set
 local OILCLOTH, SAILCLOTH = rgb(38, 86, 78), rgb(226, 216, 192) -- the Last Ferry set
 local PLANK, ROPE, LANTERN = rgb(66, 48, 36), rgb(110, 84, 56), rgb(255, 186, 84)
 local SEAM = rgb(88, 88, 98) -- the suits' seam lines: a shade off the dark panels (gear v15)
@@ -263,7 +265,7 @@ ShopConfig.Items = {
 	-- THE GOLDEN KING SET (References/Sun Wukong Study.md): king's armour in the shape of gear. Paid by his quest line, never sold.
 	{ id = "wukong_belt", name = "Golden King Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Wukong",
 		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour",
-		colours = { Outer = NIGHT, Lining = NIGHT, Stitch = NIGHT, Lever = STEEL, Text = CRIMSON } },
+		colours = { Outer = CRIMSON, Lining = CRIMSON, Stitch = KINGGOLD, Lever = KINGGOLD, Text = KINGGOLD } },
 	{ id = "wukong_sleeves", name = "Golden King Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Wukong",
 		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "KingArmour", colours = { Body = KINGGOLD, Stripes = CRIMSON, Patch = CRIMSON } },
 	{ id = "wukong_wrist_wraps", name = "Golden King Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Wukong",
@@ -279,6 +281,22 @@ ShopConfig.Items = {
 	{ id = "wukong_form", name = "The White Mane", category = "OUTFITS", model = "MonkeyFire", price = 0, set = "Wukong",
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "KingArmour", props = { "MonkeyFire", "MonkeyTail" },
 		colours = { Shaft = KINGGOLD, Cloth = KINGGOLD, Coat = KINGGOLD } },
+	-- THE WARRIOR QUEEN SET (Brunhild, References/Brunhild Study.md): one set with four modes, its own look and one for each lift
+	-- (GearSkinConfig modes, server GearModes). Paid by her quest line, never sold. No outfit: her four dresses are that.
+	{ id = "brunhild_belt", name = "Warrior Queen Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Brunhild",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "RoseQueen",
+		colours = { Outer = REGAL, Lining = IVORY, Stitch = KINGGOLD, Lever = KINGGOLD, Text = IVORY } },
+	{ id = "brunhild_sleeves", name = "Warrior Queen Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, set = "Brunhild",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "RoseQueen", colours = { Body = REGAL, Stripes = IVORY, Patch = IVORY } },
+	{ id = "brunhild_wrist_wraps", name = "Warrior Queen Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, set = "Brunhild",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "RoseQueen", colours = { Body = REGAL, Tail = REGAL, Stripes = IVORY, Text = IVORY } },
+	{ id = "brunhild_singlet", name = "Warrior Queen Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, set = "Brunhild",
+		rewardOnly = true, keep = true, onlyRarity = "Legendary", skin = "RoseQueen",
+		colours = { Black = REGAL, Red = REGAL, Trim = IVORY, Patch = REGAL, Shorts = REGAL, ShortsRed = REGAL } },
+	{ id = "brunhild_crown", name = "Warrior Queen Crown", category = "ACCESSORIES", model = "QueenCrown", price = 0, set = "Brunhild",
+		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "QueenBraid", "QueenLocks", "QueenCrown" },
+		boost = { text = "+15 technique on the squat", technique = 1.5, lift = "Squat" },
+		colours = { Shell = KINGGOLD, Nose = KINGGOLD } },
 	-- THE GOLDEN HIVE SET (References/Golden Hive Set Design.md): our own character's gear, honeycomb in the shape of each
 	-- piece. Never in a crate: Posy Hexham's quest line pays it.
 	{ id = "hive_belt", name = "Hive Box Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Hive",
@@ -303,6 +321,18 @@ ShopConfig.Items = {
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, skin = "Hive", props = { "GreatDipper" },
 		coat = { main = LINEN, lining = MEADOW, rope = MEADOW, cut = "Major" },
 		colours = { Shaft = WAX, Cloth = HONEY, Coat = LINEN } },
+	-- THE SANTA SET (the user, 2026-12-27: "add Christmas's themed gear as well"): out of the Winter Crate only (PlateDesignConfig), its rare drop
+	-- (the same day: "make the Christmas stuff the legendary rare drop"): a Legendary like the coin crates', and no stronger. Looks: GearSkinConfig.Santa.
+	{ id = "santa_belt", name = "Holly Belt", category = "BELTS", model = "LeverBelt", price = 0, rewardOnly = true, onlyRarity = "Legendary", set = "Santa", skin = "Santa",
+		colours = { Outer = HOLLY, Lining = SANTA_RED, Stitch = SANTA_GOLD, Lever = SANTA_GOLD, Text = SANTA_GOLD } },
+	{ id = "santa_sleeves", name = "Candy Cane Knee Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 0, rewardOnly = true, onlyRarity = "Legendary", set = "Santa",
+		skin = "Santa", colours = { Body = SANTA_RED, Stripes = SNOW, Patch = HOLLY } },
+	{ id = "santa_wrist_wraps", name = "Candy Cane Wrist Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 0, rewardOnly = true, onlyRarity = "Legendary", set = "Santa",
+		skin = "Santa", colours = { Body = SANTA_RED, Tail = SNOW, Stripes = SNOW, Text = HOLLY } },
+	{ id = "santa_singlet", name = "Santa Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 0, rewardOnly = true, onlyRarity = "Legendary", set = "Santa", skin = "Santa",
+		colours = { Black = SANTA_RED, Red = SANTA_RED, Trim = SNOW, Patch = SANTA_RED, Shorts = SANTA_RED, ShortsRed = SANTA_RED } },
+	{ id = "santa_hat", name = "Santa Hat", category = "ACCESSORIES", model = "SantaHat", price = 0, rewardOnly = true, onlyRarity = "Legendary", props = { "SantaHat" },
+		colours = { Shell = SANTA_RED, Nose = SNOW } },
 	-- THE LAST FERRY SET (References/Last Ferry Set Design.md): our own character's gear, made of ferry planks, sailcloth,
 	-- tarred rope and oilcloth. Never in a crate: Halden Reed's quest line pays it.
 	{ id = "ferry_belt", name = "Clinker Belt", category = "BELTS", model = "LeverBelt", price = 0, set = "Ferry",

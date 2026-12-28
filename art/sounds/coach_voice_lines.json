@@ -4253,6 +4253,604 @@
    "ids": {
     "audio": "rbxassetid://74668546593367"
    }
+  },
+  "CoachOwner_DR1": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR1",
+   "text": "This is it! Nationals! You hear that crowd? They came for you!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR1.wav",
+   "seconds": 5.15,
+   "generation": "WPlPurMlAQf3kxLyjpW9",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://89682690601531"
+   }
+  },
+  "CoachOwner_DR2": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR2",
+   "text": "Squat! Watch that white bar! Keep the marker inside it!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR2.wav",
+   "seconds": 4.31,
+   "generation": "CYSd0WkDcVF3gH8dJS7p",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://108263779812563"
+   }
+  },
+  "CoachOwner_DR3": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR3",
+   "text": "Bench! Hit it fast! Fast as you can! Then hold it!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR3.wav",
+   "seconds": 4.1,
+   "generation": "6MZnZyVsP9inspN354tS",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://84870913304071"
+   }
+  },
+  "CoachOwner_DR4": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR4",
+   "text": "Last lift! Make this and you're the champion! Do not stop!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR4.wav",
+   "seconds": 4.92,
+   "generation": "kYOITHoGj7ynKdSJ89TV",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://71645073210219"
+   }
+  },
+  "CoachOwner_DR5": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR5",
+   "text": "Yeah! That's what I'm talking about!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR5.wav",
+   "seconds": 2.98,
+   "generation": "nXs1Uvoeyi71ShQXpyJY",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://89182850814240"
+   }
+  },
+  "CoachOwner_DR6": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR6",
+   "text": "Huge! One lift left! One!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR6.wav",
+   "seconds": 3.28,
+   "generation": "eAXYFRPu2hFiTAEX8G64",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://136773711082437"
+   }
+  },
+  "CoachOwner_DR7": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR7",
+   "text": "Champion! You did it! You did it!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR7.wav",
+   "seconds": 3.7,
+   "generation": "fUh8c602AqrISGTv2NIs",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://114481995464964"
+   }
+  },
+  "CoachOwner_DR8": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR8",
+   "text": "Shake it off! Get back under it! Go!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR8.wav",
+   "seconds": 3.08,
+   "generation": "V98ycHPMgb9HmN8wHj5Q",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://73408142203948"
+   }
+  },
+  "CoachOwner_DR9": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR9",
+   "text": "Kid! Kid! Wake up! It's your first day and you're late!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR9.wav",
+   "seconds": 4.05,
+   "generation": "W5M3q6E0DwHSkuYIsBZ0",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://88772428284912"
+   }
+  },
+  "CoachOwner_DR10": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR10",
+   "text": "There you are! First day! Get in here, let's get you strong!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR10.wav",
+   "seconds": 4.56,
+   "generation": "NEmeHkE1urNeaaASlVs9",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://77931579838416"
+   }
+  },
+  "CoachOwner_DR11": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR11",
+   "text": "You feel that? You just got stronger!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR11.wav",
+   "seconds": 2.75,
+   "generation": "duhx31JFUjCy2enhPX32",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://126022366584876"
+   }
+  },
+  "CoachOwner_DR12": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR12",
+   "text": "This one's on me! Go on, crack it open!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR12.wav",
+   "seconds": 3.23,
+   "generation": "iV3Ds3QKnBnNdonHReCF",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://72828154453513"
+   }
+  },
+  "CoachOwner_DR13": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR13",
+   "text": "You're ready for a real meet! Go sign up!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR13.wav",
+   "seconds": 2.97,
+   "generation": "vTXcNKgesPd8Mz6t2Ju1",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://104846592959208"
+   }
+  },
+  "CoachOwner_DR14": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR14",
+   "text": "What a meet! Now you gotta eat! This steak's on me!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR14.wav",
+   "seconds": 4.24,
+   "generation": "kRlJA6jMjzvQlzedsY55",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://85662756997606"
+   }
+  },
+  "CoachOwner_DR15": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR15",
+   "text": "Our chef cooks 'em all day long! Go say hi!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR15.wav",
+   "seconds": 3.34,
+   "generation": "9HJxUA4WoN4bo8fLAEaq",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://76094007411596"
+   }
+  },
+  "CoachOwner_DR16": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR16",
+   "text": "That's all I got for you! Now go make that dream real!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR16.wav",
+   "seconds": 3.75,
+   "generation": "0IR0H5lo68ffK107KlMv",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://78853671927674"
+   }
+  },
+  "CoachOwner_DR17": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR17",
+   "text": "What is that?! Kid, you're glowing! It's the Golden King!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR17.wav",
+   "seconds": 4.91,
+   "generation": "JwS5OWdu1H8ZZ9oZgdGa",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://102374141954032"
+   }
+  },
+  "CoachOwner_DR18": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR18",
+   "text": "This is how you get strong! Pick a lift, hit start, and your numbers climb the whole time you train!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR18.wav",
+   "seconds": 6.08,
+   "generation": "kK3evBHICatHzxAH0L42",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://81677706274777"
+   }
+  },
+  "CoachOwner_DR19": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR19",
+   "text": "These are your three lifts! Squat, bench and deadlift. That's the most you can lift today, and training pushes them all up!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR19.wav",
+   "seconds": 7.61,
+   "generation": "cglsy6a5edm8phvZcN4d",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://95656347754774"
+   }
+  },
+  "CoachOwner_DR20": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR20",
+   "text": "Add them together and that's your total! In powerlifting, the total is everything!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR20.wav",
+   "seconds": 5.16,
+   "generation": "N3f1UHnnBPp9cAvlPOyr",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://81280875399474"
+   }
+  },
+  "CoachOwner_DR21": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR21",
+   "text": "So here's the goal! Build a bigger total, climb the ranks, get into State, and then? Nationals! Just like your dream!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR21.wav",
+   "seconds": 7.82,
+   "generation": "ROKDopYv8ILRcv9ZtQOZ",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://70620854237146"
+   }
+  },
+  "CoachOwner_DR22": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR22",
+   "text": "Here's why I'm giving you this! Good gear makes every lift easier, and there's a belt in that crate with your name on it!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR22.wav",
+   "seconds": 6.84,
+   "generation": "Am1vRLJC7XrpI5i5ZiCI",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://131473818709762"
+   }
+  },
+  "CoachOwner_DR23": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR23",
+   "text": "Look at that! Wear it whenever you lift! The rarer the gear, the more it helps, and the Shop has plenty more crates!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR23.wav",
+   "seconds": 7.6,
+   "generation": "Lt5paug2hEKIeYkXFRDs",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://110763205389993"
+   }
+  },
+  "CoachOwner_DR24": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR24",
+   "text": "This is where meets happen! Step on a floor and you're in. Your first one is just you and me, so step right up!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR24.wav",
+   "seconds": 7.13,
+   "generation": "AwWOT2M63rD84NIIHAbs",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://114156811602159"
+   }
+  },
+  "CoachOwner_DR25": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR25",
+   "text": "Here's how a meet works! Three lifts, three tries at each one. Your best squat, bench and deadlift make your total!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR25.wav",
+   "seconds": 7.27,
+   "generation": "Pemb5i6OtlKnfcTBk76d",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://107358977721062"
+   }
+  },
+  "CoachOwner_DR26": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR26",
+   "text": "Pick your weight here! It shows how close you are to your max. Start light and get one in the bank!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR26.wav",
+   "seconds": 5.9,
+   "generation": "kYeApcJW0SynpTHs321x",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://103662987776995"
+   }
+  },
+  "CoachOwner_DR27": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR27",
+   "text": "Not sure what to pick? Tap one of these! Safe is one you should make. PR is a brand new best!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR27.wav",
+   "seconds": 6.63,
+   "generation": "yeYyOn99Ok4M6QfsUshs",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://107531010779986"
+   }
+  },
+  "CoachOwner_DR28": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR28",
+   "text": "This is what you get if you make it, and what happens if you don't. Miss all three and your meet is over, so be smart!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR28.wav",
+   "seconds": 7.11,
+   "generation": "1kI24csPWpwJHYMdJH4B",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://98470774639033"
+   }
+  },
+  "CoachOwner_DR29": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR29",
+   "text": "Happy with it? Lock it in! Then we chalk up and go lift!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR29.wav",
+   "seconds": 4.16,
+   "generation": "Rou0oKeuXGXiwxinltpN",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://108886653108776"
+   }
+  },
+  "CoachOwner_DR30": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR30",
+   "text": "Three judges, three lights! Two whites and the lift counts! Now go a little heavier. Only your best one goes in your total!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR30.wav",
+   "seconds": 7.44,
+   "generation": "HfMRujkTEpQGWM0El1qV",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://85840516262473"
+   }
+  },
+  "CoachOwner_DR31": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR31",
+   "text": "And that's a meet! Finishing pays, winning pays more, and nine good lifts out of nine pays extra!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR31.wav",
+   "seconds": 6.89,
+   "generation": "cMPglsHJIVm5RQF1hG1B",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://121664542096735"
+   }
+  },
+  "CoachOwner_DR32": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR32",
+   "text": "Next time you lift against real people! Beat the best lift in this gym at your weight, and that's a gym record! Records pay a bonus!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR32.wav",
+   "seconds": 8.23,
+   "generation": "oLBjPUJECd8qelCO8dXy",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://131697037399614"
+   }
+  },
+  "CoachOwner_DR33": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR33",
+   "text": "There you are! I want you to meet somebody! This is our chef, and nobody cooks a steak like this!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR33.wav",
+   "seconds": 6.64,
+   "generation": "S3RFYetcUs3D0bdN7MlE",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://108054245576682"
+   }
+  },
+  "CoachOwner_DR34": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR34",
+   "text": "Here's why steaks matter! Eat one and your training makes you stronger, faster! More steaks, bigger boost!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR34.wav",
+   "seconds": 7.2,
+   "generation": "pxxklzx21P2JMjyHMoq4",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://134333377339223"
+   }
+  },
+  "CoachOwner_DR35": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR35",
+   "text": "Tell the chef how many you want and how long to cook them. They keep cooking even when you're gone!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR35.wav",
+   "seconds": 5.13,
+   "generation": "ySdk8bIVuIP4zFeOw7lJ",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://118219621647011"
+   }
+  },
+  "CoachOwner_DR36": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR36",
+   "text": "These twenty five are on me! Eat up, then go train and watch your numbers fly!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR36.wav",
+   "seconds": 5.35,
+   "generation": "iHSirGTaBt9W3pHtq9pq",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://74573951030302"
+   }
+  },
+  "CoachOwner_DR37": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR37",
+   "text": "One more thing! See the mark over somebody's head? They need a hand! Talk to them, do the job, and get paid!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR37.wav",
+   "seconds": 6.81,
+   "generation": "MNvREslL6DxS5PBilbvP",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://119550021800150"
+   }
+  },
+  "CoachOwner_DR38": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR38",
+   "text": "Competition Number makes your max go up! Technique makes the bar easier to control! Practice is for trying a lift, just for fun!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR38.wav",
+   "seconds": 8.0,
+   "generation": "OSXpcqhXdfBSfjpujE4r",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://122283141204724"
+   }
+  },
+  "CoachOwner_DR39": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR39",
+   "text": "This is how well you lift! Better technique makes every lift easier to control, so train it when a weight feels wild!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR39.wav",
+   "seconds": 7.46,
+   "generation": "c8I1la9CUv1SCxMh7pg2",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://86353017827347"
+   }
+  },
+  "CoachOwner_DR40": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR40",
+   "text": "Still got questions? My office is in the main hall, on the left! Come see me, and I'll tell you about anything in this game!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR40.wav",
+   "seconds": 7.17,
+   "generation": "drRi93VTgS7vAzpvaD8i",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://82927956859337"
+   }
+  },
+  "CoachOwner_DR41": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR41",
+   "text": "This is your bodyweight, and that's your weight class! You only go up against lifters your own size, so everybody's got a shot!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR41.wav",
+   "seconds": 7.39,
+   "generation": "ySQgC7rm2TFv9hk9TRIF",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://72337759271738"
+   }
+  },
+  "CoachOwner_DR42": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR42",
+   "text": "Want to get bigger? Press this and pick a heavier class! Every time you train, you grow a little. A bigger body can lift a whole lot more!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR42.wav",
+   "seconds": 8.43,
+   "generation": "mumTnythBrvv7nzPQybV",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://92908409501566"
+   }
+  },
+  "CoachOwner_DR43": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR43",
+   "text": "Whoa, hold up, champ! You're burnt out for today! Your body can't get any stronger from this until tomorrow. That was a great day of work!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR43.wav",
+   "seconds": 8.56,
+   "generation": "LQA3YvbYkBweo0Gww4Do",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://112828825474048"
+   }
+  },
+  "CoachOwner_DR44": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR44",
+   "text": "But you're not done! Stay at the rack and train your technique! Pick it right here. It never burns you out, and it makes every lift easier!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR44.wav",
+   "seconds": 8.15,
+   "generation": "f7j6kMJS0ZxShCRUhZST",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://89299299830282"
+   }
+  },
+  "CoachOwner_DR45": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR45",
+   "text": "Or go lift in a meet! You can do as many as you want, and every single one pays you more money! So, what's it going to be?",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR45.wav",
+   "seconds": 7.83,
+   "generation": "bLB1dk9T4nDFVqZCdeAJ",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://96205358877343"
+   }
+  },
+  "CoachOwner_DR46": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR46",
+   "text": "Did you see that gold one with the question marks? That's a legendary! They're super rare, and when you finally get one, trust me, you'll know!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR46.wav",
+   "seconds": 8.24,
+   "generation": "wadYV4mHfmWGjub5gl73",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://124950994458763"
+   }
   }
  }
 }

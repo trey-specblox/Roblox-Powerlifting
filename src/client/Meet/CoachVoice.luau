@@ -182,6 +182,11 @@ function CoachVoice.sayMine(text: string?): boolean
 	return CoachVoice.sayText(active, text)
 end
 
+-- Whether a coach is speaking now.
+function CoachVoice.isTalking(): boolean
+	return sound ~= nil and sound.IsPlaying
+end
+
 -- Stops the coach mid-line (a dialogue closed).
 function CoachVoice.stop()
 	playing += 1

@@ -15,7 +15,7 @@ local GymRecordsConfig = {}
 GymRecordsConfig.Records = { "Squat", "Bench", "Deadlift", "Total" }
 
 -- CHANGING THESE NAMES STARTS THE WALL FROM EMPTY (the old records stay in the old store).
-GymRecordsConfig.Store = "GymRecords"
+GymRecordsConfig.Store = "GymRecords_2" -- (reset 2026-12-27 with every save: PlayerDataService; before: "GymRecords")
 GymRecordsConfig.Key = "AllClasses" -- one key holds every class (records are rare, so one key is plenty)
 
 -- In Studio with API access on, the store uses this name in front, so test runs never reach the live wall.

@@ -1,0 +1,35 @@
+{
+ "about": "The head referee's commands (user 2026-12-26: \"you should be able to hear SQUAT, RACK, and START, PRESS, RACK, and DOWN\"),",
+ "images": {
+  "Referee_Squat": {
+   "ids": {
+    "image": "rbxassetid://103104964471236"
+   },
+   "file": "art/sounds/referee/SQUAT.wav"
+  },
+  "Referee_Rack": {
+   "ids": {
+    "image": "rbxassetid://106035806275189"
+   },
+   "file": "art/sounds/referee/RACK.wav"
+  },
+  "Referee_Start": {
+   "ids": {
+    "image": "rbxassetid://92502916099428"
+   },
+   "file": "art/sounds/referee/START.wav"
+  },
+  "Referee_Down": {
+   "ids": {
+    "image": "rbxassetid://97053135749300"
+   },
+   "file": "art/sounds/referee/DOWN.wav"
+  },
+  "Referee_Press": {
+   "ids": {
+    "image": "rbxassetid://92150912363280"
+   },
+   "file": "art/sounds/referee/PRESS.wav"
+  }
+ }
+}

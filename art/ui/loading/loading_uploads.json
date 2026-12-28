@@ -1,0 +1,82 @@
+{
+ "about": "The loading screen's pictures (the six thumbnails at 1920 x 1080) and its bar (render_loading_barbell_01.py): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Loading_Wukong": {
+   "file": "art/ui/loading/loading_wukong_cloud_01.png",
+   "ids": {
+    "image": "rbxassetid://88880487106717"
+   }
+  },
+  "Loading_Physique": {
+   "file": "art/ui/loading/loading_physique_mirror_01.png",
+   "ids": {
+    "image": "rbxassetid://79931448359075"
+   }
+  },
+  "Loading_Bench": {
+   "file": "art/ui/loading/loading_bench_03.png",
+   "ids": {
+    "image": "rbxassetid://83082289374845"
+   }
+  },
+  "Loading_OwnHands": {
+   "file": "art/ui/loading/loading_own_hands_02.png",
+   "ids": {
+    "image": "rbxassetid://118097363731948"
+   }
+  },
+  "Loading_Squat": {
+   "file": "art/ui/loading/loading_austin_squat_02.png",
+   "ids": {
+    "image": "rbxassetid://94366991356446"
+   }
+  },
+  "Loading_Roar": {
+   "file": "art/ui/loading/loading_austin_roar_01.png",
+   "ids": {
+    "image": "rbxassetid://132965606568963"
+   }
+  },
+  "Loading_Barbell1": {
+   "file": "art/ui/loading/loading_barbell_1.png",
+   "replaced": [
+    {
+     "image": "rbxassetid://126434364566241"
+    }
+   ],
+   "ids": {
+    "image": "rbxassetid://123392372317262"
+   }
+  },
+  "Loading_Barbell2": {
+   "file": "art/ui/loading/loading_barbell_2.png",
+   "ids": {
+    "image": "rbxassetid://99749317678110"
+   }
+  },
+  "Loading_Barbell3": {
+   "file": "art/ui/loading/loading_barbell_3.png",
+   "ids": {
+    "image": "rbxassetid://98269369824588"
+   }
+  },
+  "Loading_Barbell4": {
+   "file": "art/ui/loading/loading_barbell_4.png",
+   "ids": {
+    "image": "rbxassetid://135970367096916"
+   }
+  },
+  "Loading_Loop": {
+   "file": "art/ui/loading/loading_loop_01.png",
+   "ids": {
+    "image": "rbxassetid://112708950483630"
+   }
+  },
+  "Loading_Loop_2": {
+   "file": "art/ui/loading/loading_loop_02.png",
+   "ids": {
+    "image": "rbxassetid://104148165610964"
+   }
+  }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "about": "Deep Freeze's frozen air (client World/PlateAura, user 2026-12-27). Pictures: art/scripts/make_frost_aura_01.py. Sound: ElevenLabs sound effects v3 (loop), made louder.",
+ "images": {
+  "Frost_Mist": {
+   "file": "art/ui/frost/frost_mist.png",
+   "ids": {
+    "image": "rbxassetid://133383456119199"
+   }
+  },
+  "Frost_Roll": {
+   "file": "art/ui/frost/frost_roll.png",
+   "ids": {
+    "image": "rbxassetid://77861552464190"
+   }
+  },
+  "Frost_Fern": {
+   "file": "art/ui/frost/frost_fern.png",
+   "ids": {
+    "image": "rbxassetid://95039734846986"
+   }
+  }
+ },
+ "sounds": {
+  "Frost_Air": {
+   "file": "art/sounds/frost/frozen_air_loop_01.wav",
+   "ids": {
+    "audio": "rbxassetid://123584297503601"
+   }
+  }
+ }
+}

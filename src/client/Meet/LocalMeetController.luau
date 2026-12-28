@@ -42,6 +42,7 @@ local MockMeetController = require(script.Parent:WaitForChild("MockMeetControlle
 local LocalMeetLobbyUI = require(script.Parent:WaitForChild("LocalMeetLobbyUI"))
 local LocalMeetAwards = require(script.Parent:WaitForChild("LocalMeetAwards"))
 local LocalMeetWarmUpUI = require(script.Parent:WaitForChild("LocalMeetWarmUpUI"))
+local FirstMeetLesson = require(script.Parent:WaitForChild("FirstMeetLesson"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
 local MeetLensClear = require(script.Parent:WaitForChild("MeetLensClear"))
 local MeetChalkShot = require(script.Parent:WaitForChild("MeetChalkShot"))
@@ -235,6 +236,8 @@ function LocalMeetController.start()
 	remotes.state.OnClientEvent:Connect(MeetRitualShot.onState)
 	-- The lifter's turn on their own screen: the camera and the card.
 	remotes.state.OnClientEvent:Connect(MeetLiftMoment.onState)
+	-- A new player's first meet: the Gym Owner explains what is on the screen.
+	remotes.state.OnClientEvent:Connect(FirstMeetLesson.onState)
 	-- (and your coach never in front of them)
 	MeetLensClear.start()
 	remotes.state.OnClientEvent:Connect(function(state: any)

@@ -3966,6 +3966,19 @@ local function addItem(data: ProfileData, record: any): string?
 	return id
 end
 
+-- THE FIRST DAY's gifts (TutorialConfig.Gift, GAME_DESIGN §52): an unopened crate, or one plate of `steaks` cooked steaks.
+-- SERVER-ONLY: TutorialService decides them, once per step. Returns the item's id, or nil when nothing was added.
+function ProfileOperations.giveCrateItem(data: ProfileData, crateId: string): string?
+	return if isItemId(crateId) then addItem(data, { type = "Crate", crate = crateId }) else nil
+end
+
+function ProfileOperations.giveFoodItem(data: ProfileData, steaks: number): string?
+	if not KitchenConfig.isSteakCount(steaks) then
+		return nil
+	end
+	return addItem(data, { type = "Food", food = "Steak", count = steaks, hours = KitchenConfig.BoostHours })
+end
+
 --[[
 	Collects the finished cook from the chef into the inventory as a food item (user 2026-11-24: "walk up to the chef and
 	ask for their food then it appears in their Inventory") and empties the cooker. Returns the outcome and the item's id.
@@ -4157,6 +4170,20 @@ function ProfileOperations.crateOfItem(data: ProfileData, id: string): string?
 		return item.crate
 	end
 	return nil
+end
+
+-- Uses up one of crate item `id` without giving anything: PlateOperations.openCrate gives a season crate's prize itself.
+function ProfileOperations.useCrateItem(data: ProfileData, id: string): boolean
+	if ProfileOperations.crateOfItem(data, id) == nil then
+		return false
+	end
+	local _, items = itemsOf(data)
+	local item = items[id]
+	item.qty -= 1
+	if item.qty < 1 then
+		items[id] = nil
+	end
+	return true
 end
 
 -- Opens one of crate item `id`: uses it up and adds `piece` (rolled by the server from that crate). Only "Opened" writes.
@@ -4704,6 +4731,32 @@ local function giveGrants(data: ProfileData, grants: { DailyRewardConfig.Grant }
 			addItem(data, { type = "Crate", crate = grant.crate })
 		end
 	end
+end
+
+-- Gives a list of grants (the battle pass, PassOperations): "Given", "Full" (no room for its crates: nothing given) or
+-- "Rejected". SERVER-ONLY: the grants come from the game's own config, "Random" crates already picked.
+function ProfileOperations.giveRewards(data: ProfileData, grants: { DailyRewardConfig.Grant }, nowUnix: number): string
+	if not grantsUsable(grants) or not isFiniteNumber(nowUnix) or nowUnix < 0 or walletOf(data) == nil
+		or usableDailyRewards(data) == nil then
+		return "Rejected"
+	end
+	if not roomForItems(data, itemGrantsIn(grants)) then
+		return "Full"
+	end
+	giveGrants(data, grants, nowUnix)
+	return "Given"
+end
+
+-- Gives a title kept as a feat (RankConfig.isFeat). True when they have it now, already owned included.
+function ProfileOperations.grantFeat(data: ProfileData, id: string, nowUnix: number): boolean
+	local ranks = usableRanks(data)
+	if ranks == nil or not RankConfig.isFeat(id) or not isFiniteNumber(nowUnix) or nowUnix < 0 then
+		return false
+	end
+	if not isFiniteNumber(ranks.feats[id]) then
+		ranks.feats[id] = math.floor(nowUnix)
+	end
+	return true
 end
 
 --[[

@@ -351,6 +351,10 @@ local STATE_ORDER = { Ready = 1, Active = 2, Offer = 3, Shut = 4, Paid = 5 }
 
 -- "SUPPLEMENT BAR": the room's label, or its name with its words apart.
 local function roomWords(room: string): string
+	local outside = GymPeopleConfig.Places[room]
+	if outside then
+		return outside.label
+	end
 	local label = StarterGymConfig.roomLabel(room)
 	return if label == string.upper(room) then string.upper((string.gsub(room, "(%l)(%u)", "%1 %2"))) else label
 end

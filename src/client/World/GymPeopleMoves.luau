@@ -65,6 +65,88 @@ end
 
 local MOVES: { [string]: Move } = {}
 
+-- What a person works with stands in a model of its own beside them ("Ryo_StrawTop"), held to their still root by welds. On
+-- this screen its pieces can be moved together: `turn` (in the world) on top of where the server put them.
+type Kit = { welds: { { weld: Weld, home: CFrame } }, root: BasePart }
+local kits: { [BasePart]: { [string]: Kit } } = {}
+local function kitOf(figure: Figure, item: string): Kit?
+	local mine = kits[figure.root]
+	if mine == nil then
+		mine = {}
+		kits[figure.root] = mine
+		figure.root.Destroying:Once(function()
+			kits[figure.root] = nil
+		end)
+	end
+	local kit = mine[item]
+	if kit == nil then
+		local model = figure.root.Parent
+		local folder = model and model.Parent
+		local group = folder and folder:FindFirstChild((model :: Instance).Name .. "_" .. item)
+		if group == nil then
+			return nil
+		end
+		kit = { welds = {}, root = figure.root }
+		for _, d in ipairs(group:GetDescendants()) do
+			if d:IsA("Weld") then
+				table.insert((kit :: Kit).welds, { weld = d, home = d.C0 })
+			end
+		end
+		if #(kit :: Kit).welds == 0 then
+			return nil
+		end
+		mine[item] = kit
+	end
+	return kit
+end
+local function moveKit(kit: Kit, turn: CFrame)
+	local root = kit.root.CFrame
+	local inside = root:Inverse() * turn * root
+	for _, piece in ipairs(kit.welds) do
+		piece.weld.C0 = inside * piece.home
+	end
+end
+
+-- The floor they stand on.
+local function floorUnder(figure: Figure): number
+	local model = figure.root.Parent
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	return figure.root.Position.Y - figure.root.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 2)
+end
+
+-- A sound of the work, from the person, only when the player is near enough to hear it. Two of each, so they may overlap.
+local voices: { [BasePart]: { [string]: { sounds: { Sound }, turn: number } } } = {}
+local function workSound(root: BasePart, id: string, volume: number, heard: number, speed: number?)
+	local camera = workspace.CurrentCamera
+	if camera == nil or (camera.CFrame.Position - root.Position).Magnitude > heard then
+		return
+	end
+	local mine = voices[root]
+	if mine == nil then
+		mine = {}
+		voices[root] = mine
+		root.Destroying:Once(function()
+			voices[root] = nil
+		end)
+	end
+	local pair = mine[id]
+	if pair == nil then
+		pair = { sounds = {}, turn = 0 }
+		mine[id] = pair
+		for i = 1, 2 do
+			local sound = Instance.new("Sound")
+			sound.Name, sound.SoundId = "Work", id
+			sound.RollOffMode, sound.RollOffMinDistance, sound.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 8, heard
+			sound.Parent = root
+			pair.sounds[i] = sound
+		end
+	end
+	pair.turn = pair.turn % 2 + 1
+	local sound = pair.sounds[pair.turn]
+	sound.Volume, sound.PlaybackSpeed = volume, speed or 1
+	sound:Play()
+end
+
 -- At the front desk: types, reads the screen, and looks up with a wave now and then.
 function MOVES.Desk(figure, t, pose)
 	local wave = during(t, 13, 8, 11.6, 0.6)
@@ -333,8 +415,117 @@ function MOVES.Oath(figure, t, pose)
 end
 
 --[[
+	RYO TACHI (Ichigo) CUTS STRAW (user 2026-12-26: "fill in rooms with stuff that the npcs can be doing"): his great blade in both
+	hands, raised over the right shoulder; one cut through the roll, falling to the left; he holds it, the top slides down the
+	cut and drops; the blade rests on his shoulder while he looks at it, and in a puff the roll is whole again. The cut in the model
+	leans 0.8 up for 1 to his right (build_training_props_01.py: SLOPE), and the blade goes exactly along it. `work` = the middle
+	of the cut. The blade is welded to the right hand (GymPeopleConfig), so the hand is placed for the blade.
+]]
+local CUT_CYCLE, CUT_AT = 11, 2.35
+local CUT_SOUND, LAND_SOUND = "rbxassetid://133351151996270", "rbxassetid://134796503443705"
+local HAND_TILT = math.rad(30) -- (the blade leans this much toward the fingers: GymPeopleConfig's hold has the same)
+local GRIP_APART = 0.78
+local cutDone: { [BasePart]: { cut: boolean, land: boolean, puff: boolean } } = {}
+function MOVES.StrawCut(figure, t, pose)
+	local at = t % CUT_CYCLE
+	local ahead, right = ways(figure)
+	local work = figure.work
+	local chest = ArmReach.chest(figure.root, figure.joints)
+	if work == nil or chest == nil then
+		return
+	end
+	-- the turn of the blade in the plane of the cut: 0 = straight ahead through the roll, + = raised to his right
+	local raise = smooth((at - 0.5) / 1.25)
+	local swing = math.clamp((at - CUT_AT + 0.13) / 0.30, 0, 1)
+	swing = 1 - (1 - swing) * (1 - swing)
+	local home = smooth((at - 4.3) / 1.0) * (1 - smooth((at - 10.0) / 1.0)) -- the blade on his shoulder
+	local guard = math.rad(28)
+	local angle = guard + (math.rad(112) - guard) * raise
+	angle += (math.rad(-34) - angle) * swing
+	local low = 1 - smooth((at - 9.9) / 1.0)
+	if at > 4.3 then
+		angle = math.rad(-34) * (1 - smooth((at - 4.3) / 1.0)) * low + guard * (1 - low)
+	end
+	local lean = (right + V(0, 0.8, 0)).Unit
+	local blade = ahead * math.cos(angle) + lean * math.sin(angle)
+	local edge = ahead * math.sin(angle) - lean * math.cos(angle)
+	-- the right hand's place on the grip: before the belly, up over the right shoulder, through the cut's height, down to the left
+	local cutSpot = figure.root.Position + ahead * 1.62
+	cutSpot = V(cutSpot.X, work.Y, cutSpot.Z)
+	local middle = cutSpot + right * 0.05
+	local up = chest.Position + right * 0.72 + ahead * 0.72 + V(0, 1.18, 0)
+	local down = cutSpot - lean * 0.72 - ahead * 0.10
+	local spot = middle:Lerp(up, raise * (1 - math.min(1, swing * 2)))
+	spot = spot:Lerp(down, math.clamp(swing * 2 - 1, 0, 1) * low)
+	if at > 9.9 then
+		spot = down:Lerp(middle, smooth((at - 9.9) / 1.0))
+	end
+	-- on the shoulder: edge up, the flat on the trap, the grip before the chest
+	if home > 0 then
+		local restBlade = (-ahead * 0.86 + V(0, 0.46, 0) + right * 0.22).Unit
+		local restEdge = V(0, 1, 0)
+		restEdge = (restEdge - restBlade * restEdge:Dot(restBlade)).Unit
+		local restSpot = chest.Position + right * 0.98 + ahead * 1.12 + V(0, 0.22, 0)
+		local from = CFrame.fromMatrix(Vector3.zero, edge, blade)
+		local to = CFrame.fromMatrix(Vector3.zero, restEdge, restBlade)
+		local now = from:Lerp(to, home)
+		edge, blade = now.XVector, now.YVector
+		spot = spot:Lerp(restSpot, home) + (V(0, 0.55, 0) + ahead * 0.35 + right * 0.3) * math.sin(home * math.pi)
+	end
+	local watch = during(t, CUT_CYCLE, 5.2, 9.6, 0.7)
+	local twist = 20 * raise * (1 - swing) - 22 * swing * (1 - home) * low
+	pose({ Waist = V(3 * raise * (1 - swing) - 9 * swing * (1 - home) * low, -twist, 0),
+		Neck = V(-5 - 9 * watch, twist * 0.8 + 5 * watch * math.sin(t * 0.9), 0), LS = V(4, 0, 9), LE = V(14, 0, 0) })
+	local side = blade:Cross(edge).Unit
+	local fingers = edge * math.cos(HAND_TILT) + blade * math.sin(HAND_TILT)
+	ArmReach.place(figure.root, figure.joints, "Right", spot - side * 0.16 - fingers * 0.17, right * 0.9 + DOWN * 0.7, fingers, side)
+	-- (the left hand lets go for the rest on the shoulder)
+	ArmReach.place(figure.root, figure.joints, "Left", spot - blade * GRIP_APART + side * 0.16 - fingers * 0.17, -right * 0.9 + DOWN * 0.7, fingers, -side,
+		1 - smooth(home * 1.6))
+	-- the top: down along the cut, over the edge, onto the floor; whole again in a puff
+	local done = cutDone[figure.root]
+	if done == nil then
+		done = { cut = true, land = true, puff = true }
+		cutDone[figure.root] = done
+		figure.root.Destroying:Once(function()
+			cutDone[figure.root] = nil
+		end)
+	end
+	if at < CUT_AT - 0.3 then
+		done.cut, done.land, done.puff = false, false, false
+	end
+	local top = kitOf(figure, "StrawTop")
+	if top then
+		local since = at - CUT_AT - 0.34
+		if at > 8.6 or since <= 0 then
+			moveKit(top, CFrame.identity)
+		else
+			local slide = math.min(since, 0.42)
+			local move = -lean * (2.6 * slide * slide + 0.15 * slide)
+			local fall = math.max(0, since - 0.42)
+			local hub = work + V(0, 0.68, 0)
+			local drop = math.min(4.2 * fall + 16 * fall * fall, hub.Y + move.Y - floorUnder(figure) - 0.44)
+			local tipped = math.min(1, fall / 0.36)
+			move += V(0, -drop, 0) - right * (1.35 * tipped + 0.12 * smooth((fall - 0.33) / 0.3))
+			moveKit(top, CFrame.new(hub + move) * CFrame.fromAxisAngle(ahead, math.rad(-90) * tipped) * CFrame.new(-hub))
+		end
+	end
+	if not done.cut and at > CUT_AT - 0.26 and at < CUT_AT + 0.3 then
+		done.cut = true
+		workSound(figure.root, CUT_SOUND, 0.55, 60)
+	elseif not done.land and at > CUT_AT + 1.08 and at < CUT_AT + 1.5 then
+		done.land = true
+		workSound(figure.root, LAND_SOUND, 0.4, 45)
+	elseif not done.puff and at > 8.52 and at < 9 then
+		done.puff = true
+		Puff.burst(work + V(0, 0.5, 0), 3.4, 0.16)
+	end
+end
+
+--[[
 	HARUKI SENPU AND HIS TWO COPIES (References/Haruki Senpu (Naruto) Study.md): all three throw punches in time. The lazy one
-	stops and yawns. The keen one goes faster and faster until it bursts; Haruki laughs, folds his hands into the sign, and
+	stops and yawns. Each has a rope-bound post of his own (user 2026-12-26: "that they can be doing"): every fist lands on it, it tips and springs back.
+	The keen one goes faster and faster until it bursts; Haruki laughs, folds his hands into the sign, and
 	there it is again. One clock for all three, so they answer each other.
 ]]
 local COPY_CYCLE = 19
@@ -359,6 +550,44 @@ local function punches(beat: number): Pose
 	out.Waist = V(-4, (if right then 16 else -16) * go, 0)
 	out.Neck = V(2, (if right then -12 else 12) * go, 0)
 	return out
+end
+-- The punching arm really goes to the post (`work` = the middle of its front at chest height), and the post gives. `beat`
+-- as in punches; `share` how much they are at it; `loud` the knock.
+local POST_SOUNDS = { "rbxassetid://107583622325164", "rbxassetid://110762424807906", "rbxassetid://70952970608369" }
+local FIST = 0.30 -- (from the hand's middle to its knuckles)
+local lastPunch: { [BasePart]: number } = {}
+local function hitPost(figure: Figure, beat: number, share: number, loud: number)
+	local work = figure.work
+	local post = kitOf(figure, "PunchPost")
+	local chest = ArmReach.chest(figure.root, figure.joints)
+	if work == nil or chest == nil then
+		return
+	end
+	local ahead, right = ways(figure)
+	local u, count = beat % 1, math.floor(beat)
+	local side = if count % 2 == 0 then 1 else -1
+	local go = if u < 0.28 then smooth(u / 0.28) else 1 - smooth((u - 0.34) / 0.5)
+	if share > 0.5 and go > 0 then
+		local from = chest.Position + right * side * 0.62 + ahead * 1.0 + V(0, 0.25, 0)
+		ArmReach.place(figure.root, figure.joints, if side == 1 then "Right" else "Left",
+			from:Lerp(work + right * side * 0.13 - ahead * FIST, go), right * side * 0.8 + DOWN, ahead, DOWN - right * side * 0.25, smooth(go * 1.5) * share)
+	end
+	if post then
+		-- (it gives at the touch and swings out in half a second)
+		local since = if u >= 0.25 then u - 0.25 else u + 0.75
+		local tip = if share > 0.5 then math.rad(3.2) * math.exp(-since * 5.5) * math.cos(since * 17) else 0
+		local foot = V(work.X, floorUnder(figure), work.Z) + ahead * 0.4
+		moveKit(post, CFrame.new(foot) * CFrame.fromAxisAngle(ahead:Cross(Vector3.yAxis), -tip) * CFrame.new(-foot))
+	end
+	if share > 0.5 and u >= 0.25 and lastPunch[figure.root] ~= count then
+		if lastPunch[figure.root] == nil then
+			figure.root.Destroying:Once(function()
+				lastPunch[figure.root] = nil
+			end)
+		end
+		lastPunch[figure.root] = count
+		workSound(figure.root, POST_SOUNDS[count % 3 + 1], loud, 42, 0.94 + 0.03 * (count % 5))
+	end
 end
 local function fists(figure: Figure, shut: boolean)
 	local model = figure.root.Parent
@@ -392,6 +621,7 @@ function MOVES.Copies(figure, _t, pose)
 	now.Waist += V(5 * laugh + 1.5 * laugh * math.sin(at * 17), -10 * laugh, 0)
 	pose(now)
 	fists(figure, fight > 0.5)
+	hitPost(figure, at * 1.35, fight, 0.30)
 	handSign(figure, sign)
 	if laugh > 0 then
 		-- (a hand on the back of the head)
@@ -418,6 +648,7 @@ function MOVES.CopyLazy(figure, _t, pose)
 	now.LE += V(20 * jump + 70 * yawn, 0, 0)
 	pose(now)
 	fists(figure, work > 0.5)
+	hitPost(figure, at * 1.35 - 0.18, work, 0.16)
 	if yawn > 0 then
 		local head = ArmReach.head(figure.root, figure.joints)
 		if head then
@@ -450,6 +681,7 @@ function MOVES.CopyKeen(figure, _t, pose)
 	now.RS += V(130 * fresh, 0, 12 * fresh)
 	pose(now)
 	fists(figure, fresh < 0.5)
+	hitPost(figure, beat, 1 - fresh, 0.24)
 end
 
 --[[
@@ -494,6 +726,96 @@ function MOVES.CloudFeast(figure, t, pose)
 		-across - ahead * 0.4)
 	ArmReach.place(figure.root, figure.joints, "Left", head.Position - head.RightVector * 0.84 - head.UpVector * 0.40 + head.LookVector * 0.16, DOWN - across * 0.5,
 		head.UpVector + head.RightVector * 0.12, head.RightVector)
+end
+
+--[[
+	BRUNHILD AND HER STONE: the stone twelve men could not carry, on the flat of one hand beside her head like a waiter's tray, the other
+	fist on her hip. She presses it slowly to a straight arm and lets it down again, looks at nobody in particular, yawns behind her
+	free hand with it still up there, and goes on. (References/Brunhild Study.md: the poem's stone.)
+]]
+function MOVES.QueenStone(figure, t, pose)
+	local cycle = 16
+	local at = t % cycle
+	local up = 0
+	for _, moment in ipairs({ 0.3, 3.9, 7.5 }) do
+		up = math.max(up, smooth((at - moment) / 1.5) * smooth((moment + 3.5 - at) / 1.5))
+	end
+	local yawn = during(t, cycle, 11.4, 14.6, 0.8)
+	up = math.max(up, 0.55 * during(t, cycle, 10.9, 15.6, 1.2))
+	local look = math.sin(t * 0.55) * (1 - yawn)
+	pose({ Waist = V(1 + 2 * yawn, 5 * look, 3.5 - 2 * up), Neck = V(1 + 7 * yawn, 16 * look - 6, -3), RS = V(0, 0, 0), RE = V(0, 0, 0) })
+	local ahead, right = ways(figure)
+	local chest = ArmReach.chest(figure.root, figure.joints)
+	local head = ArmReach.head(figure.root, figure.joints)
+	if chest == nil or head == nil then
+		return
+	end
+	local sway = 0.03 * math.sin(t * 1.3)
+	local low = chest.Position + right * 2.18 + ahead * 0.12 + V(0, 0.82, 0)
+	local high = chest.Position + right * 1.78 + ahead * 0.05 + V(0, 2.02, 0)
+	ArmReach.place(figure.root, figure.joints, "Right", low:Lerp(high, up) + right * sway, right * 0.7 + DOWN - ahead * 0.15,
+		(right + ahead * 0.25).Unit, Vector3.yAxis)
+	-- (the free hand: a fist on the hip, then over the yawn)
+	local hip = chest.Position - right * 0.98 + ahead * 0.10 + V(0, -0.86, 0)
+	local mouth = head.Position + head.LookVector * 0.90 - head.UpVector * 0.30 - head.RightVector * 0.06
+	ArmReach.place(figure.root, figure.joints, "Left", hip:Lerp(mouth, yawn), -right * 1.4 - ahead * 0.55 + DOWN * (0.6 * yawn),
+		(right * (0.45 + 0.5 * yawn) + ahead * 0.35 * (1 - yawn) + DOWN * 0.75 * (1 - yawn) + V(0, 0.35 * yawn, 0)).Unit,
+		(right * 0.8 * (1 - yawn) - ahead * yawn + DOWN * 0.1).Unit)
+end
+
+-- At the microphone in the Media Room: talks with one hand, the other on his headphones; leans in; listens and nods; laughs.
+function MOVES.Record(figure, t, pose)
+	local cycle = 15
+	local at = t % cycle
+	local listen = during(t, cycle, 6.4, 10.2, 0.8)
+	local laugh = during(t, cycle, 10.6, 12.6, 0.5)
+	local talk = math.clamp(1 - listen - laugh, 0, 1)
+	pose({ Waist = V(-7 * talk + 3 * listen + 6 * laugh + 1.4 * laugh * math.sin(t * 16), 5 * talk * math.sin(t * 0.9), 0),
+		Neck = V(-3 * talk + 3 * talk * math.sin(t * 5.1) - 5 * listen + 5 * listen * math.abs(math.sin(t * 2.4)) + 10 * laugh,
+			7 * talk * math.sin(t * 1.3), 7 * listen) })
+	local ahead, right = ways(figure)
+	local head, work = ArmReach.head(figure.root, figure.joints), figure.work
+	local chest = ArmReach.chest(figure.root, figure.joints)
+	if head == nil or work == nil or chest == nil then
+		return
+	end
+	-- (the talking hand: open, up from the desk, small beats; on the desk while he listens)
+	local beat = math.sin(t * 4.3) * math.max(0, math.sin(t * 1.1) + 0.3)
+	local desk = work + right * 0.72 + V(0, LIES, 0)
+	local air = chest.Position + ahead * 1.45 + right * (0.72 + 0.22 * math.sin(t * 1.7)) + V(0, -0.05 + 0.20 * beat, 0)
+	ArmReach.place(figure.root, figure.joints, "Right", desk:Lerp(air, talk), right * 0.8 + DOWN,
+		(ahead + V(0, 0.45 * talk, 0) + right * 0.25 * talk).Unit, (DOWN * (1 - talk) - right * 0.8 * talk + V(0, 0.45 * talk, 0)).Unit)
+	-- (the other on the headphone, or on the desk)
+	local ear = head.Position - head.RightVector * 0.86 + head.UpVector * 0.02 + head.LookVector * 0.02
+	local press = math.max(listen, during(t, cycle, 1.0, 3.6, 0.6))
+	ArmReach.place(figure.root, figure.joints, "Left", (work - right * 0.72 + V(0, LIES, 0)):Lerp(ear, press), -right * 0.9 + DOWN * 0.8,
+		(ahead * (1 - press) + head.UpVector * press + ahead * 0.12).Unit, (DOWN * (1 - press) + head.RightVector * press).Unit)
+end
+
+-- In the Classroom: writes in a notebook, looks up at the board, taps the pencil on her chin over it, writes on.
+function MOVES.Study(figure, t, pose)
+	local cycle = 14
+	local at = t % cycle
+	local up = math.max(during(t, cycle, 4.4, 6.4, 0.6), during(t, cycle, 8.6, 12.8, 0.7))
+	local think = during(t, cycle, 9.0, 12.4, 0.7)
+	local writing = 1 - up
+	pose({ Waist = V(-10 * writing, 3 * think, 0), Neck = V(-20 * writing + 5 * up, 8 * up * math.sin(t * 0.8) + 4 * writing, 9 * think) })
+	local ahead, right = ways(figure)
+	local head, work = ArmReach.head(figure.root, figure.joints), figure.work
+	if head == nil or work == nil then
+		return
+	end
+	-- (along a line, and back to the start of the next one; the pencil's point stays on the page)
+	local line = at % 2.2
+	local along = if line < 1.9 then line / 1.9 else 1 - (line - 1.9) / 0.3
+	local scribble = math.sin(t * 23) * 0.022 * writing
+	local page = work + right * (0.10 + 0.42 * along) + ahead * (0.10 - 0.05 * (math.floor(at / 2.2) % 3) + scribble - 0.20) + right * 0.12 + V(0, 0.50, 0)
+	local chin = head.Position + head.LookVector * 0.74 - head.UpVector * 0.62 + head.RightVector * 0.30 + V(0, 0.03 * math.sin(t * 9), 0)
+	ArmReach.place(figure.root, figure.joints, "Right", page:Lerp(chin, think), right * 0.9 + DOWN * 0.8,
+		((ahead * 0.55 - right * 0.30 + DOWN * 0.75) * (1 - think) + (V(0, 0.8, 0) - right * 0.7) * think).Unit,
+		((DOWN - right * 0.6) * (1 - think) - (ahead + right * 0.2) * think).Unit)
+	ArmReach.place(figure.root, figure.joints, "Left", work - right * 0.50 - ahead * 0.10 + V(0, LIES + 0.05, 0), -right * 0.8 - ahead * 0.5 + DOWN * 0.3,
+		ahead + right * 0.45, DOWN)
 end
 
 -- Alternate dumbbell curls, palms in, with a breather after eight.
@@ -543,5 +865,7 @@ function MOVES.Plunge(figure, t, pose)
 end
 
 GymPeopleMoves.Moves = MOVES
+-- (for CoachRoomMoves)
+GymPeopleMoves.during, GymPeopleMoves.ways, GymPeopleMoves.workSound = during, ways, workSound
 
 return GymPeopleMoves

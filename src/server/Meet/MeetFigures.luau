@@ -1099,7 +1099,39 @@ function labelTee(figure: Model, torso: BasePart, build: string)
 	end
 end
 
-function MeetFigures.buildSpotter(parent: Instance, skin: Color3, at: Vector3, watching: Vector3): Model?
+-- The spotters on the muscle body (user 2026-12-26: "change the spotters body, i dont want them having cartoon bodies"):
+-- strong meet staff in the red CENTRAL tee, black shorts and black shoes, each with his own hair and face. All three share
+-- ONE body and one set of clothes (made once, then copied), so three spotters cost about what one does.
+local SPOTTER_CLASS = 93
+local SPOTTER_LEVEL = 0.5
+local SPOTTER_WEARS = {
+	cut = "shorts", main = SPOTTER_BLACK, panel = SPOTTER_BLACK, piping = Color3.fromRGB(58, 58, 62),
+	top = { style = "Tee", main = SPOTTER_TEE, trim = Color3.fromRGB(150, 22, 28),
+		-- (art/ui/spotters/spotter_images.json)
+		print = { image = "rbxassetid://85989827211649", aspect = 300 / 1024, width = 0.86, drop = -0.02, lift = 0.012 } },
+	shoes = { Upper = SPOTTER_BLACK, Trim = Color3.fromRGB(70, 70, 74), Sole = Color3.fromRGB(236, 234, 228) },
+}
+local SPOTTER_LOOKS: { PersonLooks } = {
+	{ hair = "63690008", face = "rbxassetid://83017053" } :: any,
+	{ hair = "451221329", face = "rbxassetid://7076053" } :: any,
+	{ hair = "376524487", face = "rbxassetid://31117192" } :: any,
+}
+
+-- `index`: which of the three he is (his hair and face).
+function MeetFigures.buildSpotter(parent: Instance, skin: Color3, at: Vector3, watching: Vector3, index: number?): Model?
+	local look = SPOTTER_LOOKS[((index or 1) - 1) % #SPOTTER_LOOKS + 1]
+	local strong = MeetFigures.person(parent, "Spotter", skin, look, at, watching - at, nil, function(figure: Model): boolean
+		return LifterBodyService.prepareMember(figure, LifterBuild.BuildRules.Spotter, SPOTTER_CLASS, SPOTTER_LEVEL, SPOTTER_WEARS :: any)
+	end)
+	if strong then
+		local humanoid = strong:FindFirstChildOfClass("Humanoid")
+		local root = strong:FindFirstChild("HumanoidRootPart")
+		if humanoid and root and root:IsA("BasePart") then
+			strong:SetAttribute("StandHeight", humanoid.HipHeight + root.Size.Y / 2)
+		end
+		return strong
+	end
+	-- (the muscle body is off or could not be made: the plain figure below)
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = skin
 	description.LeftArmColor = skin

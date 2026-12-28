@@ -4,7 +4,8 @@
 	Server / PlayerData
 
 	The INVENTORY's items (GAME_DESIGN §42): food collected from the chef, medals and trophies. The remotes
-	(InventoryRemotes): read the items, use (eat) one, hold one (HoldService). Other systems that give items (KitchenService collecting food,
+	(InventoryRemotes): read the items, use (eat) one, hold one (HoldService), wear a plate design or a bar skin (PlateOperations;
+	the player attributes PlateDesignConfig.Attribute and BarAttribute tell Training/StationVisuals what their bar gets). Other systems that give items (KitchenService collecting food,
 	meets giving medals and trophies) call InventoryService.changed so the player's screen updates.
 
 	SECURITY: the client only asks; every item is made by the server and using one checks it is theirs
@@ -17,6 +18,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local InventoryRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("InventoryRemotes"))
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService"))
 local HoldService = require(script.Parent:WaitForChild("HoldService"))
+local PlateOperations = require(script.Parent:WaitForChild("PlateOperations"))
+local PlateDesignConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("PlateDesignConfig"))
 
 local InventoryService = {}
 
@@ -33,8 +36,18 @@ local function tooSoon(player: Player): boolean
 	return false
 end
 
+local function showPlates(player: Player)
+	local data = PlayerDataService.getData(player)
+	if data then
+		local view = PlateOperations.view(data)
+		player:SetAttribute(PlateDesignConfig.Attribute, view.worn)
+		player:SetAttribute(PlateDesignConfig.BarAttribute, view.bar)
+	end
+end
+
 -- Tells the player's screen its items changed.
 function InventoryService.changed(player: Player)
+	showPlates(player)
 	if remotes then
 		remotes.changed:FireClient(player, PlayerDataService.getInventory(player))
 	end
@@ -105,6 +118,28 @@ function InventoryService.start()
 			return false, "That can't be held."
 		end
 		return HoldService.hold(player, key)
+	end
+	set.wearPlates.OnServerInvoke = function(player: Player, id: any): (boolean, string, any)
+		if tooSoon(player) or typeof(id) ~= "string" or #id > 40 then
+			return false, "One at a time.", nil
+		end
+		local worn = false
+		PlayerDataService.update(player, function(data)
+			worn = PlateOperations.wear(data, id)
+		end)
+		showPlates(player)
+		return worn, if not worn then "You don't own that." elseif id == "" then "Back to the CENTRAL plates."
+			elseif id == PlateDesignConfig.PlainBar then "Back to the plain steel bar."
+			else "On your bar the next time you step up to one.", PlayerDataService.getInventory(player)
+	end
+	local function joined(player: Player)
+		if PlayerDataService.waitForData(player, 60) then
+			showPlates(player)
+		end
+	end
+	Players.PlayerAdded:Connect(joined)
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(joined, player)
 	end
 	HoldService.start()
 	Players.PlayerRemoving:Connect(function(player)

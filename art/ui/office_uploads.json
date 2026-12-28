@@ -1,0 +1,11 @@
+{
+ "about": "The Gym Owner's office and the coaches' things (GAME_DESIGN 52): upload with art/scripts/upload_group_images.py",
+ "models": {
+  "OwnerOffice_01": {
+   "file": "art/exports/OwnerOffice_01.glb",
+   "ids": {
+    "model": "rbxassetid://80214398201395"
+   }
+  }
+ }
+}

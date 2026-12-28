@@ -7,9 +7,10 @@
 
 	THE LOOK is built from UIStyle (client/UI), the one style of every screen: a
 	navy panel with a title tag ("SQUAT  CONTROL //"), the track in deep navy with
-	a white edge, the player's bar in the lift's colour (squat yellow), the marker
-	white while it is on the bar and red while it is off it (good = white, no
-	lift = red), and the verdict on a white or red slab under the panel.
+	a white edge, the player's bar WHITE and the marker in the lift's colour (squat
+	yellow), red while it is off the bar (2026-12-27: it was the other way round, while
+	the Gym Owner's line, the tutorial's picture and the Index all say "the white bar"),
+	and the verdict on a white or red slab under the panel.
 
 	LAYOUT (user 2026-10-28: "They need to be centered, Bigger, Easier to read"):
 	one composition (the title tag, the panel and the verdict slab under it)
@@ -111,7 +112,8 @@ local SIZES = UIStyle.TextSizes
 -- The control phase is the squat's; liftColourFor picks another lift's colour if
 -- a phase for one is ever added.
 local COLOR_LIFT_DEFAULT = UIStyle.LiftColours.Squat
-local COLOR_MARKER_IN = C.white
+local COLOR_BAR = C.white
+local COLOR_MARKER_IN = COLOR_LIFT_DEFAULT
 local COLOR_MARKER_OUT = C.red
 -- GOOD = white slab with black text, NO LIFT = red slab with white text.
 local COLOR_PASS_SLAB = C.white
@@ -212,14 +214,14 @@ local function build(instructionText: string): Visuals
 		line.BackgroundTransparency = 0.6
 	end
 
-	-- The player's bar, in the lift's colour. Position and height are set per challenge.
-	local bar = UIStyle.frame(track, "Bar", UDim2.fromOffset(0, 0), UDim2.fromOffset(BAR_WIDTH, 80), COLOR_LIFT_DEFAULT)
+	-- The player's bar. Position and height are set per challenge.
+	local bar = UIStyle.frame(track, "Bar", UDim2.fromOffset(0, 0), UDim2.fromOffset(BAR_WIDTH, 80), COLOR_BAR)
 	bar.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.BackgroundTransparency = 0.3
+	bar.BackgroundTransparency = 0.15
 	bar.ZIndex = 2
 	UIStyle.stroke(bar, C.white, 1, 0.2)
 
-	-- The success marker. White while inside the bar, red while outside.
+	-- The success marker. In the lift's colour while inside the bar, red while outside.
 	local marker = UIStyle.frame(track, "Marker", UDim2.fromOffset(0, 0),
 		UDim2.fromOffset(TRACK_WIDTH + MARKER_OVERHANG, MARKER_THICKNESS), COLOR_MARKER_IN)
 	marker.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -433,7 +435,7 @@ function ControlUI.run(challenge: ControlChallengeType, report: Reporter)
 
 	local lift = liftOf(challenge)
 	local liftColour = if lift ~= nil then UIStyle.LiftColours[lift] else COLOR_LIFT_DEFAULT
-	current.bar.BackgroundColor3 = liftColour
+	current.marker.BackgroundColor3 = COLOR_MARKER_IN
 	current.meterFill.BackgroundColor3 = liftColour
 	current.progress.TextColor3 = liftColour
 	current.headline.Text = if lift ~= nil

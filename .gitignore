@@ -20,6 +20,7 @@ ClaudeLogs/
 
 # Reference photos of real products (third-party images; the repo is public)
 /References/Visual Style/Images/
+/References/Thumbnail/
 
 # Python bytecode cache (created when the art/scripts helpers run)
 __pycache__/

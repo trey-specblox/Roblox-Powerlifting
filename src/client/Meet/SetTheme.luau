@@ -126,4 +126,9 @@ function SetTheme.load()
 	end
 end
 
+-- Whether a set's theme is playing on anybody near.
+function SetTheme.isPlaying(): boolean
+	return next(playing) ~= nil
+end
+
 return SetTheme

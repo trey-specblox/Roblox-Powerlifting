@@ -467,6 +467,14 @@ CelebrationConfig.List = {
 	(GymQuestConfig.Lines), never in the spin, never a computer lifter's. No uploaded animation: `acted`.
 ]]
 CelebrationConfig.SetList = {
+	-- The Warrior Queen set (References/Brunhild Study.md: the legend's stone; client Meet/QueenMoves).
+	{
+		id = "TheQueensStone", name = "The Queen's Stone", rarity = "Legendary", seconds = 5.8, kind = "Standing",
+		animationId = "", acted = "TheQueensStone", showsOutfit = true, soundtrack = "rbxassetid://74966829553685", picture = "rbxassetid://113471865903677", source = "The Warrior Queen set", from = "Brunhild",
+		description = "Four spotters stagger in under a boulder. You take it off them with one hand, throw it at the roof, and catch it again on the same hand. The floor does not take it as well as you do. Then you give it back.",
+		events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 246, 244), key = Color3.fromRGB(255, 226, 214), haze = 0.08 } },
+	},
 	-- The Golden King set (References/Sun Wukong Study.md): one shout, and the giant (client Meet/WukongMoves; 15 s and three shouts
 	-- until 2026-12-25, user: "just too long why did he yell three times").
 	{

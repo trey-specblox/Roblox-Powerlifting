@@ -114,6 +114,11 @@ local function bothSides(body: Instance, rest: { [string]: CFrame }, name: strin
 	return out
 end
 
+-- (for what is made round a limb elsewhere: a boot's shaft, server MuscleGown)
+function MuscleGearLimbs.around(body: Instance, rest: { [string]: CFrame }, name: string): { Vector3 }
+	return bothSides(body, rest, name)
+end
+
 -- 2D convex hull (monotone chain); points { x, y }.
 local hull = OutlineMaths.hull
 
@@ -1468,6 +1473,7 @@ function MuscleGearLimbs.sleeve(body: Instance, rest: { [string]: CFrame }, join
 			joints = { armName },
 			helpers = {},
 			triangles = #faces // 4,
+			frame = { at = shoulder, down = down, front = front, outer = lateral },
 		}
 	end
 	-- A LONG SLEEVE'S LOWER HALF: the jogger leg's own tube on the arm (MuscleGearLimbs.knee, kind "arm": the elbow
@@ -1508,6 +1514,7 @@ function MuscleGearLimbs.sleeve(body: Instance, rest: { [string]: CFrame }, join
 		joints = lower.joints,
 		helpers = lower.helpers,
 		triangles = #whole.faces // 4,
+		frame = { at = shoulder, down = down, front = front, outer = lateral },
 	}
 end
 
@@ -1775,14 +1782,17 @@ end
 
 -- ---------------------------------------------------------------- wrist wraps
 
-local WRIST_EASE = 0.030 -- a thick band (user photos: "never a thin ring")
-local WRIST_LIP = 0.010
-local WRIST_ONTO_HAND = 0.30 -- of the hand's length past the wrist (the base of the hand)
-local WRIST_UP_ARM = 0.38 -- of the forearm above the wrist ("well up the forearm")
+local WRIST_EASE = 0.022 -- tight on the wrist (user 2026-12-26 of the loose tube before it: "that is not wrist wraps")
+local WRIST_LIP = 0.008
+local WRIST_ONTO_HAND = 0.07 -- of the hand's length past the wrist: over the joint, not out over the palm (it flared there)
+local WRIST_UP_ARM = 0.36 -- of the forearm above the wrist ("well up the forearm")
+-- Wound round and round, like the real thing: each turn lies on the one before it, its edge a step running slantwise.
+local WRIST_TURNS = 2.7 -- turns seen between the two ends
+local WRIST_LAYER = 0.026 -- how far each turn stands off the one under it
 
 --[[
-	A wrist wrap for `side`. Colours: Body, Stripes (two rings near the edges), Tail (the wrap's loose end, a tab on the
-	back of the wrist with its own edge).
+	A wrist wrap for `side`. Colours: Body, Stripes (one bold line woven along the wrap, so it winds round with it), Seam
+	(the edge of each turn).
 ]]
 function MuscleGearLimbs.wrist(body: Instance, rest: { [string]: CFrame }, joints: Joints, side: string): Cloth?
 	local armName, handName = side .. "LowerArm", side .. "Hand"
@@ -1801,37 +1811,42 @@ function MuscleGearLimbs.wrist(body: Instance, rest: { [string]: CFrame }, joint
 	local pts = piecePoints(body:FindFirstChild(armName), rest[armName])
 	-- (the hand: only its base, where the wrap closes over it; the fist's knuckles would blow the outline up)
 	for _, p in ipairs(piecePoints(handPart, rest[handName])) do
-		if (p - wristAt):Dot(down) < WRIST_ONTO_HAND * handLength + 0.06 then
+		if (p - wristAt):Dot(down) < WRIST_ONTO_HAND * handLength + 0.03 then
 			table.insert(pts, p)
 		end
 	end
 	local sTop = -WRIST_UP_ARM * forearm
 	local sBottom = WRIST_ONTO_HAND * handLength
-	local o = limbOutline(pts, wristAt, down, front, lateral, sTop - 0.09, sBottom + 0.06)
+	local o = limbOutline(pts, wristAt, down, front, lateral, sTop - 0.09, sBottom + 0.03)
 	if o == nil then
 		return nil
 	end
 	local helper = side .. "WristHalf"
 	local len = sBottom - sTop
+	-- (which turn a point is on, counted from the top, and how far down that turn: 0 at its own upper edge, 1 at the next's)
+	local function turn(a: number, s: number): (number, number)
+		local h = (sBottom - s) / len * WRIST_TURNS + (a % TAU) / TAU
+		local whole = math.floor(h)
+		return whole, h - whole
+	end
 	local marks: { Mark } = {
-		{ name = "Tail", field = function(a, s)
-			-- (on the back of the wrist, BACK = TAU / 2 from the front: the wrap's end, from the top band down)
-			local x = wrapAngle(a - math.pi)
-			return math.min(0.55 - math.abs(x), (s - (sTop + 0.16 * len)) , (sTop + 0.62 * len) - s)
+		{ name = "Seam", field = function(a, s)
+			local _whole, f = turn(a, s)
+			return 0.085 - math.min(f, 1 - f)
 		end },
-		{ name = "Stripes", field = function(_a, s)
-			return 0.035 * len - math.min(math.abs(s - (sTop + 0.10 * len)), math.abs(s - (sBottom - 0.10 * len)))
+		{ name = "Stripes", field = function(a, s)
+			local _whole, f = turn(a, s)
+			return 0.13 - math.abs(f - 0.5)
 		end },
 	}
-	local rings = ringsFor(sTop, sBottom, 0.035, WRIST_EASE, WRIST_LIP)
+	local rings = ringsFor(sTop, sBottom, 0.024, WRIST_EASE, WRIST_LIP)
 	local bump = function(a: number, s: number): number
-		-- (the tail stands proud of the band under it)
-		local x = math.abs(wrapAngle(a - math.pi))
-		local inS = (s > sTop + 0.16 * len) and (s < sTop + 0.62 * len)
-		return if inS and x < 0.55 then 0.010 * math.clamp((0.55 - x) / 0.12, 0, 1) else 0
+		-- (each turn: highest at its lower edge, sinking to nothing where the next one covers it)
+		local _whole, f = turn(a, s)
+		return WRIST_LAYER * math.min(1 - f, f / 0.10)
 	end
 	local follow = crossing(0, 2, 1, 0.03, 0.12)
-	local points, faces, colours, followOf = tube(o, wristAt, down, front, lateral, 32, rings, marks, follow, bump)
+	local points, faces, colours, followOf = tube(o, wristAt, down, front, lateral, 36, rings, marks, follow, bump)
 	return {
 		piece = { points = points, faces = faces, colours = colours, follow = followOf },
 		frame = { at = wristAt, down = down, front = front, outer = lateral },

@@ -238,6 +238,9 @@ local function seeSpotter(crew: Crew, spotter: Model)
 	end
 end
 
+-- (the same for another set's men: client Meet/QueenKit; `crew` only needs its `hidden`)
+SenpuKit.hideSpotter, SenpuKit.seeSpotter = hideSpotter, seeSpotter
+
 -- The loader goes up in smoke and `clone` stands there.
 function SenpuKit.takeOver(crew: Crew, index: number, spotter: Model, loud: number?)
 	local clone = crew.clones[index]

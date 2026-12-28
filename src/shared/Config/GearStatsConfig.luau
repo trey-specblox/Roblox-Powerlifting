@@ -147,9 +147,15 @@ GearStatsConfig.Sets = {
 	-- (paid by Sun Wukong's quest line)
 	{ id = "Wukong", name = "GOLDEN KING SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
 		colour = rgb(255, 196, 62) },
+	-- (paid by Brunhild's quest line)
+	{ id = "Brunhild", name = "WARRIOR QUEEN SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
+		colour = rgb(236, 72, 92) },
 	-- (paid by Posy Hexham's quest line)
 	{ id = "Hive", name = "GOLDEN HIVE SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2, questGear = true,
 		colour = rgb(255, 178, 40) },
+	-- (the Winter Crate's rare drop, PlateDesignConfig.Crates; its Santa Hat is looks only and not one of the four)
+	{ id = "Santa", name = "SANTA SET", slots = { "Belt", "KneeSleeves", "WristWraps", "Singlet" }, technique = 2,
+		colour = rgb(255, 84, 84), scene = "SantaFactory" },
 } :: { Set }
 
 -- Gear's total technique training speed on one lift stops here.
@@ -243,6 +249,12 @@ GearStatsConfig.Reel = {
 	TicksPerSecond = 18,
 	-- How long the prize stays under the marker before the result shows.
 	HoldSeconds = 0.9,
+	-- THE GOLD ??? CARD (user 2026-12-26: "make sure the first crate the lifter opens, shows like a legendary item, have it like a
+	-- ??? tho"). Every legendary in a reel is one: a dark shape behind "???". A player's first crate always has two at these
+	-- places. They only flash by while the reel is fast (user 2026-12-27: "i dont like how the first crate opening immeddiately
+	-- holds the legendary in front, it is supposed to just flash by"), and are out of sight long before it stops, so it never
+	-- looks like one was nearly won.
+	Mystery = { Words = "???", Cards = { 12, 21 } },
 }
 
 do

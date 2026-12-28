@@ -50,6 +50,7 @@ local MAX_TITLE_CARDS = 3
 local remotes: RankRemotes.RemoteSet? = nil
 local queue: { RankRemotes.RankNews } = {}
 local busy = false
+local cardUp = false
 local started = false
 -- Things outside this module that must be over first (LocalMeetAwards.isPlaying), registered by init.
 local blockers: { () -> boolean } = {}
@@ -68,6 +69,14 @@ end
 
 function RankMoment.addBlocker(check: () -> boolean)
 	table.insert(blockers, check)
+end
+
+-- A rank or title card is on the screen now (the tutorial steps aside for it) / is up or waits for its turn.
+function RankMoment.showing(): boolean
+	return cardUp
+end
+function RankMoment.waiting(): boolean
+	return busy
 end
 
 local function play(id: string, volume: number)
@@ -512,7 +521,9 @@ local function pump()
 			task.wait(1)
 			if clear() then
 				local news = table.remove(queue, 1)
+				cardUp = true
 				local ok, shown = pcall(show, news)
+				cardUp = false
 				if not ok then
 					warn("[RankMoment] " .. tostring(shown))
 				elseif shown == false then
