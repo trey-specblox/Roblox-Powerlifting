@@ -48,6 +48,7 @@ local InventoryRemotes = require(EconomyFolder:WaitForChild("InventoryRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
@@ -65,15 +66,21 @@ local make = UIFancy.make
 
 local InventoryMenu = {}
 
-local PANEL_WIDTH, PANEL_HEIGHT = 1000, 620
+-- ON A PHONE (Studio 2026-12-28: its slot names came out 6 points high) the panel fills the screen (UIPhone), the tabs and
+-- the names are bigger, the grid has four a row and the equipment figure takes the whole right side.
+local PHONE = UIStyle.isTouchOnly()
+local PANEL_WIDTH, PANEL_HEIGHT = if PHONE then UIPhone.PANEL.X else 1000, if PHONE then UIPhone.PANEL.Y else 620
 -- Under the TELEPORT tab, where GEAR was.
 local TAB_OFFSET_Y = 144
-local LEFT_W = 150
-local GRID_X, GRID_W, GRID_TOP, GRID_H = 172, 474, 40, 362
+local LEFT_W = if PHONE then 206 else 150
+local TAB_TOP, TAB_PITCH, TAB_H = if PHONE then 28 else 40, if PHONE then 55 else 50, if PHONE then 47 else 42
+local GRID_X, GRID_W, GRID_TOP, GRID_H = if PHONE then 230 else 172, if PHONE then 886 else 474, 40, if PHONE then 352 else 362
 -- (three a row, big enough for the item pictures: ItemIconConfig, user 2026-11-29 "inventory item renders")
-local TILE_W, TILE_H, TILE_GAP = 146, 164, 10
-local RIGHT_X = 660
-local DESC_Y = 414
+local TILE_W, TILE_H, TILE_GAP = if PHONE then 208 else 146, if PHONE then 163 else 164, 10
+local NAME_H = if PHONE then 48 else 24 -- (two lines on a phone: a long name on one came out 5 points high)
+local RIGHT_X = if PHONE then 1136 else 660
+local DESC_Y = if PHONE then 402 else 414
+local DESC_W = if PHONE then GRID_W else PANEL_WIDTH - GRID_X - 20
 local CONFIRM_SECONDS = 3
 local FOOD_COLOUR = Color3.fromRGB(255, 150, 90)
 local AWARD_COLOURS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(205, 214, 226), Color3.fromRGB(214, 138, 74) }
@@ -144,6 +151,9 @@ function InventoryMenu.start()
 	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
+	if PHONE then
+		UIPhone.sides(gui, holder)
+	end
 	UIStyle.titleTag(holder, "Tag", "INVENTORY", UDim2.fromOffset(-18, -30), UDim2.fromOffset(260, 52), nil, "star")
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
@@ -173,8 +183,9 @@ function InventoryMenu.start()
 	local categoryButtons: { [string]: TextButton } = {}
 	for index, name in ipairs(CATEGORIES) do
 		local button = make("TextButton", {
-			Name = "Cat_" .. name, Position = UDim2.fromOffset(16, 40 + (index - 1) * 50), Size = UDim2.fromOffset(LEFT_W - 14, 42),
-			BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.body,
+			Name = "Cat_" .. name, Position = UDim2.fromOffset(16, TAB_TOP + (index - 1) * TAB_PITCH), Size = UDim2.fromOffset(LEFT_W - 14, TAB_H),
+			BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(),
+			TextSize = if PHONE then UIPhone.TEXT else SIZES.body,
 			TextColor3 = C.white, Text = name, Parent = body,
 		})
 		UIStyle.stroke(button, C.ink, 2, 0)
@@ -186,14 +197,17 @@ function InventoryMenu.start()
 		categoryButtons[name] = button
 	end
 	local gearToggle = make("TextButton", {
-		Name = "GearToggle", Position = UDim2.fromOffset(16, 40 + #CATEGORIES * 50 + 12), Size = UDim2.fromOffset(LEFT_W - 6, 36),
-		BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.small,
+		Name = "GearToggle", Position = UDim2.fromOffset(16, TAB_TOP + #CATEGORIES * TAB_PITCH + (if PHONE then 8 else 12)),
+		Size = UDim2.fromOffset(LEFT_W - (if PHONE then 14 else 6), if PHONE then 44 else 36),
+		BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(),
+		TextSize = if PHONE then UIPhone.TEXT else SIZES.small,
 		TextColor3 = C.white, Text = "GEAR: ON", Parent = body,
 	})
 	UIStyle.stroke(gearToggle, C.yellow, 1, 0.3)
 
 	------------------------------------------------------------------ MIDDLE: the grid (and the clothes rows)
-	local gridHead = UIStyle.text(body, "GridHead", UDim2.fromOffset(GRID_X, 8), UDim2.fromOffset(GRID_W, 26), SIZES.body, C.white, UIStyle.heading())
+	local gridHead = UIStyle.text(body, "GridHead", UDim2.fromOffset(GRID_X, 8), UDim2.fromOffset(GRID_W, 28),
+		if PHONE then UIPhone.TEXT else SIZES.body, C.white, UIStyle.heading())
 	local grid = make("ScrollingFrame", {
 		Name = "ItemGrid", Position = UDim2.fromOffset(GRID_X, GRID_TOP), Size = UDim2.fromOffset(GRID_W, GRID_H), BackgroundColor3 = C.navyDeep,
 		-- (see-through enough for the faint backpack behind it, UIScreen picture)
@@ -218,12 +232,13 @@ function InventoryMenu.start()
 
 	------------------------------------------------------------------ RIGHT: equipment
 	local equip = make("Frame", { Name = "Equipment", BackgroundTransparency = 1, Position = UDim2.fromOffset(RIGHT_X, 8),
-		Size = UDim2.fromOffset(PANEL_WIDTH - RIGHT_X - 20, DESC_Y - 16), Parent = body })
-	local equipHead = UIStyle.text(equip, "Head", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 26), SIZES.body, C.white, UIStyle.heading())
+		Size = UDim2.fromOffset(PANEL_WIDTH - RIGHT_X - 20, if PHONE then PANEL_HEIGHT - 20 else DESC_Y - 16), Parent = body })
+	local equipHead = UIStyle.text(equip, "Head", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 28), if PHONE then UIPhone.TEXT else SIZES.body, C.white, UIStyle.heading())
 	equipHead.Text = "EQUIPMENT"
 	-- A lifter outline: head, torso, arms, legs, in a soft white line; broad like a powerlifter and as big as the space
 	-- allows (user 2026-11-24: the slots sit on the body, so the body has to be big enough to hold them).
-	local OUTLINE_W, OUTLINE_H = 200, 350
+	local BODY = if PHONE then 1.4 else 1
+	local OUTLINE_W, OUTLINE_H = 200 * BODY, 350 * BODY
 	local outlineLeft = (PANEL_WIDTH - RIGHT_X - 20) / 2 - OUTLINE_W / 2
 	local outlineTop = 34
 	local outline = make("Frame", { Name = "Outline", BackgroundTransparency = 1, Position = UDim2.fromOffset(outlineLeft, outlineTop),
@@ -237,7 +252,7 @@ function InventoryMenu.start()
 	-- area, belts on the waist area, wrist wraps on the wrist area, knee sleeves on the knee area"); the bench shirt, the
 	-- piece with sleeves, on the upper arm. Centres in the outline's own pixels; each label goes above or below its box
 	-- so no two labels touch.
-	local SLOT_SIZE = 60
+	local SLOT_SIZE = if PHONE then 76 else 60
 	local SLOT_SPOTS: { [string]: { centre: Vector2, labelAbove: boolean } } = {
 		Singlet = { centre = Vector2.new(100, 100), labelAbove = true }, -- the chest
 		BenchShirt = { centre = Vector2.new(176, 104), labelAbove = false }, -- the right upper arm
@@ -250,7 +265,11 @@ function InventoryMenu.start()
 	local slotBoxes: { [string]: Frame } = {}
 	for _, slot in ipairs(WornGearConfig.Slots) do
 		local spot = SLOT_SPOTS[slot.id] or { centre = Vector2.new(100, 300), labelAbove = false }
-		local centre = spot.centre
+		local centre = spot.centre * BODY
+		if PHONE and spot.centre.X ~= 100 then
+			-- (a little farther out: their names are wider there)
+			centre += Vector2.new(if spot.centre.X < 100 then -20 else 20, 0)
+		end
 		local box = make("TextButton", { Name = "Slot_" .. slot.id,
 			Position = UDim2.fromOffset(outlineLeft + centre.X - SLOT_SIZE / 2, outlineTop + centre.Y - SLOT_SIZE / 2),
 			Size = UDim2.fromOffset(SLOT_SIZE, SLOT_SIZE), ZIndex = 3,
@@ -258,8 +277,9 @@ function InventoryMenu.start()
 		UIFancy.corner(box, UDim.new(0, 10))
 		UIStyle.stroke(box, C.white, 1.5, 0.4)
 		-- (bigger: the slot names were tiny and touched the boxes, UI study)
-		local label = UIStyle.text(box, "Label", UDim2.new(0, -18, if spot.labelAbove then 0 else 1, if spot.labelAbove then -21 else 3),
-			UDim2.new(1, 36, 0, 18), SIZES.small, C.white, UIStyle.heading())
+		local wide, high = if PHONE then 38 else 18, if PHONE then 26 else 18
+		local label = UIStyle.text(box, "Label", UDim2.new(0, -wide, if spot.labelAbove then 0 else 1, if spot.labelAbove then -high - 3 else 3),
+			UDim2.new(1, wide * 2, 0, high), SIZES.small, C.white, UIStyle.heading())
 		label.Text = slot.label
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		label.TextScaled = true
@@ -273,7 +293,7 @@ function InventoryMenu.start()
 	end
 
 	------------------------------------------------------------------ BOTTOM: the chosen item
-	local desc = make("Frame", { Name = "Description", Position = UDim2.fromOffset(GRID_X, DESC_Y), Size = UDim2.fromOffset(PANEL_WIDTH - GRID_X - 20, 166),
+	local desc = make("Frame", { Name = "Description", Position = UDim2.fromOffset(GRID_X, DESC_Y), Size = UDim2.fromOffset(DESC_W, 166),
 		BackgroundColor3 = C.navyDeep, BackgroundTransparency = 0.2, BorderSizePixel = 0, Parent = body })
 	UIStyle.stroke(desc, C.yellow, 1.5, 0.3)
 	local descPreview = make("Frame", { Name = "Preview", Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(146, 146),
@@ -318,7 +338,7 @@ function InventoryMenu.start()
 		end
 		local function layOut()
 			local left = if replayButton.Visible then 170 else 14
-			local width = 610 - left
+			local width = DESC_W - 210 - left
 			descPreview.Visible = replayButton.Visible
 			descName.Position, descName.Size = UDim2.fromOffset(left, 6), UDim2.fromOffset(width, 34)
 			descSub.Position, descSub.Size = UDim2.fromOffset(left, 40), UDim2.fromOffset(width, 26)
@@ -974,14 +994,19 @@ function InventoryMenu.start()
 			local choice = current.outfit[kind]
 			local row = make("Frame", { Name = "Row_" .. kind, BackgroundTransparency = 1, Position = UDim2.fromOffset(4, y),
 				Size = UDim2.new(1, -12, 0, ROW_H), Parent = clothesList })
-			UIStyle.sectionHead(row, "Head", ClothesConfig.KindLabels[kind], UDim2.fromOffset(0, 2), 230, nil, "bar")
+			local rowHead = UIStyle.sectionHead(row, "Head", ClothesConfig.KindLabels[kind], UDim2.fromOffset(0, 2), 230, nil, "bar")
+			if thumb then
+				rowHead.Size = UDim2.fromOffset(230, 26)
+				rowHead.TextScaled = false
+				rowHead.TextSize = UIPhone.TEXT
+			end
 			local x = 0
 			for _, item in ipairs(ClothesConfig.itemsOf(kind)) do
 				if owned[item.id] then
 					local on = choice ~= nil and choice.item == item.id
 					local button = make("TextButton", { Name = "Item_" .. item.id, Position = UDim2.fromOffset(x, 32), Size = UDim2.fromOffset(ITEM_W, PIECE_H),
 						BackgroundColor3 = if on then C.yellow else C.navyDeep, BorderSizePixel = 0, FontFace = UIStyle.heading(),
-						TextSize = if thumb then 21 else SIZES.small, TextColor3 = if on then C.ink else C.white, Text = item.label, Parent = row })
+						TextSize = if thumb then UIPhone.TEXT else SIZES.small, TextColor3 = if on then C.ink else C.white, Text = item.label, Parent = row })
 					button.Activated:Connect(function()
 						task.spawn(askClothes, clothesRemotes.set, kind, item.id, if choice then choice.colour else "Black")
 					end)
@@ -1023,14 +1048,18 @@ function InventoryMenu.start()
 				UIStyle.stroke(tile, entry.colour, if selected then 4 else 2, 0)
 				make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.navy, C.navyDeep), Parent = tile })
 				local art = make("Frame", { Name = "Art", BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 4),
-					Size = UDim2.new(1, -8, 0, TILE_H - 34), Parent = tile })
+					Size = UDim2.new(1, -8, 0, TILE_H - 10 - NAME_H), Parent = tile })
 				previewFor(art, entry)
-				local name = UIStyle.text(tile, "Name", UDim2.new(0, 4, 1, -28), UDim2.new(1, -8, 0, 24), SIZES.small, entry.colour, UIStyle.heading())
+				local name = UIStyle.text(tile, "Name", UDim2.new(0, 4, 1, -4 - NAME_H), UDim2.new(1, -8, 0, NAME_H), SIZES.small, entry.colour, UIStyle.heading())
 				name.Text = entry.name
 				name.TextScaled = true
+				if PHONE then
+					name.TextWrapped = true
+					make("UITextSizeConstraint", { MaxTextSize = UIPhone.TEXT, Parent = name })
+				end
 				name.TextXAlignment = Enum.TextXAlignment.Center
 				if entry.qty > 1 then
-					local qty = UIStyle.text(tile, "Qty", UDim2.new(1, -46, 0, 2), UDim2.fromOffset(42, 20), SIZES.small, C.white, UIStyle.heading())
+					local qty = UIStyle.text(tile, "Qty", UDim2.new(1, -66, 0, 2), UDim2.fromOffset(62, if PHONE then 26 else 20), if PHONE then UIPhone.TEXT else SIZES.small, C.white, UIStyle.heading())
 					qty.Text = "x" .. entry.qty
 					qty.TextXAlignment = Enum.TextXAlignment.Right
 				end
@@ -1040,7 +1069,7 @@ function InventoryMenu.start()
 						and gear.wearingPieces[entry.slot :: string] == nil))
 				local onBar = entry.plates ~= nil and onTheBar(entry.plates)
 				if worn or onBar then
-					local badge = UIStyle.text(tile, "Worn", UDim2.fromOffset(6, 2), UDim2.new(1, -10, 0, 20), SIZES.small, C.yellow, UIStyle.heading())
+					local badge = UIStyle.text(tile, "Worn", UDim2.fromOffset(6, 2), UDim2.new(1, -10, 0, if PHONE then 26 else 20), if PHONE then UIPhone.TEXT else SIZES.small, C.yellow, UIStyle.heading())
 					badge.Text = if onBar then "ON YOUR BAR" else "WORN"
 				end
 				tile.Activated:Connect(function()

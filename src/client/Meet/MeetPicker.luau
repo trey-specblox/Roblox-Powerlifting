@@ -108,8 +108,11 @@ local function clock(seconds: number): string
 	return string.format("%d:%02d", whole // 60, whole % 60)
 end
 
+-- (a phone draws the menu at two fifths: its small lines came out about 8 points high, Studio 2026-12-28)
+local PHONE = UIStyle.isTouchOnly()
 local function text(parent: Instance, name: string, position: UDim2, size: UDim2, textSize: number, colour: Color3, font: Font,
 	stroke: number?): TextLabel
+	textSize = if PHONE and textSize <= 24 then math.min(math.floor(textSize * 1.25), 28) else textSize
 	local label = make("TextLabel", { Name = name, BackgroundTransparency = 1, Position = position, Size = size, FontFace = font,
 		TextSize = textSize, TextColor3 = colour, Text = "", TextWrapped = true, Parent = parent })
 	if stroke and stroke > 0 then
@@ -128,7 +131,7 @@ local function chip(parent: Instance, name: string, position: UDim2, anchorX: nu
 	UIFancy.outline(holder, 2, INK, 0.2)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 13), PaddingRight = UDim.new(0, 13), Parent = holder })
 	local label = make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(0, 1),
-		AutomaticSize = Enum.AutomaticSize.X, FontFace = HEAVY, TextSize = 21, TextColor3 = textColour, Text = words, ZIndex = 5,
+		AutomaticSize = Enum.AutomaticSize.X, FontFace = HEAVY, TextSize = if PHONE then 23 else 21, TextColor3 = textColour, Text = words, ZIndex = 5,
 		Parent = holder })
 	if textColour ~= INK then -- (dark words with a dark outline run together)
 		UIFancy.outline(label, 1.5, INK, 0.3)

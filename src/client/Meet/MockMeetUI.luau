@@ -90,19 +90,21 @@ export type Ui = {
 -- phone pictures: "the panels are huge tho for mobile it takes up a lottt of space").
 local TOUCH = UIStyle.isTouchOnly()
 local CARD_W, CARD_PAD = if TOUCH then 440 else 640, if TOUCH then 16 else 24
-local CARD_SHORT, CARD_GAINS, CARD_LIFT = if TOUCH then 130 else 150, if TOUCH then 144 else 196, if TOUCH then 194 else 214
+local CARD_SHORT, CARD_GAINS, CARD_LIFT = if TOUCH then 130 else 150, if TOUCH then 156 else 196, if TOUCH then 194 else 214
 local STEP_W, TIMER_W = if TOUCH then 236 else 302, if TOUCH then 88 else 112
 local BANNER_Y, BANNER_H, BANNER_TEXT = if TOUCH then 24 else 32, if TOUCH then 46 else 66, if TOUCH then 34 else 44
 local LAMP, LAMP_STEP = if TOUCH then 20 else 28, if TOUCH then 27 else 36
 -- Under the banner.
 local UNDER_Y = if TOUCH then 78 else 108
-local TILES, TILE_H = if TOUCH then 3 else 4, if TOUCH then 54 else 66
+local TILES, TILE_H = if TOUCH then 3 else 4, 66
 -- The end of a meet lists what it gave, two to a row.
 local EARNED_ROWS, EARNED_H = 7, 33
+-- (a phone draws the list in a wider card and a little bigger: its lines came out 5 to 8 points high, Studio 2026-12-28)
+local EARNED_W, EARNED_GROWN = if TOUCH then 660 else CARD_W, if TOUCH then 1.25 else 1
 -- The small bar left when it is folded.
 local BAR_W, BAR_H = if TOUCH then 264 else 330, if TOUCH then 44 else 54
 -- A phone shrinks every screen to under half size: the chooser is drawn a little bigger there.
-local PHONE_CHOOSER = 1.12
+local PHONE_CHOOSER = 1.25 -- (1.12 until 2026-12-28: its small words came out 7 to 9 points high)
 -- LIFT sits near where LOCK IN was: it ignores clicks this long after it appears, so a double click can't start the lift.
 local LIFT_ARM_SECONDS = 0.8
 
@@ -159,6 +161,9 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 
 	local show = frame(action, "Show", 0, 0, CARD_W, CARD_SHORT)
 	local card = MeetPanelParts.panel(show, "Card", CARD_W, CARD_SHORT)
+	local showScale = Instance.new("UIScale")
+	showScale.Name = "Earned"
+	showScale.Parent = show
 	local stepX = if touch then 15 else 29
 	local stepEdge = slant(card.body, "StepEdge", stepX - 3, -22, STEP_W + 6, 40, P.yellow, 12)
 	local step = slant(card.body, "Step", stepX, -20, STEP_W, 36, P.ink, 11)
@@ -197,12 +202,13 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		local value = text(back, "Value", 12, if touch then 3 else 6, w - 24, if touch then 28 else 34, 26, P.white, CENTER)
 		value.RichText = true
 		tiles[index] = { back = back, value = value,
-			name = text(back, "Name", 12, if touch then 31 else 41, w - 24, 19, if touch then 16 else 15, P.muted, CENTER, true) }
+			name = text(back, "Name", if touch then 6 else 12, if touch then 32 else 41, w - (if touch then 12 else 24),
+				if touch then 29 else 19, if touch then 24 else 15, P.muted, CENTER, true) }
 	end
 	-- What the whole meet gave (the place, coins, new maxes, titles): each on its own bar.
 	local earned: { { back: Frame, label: TextLabel } } = {}
 	for index = 1, EARNED_ROWS * 2 do
-		local w = bannerW / 2
+		local w = (EARNED_W - 2 * CARD_PAD) / 2
 		local back = slant(card.body, "Earned_" .. index, CARD_PAD + ((index - 1) % 2) * (w - 2),
 			UNDER_Y + ((index - 1) // 2) * EARNED_H, w, EARNED_H - 5, P.row, 8)
 		earned[index] = { back = back, label = text(back, "Text", 14, 2, w - 28, EARNED_H - 9, 18, P.white, CENTER) }
@@ -292,6 +298,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 
 	-- The holder's size and place, for what is on it now.
 	local cardHeight = CARD_SHORT
+	local cardWidth, cardGrown = CARD_W, 1
 	local function place()
 		local choosing = current ~= nil and current.phase == "Choose"
 		choose.Visible = choosing and not folded
@@ -299,8 +306,8 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		bar.Visible = folded
 		foldText.Text = if folded then "+" else "–"
 		MenuKeys.setChoosing(choosing and not folded)
-		local w = if choosing then chooser.size.X * chooserGrown else CARD_W
-		local h = if choosing then chooser.size.Y * chooserGrown else cardHeight
+		local w = if choosing then chooser.size.X * chooserGrown else cardWidth * cardGrown
+		local h = if choosing then chooser.size.Y * chooserGrown else cardHeight * cardGrown
 		-- At a meet in a hall it sits on the right, so the lifter chalking up shows beside it (MeetChalkShot, user
 		-- 2026-11-06); in the Mock Meet's room in the middle.
 		if choosing and look.liftMoment then
@@ -394,6 +401,12 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			words = string.gsub(words, "^(%+%d+) ladder points.-: QUALIFIED.*$", "QUALIFIED FOR STATE!")
 			words = string.gsub(words, "^(%+%d+) ladder points.-: (%d+ / %d+).*$", "%1 STATE PTS  (%2)")
 			words = string.gsub(words, "^BOND (%+%d+).*$", "COACH BOND %1")
+			if TOUCH then
+				-- ("... Your medal is in your INVENTORY." is too long for a phone's bar)
+				words = string.gsub(words, "%s*%(?[Yy]our medal is in your INVENTORY%)?%.?", "  +MEDAL")
+				words = string.gsub(words, "%s*%(?[Yy]our trophy is in your INVENTORY%)?%.?", "  +TROPHY")
+				words = string.gsub(words, "%s*%(?[Yy]our medal and trophy are in your INVENTORY%)?%.?", "  +MEDAL +TROPHY")
+			end
 			if words ~= "" and #pieces < EARNED_ROWS * 2 then
 				table.insert(pieces, words)
 			end
@@ -509,8 +522,12 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		local listing = #pieces > 2
 		cardHeight = if gains then CARD_GAINS elseif pressLift then CARD_LIFT
 			elseif listing then UNDER_Y + math.ceil(#pieces / 2) * EARNED_H + 14 else CARD_SHORT
-		card.resize(CARD_W, cardHeight)
-		show.Size = UDim2.fromOffset(CARD_W, cardHeight)
+		cardWidth, cardGrown = if listing then EARNED_W else CARD_W, if listing then EARNED_GROWN else 1
+		card.resize(cardWidth, cardHeight)
+		show.Size = UDim2.fromOffset(cardWidth, cardHeight)
+		showScale.Scale = cardGrown
+		local across = cardWidth - 2 * CARD_PAD
+		banner.Size = UDim2.fromOffset(across, BANNER_H)
 		liftButton.Visible = pressLift
 		sub.Visible = not gains and not listing
 		for index, bar in ipairs(earned) do
@@ -535,7 +552,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 				ring.Color = if white then P.ink else P.white
 			end
 		end
-		bannerText.Size = UDim2.fromOffset(bannerW - 36 - (if lights then lampsW else 0), BANNER_H - 8)
+		bannerText.Size = UDim2.fromOffset(across - 36 - (if lights then lampsW else 0), BANNER_H - 8)
 		if state.phase == "WeighIn" then
 			stepText.Text = state.stepTag or state.meetTitle or look.tag
 			setBanner(state.banner or string.format("%.1f KG", state.bodyweightKg), C.white, C.ink)

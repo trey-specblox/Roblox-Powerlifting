@@ -448,7 +448,8 @@ UIStyle.ShowDevReadouts = false
 	don't shrink with a UIScale, so the text ran over its neighbours. Worked out again when the box or the text's length
 	changes, or its words do (a running clock keeps its size: digits count as the same).
 ]]
-local SMALL_PRINT, PHONE_GROWTH = 18, 1.4
+local SMALL_PRINT, PHONE_GROWTH = 20, 1.4 -- (20 too, Studio 2026-12-28: it came out 8 to 9 points high)
+local SMALL_PRINT_MAX = 25 -- (never bigger than a heading)
 local function growSmallPrint(label: TextLabel, base: number)
 	local fittedFor = ""
 	local waiting = false
@@ -488,7 +489,7 @@ local function growSmallPrint(label: TextLabel, base: number)
 		for word in string.gmatch(if label.RichText then label.ContentText else label.Text, "%S+") do
 			longest = if #word > #longest then word else longest
 		end
-		for size = math.floor(base * PHONE_GROWTH), base + 1, -1 do
+		for size = math.min(math.floor(base * PHONE_GROWTH), SMALL_PRINT_MAX), base + 1, -1 do
 			local whole = boundsAt(label.Text, size, if label.TextWrapped then box.X else 100000)
 			local word = boundsAt(longest, size, 100000)
 			if whole and word and whole.Y <= box.Y + 1 and whole.X <= box.X + 1 and word.X <= box.X then
@@ -681,9 +682,17 @@ fitScale = function(piece: GuiObject): number
 	end
 	local inset = game:GetService("GuiService"):GetGuiInset()
 	local size = piece.Size
+	-- PhoneGrow: a card with nothing sticking out above or below it may be drawn this much bigger on a phone, as far as
+	-- the screen has room (its words came out 7 to 8 points high, Studio 2026-12-28).
+	local grow = piece:GetAttribute("PhoneGrow")
+	local extra = PANEL_EXTRA_HEIGHT
+	if type(grow) == "number" and UIStyle.isTouchOnly() then
+		scale *= grow
+		extra = 0
+	end
 	if size.Y.Scale == 0 and size.Y.Offset > 0 then
 		local room = camera.ViewportSize.Y - inset.Y - SCREEN_MARGIN * 2
-		scale = math.min(scale, room / (size.Y.Offset + PANEL_EXTRA_HEIGHT))
+		scale = math.min(scale, room / (size.Y.Offset + extra))
 	end
 	if size.X.Scale == 0 and size.X.Offset > 0 then
 		local room = camera.ViewportSize.X - SCREEN_MARGIN * 2

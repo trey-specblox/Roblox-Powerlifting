@@ -71,6 +71,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
+local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 local make = UIFancy.make
@@ -527,7 +528,7 @@ function BattlePassMenu.start()
 	bubbleText.Text = tip(1)
 	local howButton = make("TextButton", { Name = "How", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -6, 0.5, 0),
 		Size = UDim2.fromOffset(172, 34), BackgroundColor3 = INK, BorderSizePixel = 0, AutoButtonColor = true, FontFace = HEAVY,
-		TextSize = 19, TextColor3 = YELLOW, Text = "HOW TO EARN", Parent = bubble })
+		TextSize = if PHONE then 22 else 19, TextColor3 = YELLOW, Text = "HOW TO EARN", Parent = bubble })
 	corner(howButton, 8)
 	local bar = make("Frame", { Name = "XpBar", Position = UDim2.fromOffset(ROW_X + 4, 66), Size = UDim2.fromOffset(XP_W, 38),
 		BackgroundColor3 = Color3.fromRGB(46, 48, 62), BorderSizePixel = 0, Parent = levelRow })
@@ -605,10 +606,10 @@ function BattlePassMenu.start()
 	local premiumBadge = badgeTile("PremiumBadge", PREMIUM_Y, PREMIUM_DARK, BattlePassConfig.Icons.PremiumBadge, "PREMIUM", INK)
 	-- LOCKED over the badge's top while premium isn't owned (instead of a padlock on every tile).
 	local lockedTag = make("Frame", { Name = "Locked", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -12),
-		Size = UDim2.fromOffset(118, 30), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 8, Parent = premiumBadge })
+		Size = UDim2.fromOffset(if PHONE then 134 else 118, 30), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 8, Parent = premiumBadge })
 	corner(lockedTag, 8)
 	padlock(lockedTag, UDim2.new(0, 30, 0, -2))
-	local lockedWords = label(lockedTag, "Words", UDim2.fromOffset(30, 0), UDim2.new(1, -36, 1, 0), 18, YELLOW, HEAVY)
+	local lockedWords = label(lockedTag, "Words", UDim2.fromOffset(30, 0), UDim2.new(1, -36, 1, 0), if PHONE then 22 else 18, YELLOW, HEAVY)
 	lockedWords.Text = "LOCKED"
 	lockedWords.ZIndex = 9
 
@@ -963,7 +964,7 @@ function BattlePassMenu.start()
 		barXp.Text = if need > 1 then string.format("%d / %d XP", into, need) else ""
 		local left = view and view.endsIn
 		local season = BattlePassConfig.Season
-		local ends = if left == nil then string.format("ENDS %d DAYS AFTER RELEASE", season.days)
+		local ends = if left == nil then string.format(if PHONE then "%d DAYS LONG" else "ENDS %d DAYS AFTER RELEASE", season.days)
 			elseif left <= 0 then "SEASON OVER"
 			elseif left < 86400 then string.format("ENDS IN %d HOURS", math.ceil(left / 3600))
 			else string.format("ENDS IN %d DAYS", math.ceil(left / 86400))
@@ -1184,6 +1185,9 @@ function BattlePassMenu.start()
 		fit(text, text.TextSize)
 	end
 	local cardUp = false
+	RankMoment.addBlocker(function()
+		return card.Visible
+	end)
 	local newLevel: number? = nil
 	local function levelCard(reached: number)
 		newLevel = reached
@@ -1192,7 +1196,8 @@ function BattlePassMenu.start()
 		end
 		cardUp = true
 		task.spawn(function()
-			while MenuKeys.screenBusy() or MenuKeys.menuOpen() do
+			-- (and for a rank or title moment, which stands in the same place: Studio 2026-12-28)
+			while MenuKeys.screenBusy() or MenuKeys.menuOpen() or RankMoment.waiting() do
 				task.wait(0.5)
 			end
 			local now = newLevel or reached

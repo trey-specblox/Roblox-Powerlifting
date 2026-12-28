@@ -48,6 +48,7 @@ local EmoteRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("EmoteRemo
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
@@ -89,6 +90,8 @@ local SLOTS_Y, SLOT_STEP = 180, 170
 local CELL = 100
 local CELL_GAP = 10
 local GRID_COLUMNS = 5
+-- (a phone draws the panel at two fifths: its small words were 5 to 8 points high, Studio 2026-12-28)
+local PHONE = UIStyle.isTouchOnly()
 local GRID_TOP = 266
 local GRID_HEIGHT = 2 * CELL + CELL_GAP + 6
 local LCD_X, LCD_Y, LCD_W, LCD_H = CX - 300, 500, 440, 96
@@ -317,14 +320,14 @@ local function recordButton(parent: Instance, id: string, size: number, position
 	name.TextScaled = true
 	name.ZIndex = 2
 	local nameSize = Instance.new("UITextSizeConstraint")
-	nameSize.MaxTextSize = math.floor(size * 0.17)
+	nameSize.MaxTextSize = math.floor(size * (if PHONE then 0.2 else 0.17))
 	nameSize.Parent = name
 	-- the pill at the bottom
 	local pill = Instance.new("Frame")
 	pill.Name = "Pill"
 	pill.AnchorPoint = Vector2.new(0.5, 0.5)
 	pill.Position = UDim2.new(0.5, 0, 1, -size * 0.12)
-	pill.Size = UDim2.fromOffset(size * 0.66, math.max(15, size * 0.17))
+	pill.Size = if PHONE then UDim2.fromOffset(size * 0.8, size * 0.24) else UDim2.fromOffset(size * 0.66, math.max(15, size * 0.17))
 	pill.BackgroundColor3 = INK
 	pill.ZIndex = 3
 	pill.Parent = button
@@ -346,7 +349,7 @@ local function recordButton(parent: Instance, id: string, size: number, position
 	tag.ZIndex = 3
 	tag.Parent = pill
 	local tagSize = Instance.new("UITextSizeConstraint")
-	tagSize.MaxTextSize = 13
+	tagSize.MaxTextSize = if PHONE then 25 else 13
 	tagSize.Parent = tag
 	-- the padlock at the top (its shackle behind its body)
 	local lock = Instance.new("Frame")
@@ -833,7 +836,7 @@ local function build(): (ScreenGui, Frame)
 		led.ZIndex = 3
 		led.Parent = pad
 		round(led)
-		local padLabel = outlined(pad, "Label", LoadoutConfig.Titles[name], 20, UDim2.fromOffset(4, -3), UDim2.new(1, -8, 1, -4))
+		local padLabel = outlined(pad, "Label", LoadoutConfig.Titles[name], if PHONE then 25 else 20, UDim2.fromOffset(4, -3), UDim2.new(1, -8, 1, -4))
 		padLabel.ZIndex = 3
 		hoverPop(pad)
 		pad.Activated:Connect(function()
@@ -1028,7 +1031,7 @@ local function build(): (ScreenGui, Frame)
 	titleSize.MaxTextSize = 24
 	titleSize.Parent = title
 	hubTitle = title
-	local text = outlined(hub, "Text", "Pick one", 18, UDim2.fromOffset(14, 58), UDim2.new(1, -28, 0, 84))
+	local text = outlined(hub, "Text", "Pick one", if PHONE then 24 else 18, UDim2.fromOffset(14, 58), UDim2.new(1, -28, 0, 84))
 	text.TextYAlignment = Enum.TextYAlignment.Top
 	text.ZIndex = 4
 	hubText = text
@@ -1246,6 +1249,9 @@ local function build(): (ScreenGui, Frame)
 				UIMotion.pop(slot.button, 0.12 + (index - 1) * 0.05, 0.5)
 			end
 		end
+	end
+	if PHONE then
+		UIPhone.sides(screen, holder)
 	end
 	UIScreen.adopt(screen, holder, { title = "EMOTES", accent = ACCENT, icon = HudBar.icon("Emotes"), personality = "deck",
 		button = "Emotes", inPanel = true, picture = false, onOpen = popIn })

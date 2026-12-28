@@ -311,6 +311,7 @@ export type Venue = {
 	arrival: CFrame,
 	-- Where a lifter goes after the meet: the spectators' floor, facing the platforms.
 	lobbySpot: CFrame,
+	lobbyRows: number?, -- how many rows deep lifters stand there (nil: as many as it takes)
 	platforms: { Platform },
 	-- The invisible points carrying the sign-up and exit prompts.
 	signUpPoint: BasePart,
@@ -368,7 +369,9 @@ end
 
 -- Big heavy italic writing on a sign's screen in the game's style: `title` in white, `sub` (if any) in yellow
 -- under it, on deep navy.
-local function writeSign(part: BasePart, out: Vector3, title: string, sub: string?, pixelsPerStud: number)
+-- (`awards`: the small word stands over the title and the sign's lower part stays empty, because the winner's floating "#1"
+-- is seen against it: with a tall hat it covered the word AWARDS, Studio 2026-12-28)
+local function writeSign(part: BasePart, out: Vector3, title: string, sub: string?, pixelsPerStud: number, awards: boolean?)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Writing"
 	gui.Face = StyledScreen.faceToward(part, out)
@@ -395,7 +398,10 @@ local function writeSign(part: BasePart, out: Vector3, title: string, sub: strin
 		item.FontFace = SIGN_FONT
 		item.Parent = back
 	end
-	if sub then
+	if sub and awards then
+		label("Sub", sub, 0.07, 0.18, StyledScreen.Colours.yellow)
+		label("Title", title, 0.27, 0.4, StyledScreen.Colours.white)
+	elseif sub then
 		label("Title", title, 0.06, 0.62, StyledScreen.Colours.white)
 		label("Sub", sub, 0.72, 0.2, StyledScreen.Colours.yellow)
 	else
@@ -510,7 +516,7 @@ function LocalMeetVenue.awardsStage(middle: Vector3): (Model, BasePart?, { CFram
 		local title = backdrop:FindFirstChild("AwardsBackdrop_Title", true) :: BasePart?
 		backdropTitle = title
 		if title then
-			writeSign(title, -Vector3.zAxis, "LOCAL CENTRAL MEET", "AWARDS", 30)
+			writeSign(title, -Vector3.zAxis, "LOCAL CENTRAL MEET", "AWARDS", 30, true)
 		end
 		local lenses = backdrop:FindFirstChild("AwardsBackdrop_Lenses", true) :: BasePart?
 		if lenses then
@@ -1280,7 +1286,11 @@ end
 
 -- The lobby spot spread out a little for lifter `index`, so lifters leaving the platforms do not stack.
 function LocalMeetVenue.lobbySpotFor(v: Venue, index: number): CFrame
-	return v.lobbySpot * CFrame.new(((index - 1) % 4 - 1.5) * 4, 0, -((index - 1) // 4) * 3)
+	local row = (index - 1) // 4
+	if v.lobbyRows then
+		row %= v.lobbyRows
+	end
+	return v.lobbySpot * CFrame.new(((index - 1) % 4 - 1.5) * 4, 0, -row * 3)
 end
 
 -- Shows who is lifting on a platform on its big screen, or nil for an open platform.
@@ -1327,7 +1337,7 @@ function LocalMeetVenue.setLevel(v: Venue, label: string, perks: { string }, hal
 		if old then
 			old:Destroy()
 		end
-		writeSign(title, -Vector3.zAxis, string.gsub(label, " MEET$", "") .. " CENTRAL MEET", "AWARDS", 30)
+		writeSign(title, -Vector3.zAxis, string.gsub(label, " MEET$", "") .. " CENTRAL MEET", "AWARDS", 30, true)
 	end
 end
 

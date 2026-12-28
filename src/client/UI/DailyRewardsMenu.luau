@@ -370,6 +370,23 @@ local function playCue(name: string)
 	end)
 end
 
+-- The next reward to come back for (UI/TomorrowNote): today's while it waits, else tomorrow's; nil until the server has said.
+export type Upcoming = { today: boolean, day: number, grants: { DailyRewardConfig.Grant }, text: string }
+local upcoming: () -> Upcoming? = function()
+	return nil
+end
+function DailyRewardsMenu.upcoming(): Upcoming?
+	return upcoming()
+end
+
+-- These grants' pictures in a row from the left of `parent`, each `size` square. Returns the row's width.
+function DailyRewardsMenu.pictures(parent: Instance, grants: { DailyRewardConfig.Grant }, size: number): number
+	for index, grant in ipairs(grants) do
+		grantPicture(parent, grant, UDim2.new(0, (index - 0.5) * size + (index - 1) * 5, 0.5, 0), size, 2)
+	end
+	return #grants * size + (#grants - 1) * 5
+end
+
 function DailyRewardsMenu.start()
 	if started then
 		return
@@ -479,6 +496,18 @@ function DailyRewardsMenu.start()
 			end
 		end
 		return false
+	end
+
+	upcoming = function(): Upcoming?
+		local current = view
+		if current == nil then
+			return nil
+		end
+		-- (a new day may have begun since the server's answer: then that one is waiting now)
+		local today = current.claimable or resetInNow() <= 0
+		local day = if current.claimable then current.day else current.day % DailyRewardConfig.Days + 1
+		local spec = DailyRewardConfig.day(day)
+		return if spec then { today = today, day = day, grants = spec.grants, text = string.format("DAY %d: %s", day, captionOf(spec.grants)) } else nil
 	end
 
 	-- "x2 · 3 MEETS, x1.5 · 2 MEETS" (with `lead` before it), or "" with no coin boost waiting.

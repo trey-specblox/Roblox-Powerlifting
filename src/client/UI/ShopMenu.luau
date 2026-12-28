@@ -38,6 +38,7 @@ local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
 local RankRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("RankRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
@@ -48,7 +49,12 @@ local SIZES = UIStyle.TextSizes
 
 local ShopMenu = {}
 
-local PANEL_WIDTH, PANEL_HEIGHT = 940, 560
+-- (a phone gets a wide panel over the whole screen with bigger rows: they came out 7 to 9 points high, Studio 2026-12-28)
+local PHONE = UIStyle.isTouchOnly()
+local PANEL_WIDTH, PANEL_HEIGHT = if PHONE then UIPhone.PANEL.X else 940, if PHONE then UIPhone.PANEL.Y else 560
+local INFO_W = if PHONE then 840 else 430
+local ROWS_Y, ROW_STEP, ROW_H = if PHONE then 136 else 116, if PHONE then 40 else 27, if PHONE then 36 else 24
+local ROW_TEXT, SMALL_TEXT = if PHONE then 27 else SIZES.body, if PHONE then UIPhone.TEXT else SIZES.small
 local CONFIRM_SECONDS = 3
 -- The menu closes when the player walks this far from where they opened it (studs).
 local CLOSE_DISTANCE = 20
@@ -131,38 +137,39 @@ function ShopMenu.start()
 		panel.Parent = body
 
 		-- The left: the crate, its price and every rarity's odds and stats.
-		local info = UIStyle.frame(panel, "Info", UDim2.fromOffset(4, 4), UDim2.new(0, 430, 1, -8), C.navyDeep)
+		local info = UIStyle.frame(panel, "Info", UDim2.fromOffset(4, 4), UDim2.new(0, INFO_W, 1, -8), C.navyDeep)
 		UIStyle.stroke(info, C.yellow, 2, 0)
 		local selected: GearStatsConfig.Crate = GearStatsConfig.Crates[1]
-		local title = UIStyle.text(info, "Title", UDim2.fromOffset(14, 50), UDim2.new(1, -28, 0, 30), SIZES.heading, C.white, UIStyle.heading())
-		UIStyle.coin(info, UDim2.fromOffset(14, 86), 22)
-		local price = UIStyle.text(info, "Price", UDim2.fromOffset(42, 82), UDim2.new(1, -56, 0, 28), SIZES.heading, C.yellow, UIStyle.heading())
+		local title = UIStyle.text(info, "Title", UDim2.fromOffset(14, if PHONE then 64 else 50), UDim2.new(1, -28, 0, 30), SIZES.heading, C.white, UIStyle.heading())
+		UIStyle.coin(info, UDim2.fromOffset(14, if PHONE then 102 else 86), 22)
+		local price = UIStyle.text(info, "Price", UDim2.fromOffset(42, if PHONE then 98 else 82), UDim2.new(1, -56, 0, 28), SIZES.heading, C.yellow, UIStyle.heading())
 		for index, rarity in ipairs(GearStatsConfig.Rarities) do
-			local y = 116 + (index - 1) * 27
+			local y = ROWS_Y + (index - 1) * ROW_STEP
 			-- (wider, and shrinking to fit: UNCOMMON and LEGENDARY ran into their odds, the UI overhaul 2026-11-29)
-			local name = UIStyle.text(info, "Name_" .. rarity.id, UDim2.fromOffset(14, y), UDim2.fromOffset(136, 24), SIZES.body, rarity.colour, UIStyle.heading())
+			local name = UIStyle.text(info, "Name_" .. rarity.id, UDim2.fromOffset(14, y), UDim2.fromOffset(if PHONE then 230 else 136, ROW_H), ROW_TEXT, rarity.colour, UIStyle.heading())
 			name.Text = string.upper(rarity.id)
 			name.TextScaled = true
 			local nameLimit = Instance.new("UITextSizeConstraint")
-			nameLimit.MaxTextSize = SIZES.body
+			nameLimit.MaxTextSize = ROW_TEXT
 			nameLimit.Parent = name
-			local odds = UIStyle.text(info, "Odds_" .. rarity.id, UDim2.fromOffset(156, y), UDim2.fromOffset(46, 24), SIZES.body, C.white)
+			local odds = UIStyle.text(info, "Odds_" .. rarity.id, UDim2.fromOffset(if PHONE then 256 else 156, y), UDim2.fromOffset(if PHONE then 90 else 46, ROW_H), ROW_TEXT, C.white)
 			odds.Text = string.format("%d%%", math.floor(rarity.odds * 100 + 0.5))
 			odds.TextScaled = true
 			local oddsLimit = Instance.new("UITextSizeConstraint")
-			oddsLimit.MaxTextSize = SIZES.body
+			oddsLimit.MaxTextSize = ROW_TEXT
 			oddsLimit.Parent = odds
-			local stats = UIStyle.text(info, "Stats_" .. rarity.id, UDim2.fromOffset(206, y), UDim2.fromOffset(212, 24), SIZES.small, C.muted)
+			local stats = UIStyle.text(info, "Stats_" .. rarity.id, UDim2.fromOffset(if PHONE then 360 else 206, y), UDim2.fromOffset(if PHONE then 466 else 212, ROW_H), SMALL_TEXT, C.muted)
 			stats.Text = GearStats.statText(rarity.id)
-			if UIStyle.isTouchOnly() then
-				-- (shorter words, so they come out readable in the same room: 5 points on a phone, Studio 2026-12-21)
-				stats.Text = string.gsub(string.gsub(stats.Text, "TECHNIQUE", "TECH"), "TRAINING", "TRAIN")
-			end
 			stats.TextScaled = true
+			if PHONE then
+				local statsLimit = Instance.new("UITextSizeConstraint")
+				statsLimit.MaxTextSize = SMALL_TEXT
+				statsLimit.Parent = stats
+			end
 		end
 		-- The odds shown are the odds rolled: with this player's luck from the cow's wheel applied (GAME_DESIGN §40.7),
 		-- and a note beside the price while they have any. (Luck counts when the crate is OPENED.)
-		local luckNote = UIStyle.text(info, "Luck", UDim2.fromOffset(220, 86), UDim2.fromOffset(196, 22), SIZES.small, C.yellow, UIStyle.heading())
+		local luckNote = UIStyle.text(info, "Luck", UDim2.fromOffset(if PHONE then 480 else 220, if PHONE then 98 else 86), UDim2.fromOffset(if PHONE then 346 else 196, if PHONE then 30 else 22), SMALL_TEXT, C.yellow, UIStyle.heading())
 		luckNote.TextXAlignment = Enum.TextXAlignment.Right
 		local function showOdds()
 			local luck = LuckConfig.ofPlayer(player, workspace:GetServerTimeNow())
@@ -179,7 +186,7 @@ function ShopMenu.start()
 		player:GetAttributeChangedSignal(LuckConfig.MultiplierAttribute):Connect(showOdds)
 		player:GetAttributeChangedSignal(LuckConfig.EndsAtAttribute):Connect(showOdds)
 		holder:GetPropertyChangedSignal("Visible"):Connect(showOdds)
-		local helps = UIStyle.text(info, "Helps", UDim2.fromOffset(14, 256), UDim2.new(1, -28, 0, 24), SIZES.small, C.white)
+		local helps = UIStyle.text(info, "Helps", UDim2.fromOffset(14, if PHONE then 342 else 256), UDim2.new(1, -28, 0, if PHONE then 32 else 24), SMALL_TEXT, C.white)
 		local buyButton: TextButton
 		local confirmUntil = 0
 		local function drawBuy()
@@ -199,15 +206,15 @@ function ShopMenu.start()
 		end
 		buyButton = Instance.new("TextButton")
 		buyButton.Name = "Buy"
-		buyButton.Position = UDim2.new(0, 14, 1, -52)
-		buyButton.Size = UDim2.new(1, -28, 0, 40)
+		buyButton.Position = UDim2.new(0, 14, 1, if PHONE then -66 else -52)
+		buyButton.Size = UDim2.new(1, -28, 0, if PHONE then 54 else 40)
 		buyButton.BorderSizePixel = 0
 		buyButton.FontFace = UIStyle.heading()
-		buyButton.TextSize = SIZES.body
+		buyButton.TextSize = if PHONE then 30 else SIZES.body
 		buyButton.Parent = info
 
 		-- The right: the crate itself, in this crate's colour, and where it goes.
-		local show = UIStyle.frame(panel, "Crate", UDim2.new(0, 446, 0, 4), UDim2.new(1, -456, 1, -8), C.navyDeep)
+		local show = UIStyle.frame(panel, "Crate", UDim2.new(0, INFO_W + 16, 0, 4), UDim2.new(1, -INFO_W - 26, 1, -8), C.navyDeep)
 		show.BackgroundTransparency = 0.5
 		local showEdge = UIStyle.stroke(show, C.white, 2, 0.4)
 		local glow = Instance.new("Frame")
@@ -232,7 +239,7 @@ function ShopMenu.start()
 		picture.Parent = show
 		local crateName = UIStyle.text(show, "Name", UDim2.new(0, 14, 1, -84), UDim2.new(1, -28, 0, 32), SIZES.heading, C.white, UIStyle.heading())
 		crateName.TextXAlignment = Enum.TextXAlignment.Center
-		local where = UIStyle.text(show, "Where", UDim2.new(0, 14, 1, -48), UDim2.new(1, -28, 0, 24), SIZES.small, C.muted)
+		local where = UIStyle.text(show, "Where", UDim2.new(0, 14, 1, -48), UDim2.new(1, -28, 0, if PHONE then 32 else 24), SMALL_TEXT, C.muted)
 		where.Text = "Goes to your INVENTORY. Open it there."
 		where.TextXAlignment = Enum.TextXAlignment.Center
 
@@ -245,7 +252,7 @@ function ShopMenu.start()
 		inside.BackgroundColor3 = C.navy
 		inside.BorderSizePixel = 0
 		inside.FontFace = UIStyle.heading()
-		inside.TextSize = SIZES.body
+		inside.TextSize = ROW_TEXT
 		inside.TextColor3 = C.white
 		inside.Text = "WHAT'S INSIDE"
 		inside.Parent = show
@@ -282,10 +289,10 @@ function ShopMenu.start()
 			local button = Instance.new("TextButton")
 			button.Name = "Crate_" .. crate.id
 			button.Position = UDim2.new((index - 1) / crateCount, 14 - 28 * (index - 1) / crateCount, 0, 10)
-			button.Size = UDim2.new(1 / crateCount, -28 / crateCount - 4, 0, 34)
+			button.Size = UDim2.new(1 / crateCount, -28 / crateCount - 4, 0, if PHONE then 46 else 34)
 			button.BorderSizePixel = 0
 			button.FontFace = UIStyle.heading()
-			button.TextSize = SIZES.small
+			button.TextSize = SMALL_TEXT
 			button.Text = crate.button
 			button.Parent = info
 			UIStyle.stroke(button, C.yellow, 1, 0.4)
@@ -366,6 +373,9 @@ function ShopMenu.start()
 	end)
 	-- (the UI overhaul, user 2026-11-29: one style, a personality per screen) the Shop is a shop front with an awning;
 	-- its picture is the gear crate (the battle pass's uploaded render)
+	if PHONE then
+		UIPhone.sides(gui, holder)
+	end
 	UIScreen.adopt(gui, holder, { title = "SHOP", accent = C.yellow, icon = CRATE_PICTURE, personality = "store",
 		sound = "BarRack",
 		-- (no faint crate behind: the right half shows the crate itself now) and the slash lines in the top-left and

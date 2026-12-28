@@ -37,6 +37,7 @@ task.spawn(QuestTracker.start)
 -- The Daily Rewards button (left, under the coins) and screen: the login calendar and playtime rewards (GAME_DESIGN §47).
 local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
 task.spawn(DailyRewardsMenu.start)
+task.spawn(require(UIFolder:WaitForChild("TomorrowNote")).start)
 -- A brand-new player's first day (GAME_DESIGN §52); nothing for anyone else.
 task.spawn(function()
 	require(UIFolder:WaitForChild("Tutorial")).start()

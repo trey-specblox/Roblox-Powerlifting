@@ -28,7 +28,6 @@
 
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
-local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,6 +53,7 @@ local UIFolder = ClientFolder:WaitForChild("UI")
 local MenuKeys = require(UIFolder:WaitForChild("MenuKeys"))
 local TutorialDemo = require(UIFolder:WaitForChild("TutorialDemo"))
 local SkipWarning = require(UIFolder:WaitForChild("SkipWarning"))
+local TouchControls = require(UIFolder:WaitForChild("TouchControls"))
 local UIFancy = require(UIFolder:WaitForChild("UIFancy"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local ActedMoves = require(ClientFolder:WaitForChild("Meet"):WaitForChild("ActedMoves"))
@@ -618,7 +618,7 @@ function DreamScene.start()
 			core[kind] = StarterGui:GetCoreGuiEnabled(kind)
 			StarterGui:SetCoreGuiEnabled(kind, false)
 		end
-		GuiService.TouchControlsEnabled = false
+		TouchControls.hide("Dream", true)
 		-- (the curtain opens for them, and no hall chant of its own: only `true` plays it)
 		player:SetAttribute(NationalsConfig.InHallAttribute, "Dream")
 		hands = camera(first)
@@ -639,7 +639,7 @@ function DreamScene.start()
 			StarterGui:SetCoreGuiEnabled(kind, was)
 		end
 		table.clear(core)
-		GuiService.TouchControlsEnabled = true
+		TouchControls.hide("Dream", false)
 		player:SetAttribute("DreamShownKg", nil)
 		if player:GetAttribute(NationalsConfig.InHallAttribute) == "Dream" then
 			player:SetAttribute(NationalsConfig.InHallAttribute, nil)

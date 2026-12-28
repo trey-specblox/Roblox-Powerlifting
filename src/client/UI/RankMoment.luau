@@ -101,8 +101,10 @@ local function screen(name: string, order: number): ScreenGui
 end
 
 -- Sizes a card to the screen like the other menus (UIStyle.screenScale), without moving its anchor.
-local function fit(frame: GuiObject)
-	make("UIScale", { Name = "Fit", Scale = UIStyle.screenScale(), Parent = frame })
+-- (`phone`: this much bigger on a phone, where a small card's words came out 7 to 8 points high; Studio 2026-12-28)
+local PHONE = UIStyle.isTouchOnly()
+local function fit(frame: GuiObject, phone: number?)
+	make("UIScale", { Name = "Fit", Scale = UIStyle.screenScale() * (if PHONE and phone then phone else 1), Parent = frame })
 end
 
 -- Whether a moment may show now: no cutscene, not on their turn, nothing registered still playing.
@@ -202,7 +204,7 @@ local function toast(rank: number, heading: string, line: string, progress: numb
 			TweenService:Create(fill, TweenInfo.new(0.9, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.clamp(progress, 0, 1), 1) }):Play()
 		end)
 	end
-	fit(card)
+	fit(card, 1.35)
 	play(GearStatsConfig.Sounds.Tick, 0.6)
 	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 		{ Position = UDim2.new(0.5, 0, 0, 18) }):Play()
@@ -428,7 +430,7 @@ local function titleCard(id: string, more: number)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.navy, C.navyDeep), Parent = card })
 	local colour = RankConfig.TitleColours[entry.tier]
 	UIFancy.glow(card, colour, 40, if entry.tier >= 3 then 0.3 else 0.6)
-	local middle, base = clearOfPanels(gui, 600, UIStyle.screenScale())
+	local middle, base = clearOfPanels(gui, 600, UIStyle.screenScale() * (if PHONE then 1.4 else 1))
 	card.Position = UDim2.new(0, middle, 0.42, 0)
 	local scale = make("UIScale", { Scale = 0.6 * base, Parent = card })
 	local tagLine = UIFancy.words(card, "Tag", UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 30), 26, 3, C.yellow)

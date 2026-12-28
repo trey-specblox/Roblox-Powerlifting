@@ -39,6 +39,10 @@ local GAP_OVER_HEAD = 0.8
 -- behind it, Studio 2026-12-23)
 local NUMBER_WIDTH, NUMBER_HEIGHT = 2.0, 1.35 -- studs
 local NUMBER_GAP = 0.3
+-- Hair or a hat taller than this over the head leaves no room for the number under the awards sign: it covered the meet's
+-- name (Studio 2026-12-28, the Golden King's mane and the Santa hat, both 2.0). Then none floats: the block they stand on
+-- says 1, 2 or 3 anyway.
+local NUMBER_HEADWEAR = 1.5
 local SPARKLE_TEXTURE = "rbxasset://textures/particles/sparkles_main.dds"
 
 local function quiet(part: BasePart)
@@ -128,6 +132,11 @@ local function trophyOver(lifter: Model, toward: Vector3, folder: Instance): Mod
 	return trophy
 end
 
+local function roomForNumber(lifter: Model): boolean
+	local head = lifter:FindFirstChild("Head")
+	return not (head and head:IsA("BasePart")) or topOf(lifter) - (head.Position.Y + head.Size.Y / 2) < NUMBER_HEADWEAR
+end
+
 -- "#1" / "#2" / "#3" over `lifter`, in its place's colour.
 local function numberOver(lifter: Model, place: number, folder: Instance): BasePart
 	local colour = MeetLevelConfig.TrophyColours[place] or Color3.new(1, 1, 1)
@@ -201,14 +210,16 @@ function PodiumFloat.show(lifter: Model, place: number, trophy: boolean, toward:
 			task.delay(FLY_AFTER + FLY_SECONDS, function()
 				if holder.Parent and lifter.Parent then
 					cup:Destroy()
-					numberOver(lifter, place, holder)
+					if roomForNumber(lifter) then
+						numberOver(lifter, place, holder)
+					end
 				end
 			end)
 			return holder
 		end
 		holder:Destroy()
 	end
-	return numberOver(lifter, place, folder)
+	return if roomForNumber(lifter) then numberOver(lifter, place, folder) else nil
 end
 
 return PodiumFloat

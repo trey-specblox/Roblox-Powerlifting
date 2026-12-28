@@ -380,12 +380,12 @@ end
 
 -- Five small slanted bars and a word: how hard a weight is.
 export type Meter = { set: (level: number, word: string, dark: boolean) -> () }
-function MeetPanelParts.meter(parent: Instance, x: number, y: number, w: number): Meter
+function MeetPanelParts.meter(parent: Instance, x: number, y: number, w: number, wordSize: number?): Meter
 	local bars: { Frame } = {}
 	for index = 1, 5 do
 		bars[index] = slant(parent, "Bar_" .. index, x + (index - 1) * 18, y, 19, 13, P.empty, 4)
 	end
-	local label = text(parent, "Word", x + 1, y + 17, w, 18, 15)
+	local label = text(parent, "Word", x + 1, y + (if wordSize then 15 else 17), w, if wordSize then wordSize + 4 else 18, wordSize or 15)
 	return {
 		set = function(level: number, word: string, dark: boolean)
 			for index, bar in ipairs(bars) do

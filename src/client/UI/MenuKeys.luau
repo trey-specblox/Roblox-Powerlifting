@@ -46,6 +46,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local LiftAttemptController = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptController"))
+local TouchControls = require(script.Parent:WaitForChild("TouchControls"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 
 local MenuKeys = {}
@@ -146,6 +147,7 @@ function MenuKeys.setChoosing(on: boolean)
 		return
 	end
 	choosing = on
+	TouchControls.hide("Choosing", on)
 	apply()
 end
 

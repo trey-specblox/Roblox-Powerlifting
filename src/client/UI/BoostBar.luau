@@ -45,7 +45,10 @@ local BoostBar = {}
 -- while one is up. (Not NationalsMeetUI: that screen is always on, holding only its curtain and lift-off pieces.)
 local MEET_SCREENS = { "LocalMeet", "MockMeet" }
 local CHIP_HEIGHT = 44
-local CHIP_WIDTH = 350
+-- (a phone draws the screen at under half: 18 pixel words came out 8 points high there, Studio 2026-12-28)
+local PHONE = UIStyle.isTouchOnly()
+local WORDS = if PHONE then 23 else 18
+local CHIP_WIDTH = if PHONE then 404 else 350
 local PILL = UDim.new(1, 0)
 -- (the steak picker's colours: KitchenMenu)
 local STEAK_TOP, STEAK_BOTTOM = Color3.fromRGB(150, 44, 30), Color3.fromRGB(58, 16, 12)
@@ -210,7 +213,7 @@ function BoostBar.start()
 		local chip, fill = pill(name, order, top, bottom, glowColour, into)
 		local badge = make("Frame", {
 			Name = "Gain", BackgroundColor3 = UIFancy.White, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 6, 0.5, -2), Size = UDim2.fromOffset(84, 28), Parent = fill,
+			Position = UDim2.new(0, 6, 0.5, -2), Size = if PHONE then UDim2.fromOffset(92, 34) else UDim2.fromOffset(84, 28), Parent = fill,
 		})
 		corner(badge, PILL)
 		outline(badge, 2)
@@ -218,17 +221,18 @@ function BoostBar.start()
 		local amount = words(badge, "Text", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 1, -4), 17, 2.5)
 		amount.TextWrapped = false
 		amount.TextScaled = true
-		make("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 10, Parent = amount })
-		local nameText = words(fill, "Name", UDim2.new(0, 96, 0, -2), UDim2.new(1, -96 - 112, 1, 0), 18, 3)
+		make("UITextSizeConstraint", { MaxTextSize = if PHONE then 24 else 17, MinTextSize = 10, Parent = amount })
+		local nameText = words(fill, "Name", UDim2.new(0, if PHONE then 104 else 96, 0, -2),
+			UDim2.new(1, if PHONE then -104 - 132 else -96 - 112, 1, 0), WORDS, 3)
 		nameText.TextWrapped = false
 		nameText.TextXAlignment = Enum.TextXAlignment.Left
 		nameText.Text = title
 		local clock = make("Frame", {
 			Name = "Clock", BackgroundColor3 = INSET, BackgroundTransparency = 0.1, BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -7, 0.5, -2), Size = UDim2.fromOffset(102, 26), Parent = fill,
+			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -7, 0.5, -2), Size = if PHONE then UDim2.fromOffset(122, 34) else UDim2.fromOffset(102, 26), Parent = fill,
 		})
 		corner(clock, PILL)
-		local time = words(clock, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 18, 2, YELLOW_TOP)
+		local time = words(clock, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), WORDS, 2, YELLOW_TOP)
 		time.TextWrapped = false
 		local track = make("Frame", {
 			Name = "Left", BackgroundColor3 = INSET, BackgroundTransparency = 0.2, BorderSizePixel = 0,

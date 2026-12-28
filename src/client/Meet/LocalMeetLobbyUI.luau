@@ -82,7 +82,9 @@ local STANDINGS_TOP_RIGHT = 110
 local STANDINGS_LEFT_LIFTING = 24
 local STANDINGS_TOP_LIFTING = 194
 local ROWS = 8
-local ROW_HEIGHT = 30
+local ON_PHONE = UIStyle.isTouchOnly()
+-- (a phone gets taller lines: the heads came out 6 points high and the classes 7, Studio 2026-12-28)
+local ROW_HEIGHT, ROW_TEXT, HEAD_TEXT = if ON_PHONE then 34 else 30, if ON_PHONE then 26 else 22, if ON_PHONE then 22 else 14
 local ROW_COLOUR = Color3.fromRGB(26, 34, 66)
 local STANDINGS_WIDTH = 470
 -- Where the first row starts (under the title tag and the column heads), and the room for the player's own line under the last.
@@ -99,7 +101,6 @@ local COLUMN = {
 }
 -- The MEETS list. A phone shrinks every screen to under half size, so there it is drawn bigger and its rows scroll (all
 -- seven at once had 7 point words, Studio 2026-12-27).
-local ON_PHONE = UIStyle.isTouchOnly()
 local LIST_SCALE = if ON_PHONE then 1.7 else 1
 local LIST_PHONE_HEIGHT = 470
 local LIST_WIDTH = 560 * LIST_SCALE
@@ -397,7 +398,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	empty.Text = "No meet in this hall right now."
 	-- The columns: place, name, weight class, total, points (user, 2026-11-06).
 	local function columnHead(name: string, x: number, width: number, align: Enum.TextXAlignment?)
-		local head = UIStyle.label(standingsBody, "Head_" .. name, UDim2.fromOffset(x, 26), UDim2.fromOffset(width, 14), C.muted,
+		local head = UIStyle.label(standingsBody, "Head_" .. name, UDim2.fromOffset(x, 40 - HEAD_TEXT), UDim2.fromOffset(width, HEAD_TEXT), C.muted,
 			UIStyle.heading(), align)
 		head.Text = name
 		return head
@@ -413,20 +414,20 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		local back = UIShapes.slant(standingsBody, "RowBack_" .. index, UDim2.fromOffset(10, y - 3), STANDINGS_WIDTH - 20,
 			ROW_HEIGHT - 3, ROW_COLOUR, 7)
 		back.Visible = false
-		local place = UIStyle.label(standingsBody, "Place_" .. index, UDim2.fromOffset(22, y), UDim2.fromOffset(COLUMN.placeWidth, 22), C.yellow,
+		local place = UIStyle.label(standingsBody, "Place_" .. index, UDim2.fromOffset(22, y), UDim2.fromOffset(COLUMN.placeWidth, ROW_TEXT), C.yellow,
 			UIStyle.heading())
-		local name = UIStyle.label(standingsBody, "Name_" .. index, UDim2.fromOffset(COLUMN.name, y), UDim2.fromOffset(COLUMN.nameWidth, 22), C.white,
+		local name = UIStyle.label(standingsBody, "Name_" .. index, UDim2.fromOffset(COLUMN.name, y), UDim2.fromOffset(COLUMN.nameWidth, ROW_TEXT), C.white,
 			UIStyle.heading())
-		local class = UIStyle.label(standingsBody, "Class_" .. index, UDim2.fromOffset(COLUMN.class, y + 3), UDim2.fromOffset(COLUMN.classWidth, 16),
+		local class = UIStyle.label(standingsBody, "Class_" .. index, UDim2.fromOffset(COLUMN.class, y + (if ON_PHONE then 1 else 3)), UDim2.fromOffset(COLUMN.classWidth, if ON_PHONE then 24 else 16),
 			C.muted, nil, Enum.TextXAlignment.Center)
-		local total = UIStyle.label(standingsBody, "Total_" .. index, UDim2.fromOffset(COLUMN.total, y), UDim2.fromOffset(COLUMN.totalWidth, 22), C.white,
+		local total = UIStyle.label(standingsBody, "Total_" .. index, UDim2.fromOffset(COLUMN.total, y), UDim2.fromOffset(COLUMN.totalWidth, ROW_TEXT), C.white,
 			UIStyle.heading(), Enum.TextXAlignment.Right)
-		local points = UIStyle.label(standingsBody, "Points_" .. index, UDim2.fromOffset(COLUMN.points, y), UDim2.fromOffset(COLUMN.pointsWidth, 22),
+		local points = UIStyle.label(standingsBody, "Points_" .. index, UDim2.fromOffset(COLUMN.points, y), UDim2.fromOffset(COLUMN.pointsWidth, ROW_TEXT),
 			C.white, UIStyle.heading(), Enum.TextXAlignment.Right)
 		rows[index] = { back = back, place = place, name = name, class = class, total = total, points = points }
 	end
 	-- Where the player stands, in points, against the lifters either side of them.
-	local youLine = UIStyle.label(standingsBody, "You", UDim2.fromOffset(16, ROWS_TOP), UDim2.new(1, -32, 0, 20), C.yellow, UIStyle.heading())
+	local youLine = UIStyle.label(standingsBody, "You", UDim2.fromOffset(16, ROWS_TOP), UDim2.new(1, -32, 0, if ON_PHONE then 24 else 20), C.yellow, UIStyle.heading())
 	youLine.Visible = false
 
 	local ui = {} :: Ui
@@ -452,6 +453,39 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local atStateNow = false
 	local clearView = false
 	local inZoneNow = false
+	-- On a phone the first day's card (UI/Tutorial) reaches over both panels: they wait until it is gone.
+	-- (and while a title pop-up is up, UI/RankMoment: it covered half of both, Studio 2026-12-28)
+	local dayCard: GuiObject? = nil
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local function showPanels()
+		local card = dayCard
+		local free = not (card ~= nil and card.Visible) and not (ON_PHONE and playerGui:FindFirstChild("TitleUnlocked") ~= nil)
+		cardHolder.Visible = free and not liftingNow and not inZoneNow
+		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
+		standingsHolder.Visible = free and inVenueNow and not clearView and not liftingNow
+	end
+	if ON_PHONE then
+		playerGui.ChildAdded:Connect(function(child)
+			if child.Name == "TitleUnlocked" then
+				showPanels()
+			end
+		end)
+		playerGui.ChildRemoved:Connect(function(child)
+			if child.Name == "TitleUnlocked" then
+				showPanels()
+			end
+		end)
+		task.spawn(function()
+			local day = playerGui:WaitForChild("Tutorial", 60)
+			local card = day and day:WaitForChild("Card", 10)
+			if card and card:IsA("GuiObject") then
+				dayCard = card
+				card:GetPropertyChangedSignal("Visible"):Connect(showPanels)
+				showPanels()
+			end
+		end)
+	end
+
 	ui.setMode = function(inVenue: boolean, lifting: boolean, listOpen: boolean)
 		gui.Enabled = inVenue or listOpen
 		-- A meet starting opens the standings, on a phone too, where they start closed in the lobby (user 2026-11-06).
@@ -466,9 +500,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		end
 		inVenueNow, listOpenNow = inVenue, listOpen
 		exit.Visible = inVenue and not lifting and not ON_PHONE
-		cardHolder.Visible = not lifting and not inZoneNow
-		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
-		standingsHolder.Visible = inVenue and not clearView and not lifting
+		showPanels()
 		-- In the lobby on the right (under EXIT), so short screens fit it beside the card; while lifting in the
 		-- card's place on the left, as the meet screen's scorecard is on the right. fitToScreen anchors the panel
 		-- at its centre, so place the centre.
@@ -482,14 +514,14 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- The lifter's turn (MeetLiftMoment): nothing over the view until the verdict.
 	ui.setClearView = function(clear: boolean)
 		clearView = clear
-		standingsHolder.Visible = inVenueNow and not clear and not liftingNow
+		showPanels()
 	end
 
 	-- (user rule: UIs never overlap; Studio 2026-12-17: in the State arena's join zone the MEETS card covered the zone
 	-- panel's left side)
 	ui.setInZone = function(inZone: boolean)
 		inZoneNow = inZone
-		cardHolder.Visible = not liftingNow and not inZone
+		showPanels()
 	end
 
 	ui.drawLobby = function(lobby: LocalMeetRemotes.LobbyState?, serverNow: number, inStateArena: boolean?)

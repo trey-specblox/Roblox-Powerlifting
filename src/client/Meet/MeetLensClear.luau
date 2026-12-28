@@ -40,6 +40,7 @@ local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
+local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 
 local MeetLensClear = {}
 
@@ -331,6 +332,47 @@ local function tagPoint(tag: BillboardGui): Vector2?
 	return if point.Z > 0 then Vector2.new(point.X, point.Y) else nil
 end
 
+-- THE COACH'S WORDS KEEP OUT OF THE MIDDLE while a lift is on. At Nationals he stands beside the stage's backdrop, which
+-- cut his bubble in half ("Big lift. Le", Studio 2026-12-28), and the lift's own panel is in the middle too, over the words
+-- of a coach behind the lifter (Local). A coach left of the middle has his bubble slid left until it clears it, one on the
+-- right slid right; one behind the lifter has his words put away while the panel is up (he said them on the walk-out;
+-- slid aside they were behind the next platform's screen).
+-- (a phone's line about the weight, over the lift's panel, is wider)
+local PHONE = UIStyle.isTouchOnly()
+local MIDDLE_FROM, MIDDLE_TO, EDGE_ROOM = if PHONE then 0.28 else 0.33, if PHONE then 0.72 else 0.67, 6
+local lifting, panelUp = false, false
+-- Its own place is kept on the bubble (as FULL_SIZE is, and for the same reason): from a weak table it was forgotten, the
+-- slid place became the new one, and the words crept 3,000 pixels off the screen (Studio 2026-12-28).
+local HOME = "HomePlace"
+local AWAY = -10000 -- (pixels up)
+-- How far (pixels) the bubble is slid now (nil: put away).
+local function slideBubble(tag: BillboardGui, bubble: GuiObject, x: number): number?
+	local view = Workspace.CurrentCamera.ViewportSize.X
+	local half, slide = tag.Size.X.Offset / 2, 0
+	local left, right = x < view * MIDDLE_FROM, x > view * MIDDLE_TO
+	local away = panelUp and not left and not right
+	if lifting and left then
+		slide = math.min(0, math.max(view * MIDDLE_FROM - (x + half), EDGE_ROOM - (x - half)))
+	elseif lifting and right then
+		slide = math.max(0, math.min(view * MIDDLE_TO - (x - half), view - EDGE_ROOM - (x + half)))
+	end
+	local kept = bubble:GetAttribute(HOME)
+	local home: UDim2 = if typeof(kept) == "UDim2" then kept else bubble.Position
+	if kept == nil then
+		bubble:SetAttribute(HOME, home)
+	end
+	local phone = tag:FindFirstChild("Phone")
+	local scale = if phone and phone:IsA("UIScale") then phone.Scale else 1
+	local to = home + UDim2.fromOffset(math.round(slide / scale), if away then AWAY else 0)
+	if slide ~= 0 or away then
+		tag.ClipsDescendants = false
+	end
+	if bubble.Position ~= to then
+		bubble.Position = to
+	end
+	return if away then nil else slide
+end
+
 local function refereesMakeWay()
 	local clearSince: { [GuiObject]: number } = setmetatable({}, { __mode = "k" }) :: any
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -350,9 +392,10 @@ local function refereesMakeWay()
 					local wide, tall = tag.Size.X.Offset, tag.Size.Y.Offset
 					local share = tall / math.max(1, bubble.Size.Y.Offset + 34) -- (a phone's is made smaller)
 					local half = name.Size.X.Offset * share / 2
+					local slid = slideBubble(tag, bubble, point.X)
 					table.insert(taken, { left = point.X - half, right = point.X + half, top = point.Y - name.Size.Y.Offset * share, bottom = point.Y })
-					if bubble.Visible then
-						table.insert(taken, { left = point.X - wide / 2, right = point.X + wide / 2, top = point.Y - tall,
+					if bubble.Visible and slid then
+						table.insert(taken, { left = point.X + slid - wide / 2, right = point.X + slid + wide / 2, top = point.Y - tall,
 							bottom = point.Y - tall + bubble.Size.Y.Offset * share })
 					end
 				end
@@ -399,6 +442,8 @@ function MeetLensClear.setPhase(phase: string?)
 	lastPhase = phase
 	working = phase ~= nil and PHASES[phase] == true
 	walkingOut = phase == "Ready"
+	lifting = phase == "Lifting" or phase == "Result"
+	panelUp = phase == "Lifting"
 	between = phase == "Choose" or phase == "Waiting"
 	if (working or between) and not started then
 		started = true

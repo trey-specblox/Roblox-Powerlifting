@@ -59,10 +59,11 @@ local GymRecordAnnouncer = {}
 local TEXT_SIZE = 22
 -- Text never gets smaller than this on a small screen: it wraps onto more lines instead.
 local MIN_TEXT_SIZE = 15
--- On a phone: under Roblox's own buttons at the top of the screen, across nearly its whole width, and fewer lines.
+-- On a phone: under Roblox's own buttons at the top of the screen, between the coin count and the other edge, and fewer
+-- lines. (Nearly the whole width until 2026-12-28: a long line ran over the coins.)
 local ON_PHONE = UIStyle.isTouchOnly()
 local TOP = if ON_PHONE then 62 else 8
-local SIDE_ROOM = if ON_PHONE then 24 else 240
+local SIDE_ROOM = if ON_PHONE then 300 else 240
 -- Under the lift banner and its status line (LiftAttemptController: they end about 110 px down on a full-size screen, and
 -- shrink with a smaller one: a fixed 122 put a record across the lifter's face in a small window, Studio 2026-12-23).
 local function topDuringLift(): number
@@ -78,6 +79,8 @@ local LEVEL_SECONDS = 14
 -- How long a GO button stays on SURE? waiting for its second press.
 local CONFIRM_SECONDS = 4
 local NOTE_SECONDS = 4
+-- The longest a phone's lifter waits for record news (a turn is shorter).
+local NEWS_WAITS_SECONDS = 60
 local FADE_SECONDS = 0.4
 -- A notice (GymRecordAnnouncer.note) stays this long: a base, plus reading time for its letters, within these limits.
 local NOTICE_BASE_SECONDS, NOTICE_LETTERS_PER_SECOND, NOTICE_MIN_SECONDS, NOTICE_MAX_SECONDS = 2.5, 16, 4, 9
@@ -371,6 +374,23 @@ function GymRecordAnnouncer.start()
 		waitingNote = nil
 	end
 
+	-- A PHONE'S LIFTER gets the news once their turn is over: its line ran right across what their coach was saying (Studio
+	-- 2026-12-28), and the meet's own screen shows a new record at once anyway.
+	local function afterTurn(line: () -> ())
+		local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
+		if not (ON_PHONE and MenuKeys.isOnTurn()) then
+			line()
+			return
+		end
+		task.spawn(function()
+			local giveUp = os.clock() + NEWS_WAITS_SECONDS
+			while MenuKeys.isOnTurn() and os.clock() < giveUp do
+				task.wait(0.5)
+			end
+			line()
+		end)
+	end
+
 	buttonShow = show
 	brokenRemote.OnClientEvent:Connect(function(news: GymRecordRemotes.Announcement)
 		if typeof(news) ~= "table" or typeof(news.records) ~= "table" or #news.records == 0 then
@@ -385,8 +405,10 @@ function GymRecordAnnouncer.start()
 		local verb = if first.previousKg == nil then "set a new"
 			elseif first.own then "raised their own"
 			else string.format("broke %s's", first.previousName or "?")
-		show(string.format("%s %s %s: %s (%s)", name, verb, levelText(first.level), recordsText(news.records),
-			news.classLabel), RECORD_SECONDS, nil)
+		afterTurn(function()
+			show(string.format("%s %s %s: %s (%s)", name, verb, levelText(first.level), recordsText(news.records),
+				news.classLabel), RECORD_SECONDS, nil)
+		end)
 		local plain: { string } = {}
 		for _, record in ipairs(news.records) do
 			table.insert(plain, string.format("%s KG %s", kgText(record.kg), string.upper(record.record)))
@@ -450,9 +472,15 @@ function GymRecordAnnouncer.start()
 		if news.hall and numbered then
 			place ..= " " .. news.hall
 		end
-		show(string.format("%s is going for a %s: %s (%s) at %s", coloured(news.name, "#FACE24"),
-			levelText(news.records[1].level), recordsText(news.records), news.classLabel, place),
-			ATTEMPT_SECONDS, watch, nil, news.hall)
+		-- (nothing for the lifter themself on a phone: they know, and it came as they walked out)
+		if ON_PHONE and news.userId == player.UserId then
+			return
+		end
+		afterTurn(function()
+			show(string.format("%s is going for a %s: %s (%s) at %s", coloured(news.name, "#FACE24"),
+				levelText(news.records[1].level), recordsText(news.records), news.classLabel, place),
+				ATTEMPT_SECONDS, watch, nil, news.hall)
+		end)
 	end)
 end
 

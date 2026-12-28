@@ -227,6 +227,25 @@ function QuestTracker.start()
 		return row :: Row
 	end
 
+	-- On a phone the first day's card (UI/Tutorial) reaches over the list: the list waits until it is gone.
+	local wanted = false
+	local dayCard: GuiObject? = nil
+	local function fit()
+		local card = dayCard
+		holder.Visible = wanted and not (phone and card ~= nil and card.Visible)
+	end
+	if phone then
+		task.spawn(function()
+			local day = player:WaitForChild("PlayerGui"):WaitForChild("Tutorial", 60)
+			local card = day and day:WaitForChild("Card", 10)
+			if card and card:IsA("GuiObject") then
+				dayCard = card
+				card:GetPropertyChangedSignal("Visible"):Connect(fit)
+				fit()
+			end
+		end)
+	end
+
 	local function draw()
 		local shown = 0
 		local now = os.clock()
@@ -279,7 +298,8 @@ function QuestTracker.start()
 		local height = HEADER_HEIGHT + shown * ROW_HEIGHT
 		box.Size = UDim2.fromOffset(WIDTH, height)
 		holder.Size = UDim2.fromOffset(WIDTH * size, height * size)
-		holder.Visible = shown > 0
+		wanted = shown > 0
+		fit()
 	end
 
 	showViews = function(views: any)

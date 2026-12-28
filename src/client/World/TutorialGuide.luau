@@ -16,6 +16,7 @@
 local PathfindingService = game:GetService("PathfindingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -280,9 +281,63 @@ local cheer: AnimationTrack? = nil
 local calling = 0
 local drawnBefore = false
 
+-- HE IS NEVER IN THE WAY (2026-12-28): he is a big man right beside the player, and with the camera behind him he filled a
+-- phone's screen; in the crate's film his arms were all there was to see. Near the camera, or between it and the player, he
+-- fades; in a film of another screen he is not there at all.
+local filming = false
+local faded = 0
+local fading: RBXScriptConnection? = nil
+local FADE_NEAR_STUDS, FADE_BETWEEN_STUDS, FADED = 7, 3, 0.85
+
+function TutorialGuide.film(on: boolean)
+	filming = on
+end
+
+local function wantsFade(model: Model): number
+	if filming then
+		return 1
+	end
+	local camera = Workspace.CurrentCamera
+	local character = Players.LocalPlayer.Character
+	local root, body = model:FindFirstChild("HumanoidRootPart"), character and character:FindFirstChild("HumanoidRootPart")
+	if camera == nil or root == nil or not root:IsA("BasePart") or body == nil or not body:IsA("BasePart") then
+		return 0
+	end
+	local eye = camera.CFrame.Position
+	if (root.Position - eye).Magnitude < FADE_NEAR_STUDS then
+		return FADED
+	end
+	-- (how far he stands from the line of sight to the player, on this side of the player)
+	local way = body.Position - eye
+	local along = (root.Position - eye):Dot(way.Unit)
+	local aside = ((root.Position - eye) - way.Unit * along).Magnitude
+	return if along > 0 and along < way.Magnitude - 1 and aside < FADE_BETWEEN_STUDS then FADED else 0
+end
+
+local function watchFade(model: Model, pieces: { BasePart })
+	if fading then
+		fading:Disconnect()
+	end
+	faded = 0
+	fading = RunService.RenderStepped:Connect(function(dt: number)
+		local want = wantsFade(model)
+		local now = if want == 1 then 1 else faded + math.clamp(want - faded, -dt * 5, dt * 5)
+		if now ~= faded then
+			faded = now
+			for _, piece in ipairs(pieces) do
+				piece.LocalTransparencyModifier = now
+			end
+		end
+	end)
+end
+
 function TutorialGuide.hideCoach()
 	calling += 1
 	coachSpot = nil
+	if fading then
+		fading:Disconnect()
+		fading = nil
+	end
 	if coach then
 		coach:Destroy()
 		coach, bubble, talk, cheer = nil, nil, nil, nil
@@ -390,6 +445,9 @@ function TutorialGuide.showCoachAt(spot: CFrame)
 			for _, piece in ipairs(pieces) do
 				piece.LocalTransparencyModifier = 0
 			end
+			if model.Parent then
+				watchFade(model, pieces)
+			end
 		end)
 		model.Parent = Workspace
 		coach = model
@@ -470,8 +528,8 @@ function TutorialGuide.clear()
 	path = nil
 end
 
--- The player turned towards the hall, the camera behind them (they arrive facing the way out).
-function TutorialGuide.faceHall()
+-- The player turned towards a place, the camera behind them.
+function TutorialGuide.face(place: Vector3)
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local camera = Workspace.CurrentCamera
@@ -479,10 +537,18 @@ function TutorialGuide.faceHall()
 		return
 	end
 	local at = root.Position
-	local way = Vector3.new(TutorialConfig.Door.X, at.Y, HALL_END_Z)
+	local way = Vector3.new(place.X, at.Y, place.Z)
+	if (way - at).Magnitude < 2 then
+		return
+	end
 	character:PivotTo(CFrame.lookAt(at, way))
 	local ahead = (way - at).Unit
 	camera.CFrame = CFrame.lookAt(at - ahead * 12 + Vector3.new(0, 5, 0), at + Vector3.new(0, 1.5, 0))
+end
+
+-- Towards the gym's hall (they arrive facing the way out).
+function TutorialGuide.faceHall()
+	TutorialGuide.face(Vector3.new(TutorialConfig.Door.X, 0, HALL_END_Z))
 end
 
 return TutorialGuide

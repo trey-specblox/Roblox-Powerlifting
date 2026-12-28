@@ -56,17 +56,26 @@ function UIPhone.take(body: Instance, name: string, from: Vector2, to: Vector2, 
 	return box
 end
 
+-- (shared by every menu: going straight from one menu to another, the first one closing must not bring the buttons back over
+-- the second; Studio 2026-12-28, the Shop)
+local hidden: { [Instance]: string } = {}
+local openMenus: { [GuiObject]: boolean } = {}
 function UIPhone.sides(gui: ScreenGui, holder: GuiObject)
-	local hidden: { [Instance]: string } = {}
 	local function sync()
-		if holder.Visible and gui.Enabled then
+		local open = holder.Visible and gui.Enabled
+		openMenus[holder] = if open then true else nil
+		-- (the bottom bar too: a card like the luck wheel's fills a phone down to it. Required here: HudBar needs this one's
+		-- neighbours to load first)
+		local HudBar = require(script.Parent:WaitForChild("HudBar")) :: any
+		HudBar.setMenuOpen("Phone " .. gui.Name, open)
+		if next(openMenus) then
 			local screens = Players.LocalPlayer:WaitForChild("PlayerGui")
 			local coins = screens:FindFirstChild("Coins")
 			if coins and coins:IsA("ScreenGui") and coins.Enabled then
 				coins.Enabled = false
 				hidden[coins] = "Enabled"
 			end
-			for _, at in ipairs({ { "DailyRewards", "Tab" }, { "DailyRewards", "BoostNote" }, { "Quests", "Tab" }, { "InviteFriends", "Tab" }, { "QuestTracker", "Box" } }) do
+			for _, at in ipairs({ { "DailyRewards", "Tab" }, { "DailyRewards", "BoostNote" }, { "Quests", "Tab" }, { "InviteFriends", "Tab" }, { "QuestTracker", "Box" }, { "Boosts", "Chips" } }) do
 				local screen = screens:FindFirstChild(at[1])
 				local piece = screen and screen:FindFirstChild(at[2], true)
 				if piece and piece:IsA("GuiObject") and piece.Visible then

@@ -276,7 +276,7 @@ TutorialConfig.CoachLooksAt = Vector3.new(0, 0, -5)
 -- Where the lifter stands at the rack: the path ends here.
 TutorialConfig.LiftSpot = Vector3.new(0, 0, -6.2)
 -- How near the chef counts as meeting him (from the front of his counter), and how much farther the server still takes it.
-TutorialConfig.ChefStuds = 18
+TutorialConfig.ChefStuds = 24 -- (the floor arrows end about 20 from him)
 TutorialConfig.ChefSpareStuds = 12
 -- How near the Gym Owner in his office they must be for the server to take that they asked him.
 TutorialConfig.OwnerStuds = 24
@@ -307,6 +307,8 @@ TutorialConfig.Words = {
 	StopTouch = "HOLD THE BUTTON, THEN PRESS STOP TRAINING",
 	TalkKey = "PRESS E TO TALK TO HIM",
 	TalkTouch = "TAP THE BUTTON TO TALK TO HIM",
+	LeaveHall = "PRESS EXIT TO LEAVE THE HALL",
+	LeaveHallWalk = "FOLLOW THE ARROWS TO THE EXIT SIGN",
 	Training = "STAY HERE. YOU'RE GETTING STRONGER!",
 	Zone = "WALK ONTO A MEET'S FLOOR",
 	ZoneStart = "PRESS START TO LIFT",

@@ -33,7 +33,6 @@
 ]]
 
 local ContextActionService = game:GetService("ContextActionService")
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -53,6 +52,7 @@ local TypingUI = require(script.Parent.TypingUI)
 local SkillCheckUI = require(script.Parent.SkillCheckUI)
 -- How the lift feels: the grind, the grades, the lockout hit and the verdict's pop (display only).
 local LiftJuice = require(script.Parent.LiftJuice)
+local TouchControls = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TouchControls"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local UIShapes = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIShapes"))
 local C = UIStyle.Colours
@@ -118,8 +118,8 @@ local BANNER_LEAN = 15
 local GOOD_LIFT_PANEL_SECONDS = 0.8
 local BANNER_TEXT_SIZE = math.max(32, UIStyle.TextSizes.heading)
 local STATUS_GAP = 14
-local STATUS_HEIGHT = 32
-local STATUS_TEXT_SIZE = UIStyle.TextSizes.body
+local STATUS_HEIGHT = if UIStyle.isTouchOnly() then 40 else 32
+local STATUS_TEXT_SIZE = if UIStyle.isTouchOnly() then 25 else UIStyle.TextSizes.body
 
 type BannerParts = {
 	fill: Frame,
@@ -270,10 +270,7 @@ end
 
 -- The on-screen thumbstick and jump button: gone during a lift, so a tap anywhere reaches the minigame and nothing covers it.
 local function setTouchControls(enabled: boolean)
-	if UserInputService.TouchEnabled then
-		-- (never in the opening dream: a film, client World/DreamScene)
-		GuiService.TouchControlsEnabled = enabled and Players.LocalPlayer.PlayerGui:FindFirstChild("Dream") == nil
-	end
+	TouchControls.hide("Lift", not enabled)
 end
 
 --[[

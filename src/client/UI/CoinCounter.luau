@@ -63,6 +63,8 @@ function CoinCounter.start()
 	amount.Text = "0"
 	local name = UIStyle.text(badge, "Name", UDim2.new(0, 10, 1, 2), UDim2.fromOffset(120, 16), SIZES.small, C.muted)
 	name.Text = CoinConfig.Name
+	-- (a phone has no room for the word between the coins and REWARDS: it showed as half a line, Studio 2026-12-28)
+	name.Visible = not UIStyle.isTouchOnly()
 
 	-- The pop-ups rise from beside the badge (their own holder, so they can move freely).
 	local pops = Instance.new("Frame")

@@ -28,6 +28,11 @@
 	tag stays the game's heading everywhere else.
 
 	Looks only: the server that owns the numbers calls setRows with what it already has.
+
+	FROM FAR AWAY (measured 2026-12-28): one board is about 75 draw calls, and the walk's nine, far too small to read from
+	the gym's front door, were half of everything drawn there. So a board made with `build` has two pictures on it: the
+	full one, shown up to DETAIL_STUDS from the camera, and a plain one behind it (the same colours, heading and bars
+	with no outlines, corners, faces or small words: a few draw calls) that is all there is past that.
 ]]
 
 local StyledScreen = require(script.Parent:WaitForChild("StyledScreen"))
@@ -202,13 +207,14 @@ local function canvasSize(gui: SurfaceGui): Vector2
 	return Vector2.new(450, 588)
 end
 
+local DETAIL_STUDS = 60 -- the full board is drawn up to here (a name is under 2 points high on a phone past it)
 local FRAME = 12 -- the white frame's inner edge from the screen's edge, pixels
 
 --[[
 	Draws the leaderboard into `gui` (a SurfaceGui already on its part) and returns a handle: setRows fills the places
 	from the top (rows past `options.rows` are ignored; places with no row are shown as open spots).
 ]]
-function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
+function LeaderboardScreen.fill(gui: SurfaceGui, options: Options, plain: SurfaceGui?): Handle
 	gui.LightInfluence = 0
 	gui.Brightness = 1.3
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -255,6 +261,10 @@ function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
 		local x = if sideSign < 0 then side else W - side
 		for _, piece in ipairs(PIECES) do
 			local left = if sideSign < 0 then x else x - piece.width
+			if plain then
+				box(plain, piece.name, UDim2.fromOffset(left, midY - piece.height // 2), UDim2.fromOffset(piece.width, piece.height),
+					piece.colour)
+			end
 			local f = box(back, piece.name .. (if sideSign < 0 then "L" else "R"), UDim2.fromOffset(left, midY - piece.height // 2),
 				UDim2.fromOffset(piece.width, piece.height), piece.colour)
 			round(f, if piece.plate then 0.3 else 0.2)
@@ -278,6 +288,9 @@ function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
 	local title = text(back, "Title", UDim2.fromOffset((W - room) // 2, midY - titleH // 2), UDim2.fromOffset(room, titleH),
 		S.white, true, Enum.TextXAlignment.Center)
 	title.Text = options.title
+	if plain then
+		title:Clone().Parent = plain
+	end
 	local outline = Instance.new("UIStroke")
 	outline.Color = S.ink
 	outline.Thickness = 3
@@ -288,6 +301,9 @@ function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
 		if barReach > 4 then
 			local piece = box(back, if sideSign < 0 then "BarL" else "BarR", UDim2.fromOffset(inner, midY - barH // 2),
 				UDim2.fromOffset(barReach, barH), STEEL)
+			if plain then
+				piece:Clone().Parent = plain
+			end
 			round(piece, 0.5)
 		end
 	end
@@ -332,11 +348,15 @@ function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
 	local gap = math.floor(W * 0.02)
 	local barW = math.floor((W - 2 * side - (columns - 1) * gap) / columns)
 	local rows: { RowParts } = {}
+	local plainBars: { Frame } = {}
 	for place = 1, options.rows do
 		local column = (place - 1) // perColumn
 		local index = (place - 1) % perColumn
 		rows[place] = buildRow(back, place, side + column * (barW + gap), math.floor(first + index * step), barW,
 			math.floor(step * 0.86))
+		if plain then
+			plainBars[place] = box(plain, "Row_" .. place, rows[place].bar.Position, rows[place].bar.Size, BAR_BOTTOM:Lerp(BAR_TOP, 0.4))
+		end
 	end
 
 	local handle = {} :: Handle
@@ -350,6 +370,9 @@ function LeaderboardScreen.fill(gui: SurfaceGui, options: Options): Handle
 		for place, parts in ipairs(rows) do
 			local row = list[place]
 			local medal = MEDALS[place]
+			if plainBars[place] then
+				plainBars[place].BackgroundTransparency = if row then 0 else 0.6
+			end
 			if row then
 				parts.bar.BackgroundTransparency = 0
 				parts.edge.Color = if place == 1 then S.yellow else S.grid
@@ -405,7 +428,19 @@ function LeaderboardScreen.build(part: BasePart, face: Enum.NormalId, options: O
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	gui.PixelsPerStud = options.pixelsPerStud or 60
 	gui.Parent = part
-	return LeaderboardScreen.fill(gui, options)
+	-- (the plain picture behind it, for a camera further off: see FROM FAR AWAY at the top)
+	local plain = gui:Clone()
+	plain.Name = "FromFar"
+	plain.LightInfluence = 0
+	plain.Brightness = 1.3
+	plain.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	box(plain, "Edge", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), S.navy)
+	box(plain, "White", UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8), S.white)
+	box(plain, "Back", UDim2.fromOffset(8, 8), UDim2.new(1, -16, 1, -16), S.navy:Lerp(S.navyDeep, 0.5))
+	plain.Parent = part
+	gui.ZOffset = 1
+	gui.MaxDistance = DETAIL_STUDS
+	return LeaderboardScreen.fill(gui, options, plain)
 end
 
 -- The standing board's pieces (the ClassBoard model from CampusWalk_01) in the game's colours.

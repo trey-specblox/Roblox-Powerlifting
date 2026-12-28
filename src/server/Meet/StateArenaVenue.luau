@@ -194,10 +194,13 @@ local JOIN_BENCH_SCALE = 1.1
 local JOIN_SEAT_TOP = 1.8 * JOIN_BENCH_SCALE
 local JOIN_SCREEN_SCALE = 1.0
 -- The screen's back (z): 0.4 before the meet area's front line (MEET_FRONT_Z -25, its barricades only stand during a
--- meet), its front about 2.9 nearer the zone, clear of the first lobby spot (LOBBY_Z -29, used only during a meet).
+-- meet), its front about 2.9 nearer the zone.
 local JOIN_SCREEN_BACK_Z = -24.6
 local JOIN_SCREEN_Y = 10.5
-local LOBBY_Z = -29
+-- Where a lifter ends up after the meet: outside the zone on the main stand's side, looking over the chairs at the zone's
+-- screen, as a player turned away does. (-29 until 2026-12-28: that is right against the screen, which was built there
+-- later, so after every State meet the camera sat behind it and the view was mostly black.)
+local LOBBY_Z = -76
 local BANNER_WEDGES = { 2, 4, 8, 10, 14, 16, 20, 22 }
 local BANNER_R, BANNER_Y = 143, 47
 local NAME_SIGN_R, NAME_SIGN_Y = 145.2, 47.5
@@ -1017,6 +1020,7 @@ function StateArenaVenue.build(): (Venue?, string?)
 			model = model,
 			arrival = arrival,
 			lobbySpot = CFrame.lookAt(lobbyAt, lobbyAt + frame.ZVector),
+			lobbyRows = 1, -- (a second row would stand in the join zone, and sign up)
 			platforms = platforms,
 			signUpPoint = signUpPoint,
 			exitPoint = exitPoint,

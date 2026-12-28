@@ -38,6 +38,7 @@ local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsL
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
@@ -203,6 +204,10 @@ function LuckMenu.start()
 		Name = "WheelCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromOffset(CARD.X, CARD.Y), BackgroundTransparency = 1, Visible = false, Parent = gui,
 	})
+	card:SetAttribute("PhoneGrow", 1.5)
+	if UIStyle.isTouchOnly() then
+		UIPhone.sides(gui, card)
+	end
 	local scene = make("Frame", {
 		Name = "Scene", BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true,
 		Parent = card,
@@ -412,6 +417,7 @@ function LuckMenu.start()
 		end)
 	end
 	closeButton.Activated:Connect(closeCard)
+	MenuKeys.onCloseMenus(closeCard) -- (a meet needs the screen)
 
 	------------------------------------------------------------------ the spin: the real wheel turns to the server's wedge
 	local function wheelAngle(wheel: Model, axis: CFrame): number

@@ -60,9 +60,9 @@ export type Chooser = {
 local TOUCH = UIStyle.isTouchOnly()
 local W, PAD = if TOUCH then 576 else 664, if TOUCH then 20 else 24
 local INNER = W - 2 * PAD
-local ROWS, ROW_Y, ROW_H, ROW_STEP = 3, if TOUCH then 28 else 62, if TOUCH then 54 else 64, if TOUCH then 59 else 71
+local ROWS, ROW_Y, ROW_H, ROW_STEP = 3, if TOUCH then 28 else 62, if TOUCH then 56 else 64, if TOUCH then 61 else 71
 local NUMBER_Y, NUMBER_H = ROW_Y + ROWS * ROW_STEP + (if TOUCH then 4 else 6), if TOUCH then 58 else 78
-local SHARE_Y, SHARE_H = NUMBER_Y + NUMBER_H + (if TOUCH then 9 else 10), if TOUCH then 44 else 52
+local SHARE_Y, SHARE_H = NUMBER_Y + NUMBER_H + (if TOUCH then 9 else 10), if TOUCH then 48 else 52
 local IF_Y, IF_H = SHARE_Y + SHARE_H + (if TOUCH then 9 else 11), if TOUCH then 56 else 92
 local LOCK_Y, LOCK_H = IF_Y + IF_H + (if TOUCH then 9 else 12), if TOUCH then 52 else 62
 -- The attempts in the title, and the - / + beside the weight.
@@ -77,12 +77,26 @@ local HOLD_WAIT, HOLD_EVERY = 0.35, 0.07
 local text, frame, slant = MeetPanelParts.text, MeetPanelParts.frame, MeetPanelParts.slant
 local CENTER, RIGHT = Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 
+-- A row's small line said shorter, so a phone can draw it big enough to read (its words came out 7 points high, Studio
+-- 2026-12-28).
+local SHORTER = {
+	{ "%s+·%s+", " · " }, { "STATE PT", "PT" }, { " IF YOU MAKE IT$", "" }, { "^BEATS YOUR (.-) KG MAX$", "BEATS YOUR %1 MAX" },
+	{ "^OUT OF REACH THIS ATTEMPT$", "OUT OF REACH" }, { "^GETS YOU A GOOD LIFT$", "FOR A GOOD LIFT" },
+	{ "^TOTAL ONLY, NO RECORDS$", "NO RECORDS" },
+}
+local function phoneLine(line: string): string
+	for _, pair in ipairs(SHORTER) do
+		line = string.gsub(line, pair[1], pair[2])
+	end
+	return line
+end
+
 -- One slanted attempt box: a made weight white, a miss red, the one being chosen outlined in yellow.
 local function attemptBox(parent: Instance, x: number, y: number): (string, string) -> ()
 	local edge = slant(parent, "Edge", x - 3, y - 3, BOX_W + 6, 36, P.yellow, 8)
 	local fill = slant(parent, "Fill", x, y, BOX_W, 30, P.empty, 7)
 	edge.ZIndex, fill.ZIndex = 4, 5
-	local label = text(fill, "Text", 6, 0, BOX_W - 12, 30, 18, P.white, CENTER)
+	local label = text(fill, "Text", 6, 0, BOX_W - 12, 30, if TOUCH then 19 else 18, P.white, CENTER)
 	label.ZIndex = 5
 	return function(words: string, look: string)
 		label.Text = words
@@ -184,16 +198,16 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 				pickRow(index)
 			end, 1.015)
 		local back = slant(button, "Back", 0, 0, INNER, ROW_H, P.row)
-		local tile = slant(button, "Tile", 0, 0, if TOUCH then 80 else 92, ROW_H, P.noPlace)
+		local tile = slant(button, "Tile", 0, 0, if TOUCH then 70 else 92, ROW_H, P.noPlace)
 		rows[index] = if TOUCH then {
 			button = button, back = back, tile = tile,
-			tag = text(tile, "Tag", 12, 0, 56, ROW_H, 26, P.ink, CENTER),
-			head = MeetPanelParts.head(button, 86, 8, 38),
-			title = text(button, "Title", 132, 5, 188, 25, 20),
-			line = text(button, "Line", 132, 29, 188, 20, 17, P.muted, nil, true),
-			kg = text(button, "Kg", 318, 7, 84, 40, 32, P.white, RIGHT),
-			unit = text(button, "Unit", 405, 19, 28, 24, 17),
-			meter = MeetPanelParts.meter(button, 436, 10, 90),
+			tag = text(tile, "Tag", 9, 0, 50, ROW_H, 26, P.ink, CENTER),
+			head = MeetPanelParts.head(button, 76, 9, 38),
+			title = text(button, "Title", 121, 5, 204, 25, 21),
+			line = text(button, "Line", 121, 30, 204, 22, 19, P.muted, nil, true),
+			kg = text(button, "Kg", 326, 8, 84, 40, 32, P.white, RIGHT),
+			unit = text(button, "Unit", 405, 19, 28, 24, 17), -- (left out on a phone: the weight under the rows says KG),
+			meter = MeetPanelParts.meter(button, 420, 10, 110, 19),
 			row = nil,
 		} else {
 			button = button, back = back, tile = tile,
@@ -306,8 +320,8 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			button = button,
 			edge = frame(button, "Edge", 0, 0, 0, 0),
 			fill = frame(button, "Fill", 0, 0, 0, 0),
-			percent = text(button, "Percent", 6, 5, 60, 22, 18, P.white, CENTER),
-			kg = text(button, "Kg", 6, 28, 60, 18, 15, P.muted, CENTER, true),
+			percent = text(button, "Percent", 6, 5, 60, 22, if TOUCH then 20 else 18, P.white, CENTER),
+			kg = text(button, "Kg", 6, 28, 60, 18, if TOUCH then 19 else 15, P.muted, CENTER, true),
 			value = nil,
 		}
 		ui.percent.ZIndex, ui.kg.ZIndex = 3, 3
@@ -336,9 +350,9 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			ui.edge = slant(ui.button, "Edge", 0, 0, w, SHARE_H, P.empty, lean)
 			ui.fill = slant(ui.button, "Fill", 2.5, 2, w - 5, SHARE_H - 4, P.key, lean - 0.6)
 			ui.fill.ZIndex = 2
-			ui.percent.Size = UDim2.fromOffset(w - 16, 22)
+			ui.percent.Size = UDim2.fromOffset(w - 16, if TOUCH then 23 else 22)
 			ui.percent.Position = UDim2.fromOffset(8, if TOUCH then 2 else 5)
-			ui.kg.Size = UDim2.fromOffset(w - 16, 18)
+			ui.kg.Size = UDim2.fromOffset(w - 16, if TOUCH then 21 else 18)
 			ui.kg.Position = UDim2.fromOffset(7, if TOUCH then 23 else 28)
 		end
 	end
@@ -347,9 +361,9 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 	local makeW = if TOUCH then 338 else 374
 	local make = frame(body, "Make", PAD, IF_Y, makeW, IF_H, P.row)
 	frame(make, "Edge", 0, 0, 6, IF_H, P.white)
-	text(make, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, 140, if TOUCH then 20 else 22, 18).Text = "IF YOU MAKE IT"
+	text(make, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, if TOUCH then 186 else 140, if TOUCH then 21 else 22, if TOUCH then 19 else 18).Text = "IF YOU MAKE IT"
 	local tag = frame(make, "Tag", if TOUCH then 208 else 168, if TOUCH then 4 else 8, 118, if TOUCH then 20 else 22, P.yellow)
-	local tagText = text(tag, "Text", 6, 0, 106, if TOUCH then 20 else 22, 15, P.ink, CENTER)
+	local tagText = text(tag, "Text", 6, 0, 106, if TOUCH then 20 else 22, if TOUCH then 18 else 15, P.ink, CENTER)
 	local function stat(from: Frame, name: string, x: number, w: number): (TextLabel, TextLabel)
 		-- (a phone: one line, its unit in the value, no name under it)
 		local value = if TOUCH then text(from, name, x, 25, w, 27, 24) else text(from, name, x, 32, w, 32, 26)
@@ -364,7 +378,7 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 	placeName.Text, pointsName.Text, totalName.Text = "PLACE", "POINTS", "TOTAL"
 	local miss = frame(body, "Miss", PAD + makeW + 10, IF_Y, INNER - makeW - 10, IF_H, P.row)
 	local missEdge = frame(miss, "Edge", 0, 0, 6, IF_H, P.redFill)
-	text(miss, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, 160, if TOUCH then 20 else 22, 18).Text = "IF YOU MISS"
+	text(miss, "Title", if TOUCH then 14 else 20, if TOUCH then 4 else 8, 160, if TOUCH then 21 else 22, if TOUCH then 19 else 18).Text = "IF YOU MISS"
 	local missValue, missName = stat(miss, "What", if TOUCH then 14 else 20, INNER - makeW - 10 - (if TOUCH then 20 else 30))
 
 	-- ------------------------------------------------ lock it in
@@ -513,12 +527,12 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			ui.tag.Text = if row.place then MeetPanelParts.ordinal(row.place) else row.tag or ""
 			ui.tag.TextColor3 = MeetPanelParts.placeInk(row.place)
 			ui.head.set(row.who)
-			ui.title.Text, ui.line.Text = row.title, row.line
+			ui.title.Text, ui.line.Text = row.title, if TOUCH then phoneLine(row.line) else row.line
 			ui.title.TextColor3 = if on then P.ink else P.white
 			ui.line.TextColor3 = if on then Color3.fromRGB(70, 56, 10) else P.muted
 			ui.kg.Text = if row.kg then MeetPanelParts.kg(row.kg) else "ANY"
 			ui.kg.TextColor3 = if on then P.ink else P.white
-			ui.unit.Text = if row.kg then "KG" else ""
+			ui.unit.Text = if row.kg and not TOUCH then "KG" else ""
 			ui.unit.TextColor3 = ui.kg.TextColor3
 			if row.kg then
 				local level, word = MeetChoiceMath.hardness(row.kg, cn)

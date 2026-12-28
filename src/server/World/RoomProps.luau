@@ -1760,6 +1760,7 @@ FURNISH.Cardio = function(kit)
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 50
 		gui.LightInfluence = 0
+		gui.MaxDistance = 80 -- (inside the cardio room only: about 45 draw calls each, drawn through the walls from the lobby, measured 2026-12-28)
 		gui:SetAttribute("Board", boardName)
 		gui:AddTag(CardioRhythmConfig.Leaderboard.BoardTag)
 		gui.Parent = screen

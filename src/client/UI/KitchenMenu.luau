@@ -36,7 +36,9 @@ local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("Kitche
 local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("KitchenRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
+local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
@@ -49,6 +51,12 @@ local WHITE, INK = UIFancy.White, UIFancy.Ink
 local KitchenMenu = {}
 
 local CARD = Vector2.new(600, 730)
+-- A phone gets the same card laid out sideways, the steak on the left and the choices on the right, so everything can be
+-- drawn bigger (as one tall card its words came out 5 to 7 points high; Studio 2026-12-28).
+local PHONE = UIStyle.isTouchOnly()
+local LEFT_W = 520
+local SHOWN = if PHONE then Vector2.new(LEFT_W + CARD.X, 450) else CARD
+local STEAK_AT = if PHONE then UDim2.fromOffset(LEFT_W / 2, 220) else UDim2.fromScale(0.5, 0.31)
 local STEAK_RED = Color3.fromRGB(214, 70, 46)
 local YELLOW_TOP, YELLOW_BOTTOM = Color3.fromRGB(255, 226, 92), Color3.fromRGB(232, 160, 24)
 local GREY_TOP, GREY_BOTTOM = Color3.fromRGB(150, 150, 156), Color3.fromRGB(92, 92, 100)
@@ -89,8 +97,12 @@ function KitchenMenu.start()
 	------------------------------------------------------------------ the card
 	local holder = make("Frame", {
 		Name = "Picker", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD.X, CARD.Y), BackgroundTransparency = 1, Parent = gui,
+		Size = UDim2.fromOffset(SHOWN.X, SHOWN.Y), BackgroundTransparency = 1, Parent = gui,
 	})
+	holder:SetAttribute("PhoneGrow", 1.5)
+	if PHONE then
+		UIPhone.sides(gui, holder)
+	end
 	local scene = make("Frame", {
 		Name = "Scene", BackgroundColor3 = Color3.fromRGB(34, 12, 10), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1),
 		ClipsDescendants = true, Parent = holder,
@@ -103,9 +115,9 @@ function KitchenMenu.start()
 		Color = ColorSequence.new(Color3.fromRGB(96, 30, 20), Color3.fromRGB(26, 8, 6)),
 		Parent = scene,
 	})
-	local rays = UIFancy.rays(scene, UDim2.fromScale(0.5, 0.31), 1000, 14, STEAK_RED)
+	local rays = UIFancy.rays(scene, STEAK_AT, 1000, 14, STEAK_RED)
 	local halo = make("Frame", {
-		Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.31),
+		Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = STEAK_AT,
 		Size = UDim2.fromOffset(300, 300), BackgroundColor3 = STEAK_RED, BackgroundTransparency = 0.7, BorderSizePixel = 0,
 		Parent = scene,
 	})
@@ -114,7 +126,8 @@ function KitchenMenu.start()
 
 	-- The steak, in 3D, sized by the count.
 	local viewport = make("ViewportFrame", {
-		Name = "Steak", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.08), Size = UDim2.new(1, 0, 0.44, 0),
+		Name = "Steak", BackgroundTransparency = 1, Position = if PHONE then UDim2.fromOffset(0, 60) else UDim2.fromScale(0, 0.08),
+		Size = if PHONE then UDim2.fromOffset(LEFT_W, 330) else UDim2.new(1, 0, 0.44, 0),
 		Ambient = Color3.fromRGB(170, 150, 140), LightColor = Color3.fromRGB(255, 240, 220),
 		LightDirection = Vector3.new(-0.4, -1, 0.3), Parent = scene,
 	})
@@ -125,24 +138,30 @@ function KitchenMenu.start()
 	local steakLength = 1
 
 	UIFancy.vignette(scene, 0.2, 0.5)
-	local title = words(scene, "Title", UDim2.fromOffset(20, 14), UDim2.new(1, -90, 0, 44), 38, 3)
+	local title = words(scene, "Title", UDim2.fromOffset(20, 14), if PHONE then UDim2.fromOffset(LEFT_W, 44)
+		else UDim2.new(1, -90, 0, 44), if PHONE then 36 else 38, 3)
 	title.Text = "HOW MANY STEAKS?"
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	local lengthBadge = words(scene, "Length", UDim2.new(0, 22, 0.465, 0), UDim2.new(1, -44, 0, 26), 22, 2,
+	local lengthBadge = words(scene, "Length", if PHONE then UDim2.fromOffset(22, 398) else UDim2.new(0, 22, 0.465, 0),
+		if PHONE then UDim2.fromOffset(LEFT_W - 44, 30) else UDim2.new(1, -44, 0, 26), 22, 2,
 		Color3.fromRGB(255, 214, 190))
 
 	-- The close button, top right.
 	local closeButton = UIFancy.button(scene, "Close", "X", UDim2.new(1, -64, 0, 12), UDim2.fromOffset(50, 46),
 		Color3.fromRGB(240, 90, 80), Color3.fromRGB(170, 36, 36), 28, function() end)
 
+	-- The choices sit on the card, or on a phone on its right half (the tall card's lower half, moved up beside the steak).
+	local controls = if PHONE then make("Frame", { Name = "Controls", BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(LEFT_W, -330), Size = UDim2.fromOffset(CARD.X, CARD.Y), Parent = scene }) else scene
+
 	-- The count, big and outlined.
-	local countText = words(scene, "Count", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 70), 64, 4)
+	local countText = words(controls, "Count", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 70), if PHONE then 48 else 64, 4)
 	countText.TextColor3 = WHITE
 
 	-- The slider: a dark track, a yellow fill and a round knob.
 	local track = make("Frame", {
 		Name = "Track", Position = UDim2.new(0, 96, 0.615, 0), Size = UDim2.new(1, -192, 0, 22),
-		BackgroundColor3 = Color3.fromRGB(24, 10, 8), BorderSizePixel = 0, Parent = scene,
+		BackgroundColor3 = Color3.fromRGB(24, 10, 8), BorderSizePixel = 0, Parent = controls,
 	})
 	corner(track, UDim.new(1, 0))
 	outline(track, 3)
@@ -156,35 +175,35 @@ function KitchenMenu.start()
 	corner(knob, UDim.new(1, 0))
 	outline(knob, 3)
 	glow(knob, Color3.fromRGB(255, 220, 120), 18, 0.3)
-	local minus = UIFancy.button(scene, "Minus", "-", UDim2.new(0, 22, 0.615, -14), UDim2.fromOffset(56, 50),
+	local minus = UIFancy.button(controls, "Minus", "-", UDim2.new(0, 22, 0.615, -14), UDim2.fromOffset(56, 50),
 		Color3.fromRGB(110, 110, 120), Color3.fromRGB(60, 60, 70), 34, function() end)
-	local plus = UIFancy.button(scene, "Plus", "+", UDim2.new(1, -78, 0.615, -14), UDim2.fromOffset(56, 50),
+	local plus = UIFancy.button(controls, "Plus", "+", UDim2.new(1, -78, 0.615, -14), UDim2.fromOffset(56, 50),
 		Color3.fromRGB(110, 110, 120), Color3.fromRGB(60, 60, 70), 34, function() end)
 
 	-- Quick picks and a box to type any number.
 	local picks: { TextButton } = {}
 	for index, amount in ipairs(QUICK_PICKS) do
-		picks[index] = (UIFancy.button(scene, "Pick" .. amount, tostring(amount), UDim2.new(0, 22 + (index - 1) * 96, 0.69, 0),
+		picks[index] = (UIFancy.button(controls, "Pick" .. amount, tostring(amount), UDim2.new(0, 22 + (index - 1) * 96, 0.69, 0),
 			UDim2.fromOffset(86, 40), Color3.fromRGB(255, 130, 100), Color3.fromRGB(190, 60, 40), 24, function() end))
 	end
 	local typeBox = make("TextBox", {
 		Name = "Type", Position = UDim2.new(1, -196, 0.69, 0), Size = UDim2.fromOffset(174, 40), BackgroundColor3 = Color3.fromRGB(24, 10, 8),
 		TextColor3 = WHITE, PlaceholderText = "TYPE A NUMBER", PlaceholderColor3 = Color3.fromRGB(180, 140, 130),
-		FontFace = UIFancy.TitleFont, TextSize = 20, ClearTextOnFocus = true, Text = "", Parent = scene,
+		FontFace = UIFancy.TitleFont, TextSize = 20, ClearTextOnFocus = true, Text = "", Parent = controls,
 	})
 	corner(typeBox, UDim.new(0, 12))
 	outline(typeBox, 3)
 
 	-- THE COOK TIMER (user 2026-11-23, GAME_DESIGN §41.5): how long it cooks is how long the boost lasts; longer is the
 	-- better deal per hour.
-	local timerLabel = words(scene, "TimerLabel", UDim2.new(0, 22, 0.765, 0), UDim2.new(1, -44, 0, 22), 18, 2,
+	local timerLabel = words(controls, "TimerLabel", UDim2.new(0, 22, 0.765, 0), UDim2.new(1, -44, 0, 22), 18, 2,
 		Color3.fromRGB(255, 214, 190), UIFancy.BodyFont)
 	timerLabel.Text = "COOK TIME = HOW LONG THE BOOST LASTS"
 	local hourButtons: { { button: TextButton, gradient: UIGradient, hours: number } } = {}
 	local hourCount = #KitchenConfig.CookHours
 	local hourWidth = math.floor((CARD.X - 44 - (hourCount - 1) * 6) / hourCount)
 	for index, hours in ipairs(KitchenConfig.CookHours) do
-		local button, gradient = UIFancy.button(scene, "Hours" .. index, KitchenConfig.hoursText(hours),
+		local button, gradient = UIFancy.button(controls, "Hours" .. index, KitchenConfig.hoursText(hours),
 			UDim2.new(0, 22 + (index - 1) * (hourWidth + 6), 0.8, 0), UDim2.fromOffset(hourWidth, 40), GREY_TOP, GREY_BOTTOM, 20,
 			function() end)
 		table.insert(hourButtons, { button = button, gradient = gradient, hours = hours })
@@ -194,7 +213,7 @@ function KitchenMenu.start()
 	local function badge(name: string, x: number, colour: Color3): TextLabel
 		local back = make("Frame", {
 			Name = name, Position = UDim2.new(x, 0, 0.87, 0), Size = UDim2.new(0.3, -8, 0, 30),
-			BackgroundColor3 = Color3.fromRGB(20, 8, 6), BackgroundTransparency = 0.15, BorderSizePixel = 0, Parent = scene,
+			BackgroundColor3 = Color3.fromRGB(20, 8, 6), BackgroundTransparency = 0.15, BorderSizePixel = 0, Parent = controls,
 		})
 		corner(back, UDim.new(1, 0))
 		outline(back, 2, colour)
@@ -205,7 +224,7 @@ function KitchenMenu.start()
 	local timeBadge = badge("Time", 0.35, WHITE)
 	local boostBadge = badge("Boost", 0.665, GREEN)
 
-	local cookButton, cookGradient, cookLabel = UIFancy.button(holder, "Cook", "COOK IT!", UDim2.new(0.5, -150, 1, -40),
+	local cookButton, cookGradient, cookLabel = UIFancy.button(if PHONE then controls else holder, "Cook", "COOK IT!", UDim2.new(0.5, -150, 1, -40),
 		UDim2.fromOffset(300, 64), YELLOW_TOP, YELLOW_BOTTOM, 34, function() end)
 
 	gui.Parent = player:WaitForChild("PlayerGui")
@@ -284,6 +303,7 @@ function KitchenMenu.start()
 		end
 		local enough = coins() >= price
 		cookLabel.Text = if enough then "COOK IT!" else "NOT ENOUGH COINS"
+		cookLabel.TextSize = if enough then 34 else 26 -- (the long words touched the button's edges)
 		cookGradient.Color = if enough then ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM) else ColorSequence.new(GREY_TOP, GREY_BOTTOM)
 		placeSteak()
 	end
@@ -386,6 +406,7 @@ function KitchenMenu.start()
 		draw()
 	end)
 	closeButton.Activated:Connect(closePicker)
+	MenuKeys.onCloseMenus(closePicker) -- (a meet starting took the lifter away and left this card over it)
 	player:GetAttributeChangedSignal(CoinConfig.BalanceAttribute):Connect(function()
 		if open then
 			draw()

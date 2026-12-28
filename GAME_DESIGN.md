@@ -9596,3 +9596,40 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 - **Nothing for sending an invite**, only for really lifting together, so nobody gains by spamming friends.
 - The server decides who is a friend (it asks Roblox) and what is paid. Nothing about it is saved.
 - The number is `FriendBonusConfig.CoinShare`.
+
+## 54. The first update after release: everything put off for it (gathered 2026-12-28)
+
+The user, 2026-12-28: "im focused on releasing the game right now and i want blacksmith to be apart of the first update, which
+should have a big list of things i told you about". Nothing here is started, not even as a design, before the user says so. This
+is only the list; each idea's own section holds the details.
+
+**Named by the user for the first update, or for right after release**
+1. **The blacksmith** (§35.13): curses on normal crate gear. One lift gets harder, the good side is bigger. "The first update".
+2. **The bigger map** (References/Campus Layout): gaps between all buildings, a pretty big Central Plaza with more leaderboards
+   (most donated, most meets, most wins) and statues of the top players.
+3. **The Trading Center**: trade, ask questions, hang out. Reselling boosters (§45.3) waits for it. Trading needs its own design.
+4. **Worlds and Sheffield**: the user moves the map "once we start building worlds, and sheffield". Nationals' class winners
+   already get a saved Worlds spot (§39).
+5. **Watching Nationals from a server list** (§39): others join a Nationals only to watch and cheer; the list shows each
+   server's name, region, players and "Kg Total".
+6. **Two more girls' sets**, so there are three boys' and three girls' sets (Brunhild is the first); then original characters.
+
+**Named by the user for "later", no date**
+7. **Crates by stat** (§35.12): a Competitor Crate (technique) and a Strength Crate (training speed). Rarity you can see:
+   Epics with skins of their own, Legendaries with effects. The user: "I need a lot more skin ideas".
+8. **Skin crates for the rare suits** (§35.12): change only a suit's look, never its stats. Wait for skin ideas too.
+9. **Bench shirt setup**: the arms stay out in front until they grip the bar.
+10. **Bigger bodies past 120 kg**: "even more fatter, bigger, wider" (§38).
+11. **The emote guy**: his own design "when its time".
+12. **More to do after about 3 months of play** (§41): ranks above Strength God, decided by how people really play.
+13. **Fart or throw-up fails**: only an idea. It would change the answers in Roblox's rating questionnaire ("crude humor").
+
+**Decided, not built, waiting for something**
+14. **DripStone** (§35.12): one piece's stats on another piece's look. Belongs with the blacksmith: both change gear.
+15. **The Titan Pass** (§45.4): +50% gains for good, a Robux game pass the user has to make.
+16. **Robux: SPIN NOW, the extra kitchen pans, a paid daily reset, buying a season crate directly.** Prices are open.
+
+**Claude's suggested order** (a suggestion, not decided): 1 with 14 first (small, uses crates people already have, no map move),
+then 6 one at a time, then 2 + 3 + 4 together as the second, big update, because moving the map, trading and new venues are the
+risky ones and the map should move only once.
+

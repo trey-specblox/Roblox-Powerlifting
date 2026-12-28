@@ -383,9 +383,18 @@ function Tutorial.start()
 		local dreaming = lastStep == "Dream" or player:GetAttribute(TutorialConfig.DreamAttribute) ~= nil or player.PlayerGui:FindFirstChild("Dream") ~= nil
 		-- A lift, a meet, a talk, a film or a full menu has the screen.
 		local open = MenuKeys.menuOpen()
-		local away = dreaming or not gui.Enabled or player:GetAttribute("LoadingScreen") == true or player:GetAttribute("LocalMeetHall") ~= nil
+		-- (their first meet is done and they still stand in its hall: the card comes back and says how to leave)
+		-- (told by the hall's MEETS list being back; Studio 2026-12-28: on a phone, which has no EXIT button (user 2026-11-18), a
+		-- new player stood there with nothing on the screen)
+		local hall = player:GetAttribute("LocalMeetHall")
+		local hallList = if hall ~= nil then partOf("LocalMeetVenue", "Card") else nil
+		local leaving = index ~= nil and index > (TutorialConfig.indexOf("Meet") or 0) and hallList ~= nil and seen(hallList)
+			and not RankMoment.waiting()
+		local away = dreaming or not gui.Enabled or player:GetAttribute("LoadingScreen") == true
+			or (player:GetAttribute("LocalMeetHall") ~= nil and not leaving)
 			or screenOn("CrateOpening") or screenOn("CrateBurst") or RankMoment.showing() or ChefIntro.isPlaying()
 		telling = #pending > 0 and not away and not open
+		TutorialGuide.film(screenOn("CrateOpening"))
 		-- (a phone's training panel starts right under the card: there his words are only heard)
 		bubble.Visible = talking and not (touch and menu ~= nil and menu.open)
 		if gift.Visible then
@@ -483,11 +492,31 @@ function Tutorial.start()
 					target = start
 				end
 			end
+			-- (done in the inventory: how to close it)
+			if target == nil and step.id ~= "Crate" and step.id ~= "Steak" and not screenOn("CrateOpening") then
+				local bag = partOf("Gear", "Panel")
+				for _, back in ipairs(if bag and seen(bag) then bag:GetChildren() else {}) do
+					-- (the panel's backdrop is called "Back" too: the button is the one meant)
+					if back.Name == "Back" and back:IsA("TextButton") then
+						target = back
+					end
+				end
+			end
 			local inRoom = step.id == "Meet" and player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= nil
 			if inRoom and not away and not open then
 				lesson("MeetRoom", nil, true)
 			end
 			local inZone = inRoom and player:GetAttribute(LocalRoomConfig.ZoneAttribute) ~= nil
+			-- Out by this EXIT sign: the arrows lead to it, and once they are turned to see them.
+			local function leaveBy(door: Vector3, turn: string)
+				goal = door
+				words.Text = W.LeaveHallWalk
+				if not told[turn] then
+					told[turn] = true
+					-- (a moment after arriving: the room turns the view its own way as they come in, over this one)
+					task.delay(1, TutorialGuide.face, door)
+				end
+			end
 			words.Text = if inZone then W.ZoneStart elseif inRoom then W.Zone else step.words
 			if target then
 				if target:GetAttribute("Category") ~= nil then
@@ -497,9 +526,17 @@ function Tutorial.start()
 				end
 			elseif player:GetAttribute("LocalMeetHall") ~= nil then
 				-- (their first meet is over and they still stand in its hall: the way out, once its scenes and cards are done)
-				local out = if step.id ~= "Meet" and not open and not dreaming then partOf("LocalMeetVenue", "Exit") else nil
-				if out and seen(out) and not RankMoment.waiting() then
-					arrow.under(out)
+				if leaving and not open and not dreaming then
+					local exit = partOf("LocalMeetVenue", "Exit")
+					local venue = Workspace:FindFirstChild("LocalMeetVenue")
+					local room = venue and venue:FindFirstChild("Hall_" .. tostring(hall))
+					local door = room and room:FindFirstChild("ExitPoint")
+					if exit and seen(exit) then
+						arrow.under(exit)
+						words.Text = W.LeaveHall
+					elseif door and door:IsA("BasePart") then
+						leaveBy(door.Position, "FaceHallExit")
+					end
 				end
 			elseif menuShown and not away and not open then
 				-- (still at a rack, its panel over the button bar: STOP TRAINING frees them and closes it in one press)
@@ -517,6 +554,13 @@ function Tutorial.start()
 			elseif inRoom then
 				if not inZone and not away and not open then
 					goal = LocalRoomConfig.Origin + TutorialConfig.ZoneSpot
+				end
+			elseif not away and not open and step.id ~= "Meet" and player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= nil then
+				-- (still in the meet room, a place of its own with no way over the floor to the gym: its EXIT first)
+				local room = Workspace:FindFirstChild("LocalMeetRoom")
+				local door = room and room:FindFirstChild("ExitPoint")
+				if door and door:IsA("BasePart") then
+					leaveBy(door.Position, "FaceRoomExit")
 				end
 			elseif not away and not open then
 				local id = if step.id == "Stats" then "Stats" elseif step.id == "Meet" then "Meets" elseif walking then nil else "Inventory"
@@ -548,9 +592,10 @@ function Tutorial.start()
 					local coaches = Workspace:FindFirstChild("QuestCoaches")
 					local owner = coaches and coaches:FindFirstChild("GymOwner")
 					local ownerRoot = owner and owner:FindFirstChild("HumanoidRootPart")
-					local near = ownerRoot and ownerRoot:IsA("BasePart") and (ownerRoot.Position - root.Position).Magnitude < 34
+					local apart = if ownerRoot and ownerRoot:IsA("BasePart") then (ownerRoot.Position - root.Position).Magnitude else math.huge
+					local near = apart < 34
 					goal = if near then (ownerRoot :: BasePart).CFrame:PointToWorldSpace(TutorialConfig.OwnerFront) else TutorialConfig.OfficeDoorAt
-					words.Text = if near then (if touch then W.TalkTouch else W.TalkKey) else step.words
+					words.Text = if apart < 20 then (if touch then W.TalkTouch else W.TalkKey) else step.words
 				end
 			end
 		end
@@ -559,6 +604,11 @@ function Tutorial.start()
 			TutorialGuide.showPath(feetOf(root), goal)
 		elseif step.id ~= "Train" or dreaming then
 			TutorialGuide.hidePath()
+		end
+
+		-- (not over the gift's words)
+		if gift.Visible then
+			arrow.hide()
 		end
 
 		-- the card
@@ -574,6 +624,8 @@ function Tutorial.start()
 			if panel and seen(panel) then
 				lesson("Stats", function()
 					request:FireServer(TutorialConfig.Requests.OpenedStats)
+					-- (left open, it hid the next card: a new player had to guess BACK)
+					panel.Visible = false
 				end)
 			end
 		end

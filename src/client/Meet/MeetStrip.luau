@@ -124,7 +124,7 @@ function MeetStrip.build(parent: Instance, name: string): Strip
 	for column, lift in ipairs(MeetConfig.LiftOrder) do
 		local x = if TOUCH then 118 + (column - 1) * 72 else 142 + (column - 1) * 86
 		local step = if TOUCH then 17 else 20
-		text(body, lift .. "Letter", x, if TOUCH then 48 else 50, 14, if TOUCH then 22 else 18, if TOUCH then 20 else 15, UIStyle.LiftColours[lift] or P.muted, CENTER).Text =
+		text(body, lift .. "Letter", x, if TOUCH then 45 else 50, 14, if TOUCH then 28 else 18, if TOUCH then 23 else 15, UIStyle.LiftColours[lift] or P.muted, CENTER).Text =
 			string.upper(string.sub(lift, 1, 1))
 		pips[lift], pipEdges[lift] = {}, {}
 		for index = 1, MeetConfig.AttemptsPerLift do
@@ -143,7 +143,7 @@ function MeetStrip.build(parent: Instance, name: string): Strip
 		then { { "LIFTER", 120, 112, false }, { "TOTAL", 228, 84, true }, { "TO PASS", 316, 138, true } } :: { { any } }
 		else { { "LIFTER", 142, 120, false }, { "TOTAL", 262, 72, true }, { "POINTS", 340, 76, true },
 			{ "TO PASS", 424, 100, true } } :: { { any } }) do
-		passHead = text(heads, head[1], head[2], 0, head[3], 20, if TOUCH then 17 else 14, P.muted,
+		passHead = text(heads, head[1], head[2], if TOUCH then -5 else 0, head[3], if TOUCH then 27 else 20, if TOUCH then 22 else 14, P.muted,
 			if head[4] then RIGHT else nil, true)
 		passHead.Text = head[1]
 	end
