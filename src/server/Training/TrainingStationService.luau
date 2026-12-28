@@ -536,8 +536,8 @@ end
 -- THE PROMPT: AUTHORIZING THE MENU
 --------------------------------------------------------------------------------
 
--- THE FIRST DAY (World/TutorialService) hears of a training tick that paid.
-local onGain: ((player: Player) -> ())? = nil
+-- THE FIRST DAY (World/TutorialService) and the funnels (World/GameFunnels) hear of a training tick that paid.
+local onGain: { (player: Player) -> () } = {}
 
 local function onPromptTriggered(player: Player, station: Station)
 	if not allowRequest(player) then
@@ -789,8 +789,10 @@ local function tickOccupants()
 			else
 				sendState(player)
 			end
-			if onGain and report.status == "Credited" then
-				onGain(player)
+			if report.status == "Credited" then
+				for _, heard in ipairs(onGain) do
+					heard(player)
+				end
 			end
 		end
 	end
@@ -936,7 +938,7 @@ function TrainingStationService.trainingLift(player: Player): string?
 end
 
 function TrainingStationService.setOnGain(heard: (player: Player) -> ())
-	onGain = heard
+	table.insert(onGain, heard)
 end
 
 -- The rack this player holds, or nil.

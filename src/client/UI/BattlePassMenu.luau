@@ -56,6 +56,7 @@ local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
 local PlateDesignConfig = require(Config:WaitForChild("PlateDesignConfig"))
 local PremiumOffer = require(script.Parent:WaitForChild("PremiumOffer"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
+local FunnelConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("FunnelConfig"))
 local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
 local LocalMeetConfig = require(Config:WaitForChild("LocalMeetConfig"))
 local NationalsConfig = require(Config:WaitForChild("NationalsConfig"))
@@ -468,6 +469,12 @@ function BattlePassMenu.start()
 	end
 	-- A price button pressed: the offer, or why there is none.
 	local buyPass: (kind: string) -> string
+	local function tellFunnel(step: string)
+		local remote = ReplicatedStorage:FindFirstChild(FunnelConfig.RemoteName)
+		if remote and remote:IsA("RemoteEvent") then
+			remote:FireServer(step)
+		end
+	end
 	local function offer(kind: string): () -> ()
 		return function()
 			play(clankSound)
@@ -480,6 +487,7 @@ function BattlePassMenu.start()
 				say("This season is over. Claim what's left: the next one is coming.")
 			elseif now.sale == "Open" and not now.premium then
 				if BattlePassConfig.levelsFit(kind, now.level) then
+					tellFunnel(FunnelConfig.ScreenSteps.PremiumLooked)
 					PremiumOffer.open(kind, now, buyPass)
 				else
 					say("PREMIUM PLUS is for up to level " .. BattlePassConfig.Tiers - BattlePassConfig.Products[kind].levels
@@ -921,7 +929,7 @@ function BattlePassMenu.start()
 	local function stepAside(hide: boolean)
 		if hide then
 			-- (REWARDS, QUESTS and the quest list showed through at the left edge; Studio 2026-12-27)
-			for _, name in ipairs({ "RecordNews", "Coins", "DailyRewards", "Quests", "QuestTracker", "Boosts" }) do
+			for _, name in ipairs({ "RecordNews", "Coins", "DailyRewards", "Quests", "InviteFriends", "QuestTracker", "Boosts" }) do
 				local other = player.PlayerGui:FindFirstChild(name)
 				if other and other:IsA("ScreenGui") and other.Enabled then
 					other.Enabled = false
@@ -1213,6 +1221,7 @@ function BattlePassMenu.start()
 		end)
 	end
 
+	-- (the dashboard's battle pass funnel: only players who could buy premium count, World/GameFunnels)
 	local opened = 0 -- (counts openings: the tips of an earlier one stop, instead of flickering over the new ones)
 	local function open()
 		fitScreen()
@@ -1227,6 +1236,9 @@ function BattlePassMenu.start()
 		first = math.clamp(first, 1, BattlePassConfig.Tiers)
 		pageIndex = math.clamp((first - 1) // PER_PAGE, 0, pages - 1)
 		screen.Visible = true
+		if view and view.sale == "Open" and not view.premium then
+			tellFunnel(FunnelConfig.ScreenSteps.PassOpened)
+		end
 		UIScreen.took(screen)
 		scroller.CanvasPosition = Vector2.zero
 		backdrop.BackgroundTransparency = 1

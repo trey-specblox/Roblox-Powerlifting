@@ -64,6 +64,7 @@ local BodyweightConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitFo
 local KitchenConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local LuckConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("LuckConfig"))
 local RankConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("RankConfig"))
+local FriendBonusConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("FriendBonusConfig"))
 local MeetPlacing = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("MeetPlacing"))
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -649,6 +650,8 @@ end
 	boost; later calls for the same meet return the same factor without using another. 1 when none. SERVER-ONLY
 	(LocalMeetService's payouts).
 ]]
+-- LIFTING WITH A FRIEND (FriendBonusConfig, user 2026-12-27): on top of it while a friend is in this server when the coins are
+-- paid. Nothing saved.
 local meetBoosts: { [Player]: { meet: any, factor: number } } = {}
 function PlayerDataService.meetCoinFactor(player: Player?, meet: any): number
 	if player == nil or meet == nil then
@@ -656,7 +659,7 @@ function PlayerDataService.meetCoinFactor(player: Player?, meet: any): number
 	end
 	local known = meetBoosts[player]
 	if known and known.meet == meet then
-		return known.factor
+		return known.factor * FriendBonusConfig.factor(player)
 	end
 	local data = activeData(player, "meetCoinFactor")
 	if data == nil then
@@ -674,16 +677,17 @@ function PlayerDataService.meetCoinFactor(player: Player?, meet: any): number
 			end
 		end)
 	end
-	return factor
+	return factor * FriendBonusConfig.factor(player)
 end
 
 -- "  (x2 COIN BOOST)" for a meet's coin line when a boost paid into it, else "".
 function PlayerDataService.meetCoinNote(player: Player?, meet: any): string
 	local known = player and meetBoosts[player]
-	if known and known.meet == meet and known.factor > 1 then
-		return string.format("  (x%s COIN BOOST)", tostring(known.factor))
+	local note = if known and known.meet == meet and known.factor > 1 then string.format("  (x%s COIN BOOST)", tostring(known.factor)) else ""
+	if player and FriendBonusConfig.factor(player) > 1 then
+		note ..= string.format("  (%s WITH A FRIEND)", FriendBonusConfig.percentText())
 	end
-	return ""
+	return note
 end
 
 Players.PlayerRemoving:Connect(function(player)

@@ -93,7 +93,6 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local StateArenaConfig = require(ConfigFolder:WaitForChild("StateArenaConfig"))
-local TeleportConfig = require(ConfigFolder:WaitForChild("TeleportConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local MeetLevelConfig = require(ConfigFolder:WaitForChild("MeetLevelConfig"))
 local NationalsConfig = require(ConfigFolder:WaitForChild("NationalsConfig"))
@@ -119,8 +118,6 @@ local StateArenaVenue = require(script.Parent:WaitForChild("StateArenaVenue"))
 local LocalMeetWarmUp = require(script.Parent:WaitForChild("LocalMeetWarmUp"))
 local GymRecords = require(script.Parent:WaitForChild("GymRecords"))
 local MeetPayout = require(script.Parent:WaitForChild("MeetPayout"))
-local Trophies = require(script.Parent:WaitForChild("Trophies"))
-local ChampionBadges = require(script.Parent:WaitForChild("ChampionBadges"))
 local ComputerLifters = require(script.Parent:WaitForChild("ComputerLifters"))
 local MeetLiftAnimation = require(script.Parent:WaitForChild("MeetLiftAnimation"))
 local MeetChalk = require(script.Parent:WaitForChild("MeetChalk"))
@@ -136,8 +133,7 @@ local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataServi
 local GearService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("GearService"))
 local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperations"))
 local GainNews = require(PlayerDataFolder:WaitForChild("GainNews"))
-local RankService = require(PlayerDataFolder:WaitForChild("RankService"))
--- Modules this file uses in only one place, in one table: the main chunk is at Luau's 200-local limit (each top-level
+-- Modules this file uses in only one or two places, in one table: the main chunk is at Luau's 200-local limit (each top-level
 -- `local` that holds a value takes one of 200 slots; a table entry takes none).
 local Once = {
 	ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig")),
@@ -146,10 +142,15 @@ local Once = {
 	QuestService = require(PlayerDataFolder:WaitForChild("QuestService")),
 	GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig")),
 	BattlePassService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BattlePassService")),
+	TeleportConfig = require(ConfigFolder:WaitForChild("TeleportConfig")),
+	Trophies = require(script.Parent:WaitForChild("Trophies")),
+	ChampionBadges = require(script.Parent:WaitForChild("ChampionBadges")),
+	RankService = require(PlayerDataFolder:WaitForChild("RankService")),
+	TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService")),
+	CardioMachineService = require(ServerFolder:WaitForChild("World"):WaitForChild("CardioMachineService")),
+	GameFunnels = require(ServerFolder:WaitForChild("World"):WaitForChild("GameFunnels")),
 }
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
-local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
-local CardioMachineService = require(ServerFolder:WaitForChild("World"):WaitForChild("CardioMachineService"))
 
 local LocalMeetService = {}
 
@@ -1158,7 +1159,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 			title = lifter.classLabel .. " " .. title
 		end
 		table.insert(lines, if titleCount > 1 then string.format("%s x%d", title, titleCount) else "New title: " .. title)
-		RankService.titleEarned(player, titleId)
+		Once.RankService.titleEarned(player, titleId)
 	end
 	if worldsOutcome == "Earned" then
 		table.insert(lines, string.format("WORLDS SPOT EARNED (%s)!", lifter.classLabel))
@@ -1168,10 +1169,10 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		warn(string.format("[LocalMeetService] %s's Worlds spot was not saved", player.Name))
 	end
 	if wonIt then
-		ChampionBadges.awardWin(player, current.level)
+		Once.ChampionBadges.awardWin(player, current.level)
 	end
 	if championSeason and badgeOutcome == "Added" then
-		local number = ChampionBadges.numberPending(player)[championSeason]
+		local number = Once.ChampionBadges.numberPending(player)[championSeason]
 		local badge = { season = championSeason, number = number or 0 }
 		table.insert(lifter.championBadges, 1, badge)
 		lifter.newBadge = badge
@@ -1237,7 +1238,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		log("%s's rank: %d -> %d (%.1f GL%s), new titles: %s, streak %d day(s)", player.Name, rankResult.rankBefore,
 			rankResult.rankAfter, rankMeet and rankMeet.points or 0, if rankResult.newBest then ", new best" else "",
 			if #rankResult.newFeats > 0 then table.concat(rankResult.newFeats, ", ") else "none", rankResult.streakDays)
-		RankService.meetRecorded(player, rankResult, rankMeet and rankMeet.points)
+		Once.RankService.meetRecorded(player, rankResult, rankMeet and rankMeet.points)
 	elseif rankMeet then
 		warn(string.format("[LocalMeetService] %s's rank was not recorded", player.Name))
 	end
@@ -2445,7 +2446,7 @@ local function announceAttempt(current: Meet, lifter: Lifter, lift: string, kg: 
 	end
 	GymRecords.announceAttempt(player.Name, player.UserId, lifter.classLabel, chasing,
 		MeetLevelConfig.Levels[current.level].label,
-		TeleportConfig.LocalMeetId, current.hall.index)
+		Once.TeleportConfig.LocalMeetId, current.hall.index)
 end
 
 local function activeLifters(current: Meet): { Lifter }
@@ -2744,6 +2745,9 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 	local liftOff = lifter.liftOffRound == true
 	if not liftOff then
 		table.insert(lifter.lifts[lift].history, { weightKg = weightKg, result = result })
+		if player then
+			Once.GameFunnels.lifted(player, current.level, lift, attemptNumber, good, failedPart)
+		end
 	end
 	lifter.lastResult, lifter.lastKg = result, weightKg
 	local barLandsIn = finishLift(lifter, lift, good, failedPart, weightKg, attemptNumber)
@@ -4302,6 +4306,7 @@ local function finishMeet(current: Meet)
 		elseif not lifter.withdrawn and player then
 			saved = saveLifter(current, lifter, result.total, result.best, current.rewardPlaces[lifter.key])
 			if player.Parent then
+				Once.GameFunnels.meetFinished(player)
 				-- (the gym owner's bond adds its coins, GAME_DESIGN §40.5 2026-11-28: +1% a level, rounded; no new locals:
 				-- this file is at Luau's local limit)
 				for _, item in ipairs(payouts[lifter.key] or {}) do
@@ -4635,7 +4640,7 @@ podiumAndAwards = function(current: Meet, v: LocalMeetVenue.Venue, classLabel: s
 			table.insert(characters, character)
 		end
 	end
-	Trophies.clearFrom(characters)
+	Once.Trophies.clearFrom(characters)
 	for _, float in ipairs(floats) do
 		float:Destroy()
 	end
@@ -4736,6 +4741,8 @@ local function runMeet(current: Meet)
 			player:SetAttribute(LocalMeetConfig.PlatformAttribute, lifter.platform.index)
 			stopWarmUps(player)
 			LiftAttemptService.setFreeAttemptsBlocked(player, true)
+			-- (the funnels on Roblox's Creator Dashboard)
+			Once.GameFunnels.meetStarted(player, current.level)
 			-- Now in this meet's hall. Held still from here until the meet ends or they withdraw (user 2026-11-04), so
 			-- they can't fall while the hall loads around them.
 			local visit = visits[player]
@@ -4989,8 +4996,8 @@ local function bringToMeet(hall: Hall)
 				if LiftAttemptService.isAttemptActive(player) then
 					LiftAttemptService.abandon(player)
 				end
-				TrainingStationService.letGo(player, "Your meet is starting.")
-				CardioMachineService.hopOff(player)
+				Once.TrainingStationService.letGo(player, "Your meet is starting.")
+				Once.CardioMachineService.hopOff(player)
 				local went, why = enterVenue(player, nil, hall)
 				if not went then
 					log("could not bring %s to meet %d: %s", player.Name, hall.index, tostring(why))
@@ -5639,8 +5646,8 @@ function LocalMeetService.leaveForNationals(player: Player)
 	if LiftAttemptService.isAttemptActive(player) then
 		LiftAttemptService.abandon(player)
 	end
-	TrainingStationService.letGo(player, "You are going to Nationals.")
-	CardioMachineService.hopOff(player)
+	Once.TrainingStationService.letGo(player, "You are going to Nationals.")
+	Once.CardioMachineService.hopOff(player)
 	if visits[player] then
 		leaveVenue(player, false)
 	end
@@ -6103,7 +6110,7 @@ function LocalMeetService.start()
 		return
 	end
 	started = true
-	Trophies.preload()
+	Once.Trophies.preload()
 
 	local set = LocalMeetRemotes.createOnServer(ReplicatedStorage)
 	ComputerLifters.setWalkRemote(set.walk)

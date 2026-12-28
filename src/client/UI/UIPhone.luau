@@ -66,7 +66,7 @@ function UIPhone.sides(gui: ScreenGui, holder: GuiObject)
 				coins.Enabled = false
 				hidden[coins] = "Enabled"
 			end
-			for _, at in ipairs({ { "DailyRewards", "Tab" }, { "DailyRewards", "BoostNote" }, { "Quests", "Tab" }, { "QuestTracker", "Box" } }) do
+			for _, at in ipairs({ { "DailyRewards", "Tab" }, { "DailyRewards", "BoostNote" }, { "Quests", "Tab" }, { "InviteFriends", "Tab" }, { "QuestTracker", "Box" } }) do
 				local screen = screens:FindFirstChild(at[1])
 				local piece = screen and screen:FindFirstChild(at[2], true)
 				if piece and piece:IsA("GuiObject") and piece.Visible then

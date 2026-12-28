@@ -20,9 +20,8 @@ sponsored by ForgeGUI, so its tool advice is an advert.
 | Payer conversion | how many buy anything | cheap starter pack; cheap thing you can buy again; NEVER a shop pop-up on joining | no Robux products sold yet |
 | Revenue per payer | how much buyers spend | three sizes (starter, pro, top), clear descriptions, limited items, gifting | same |
 
-**Missing in our code:** funnels (Roblox's step-by-step count of where new players leave), a page video, an
-invite button on the main screen (only the Local meet room has one), a friend bonus, event sign-up, and a
-"come back tomorrow" line when the Roblox menu opens.
+**Missing in our code:** a page video, event sign-up, and a
+"come back tomorrow" line when the Roblox menu opens. (Built and published 2026-12-28, version 2771: funnels, invite button, friend bonus.)
 
 **How to change things after release** (Tizzy): pick ONE stat. Look at three places: what players say and do
 (watch them play), the numbers, and what the big games in the genre do. Write "if I change X, stat Y improves".

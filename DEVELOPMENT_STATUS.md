@@ -13,15 +13,24 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+- **FUNNELS, INVITE BUTTON, FRIEND BONUS (user, 2026-12-27: "Can you build my funnels for me as well?"). PUBLISHED: VERSION 2771 (2026-12-28, 00:28; user: "Publish it"). Roblox says published. No save reset. NOT COMMITTED (last commit ae1c823).**
+  THE GAME IS PRIVATE ON ROBLOX (its API: visibility PRIVATE; Studio: "Editors can now play this place"): only people with access can join until the user opens it (Creator Dashboard > the game > Publish settings > Manage Audience > Manage access > Public). User told 2026-12-28. The dashboard's numbers only mean something after that.
+  Backup first ("back it up to git"): commit `ae1c823`, pushed; origin/main is equal to it. It has everything up to live version 2768. The GitHub page is PUBLIC (user told). `References/Thumbnail` is ignored by Git (real photo, other games' pictures).
+  Funnels (`FunnelConfig` has the steps, `World/GameFunnels` sends them): First meets, Meet, Crate shop, Battle pass; the tutorial's Onboarding funnel was there already. Also every coin in and out (Economy) and custom events MeetLift (lift, result and part missed, level) and InvitePressed. Step numbers are for good: add new ones at the end.
+  Nothing is sent from Studio: there each step is printed (`[GameFunnels] (not sent from Studio)`). After publishing: Creator Dashboard > the game > Analytics > Funnel / Economy / Custom; charts about a day later.
+  Friend bonus: +10% meet coins while a Roblox friend is in the server (`FriendBonusConfig`, `World/FriendBonusService`, paid in `PlayerDataService.meetCoinFactor`; GAME_DESIGN §53). INVITE button: `UI/InviteFriends`, under QUESTS. Nothing new is saved.
+  Tested in Studio: every step of the four funnels except First meets 5 and 6 (another meet), a whole Local meet (9 lifts, +10% paid and named in the coin line), PC and simulated phone. Studio test switch: workspace `StudioFriendHere` = a name.
+  NOT TESTED: Roblox's own invite window and the real friend check (need the live game and two accounts that are friends), a missed lift's event, First meets steps 5 and 6, the numbers arriving on the dashboard.
+  `LocalMeetService` hit the 200-local limit from one added line; seven rarely used modules now sit in its `Once` table.
 - **RELEASE FEATURES NEXT (user, 2026-12-26). Order: thumbnail, loading screen, tutorial, battle pass, plate skins.**
   Thumbnails, set of six in `art/ui/thumbnails/`: Sun Wukong on his cloud, physique in the mirror, bench 03, own hands 02,
   Austin squat 02, Austin roar 01. FINAL (user, 2026-12-26: "Yes, loading screen next"); grinding squat, arms wide and the miss are out.
   READY TO UPLOAD (2026-12-27): `art/ui/thumbnails/upload/`: six JPGs at 1920 x 1080 under Roblox's 3 MB, numbered in order, and the icon. ICON CHOSEN BY THE USER: the Golden King on his cloud, `icon_golden_king_rack.png` (asked for by the user: king smaller, whole rack and bar; ElevenLabs flow n7g0dKkgv3rweWDwbkWF, node X1GXMoFOHJFgEqvQucUH, 580 credits; FINAL, user 2026-12-27: "The new one"; close-up version: `icon_golden_king.png`; 1024 square; told that it is the closest to an anime look; spares: icon_A_flex, icon_B_squat). The user uploads them. The three videos on stats and
-  thumbnails are studied: `References/Game Stats and Thumbnails.md` (also lists what our game lacks: funnels, page
-  video, invite button, event sign-up, Robux products). Music: the user is looking for songs with the search words
+  thumbnails are studied: `References/Game Stats and Thumbnails.md` (also lists what our game lacks: a page
+  video, event sign-up). Music: the user is looking for songs with the search words
   we gave; waiting for links. Nothing committed.
 
-**THE BATTLE PASS IS LIVE: VERSION 2768 (2026-12-27, 23:20; the user: "yea publish the battlepass, but when i say the game is released, then start the countdown"). Roblox says published. NO SAVE RESET. NOT COMMITTED, NOT PUSHED (last commit ea1c427).**
+**THE BATTLE PASS IS LIVE: VERSION 2768 (2026-12-27, 23:20; the user: "yea publish the battlepass, but when i say the game is released, then start the countdown"). Roblox says published. NO SAVE RESET. Committed and pushed since: `ae1c823`.**
 - NO COUNTDOWN YET: `BattlePassConfig.Live` = true, `Season.startsAt` = 0: the screens say ENDS 45 DAYS AFTER RELEASE. **WHEN THE USER SAYS THE GAME IS RELEASED:** `Season.startsAt` = that moment (Unix seconds), publish. Levels, claims and premium stay (tested in Studio by setting the date during play).
 - Premium is sold for real Robux now: ANY SAVE RESET FROM NOW ON MUST CARRY `purchases` AND THE PASS'S PREMIUM OVER.
 - THE USER'S STEP: say in the maturity questionnaire that the game has paid random items.

@@ -9585,3 +9585,14 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 - **A path of arrows on the floor** ("change the arrow thing to a path thing", then "that paths ugly make it arrows not just
   a big square"): separate golden arrows lead to each place, with no strip under them and no light at the end. The
   small arrow stays only for buttons on the screen.
+
+## 53. Lifting with a friend: the INVITE button and its bonus (user, 2026-12-27) [published in version 2771, 2026-12-28]
+
+- **An INVITE button on the main screen** (user: yes to "an INVITE FRIENDS button with a small bonus for playing together"),
+  under REWARDS and QUESTS. It opens Roblox's own invite window.
+- **The bonus: +10% coins from meets while a Roblox friend is in the same server** [PROVISIONAL, Claude's number]. The same
+  with one friend or five. It comes on top of a coin boost. It counts when the coins are paid.
+- **Coins only.** Training gains and strength are never changed by it ("numbers LOOK big, the pace never moves").
+- **Nothing for sending an invite**, only for really lifting together, so nobody gains by spamming friends.
+- The server decides who is a friend (it asks Roblox) and what is paid. Nothing about it is saved.
+- The number is `FriendBonusConfig.CoinShare`.

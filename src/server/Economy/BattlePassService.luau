@@ -51,6 +51,7 @@ local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService
 local RankService = require(PlayerDataFolder:WaitForChild("RankService"))
 local TrainingStationService = require(ServerRoot:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 local CardioMachineService = require(ServerRoot:WaitForChild("World"):WaitForChild("CardioMachineService"))
+local GameFunnels = require(ServerRoot:WaitForChild("World"):WaitForChild("GameFunnels"))
 
 local BattlePassService = {}
 
@@ -292,6 +293,7 @@ end
 
 -- After a paid receipt is in the save: premium goes on (or waits for the next season) and their screen says so.
 local function bought(player: Player, kind: string)
+	GameFunnels.passBought(player)
 	local before = viewFor(player)
 	PlayerDataService.update(player, function(data)
 		settle(data)
@@ -322,6 +324,7 @@ local function buy(player: Player, kind: any): string
 		return if PolicyCheck.known(player) == nil then "NoAnswer" else "NotHere"
 	end
 	if testSale() then
+		GameFunnels.passPriced(player)
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_IDS[kind], PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 		return "Prompted"
 	end
@@ -330,6 +333,7 @@ local function buy(player: Player, kind: any): string
 		warn("[BattlePassService] the buying window didn't open: " .. tostring(problem))
 		return "NoAnswer"
 	end
+	GameFunnels.passPriced(player)
 	return "Prompted"
 end
 

@@ -42,6 +42,7 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local RoomProps = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("RoomProps"))
+local GameFunnels = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("GameFunnels"))
 local StationVisuals = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationVisuals"))
 
 local ShopService = {}
@@ -106,6 +107,7 @@ local function buyCrate(player: Player, crateId: any): (boolean, string, ShopRem
 	local outcome, itemId = PlayerDataService.buyCrate(player, crate.id, crate.price)
 	local view = viewFor(player)
 	if outcome == "Bought" then
+		GameFunnels.crateBought(player)
 		return true, string.upper(crate.name) .. " is in your INVENTORY. Open it there!", view, itemId
 	elseif outcome == "NotEnough" then
 		return false, "Not enough coins yet. Earn them at official meets.", view, nil
@@ -164,6 +166,7 @@ local function openCrateItem(player: Player, itemId: any): (boolean, string, str
 	local piece = GearStats.roll(crateRandom, crate, PlayerDataService.luckMultiplier(player), forced)
 	local outcome, pieceId = PlayerDataService.openCrateItem(player, itemId, piece, GearStatsConfig.MaxPieces)
 	if outcome == "Opened" then
+		GameFunnels.crateOpened(player)
 		if piece.rarity == "Legendary" and GearStats.setOf(piece.look) then
 			GearService.announceLegendary(player, lookName(piece.look))
 		end
@@ -191,6 +194,7 @@ local function setUpCounter(instance: Instance, remotes: ShopRemotes.RemoteSet)
 	prompt.Parent = instance
 	prompt.Triggered:Connect(function(player)
 		if root(player) then
+			GameFunnels.shopOpened(player)
 			remotes.open:FireClient(player)
 		end
 	end)

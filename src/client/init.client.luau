@@ -47,6 +47,8 @@ end)
 
 local QuestsMenu = require(UIFolder:WaitForChild("QuestsMenu"))
 task.spawn(QuestsMenu.start)
+-- INVITE: friends in the server mean more coins from meets.
+task.spawn(require(UIFolder:WaitForChild("InviteFriends")).start)
 -- Smooth camera in every cutscene (user 2026-12-20: no sharp camera cuts or turns): runs after every scene's camera.
 local CinemaSmoother = require(script:WaitForChild("World"):WaitForChild("CinemaSmoother"))
 task.spawn(CinemaSmoother.start)

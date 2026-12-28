@@ -214,3 +214,7 @@ require(PlayerDataFolder:WaitForChild("MusicSettingService")).start()
 
 -- A brand-new player's first day (GAME_DESIGN §52): after the racks and practice it uses.
 require(WorldFolder:WaitForChild("TutorialService")).start()
+
+-- Who has a friend in this server (more coins from meets), and the funnels on Roblox's Creator Dashboard.
+require(WorldFolder:WaitForChild("FriendBonusService")).start()
+require(WorldFolder:WaitForChild("GameFunnels")).start()

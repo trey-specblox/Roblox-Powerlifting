@@ -427,8 +427,8 @@ function DailyRewardsMenu.start()
 		TweenService:Create(tabScale, TweenInfo.new(0.14), { Scale = 1 }):Play()
 	end)
 
-	-- The coin boosts waiting, small under the button ("x2 COINS · 3 MEETS").
-	local tabBoost = words(gui, "BoostNote", UDim2.fromOffset(12, 210), UDim2.fromOffset(200, 18), 14, 2, C.yellow, Enum.TextXAlignment.Left)
+	-- The coin boosts waiting, small under the three buttons ("x2 COINS · 3 MEETS").
+	local tabBoost = words(gui, "BoostNote", UDim2.fromOffset(12, 282), UDim2.fromOffset(200, 18), 14, 2, C.yellow, Enum.TextXAlignment.Left)
 	tabBoost.TextWrapped = false
 
 	-- THE PANEL.
