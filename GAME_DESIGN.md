@@ -9528,7 +9528,7 @@ The strongman's boosters, scrap, mystery gifts and cheering are times ten too, a
 
 **The pace it keeps** (the user's own targets: a dedicated player breaks records in about 2 months, §40.1; a daily player reaches the top rank in about 3 months, §41.2). Checked 2026-12-24 with the live formulas, 59 and 83 kg: record-level strength on about day 60 training fully, meets every day, a coach and a 30% food boost; day 84 without the boosts; day 125 meets only; day 250 training only.
 
-## 51. The loading screen (user, 2026-12-26) [LIVE since version 2853]
+## 51. The loading screen (user, 2026-12-26) [LIVE]
 
 The user: "For the loading screen i think we need to actually make our thumbnail first", then, with the six thumbnails final, "Yes, loading screen next".
 
@@ -9653,7 +9653,7 @@ is only the list; each idea's own section holds the details.
 then 6 one at a time, then 2 + 3 + 4 together as the second, big update, because moving the map, trading and new venues are the
 risky ones and the map should move only once.
 
-## 55. Playing with a controller, and on a console (user, 2026-12-28) [BUILT, not live]
+## 55. Playing with a controller, and on a console (user, 2026-12-28) [LIVE since version 2853]
 
 User: "for the squat you use a button, for bench you use button, or we can do two buttons, or joystick, and for the deadlift game we can do like a rythym thing where ... the screen puts a u press a b press b joystick up joystick up".
 
