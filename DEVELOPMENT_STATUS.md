@@ -13,7 +13,7 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
-- **FUNNELS, INVITE BUTTON, FRIEND BONUS (user, 2026-12-27: "Can you build my funnels for me as well?"). PUBLISHED: VERSION 2771 (2026-12-28, 00:28; user: "Publish it"). Roblox says published. No save reset. NOT COMMITTED (last commit ae1c823).**
+- **FUNNELS, INVITE BUTTON, FRIEND BONUS (user, 2026-12-27: "Can you build my funnels for me as well?"). PUBLISHED: VERSION 2771 (2026-12-28, 00:28; user: "Publish it"). Roblox says published. No save reset. Committed and pushed: 24d65a1.**
   THE GAME IS PRIVATE ON ROBLOX (its API: visibility PRIVATE; Studio: "Editors can now play this place"): only people with access can join until the user opens it (Creator Dashboard > the game > Publish settings > Manage Audience > Manage access > Public). User told 2026-12-28. The dashboard's numbers only mean something after that.
   Backup first ("back it up to git"): commit `ae1c823`, pushed; origin/main is equal to it. It has everything up to live version 2768. The GitHub page is PUBLIC (user told). `References/Thumbnail` is ignored by Git (real photo, other games' pictures).
   Funnels (`FunnelConfig` has the steps, `World/GameFunnels` sends them): First meets, Meet, Crate shop, Battle pass; the tutorial's Onboarding funnel was there already. Also every coin in and out (Economy) and custom events MeetLift (lift, result and part missed, level) and InvitePressed. Step numbers are for good: add new ones at the end.
