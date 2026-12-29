@@ -3049,6 +3049,14 @@
     "model": "rbxassetid://122226097405315"
    },
    "supersedes": "rbxassetid://124845641144589"
+  },
+  "Barbell_RackLight": {
+   "about": "Lighter copy of Barbell_02 for the bars lying on the gym's racks: same sizes, part names and texture layout, 7,512 triangles in all instead of 15,500. No textures inside: the game puts Barbell_02's own on it (StationVisuals).",
+   "file": "art/exports/Barbell_RackLight.glb",
+   "license": "own work",
+   "ids": {
+    "model": "rbxassetid://72237568655220"
+   }
   }
  },
  "images": {
