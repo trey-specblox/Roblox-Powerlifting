@@ -448,12 +448,7 @@ function ControlUI.run(challenge: ControlChallengeType, report: Reporter)
 	current.headline.Text = if lift ~= nil
 		then string.upper(lift) .. "  " .. challenge.displayName
 		else challenge.displayName
-	current.detail.Text = string.format(
-		"%.1f kg  -  %.0f%%  -  difficulty %.0f",
-		challenge.attemptWeightKg,
-		challenge.intensityPercent,
-		challenge.baseDifficulty
-	)
+	current.detail.Text = UIStyle.attemptLine(challenge.attemptWeightKg, challenge.intensityPercent)
 	current.verdict.Text = ""
 	current.gui.Enabled = true
 	redraw()

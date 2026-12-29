@@ -107,6 +107,8 @@ export type MeetState = {
 	statTechnique: number?,
 	-- (Local meet, Ready) the lift starts by itself once the lifter is set up at the bar: no LIFT button.
 	autoLift: boolean?,
+	-- (Local meet, Ready) no walk out: they are put at the bar under a dark cut (LocalMeetConfig.Quick, client MeetCut).
+	atBar: boolean?,
 	-- (Local meet, Ready) what this attempt is for, for the lifter's card ("TO TAKE THE LEAD"), when anything.
 	stakes: string?,
 	-- (Local meet, Ready) how much hangs on it: LocalMeetConfig.StakesBuild's level.

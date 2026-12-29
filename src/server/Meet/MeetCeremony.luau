@@ -555,7 +555,8 @@ function MeetCeremony.run(args: Args): () -> ()
 			setFloor(lifter, top)
 			-- Up on the block: the big shining trophy (1st at State and Nationals) or their place floats over their head.
 			if going() then
-				local float = PodiumFloat.show(lifter, entry.place, trophy, crowd, folder)
+				local float = PodiumFloat.show(lifter, entry.place, trophy, crowd, folder,
+					if args.level ~= "Nationals" and LocalMeetConfig.medalMomentOn() then LocalMeetConfig.medalSceneSeconds() else 0)
 				if float then
 					table.insert(made, float)
 				end

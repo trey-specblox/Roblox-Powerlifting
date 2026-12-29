@@ -20,6 +20,7 @@
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -34,6 +35,11 @@ local PromptController = {}
 local TILE_WIDTH, TILE_HEIGHT = 250, 64
 -- A phone's tile: smaller (at full size it was over a third of the screen's width), still a finger's height.
 local PHONE_TILE = 0.72
+-- The rack you are training on (the server writes OccupantUserId on its prompt): the tile said "In use" to the very
+-- player using it and covered their own lifter the whole time (overnight play test 2026-12-29). For them it is smaller,
+-- stands below their feet and says what it does.
+local OWN_RACK_SIZE = 0.8
+local OWN_RACK_DROP = Vector3.new(0, -4.1, 0)
 local started = false
 
 -- The key shown on the cap.
@@ -46,6 +52,22 @@ local function keyText(prompt: ProximityPrompt, inputType: Enum.ProximityPromptI
 	end
 	local name = prompt.KeyboardKeyCode.Name
 	return if #name > 3 then string.upper(string.sub(name, 1, 3)) else name
+end
+
+-- The top edge of the menu bar at the bottom of the screen, while it shows (HudBar).
+local function barTop(): number?
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local hud = playerGui and playerGui:FindFirstChild("HudBar")
+	local bar = hud and hud:IsA("ScreenGui") and hud.Enabled and hud:FindFirstChild("Bar")
+	return if bar and bar:IsA("GuiObject") and bar.Visible then bar.AbsolutePosition.Y else nil
+end
+
+-- One line that gets smaller when it is long ("THE WANDERING STR..." said less than half a name).
+local function fitted(label: TextLabel, most: number)
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize, limit.MinTextSize = most, 9
+	limit.Parent = label
 end
 
 -- Draws one shown prompt; returns the cleanup for when it hides.
@@ -72,6 +94,11 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 		billboard.SizeOffset /= size
 	end
 
+	local ownScale = Instance.new("UIScale")
+	local function isOwn(): boolean
+		return prompt:GetAttribute("OccupantUserId") == Players.LocalPlayer.UserId
+	end
+
 	-- The tile: the panels' shape, gold frame and cut corners (a button, for touch and mouse clicks).
 	local tile = Instance.new("TextButton")
 	tile.Name = "Tile"
@@ -82,6 +109,8 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 	tile.Position = UDim2.fromOffset(3, 3)
 	tile.Size = UDim2.fromOffset(TILE_WIDTH, TILE_HEIGHT)
 	tile.Parent = billboard
+	ownScale.Name = "OwnRack"
+	ownScale.Parent = tile
 	UIShapes.cutFill(tile, 2, 12, UIShapes.Navy[1], UIShapes.Navy[2]).ZIndex = 0
 	UIShapes.goldFrame(tile, 13, 3).ZIndex = 0
 
@@ -113,20 +142,46 @@ local function draw(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInpu
 
 	local object = UIStyle.text(tile, "Object", UDim2.fromOffset(64, 8), UDim2.new(1, -72, 0, 18), SIZES.small, C.muted)
 	object.TextWrapped = false
-	object.TextTruncate = Enum.TextTruncate.AtEnd
+	fitted(object, SIZES.small)
 	local action = UIStyle.text(tile, "Action", UDim2.fromOffset(64, 26), UDim2.new(1, -72, 0, 28), SIZES.body, C.white,
 		UIStyle.heading())
 	action.TextWrapped = false
-	action.TextTruncate = Enum.TextTruncate.AtEnd
+	fitted(action, SIZES.body)
 	local function refreshText()
-		object.Text = string.upper(prompt.ObjectText)
-		action.Text = prompt.ActionText
+		local own = isOwn()
+		ownScale.Scale = if own then OWN_RACK_SIZE else 1
+		tile.Position = if own then UDim2.fromOffset(3 + TILE_WIDTH * (1 - OWN_RACK_SIZE) / 2, 3) else UDim2.fromOffset(3, 3)
+		billboard.StudsOffset = if own then OWN_RACK_DROP else Vector3.zero
+		object.Text = if own then "YOUR RACK" else string.upper(prompt.ObjectText)
+		action.Text = if own then "Stop or change" else prompt.ActionText
 		object.Visible = prompt.ObjectText ~= ""
 		action.Position = if prompt.ObjectText ~= "" then UDim2.fromOffset(64, 26) else UDim2.fromOffset(64, 18)
 	end
 	refreshText()
 	table.insert(connections, prompt:GetPropertyChangedSignal("ActionText"):Connect(refreshText))
 	table.insert(connections, prompt:GetPropertyChangedSignal("ObjectText"):Connect(refreshText))
+	table.insert(connections, prompt:GetAttributeChangedSignal("OccupantUserId"):Connect(refreshText))
+
+	-- Never behind the menu bar (overnight play test 2026-12-29: at the Shop's low counter the tile hid under it): it slides
+	-- up just enough to stand above it.
+	local plain = billboard.SizeOffset
+	table.insert(connections, RunService.RenderStepped:Connect(function()
+		local anchor = billboard.Adornee
+		local camera = Workspace.CurrentCamera
+		local top = barTop()
+		local raise = 0
+		if top and camera and anchor and (anchor:IsA("BasePart") or anchor:IsA("Attachment")) then
+			local at = if anchor:IsA("BasePart") then anchor.Position else (anchor :: Attachment).WorldPosition
+			local point = camera:WorldToScreenPoint(at + camera.CFrame:VectorToWorldSpace(billboard.StudsOffset))
+			local height = billboard.Size.Y.Offset
+			local bottom = point.Y - plain.Y * height + height / 2
+			raise = math.max(0, bottom - (top - 4)) / height
+		end
+		local want = Vector2.new(plain.X, plain.Y + raise)
+		if (billboard.SizeOffset - want).Magnitude > 0.01 then
+			billboard.SizeOffset = want
+		end
+	end))
 
 	-- The hold bar along the bottom edge.
 	local bar = UIStyle.frame(tile, "Hold", UDim2.new(0, 0, 1, -5), UDim2.new(0, 0, 0, 5), C.yellow)

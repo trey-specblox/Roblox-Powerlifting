@@ -40,7 +40,7 @@ local CoachLesson = {}
 
 local make = UIFancy.make
 local C = UIStyle.Colours
-local BOX = Vector2.new(780, 196)
+local BOX = Vector2.new(780, 214) -- (three full lines of words and NEXT under them: at 196 the button lay on the third line)
 local FACE = 150
 local PICTURE = 190
 local TEXT_X = 176
@@ -265,7 +265,7 @@ local function build(): Screen
 
 	local head = UIFancy.words(box, "Head", UDim2.fromOffset(TEXT_X, 12), UDim2.fromOffset(BOX.X - TEXT_X - 20, 36), 30, 3, C.yellow)
 	head.TextXAlignment, head.TextWrapped, head.ZIndex = Enum.TextXAlignment.Left, false, 6
-	local text = make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromOffset(TEXT_X, 50), Size = UDim2.fromOffset(BOX.X - TEXT_X - 24, 80),
+	local text = make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Position = UDim2.fromOffset(TEXT_X, 50), Size = UDim2.fromOffset(BOX.X - TEXT_X - 24, 88),
 		FontFace = UIFancy.BodyFont, TextColor3 = UIFancy.White, TextSize = 24, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top, TextScaled = true, Text = "", ZIndex = 6, Parent = box })
 	make("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 16, Parent = text }) -- (a long page draws a little smaller, never cut)
@@ -500,7 +500,10 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 		end
 		local a = low or Vector2.new(size.X / 2, size.Y)
 		local m = marked or Vector2.zero
-		local b = a + m
+		-- (whole pixels: between two halves of one a bright line ran across the whole screen)
+		local b = Vector2.new(math.ceil(a.X + m.X), math.ceil(a.Y + m.Y))
+		a = Vector2.new(math.floor(a.X), math.floor(a.Y))
+		m = b - a
 		-- (above, below, left and right of what is marked; a little past the glass, for a phone's rounded corners)
 		local areas = { { Vector2.new(-10, -10), Vector2.new(size.X + 20, a.Y + 10) }, { Vector2.new(-10, b.Y), Vector2.new(size.X + 20, size.Y - b.Y + 10) },
 			{ Vector2.new(-10, a.Y), Vector2.new(a.X + 10, m.Y) }, { Vector2.new(b.X, a.Y), Vector2.new(size.X - b.X + 10, m.Y) } }

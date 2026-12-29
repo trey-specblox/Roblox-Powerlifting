@@ -223,6 +223,50 @@ LocalMeetConfig.WeighInSeconds = 6
 LocalMeetConfig.ChooseSeconds = MockMeetConfig.ChooseSeconds
 -- ... and on a new player's first meet, alone (no clock is shown; only so an idle player's hall comes free again).
 LocalMeetConfig.FirstMeetChooseSeconds = 300
+-- A new player's first meet: after a miss the next try at that lift is easier (what is left of the difficulty, technique lent
+-- on top), at weights up to their Competition Number. ON since the user's yes, 2026-12-29 (server Meet/FirstMeetHelp).
+LocalMeetConfig.FirstMeetHelp = {
+	On = true,
+	AfterMisses = {
+		{ difficulty = 0.5, technique = 20 },
+		{ difficulty = 0.1, technique = 60 },
+	} :: { { difficulty: number, technique: number } },
+}
+-- The medals at a Local, Regional or State meet: the winning screen (client Meet/MedalScene; user 2026-12-29: "it needs to be
+-- like a cool cinematic, like how smashbros does it"). A lifter on the podium sees themselves, everybody else the winner. At a
+-- Local meet the spotters clap beside the podium too (server Meet/MedalWatchers).
+-- ON since the user's yes, 2026-12-29.
+LocalMeetConfig.MedalMoment = {
+	On = true,
+	-- Seconds: until the wipe covers the picture, the camera's way up, the burst with the name, the result.
+	Times = { Cover = 0.28, Rise = 1.7, Burst = 1.6, Result = 3.6 },
+	Lens = 40, -- (degrees)
+	PoseYaw = -14, -- degrees round the lifter the pose is seen from
+	-- What each place does, and how far into it (seconds) it looks best: it stands still there.
+	-- (`after`: what they do once the hall is back; the winner does their own celebration)
+	Poses = {
+		{ emote = "DoubleBiceps", at = 1.4 },
+		-- (not MostMuscular: a heavy lifter's arms cover the medal in it)
+		{ emote = "DoubleBiceps", at = 1.4, after = "ChalkClap" },
+		{ emote = "Wave", at = 1.0, after = "ChalkClap" },
+	} :: { { emote: string, at: number, after: string? } },
+	Sounds = {
+		Wipe = "rbxassetid://78601167944819", -- the crate's opening
+		Slam = "rbxassetid://115911115288617", -- the heaviest bar landing
+		Photos = "rbxassetid://100009448219083", -- cameras clicking
+		Result = "rbxassetid://93621931694016", -- the crate's big reveal
+	},
+}
+-- How long the whole winning screen takes.
+function LocalMeetConfig.medalSceneSeconds(): number
+	local times = LocalMeetConfig.MedalMoment.Times
+	return times.Cover + times.Rise + times.Burst + times.Result
+end
+
+function LocalMeetConfig.medalMomentOn(): boolean
+	return LocalMeetConfig.MedalMoment.On
+		or (game:GetService("RunService"):IsStudio() and workspace:GetAttribute("StudioMedalMoment") == true)
+end
 LocalMeetConfig.ReadySeconds = MockMeetConfig.ReadySeconds
 LocalMeetConfig.ResultSeconds = 6
 -- Alone with computer lifters nobody else has to see it (user 2026-12-28: "make it so they dont have to wait so long").
@@ -263,6 +307,7 @@ LocalMeetConfig.Awards = {
 	CloseUpSeconds = 10,
 	-- How far the shots stand from what they look at (studs).
 	WideShotDistance = 30,
+	AfterMedalDistance = 19, -- how far back the camera goes after the winning screen (MedalMoment)
 	CloseUpDistance = 11.5,
 	-- The close-up looks at a point this far below the face, from this far above that point.
 	CloseUpDrop = 1.4,
@@ -312,6 +357,28 @@ LocalMeetConfig.Chalk = {
 	-- with the group this share of the way across the clear part of the screen.
 	Shot = { Back = 10, Up = 1.2, Rate = 3, ClearShare = 0.58 },
 }
+
+--[[
+	QUICKER LOCAL MEETS (user 2026-12-29: "i think local meets do need to be quick but i think i do want the state and
+	national meets to be a little slower and really play out that aura walk out n energy"; GAME_DESIGN §58). Local only:
+	Regional, State and Nationals keep the whole walk out and the walk back.
+]]
+LocalMeetConfig.Quick = {
+	Levels = { Local = true } :: { [string]: boolean },
+	-- These attempts of each lift start with the lifter already at the bar (the 1st and 3rd walk out in full).
+	AtBarAttempts = { [2] = true } :: { [number]: boolean },
+	-- The lifter is put there this long after their screen starts to go dark (client MeetCut: 0.2 s).
+	DarkSeconds = 0.3,
+	-- SKIP after the lights: this long after the verdict, so a click meant for the lift can't press it.
+	SkipAfterSeconds = 1.2,
+	-- On the player while SKIP may be pressed ("Next", or "End" after the meet's last attempt), and what their screen then says to the server (LocalMeetRemotes' scene).
+	SkipAttribute = "MeetCanSkipBack",
+	SkipMessage = "SkipBack",
+}
+
+function LocalMeetConfig.startsAtBar(level: string, attemptNumber: number): boolean
+	return LocalMeetConfig.Quick.Levels[level] == true and LocalMeetConfig.Quick.AtBarAttempts[attemptNumber] == true
+end
 
 LocalMeetConfig.LiftMoment = {
 	Shots = {

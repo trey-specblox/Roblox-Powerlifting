@@ -192,9 +192,10 @@ local FLY_SECONDS = 1.1
 --[[
 	Floats the award over `lifter` (standing on its block, facing `toward`): the big trophy when `trophy` (1st at State
 	or Nationals: it flies off to their inventory, then "#1"), else its place's number. Returns what to destroy afterwards
-	(nil if nothing could be shown).
+	(nil if nothing could be shown). The trophy leaves `later` seconds later than usual (the winning screen comes first).
 ]]
-function PodiumFloat.show(lifter: Model, place: number, trophy: boolean, toward: Vector3, folder: Instance): Instance?
+function PodiumFloat.show(lifter: Model, place: number, trophy: boolean, toward: Vector3, folder: Instance, later: number?): Instance?
+	local flyAfter = FLY_AFTER + (later or 0)
 	if lifter.Parent == nil then
 		return nil
 	end
@@ -205,9 +206,9 @@ function PodiumFloat.show(lifter: Model, place: number, trophy: boolean, toward:
 		local cup = trophyOver(lifter, toward, holder)
 		if cup then
 			local player = Players:GetPlayerFromCharacter(lifter)
-			cup:SetAttribute("FlyAt", Workspace:GetServerTimeNow() + FLY_AFTER)
+			cup:SetAttribute("FlyAt", Workspace:GetServerTimeNow() + flyAfter)
 			cup:SetAttribute("ForUserId", if player then player.UserId else 0)
-			task.delay(FLY_AFTER + FLY_SECONDS, function()
+			task.delay(flyAfter + FLY_SECONDS, function()
 				if holder.Parent and lifter.Parent then
 					cup:Destroy()
 					if roomForNumber(lifter) then

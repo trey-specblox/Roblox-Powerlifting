@@ -68,7 +68,7 @@ export type Item = {
 
 -- The invisible point at the Shop's counter (RoomProps), where the "Browse the shop" prompt sits.
 ShopConfig.CounterTag = "ShopCounter"
-ShopConfig.PromptDistanceStuds = 8
+ShopConfig.PromptDistanceStuds = 12 -- (at 8, TELEPORT > SHOP set you down just out of its reach, 2026-12-29)
 ShopConfig.PromptHoldSeconds = 0.3
 -- A crate is refused unless the player stands this close to the counter.
 ShopConfig.MaxBuyDistanceStuds = 24

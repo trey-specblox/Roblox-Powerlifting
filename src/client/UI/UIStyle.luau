@@ -586,6 +586,11 @@ UIStyle.MinigameCentre = UDim2.new(0.5, 0, 0.5, 40)
 local FIT_SCALE_NAME = "FitToScreen"
 local fitScale: (GuiObject) -> number
 
+-- The weight in a lift's panel, the same words in all four games: "22.5 KG  ·  90% OF YOUR MAX".
+function UIStyle.attemptLine(weightKg: number, percent: number): string
+	return string.format("%s KG  ·  %.0f%% OF YOUR MAX", (string.gsub(string.format("%.1f", weightKg), "%.0$", "")), percent)
+end
+
 local function anchorAtCentre(piece: GuiObject)
 	-- Only pieces placed by their top-left corner: any other anchor was chosen on purpose and is kept.
 	local anchor = piece.AnchorPoint

@@ -366,7 +366,13 @@ function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random, car
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.DisplayName = plan.name
-		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+		-- (Subject: with Viewer Roblox uses the watcher's own 100 studs, not the number below)
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Subject
+		-- (never through somebody in front: "FELIX (CPU)" stood on the coach's shirt, two-player test 2026-12-29. The body
+		-- meshes and hall walls don't stop a name by themselves, so it also only shows when you walk up to them)
+		humanoid.NameOcclusion = Enum.NameOcclusion.OccludeAll
+		humanoid.NameDisplayDistance = 10
+		humanoid.HealthDisplayDistance = 0
 		humanoid.BreakJointsOnDeath = false
 	end
 	for _, part in ipairs(model:GetDescendants()) do
@@ -750,6 +756,15 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 	end
 	if arrived then
 		endWalk(body, final * CFrame.new(0, height, 0))
+	end
+end
+
+-- No name over a computer lifter from here on: at the medals and on the podium their names stood across the player's own
+-- head and over the "#1" (overnight play test 2026-12-29); the standings and the boards name everybody there.
+function ComputerLifters.hideName(body: Model?)
+	local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 end
 

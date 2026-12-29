@@ -97,6 +97,9 @@ local function give(player: Player, gift: TutorialConfig.Gift)
 	end
 end
 
+-- Whose front has no room to stand 6 studs away (the arrows found no way there: a wall, play test 2026-12-29).
+local NEARER: { [string]: number } = { BikeRider = -4 }
+
 -- The job step: to somebody with a job, then to whoever it is for or who pays for it. Told as a place, for people too far away
 -- are not on the player's screen yet.
 local function pointAtJob(player: Player)
@@ -113,7 +116,7 @@ local function pointAtJob(player: Player)
 		end
 		local figure = people:FindFirstChild(personId)
 		local stands = figure and figure:FindFirstChild("HumanoidRootPart")
-		return if stands and stands:IsA("BasePart") then stands.CFrame:PointToWorldSpace(Vector3.new(0, 0, -6)) else nil
+		return if stands and stands:IsA("BasePart") then stands.CFrame:PointToWorldSpace(Vector3.new(0, 0, NEARER[personId] or -6)) else nil
 	end
 	local jobs, active, paid = ProfileOperations.getGymJobs(data, os.time())
 	if active == 0 and paid >= GymQuestConfig.MaxPaidPerDay then

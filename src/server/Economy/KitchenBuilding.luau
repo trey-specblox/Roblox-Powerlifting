@@ -39,6 +39,7 @@ local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsL
 
 local ServerFolder = script.Parent.Parent
 local SafeArrival = require(ServerFolder:WaitForChild("World"):WaitForChild("SafeArrival"))
+local PicturePanel = require(ServerFolder:WaitForChild("World"):WaitForChild("PicturePanel"))
 local RoomProps = require(ServerFolder:WaitForChild("World"):WaitForChild("RoomProps"))
 local KitchenLights = require(script.Parent:WaitForChild("KitchenLights"))
 local KitchenBackRoom = require(script.Parent:WaitForChild("KitchenBackRoom"))
@@ -84,6 +85,25 @@ local function collider(parent: Instance, name: string, size: Vector3, at: CFram
 	part.Parent = parent
 end
 
+-- The eight brass frames along the dining room's side walls (build_wchews_hall_02.py: PANEL_YS, FX) had nothing in them
+-- but a navy panel (overnight play test 2026-12-29). Each holds one of the game's own pictures, front to back.
+local FRAME_YS = { -98, -80, -62, -44 }
+local FRAME_PICTURES = {
+	[-1] = { "rbxassetid://94366991356446", "rbxassetid://99608057221333", "rbxassetid://83082289374845", "rbxassetid://88880487106717" },
+	[1] = { "rbxassetid://132965606568963", "rbxassetid://79931448359075", "rbxassetid://97176538321534", "rbxassetid://118097363731948" },
+}
+local function hangPictures(parent: Instance, hall0: CFrame)
+	for side, pictures in pairs(FRAME_PICTURES) do
+		for index, image in ipairs(pictures) do
+			local at = (hall0 * KitchenConfig.planSpot(side * 79.82, FRAME_YS[index], 11.2)).Position
+			local middle = (hall0 * KitchenConfig.planSpot(0, FRAME_YS[index], 11.2)).Position
+			PicturePanel.hang(parent, {
+				name = "WChewsPicture", at = CFrame.lookAt(at, middle), width = 10.2, height = 10.8, image = image,
+			})
+		end
+	end
+end
+
 local function move(player: Player, to: CFrame)
 	local now = os.clock()
 	if now - (lastMove[player] or -math.huge) < MIN_SECONDS_BETWEEN_MOVES then
@@ -96,7 +116,7 @@ end
 local function prompt(parent: Instance, action: string, onTriggered: (Player) -> ())
 	local made = Instance.new("ProximityPrompt")
 	made.ActionText = action
-	made.ObjectText = "Kitchen"
+	made.ObjectText = "W Chews" -- (the name on its sign and in every text: "Kitchen" was a second name for one place)
 	made.KeyboardKeyCode = Enum.KeyCode.E
 	made.HoldDuration = 0
 	made.MaxActivationDistance = 12
@@ -156,6 +176,7 @@ function KitchenBuilding.start()
 			end
 		end
 		shell.Parent = hallFolder
+		hangPictures(hallFolder, hall0)
 		local floor = hallFolder:FindFirstChild("HallFloor_Temporary")
 		if floor and floor:IsA("BasePart") then
 			floor.Transparency = 1
@@ -367,7 +388,7 @@ function KitchenBuilding.start()
 		-- (Sized with the building: 40 x 16 studs, 6 over the roof, at the old size.)
 		local box, size = house:GetBoundingBox()
 		local sign = StyledScreen.floatAbove(outside, box.Position, box.Position.Y + size.Y / 2, "W CHEWS",
-			{ "Steaks for a training boost" }, "star", 40 * scale, 16 * scale, 6 * scale, KitchenConfig.SignMaxDistance)
+			{ "Steaks: more stats from racks" }, "star", 40 * scale, 16 * scale, 6 * scale, KitchenConfig.SignMaxDistance)
 		sign.gui.Parent.Name = "KitchenSignAnchor"
 		-- On the landing (1.6 up at the old size), in front of the doors; a lifter's root 3 over it at any size.
 		outsideAt = placed(CFrame.lookAt(spot(0, -18.5, 1.6).Position, spot(0, -40, 1.6).Position)) + up

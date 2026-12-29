@@ -12,6 +12,8 @@
 
 		SafeArrival.move(player, spot)   their game fetches the place first; they get off any seat, come out on the floor, and
 		                                 on a free spot beside whoever stands there already. Yields. False: it did not happen.
+		SafeArrival.free(player, spot)   just that free spot, for the meets' own moves (two friends who came into the meet room
+		                                 together stood inside each other, two-player test 2026-12-29)
 
 	AND A LOOK AT EVERYONE every CHECK_SECONDS: whoever has had no ground under them for a while, is in the Kitchen's hall but
 	outside its walls, or whose game has stood still for PAUSED_SECONDS because the place never came, is taken to safety: back to the
@@ -100,6 +102,10 @@ local function freeSpot(player: Player, spot: CFrame): CFrame
 		end
 	end
 	return spot
+end
+
+function SafeArrival.free(player: Player, spot: CFrame): CFrame
+	return freeSpot(player, spot)
 end
 
 -- `spot`: a point a little over the floor there, and the way to face.

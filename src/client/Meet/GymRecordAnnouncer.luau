@@ -37,6 +37,7 @@
 	Display only.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
@@ -45,6 +46,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GymRecordRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("GymRecordRemotes"))
 local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
+local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local GearRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("GearRemotes"))
@@ -154,7 +156,12 @@ function GymRecordAnnouncer.start()
 	stack.Name = "Lines"
 	stack.AnchorPoint = Vector2.new(0.5, 0)
 	stack.Position = UDim2.new(0.5, 0, 0, TOP)
-	stack.Size = UDim2.new(1, -SIDE_ROOM, 0, 0)
+	-- (never under Roblox's own buttons at the upper left: on a small window a line ran below them, play test 2026-12-29)
+	local function sideRoom()
+		stack.Size = UDim2.new(1, -math.max(SIDE_ROOM, if ON_PHONE then 0 else 2 * GuiService.TopbarInset.Min.X + 12), 0, 0)
+	end
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(sideRoom)
+	sideRoom()
 	stack.AutomaticSize = Enum.AutomaticSize.Y
 	stack.BackgroundTransparency = 1
 	stack.Parent = gui
@@ -313,7 +320,7 @@ function GymRecordAnnouncer.start()
 				asking = true
 				button.Text = "…"
 				local ok, went, message = pcall(function()
-					return teleportRemote:InvokeServer(watch, watchHall)
+					return ArrivalView.ask(teleportRemote, watch, watchHall)
 				end)
 				if ok and went then
 					button.Visible = false

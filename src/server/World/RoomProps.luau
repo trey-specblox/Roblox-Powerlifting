@@ -2236,7 +2236,8 @@ FURNISH.SpaReception = function(kit)
 	for k = 0, 2 do
 		put("Desk_Oil_" .. k + 1, "OilBottle", k + 1, -0.6 + k * 0.6, d0 + 1, 3.6, "-d")
 	end
-	put("Desk_Stones", "SpaStones", 1, 1.8, d0 + 1.1, 3.6, "-d")
+	-- (white: a grey pile turned brown under the warm lamp, and looked like something else, play test 2026-12-29)
+	put("Desk_Stones", "SpaStones", 3, 1.8, d0 + 1.1, 3.6, "-d")
 	for index, a in ipairs({ -3, 3 }) do
 		pendant(kit, props, "Desk_Lamp_" .. index, index * 2 - 1, a, d0 + 1.2, 7.4)
 	end
@@ -2959,7 +2960,8 @@ FURNISH.Shop = function(kit)
 		kit.item("CardReader", 6, 6.6, 8.2, 8.8, 3.8, 3.95, looks.Gadget)
 	end
 	-- Where the "Browse the shop" prompt sits (ShopService): in front of the counter, on the customers' side.
-	local shopPoint = kit.item("ShopPoint", 6.5, 10, 5.6, 7.6, 0.1, 4, looks.Glass)
+	-- (Its middle at 4.6 up: at 2 the tile sat behind the menu bar at the bottom of the screen, 2026-12-29.)
+	local shopPoint = kit.item("ShopPoint", 6.5, 10, 5.6, 7.6, 3.2, 6, looks.Glass)
 	shopPoint.Transparency = 1
 	shopPoint.CanCollide = false
 	shopPoint:AddTag(ShopConfig.CounterTag)

@@ -177,7 +177,7 @@ local START: Page = {
 		},
 		{
 			name = "8. ASK A COACH FOR A JOB",
-			text = "Talk to a coach and say you need a stronger lift. He gives you a small job for today's meets, and doing it raises that lift's Competition Number.",
+			text = "Talk to a coach and ask if he has a quest for you. He gives you a small job for today's meets, and doing it raises that lift's Competition Number.",
 			where = "Upstairs rooms in the gym",
 		},
 		{
@@ -823,25 +823,25 @@ local COACH_PAGE: Page = {
 		},
 		{
 			name = string.upper(COACHES.Squat.name),
-			text = "The squat coach. Very short and very strong. Ask him for a stronger squat, or hire him to have him with you at meets.",
+			text = "The squat coach. Very short and very strong. Ask him for a squat quest (it raises your Squat Number), or hire him to have him with you at meets.",
 			facts = { fact("HIS LIFT", "Squat") },
 			where = "An upstairs room, see the board",
 		},
 		{
 			name = string.upper(COACHES.Bench.name),
-			text = "The bench coach. Huge chest and arms, skinny legs. Ask him for a stronger bench, or hire him to have him with you at meets.",
+			text = "The bench coach. Huge chest and arms, skinny legs. Ask him for a bench quest (it raises your Bench Number), or hire him to have him with you at meets.",
 			facts = { fact("HIS LIFT", "Bench press") },
 			where = "An upstairs room, see the board",
 		},
 		{
 			name = string.upper(COACHES.Deadlift.name),
-			text = "The deadlift coach. Lean, with very long arms and legs. Ask him for a stronger deadlift. He can also teach you a new way to pull.",
+			text = "The deadlift coach. Lean, with very long arms and legs. Ask him for a deadlift quest (it raises your Deadlift Number). He can also teach you a new way to pull.",
 			facts = { fact("HIS LIFT", "Deadlift") },
 			where = "An upstairs room, see the board",
 		},
 		{
 			name = "DAILY JOBS",
-			text = "Tell a coach you need a stronger lift and he gives you a job: make good lifts in today's meets. Do it and that lift's Competition Number goes up. You do not have to hire him.",
+			text = "Ask a coach for a quest and he gives you a job: make good lifts in today's meets. Do it and that lift's Competition Number goes up. You do not have to hire him.",
 			facts = {
 				fact("THE JOB", string.format("%d good lifts of his lift", QuestConfig.GoodLiftsNeeded)),
 				fact("PAYS", string.format("%d full day of training", QuestConfig.RewardTrainingDays)),
@@ -914,7 +914,7 @@ local FOOD: Page = {
 			name = "W CHEWS",
 			text = "The restaurant. Talk to the Chef, choose steaks or meet meals and how long they cook. Pick them up when they are done and eat them from your INVENTORY.",
 			facts = { fact("AT ONE TIME", "1 cook"), fact("COOKS OFFLINE", "Yes") },
-			where = "TELEPORT button, then KITCHEN",
+			where = "TELEPORT button, then W CHEWS",
 			icon = ICON_KITCHEN,
 		},
 		{

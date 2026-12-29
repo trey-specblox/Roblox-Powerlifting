@@ -23,6 +23,7 @@ local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("Kitche
 local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 
 local KitchenScene = require(script.Parent:WaitForChild("KitchenScene"))
+local PromptController = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PromptController"))
 
 local KitchenWelcome = {}
 
@@ -54,6 +55,11 @@ local function greet()
 	voice.Parent = head
 	voice:Play()
 	KitchenScene.say("Hey, welcome into W Chews!", 3.2)
+	-- (the "Leave" tile lay over his words: it waits until he has said them)
+	PromptController.hide("ChefWelcome", true)
+	task.delay(3.4, function()
+		PromptController.hide("ChefWelcome", false)
+	end)
 	task.delay(5, function()
 		voice:Destroy()
 	end)

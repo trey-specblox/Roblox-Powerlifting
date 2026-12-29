@@ -88,6 +88,11 @@ local function add(part: Instance)
 	if not part:IsA("BasePart") or screens[part] then
 		return
 	end
+	-- (a TV that was streamed out and comes back brings its old screen with it: until 2026-12-29 one more was put on top each time)
+	local old = part:FindFirstChild("Replay")
+	if old then
+		old:Destroy()
+	end
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Replay"
 	local face = part:GetAttribute("Face")
@@ -264,7 +269,11 @@ function MeetReplayTV.start()
 	end
 	CollectionService:GetInstanceAddedSignal(CoachRoomsConfig.ReplayTag):Connect(add)
 	CollectionService:GetInstanceRemovedSignal(CoachRoomsConfig.ReplayTag):Connect(function(part)
+		local screen = screens[part :: BasePart]
 		screens[part :: BasePart] = nil
+		if screen then
+			screen.gui:Destroy()
+		end
 	end)
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt)

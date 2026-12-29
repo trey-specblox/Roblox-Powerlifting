@@ -61,8 +61,8 @@ local GRID_STEP = if TOUCH then 34 else 40
 -- Where each piece of the table stands: x, width (and text size).
 local ROW_X = if TOUCH then 16 else 20
 local COL = if TOUCH
-	then { tag = 60, place = 46, head = 66, name = { 104, 112 }, total = { 212, 84 }, pass = { 300, 138 }, size = 23, passSize = 20 }
-	else { tag = 70, place = 52, head = 78, name = { 122, 132 }, total = { 242, 72 }, pass = { 402, 92 }, size = 20, passSize = 18 }
+	then { tag = 60, place = 46, head = 66, name = { 104, 102 }, total = { 212, 84 }, pass = { 300, 138 }, size = 23, passSize = 20 }
+	else { tag = 70, place = 52, head = 78, name = { 122, 114 }, total = { 242, 72 }, pass = { 402, 92 }, size = 20, passSize = 18 }
 local CELL = if TOUCH then { x = 122, step = 108, w = 104, h = 28 } else { x = 134, step = 124, w = 118, h = 34 }
 local COINS_SECONDS = 3
 -- Making way for the coach's bubble: how often it looks, the room kept round the bubble (pixels), the slide, and how long

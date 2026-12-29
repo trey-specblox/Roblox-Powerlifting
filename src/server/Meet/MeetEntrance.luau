@@ -195,6 +195,21 @@ function MeetEntrance.gymTheme(character: Model?, celebrationId: string?, entran
 		end
 	end
 end
+-- No walk out (a 2nd attempt at a Local meet, LocalMeetConfig.Quick): the set's theme starts with the lifter at the bar
+-- instead, so the attempt still has its song. `keepTheme` ends it as ever.
+function MeetEntrance.themeAtBar(character: Model?, entrance: EntranceConfig.Entrance?)
+	if character and entrance and SetThemeConfig.Themes[entrance.from or ""] then
+		character:SetAttribute(THEME_SINCE, Workspace:GetServerTimeNow())
+		character:SetAttribute(THEME, entrance.from)
+	end
+end
+-- Whatever scene is going on this lifter (a set's walk, re-rack or way off the platform) ends now, on every screen.
+function MeetEntrance.callOff(character: Model?)
+	if character then
+		character:SetAttribute(MOVE, nil)
+		character:SetAttribute("ActedOut", nil)
+	end
+end
 function MeetEntrance.keepTheme(character: Model?, entrance: EntranceConfig.Entrance?, current: () -> boolean)
 	if character == nil or entrance == nil or SetThemeConfig.Themes[entrance.from or ""] == nil then
 		return

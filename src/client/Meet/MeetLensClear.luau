@@ -31,6 +31,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -221,7 +222,7 @@ end
 
 -- Turns the player's own camera to the clearest side of the lifter (see the top).
 local turning = 0
-local function turnToClear()
+local function turnToClear(seconds: number?)
 	local camera = Workspace.CurrentCamera
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -277,7 +278,7 @@ local function turnToClear()
 	local yawA, yawB = math.atan2(from.X, from.Z), math.atan2(to.X, to.Z)
 	local turn = (yawB - yawA + math.pi) % (2 * math.pi) - math.pi
 	while turning == mine and camera.CameraType == Enum.CameraType.Custom do
-		local t = math.clamp((os.clock() - start) / TURN_SECONDS, 0, 1)
+		local t = if seconds == 0 then 1 else math.clamp((os.clock() - start) / (seconds or TURN_SECONDS), 0, 1)
 		local k = t * t * (3 - 2 * t)
 		local yaw, tilt = yawA + turn * k, from.Y + (to.Y - from.Y) * k
 		local flat = math.sqrt(math.max(0, 1 - tilt * tilt))
@@ -345,8 +346,22 @@ local lifting, panelUp = false, false
 -- slid place became the new one, and the words crept 3,000 pixels off the screen (Studio 2026-12-28).
 local HOME = "HomePlace"
 local AWAY = -10000 -- (pixels up)
--- How far (pixels) the bubble is slid now (nil: put away).
-local function slideBubble(tag: BillboardGui, bubble: GuiObject, x: number): number?
+-- The LEAVE button's place on the screen while it shows (its slashes stick out to the left), or nil.
+local LEAVE_SLASHES = 24
+local function leaveBox(playerGui: Instance): Box?
+	for _, name in ipairs({ "LocalMeet", "MockMeet" }) do
+		local screen = playerGui:FindFirstChild(name)
+		local button = screen and screen:FindFirstChild("Leave")
+		if screen and screen:IsA("ScreenGui") and screen.Enabled and button and button:IsA("GuiObject") and button.Visible then
+			local at, size, inset = button.AbsolutePosition, button.AbsoluteSize, GuiService:GetGuiInset()
+			return { left = at.X - LEAVE_SLASHES, right = at.X + size.X, top = at.Y + inset.Y, bottom = at.Y + inset.Y + size.Y }
+		end
+	end
+	return nil
+end
+
+-- How far (pixels) the bubble is slid now (nil: put away). `top` = the bubble's upper edge on the screen.
+local function slideBubble(tag: BillboardGui, bubble: GuiObject, x: number, top: number, leave: Box?): number?
 	local view = Workspace.CurrentCamera.ViewportSize.X
 	local half, slide = tag.Size.X.Offset / 2, 0
 	local left, right = x < view * MIDDLE_FROM, x > view * MIDDLE_TO
@@ -355,6 +370,9 @@ local function slideBubble(tag: BillboardGui, bubble: GuiObject, x: number): num
 		slide = math.min(0, math.max(view * MIDDLE_FROM - (x + half), EDGE_ROOM - (x - half)))
 	elseif lifting and right then
 		slide = math.max(0, math.min(view * MIDDLE_TO - (x - half), view - EDGE_ROOM - (x + half)))
+	elseif leave and top < leave.bottom and x + half > leave.left and x - half < leave.right then
+		-- (after a lift: "Easy work!" was under the LEAVE button, overnight play test 2026-12-29)
+		slide = leave.left - EDGE_ROOM - (x + half)
 	end
 	local kept = bubble:GetAttribute(HOME)
 	local home: UDim2 = if typeof(kept) == "UDim2" then kept else bubble.Position
@@ -379,6 +397,7 @@ local function refereesMakeWay()
 	while true do
 		task.wait(TAG_SECONDS)
 		local taken: { Box } = {}
+		local leave = leaveBox(playerGui)
 		local referees: { BillboardGui } = {}
 		for _, tag in ipairs(playerGui:GetChildren()) do
 			if not tag:IsA("BillboardGui") then
@@ -392,7 +411,7 @@ local function refereesMakeWay()
 					local wide, tall = tag.Size.X.Offset, tag.Size.Y.Offset
 					local share = tall / math.max(1, bubble.Size.Y.Offset + 34) -- (a phone's is made smaller)
 					local half = name.Size.X.Offset * share / 2
-					local slid = slideBubble(tag, bubble, point.X)
+					local slid = slideBubble(tag, bubble, point.X, point.Y - tall, leave)
 					table.insert(taken, { left = point.X - half, right = point.X + half, top = point.Y - name.Size.Y.Offset * share, bottom = point.Y })
 					if bubble.Visible and slid then
 						table.insert(taken, { left = point.X + slid - wide / 2, right = point.X + slid + wide / 2, top = point.Y - tall,
@@ -436,6 +455,11 @@ function MeetLensClear.setPhase(phase: string?)
 	if phase == "Choose" and lastPhase ~= "Choose" then
 		-- (a moment later: the walk back's camera has let go by then)
 		task.delay(0.15, turnToClear)
+	elseif phase == "WeighIn" and lastPhase ~= "WeighIn" then
+		-- (put down at their warm-up rack, the camera was behind the wall between the two rooms: a blank wall filled more
+		-- than half of the first picture of a meet, play test 2026-12-29. Turned at once, no swing: they have only just come)
+		turning += 1
+		task.delay(0.1, turnToClear, 0)
 	elseif phase ~= "Choose" then
 		turning += 1
 	end

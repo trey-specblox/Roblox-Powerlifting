@@ -270,6 +270,8 @@ local function refreshSign(station: Station)
 
 	station.prompt.ObjectText = stationTitle(station)
 	station.prompt.ActionText = if occupant == nil or session == nil then PROMPT_FREE_TEXT else PROMPT_IN_USE_TEXT
+	-- (whose rack it is: that player's own screen says "Stop or change" there, UI/PromptController)
+	station.prompt:SetAttribute("OccupantUserId", if occupant ~= nil and session ~= nil then occupant.UserId else nil)
 end
 
 --[[

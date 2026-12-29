@@ -840,6 +840,20 @@ function StateArenaVenue.build(): (Venue?, string?)
 		local chalk = LocalMeetConfig.Chalk
 		local side = if index % 2 == 1 then -1 else 1
 		local waitAt = frame * Vector3.new(x, 0, WAIT_Z)
+		-- A soft light over the chalk stand: behind the banner it was so dark that the lifter looked blue and the coach's face
+		-- could not be seen in his big moment (overnight play test 2026-12-29). No shadows, so it costs next to nothing.
+		do
+			local chalkLamp = solid("ChalkLight", Vector3.new(1, 1, 1), CFrame.new(x, 9, WAIT_Z))
+			chalkLamp.CanCollide = false
+			chalkLamp.CanQuery = false
+			chalkLamp.Parent = rack
+			local glow = Instance.new("PointLight")
+			glow.Range = 20
+			glow.Brightness = 1
+			glow.Color = Color3.fromRGB(255, 236, 210)
+			glow.Shadows = false
+			glow.Parent = chalkLamp
+		end
 		-- Where the coach waits between turns, and where they follow the lifter out to, to watch from beside the gap.
 		local coachRest = frame * Vector3.new(x + side * COACH_REST_FROM_RACK, 0, COACH_REST_Z)
 		local coachWatch = frame * Vector3.new(x + side * COACH_WATCH_FROM_RACK, 0, COACH_WATCH_Z)

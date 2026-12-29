@@ -354,6 +354,15 @@ if RunService:IsClient() then
 			apply()
 		end
 	end)
+	-- A screen that is only made once something already holds the menus off is held off too: on a phone the REWARDS button came
+	-- late and hung over the black loading screen and the dream (play test 2026-12-29).
+	task.spawn(function()
+		Players.LocalPlayer:WaitForChild("PlayerGui").ChildAdded:Connect(function(child)
+			if child:IsA("ScreenGui") and (talking or film or lifting or onTurn or next(inMeet) ~= nil) then
+				apply()
+			end
+		end)
+	end)
 end
 
 return MenuKeys

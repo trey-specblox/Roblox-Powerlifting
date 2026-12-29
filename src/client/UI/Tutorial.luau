@@ -69,7 +69,8 @@ local DONE = Color3.fromRGB(92, 214, 104)
 
 local CARD = Vector2.new(600, 88)
 local FACE = 92
-local AT_RACK = 13 -- (studs from the lifter's spot: "step up", then "hold E", instead of "follow the path"; no more path)
+local OWNER_TALK = 14.5 -- (studs: "press E" only where his button is there; it reaches 15)
+local AT_RACK = 13 -- (studs from the lifter's spot: "step up", then "hold E", instead of "follow the path")
 local GIFT_SECONDS = 4
 local CHEF_READY_STUDS = 140 -- (from here on the Gym Owner stands at W Chews' counter)
 -- The Gym Owner stays in front of the gym until they are this far in (Z), then he is at the rack.
@@ -243,7 +244,8 @@ function Tutorial.start()
 	local speaking = 0
 	local talking = false
 	local function say(key: string): number
-		local line, seconds = TutorialGuide.say(key)
+		-- (not over his head as well: the same words stood twice, and that bubble slid under this card)
+		local line, seconds = TutorialGuide.say(key, true)
 		speaking += 1
 		local mine = speaking
 		bubble.Text, talking = line, true
@@ -504,9 +506,12 @@ function Tutorial.start()
 		-- new player stood there with nothing on the screen)
 		local hall = player:GetAttribute("LocalMeetHall")
 		local hallList = if hall ~= nil then partOf("LocalMeetVenue", "Card") else nil
+		-- (on the first day the list itself stays away, Meet/LocalMeetLobbyUI: it says when it would be there)
+		local listScreen = hallList and hallList:FindFirstAncestorWhichIsA("ScreenGui")
+		local hallFree = hallList ~= nil and hallList:GetAttribute("Due") == true and listScreen ~= nil and listScreen.Enabled
 		-- (or they gave up in the middle of it and stand there still)
-		meetIdle = if lastStep == "Meet" and hallList ~= nil and seen(hallList) and player:GetAttribute("LocalMeetPlatform") == nil then meetIdle + dt else 0
-		local leaving = index ~= nil and (index > (TutorialConfig.indexOf("Meet") or 0) or meetIdle > 10) and hallList ~= nil and seen(hallList)
+		meetIdle = if lastStep == "Meet" and hallFree and player:GetAttribute("LocalMeetPlatform") == nil then meetIdle + dt else 0
+		local leaving = index ~= nil and (index > (TutorialConfig.indexOf("Meet") or 0) or meetIdle > 10) and hallFree
 			and not RankMoment.waiting()
 		local away = dreaming or not gui.Enabled or player:GetAttribute("LoadingScreen") == true
 			or (player:GetAttribute("LocalMeetHall") ~= nil and not leaving)
@@ -585,13 +590,15 @@ function Tutorial.start()
 				local spot = rack * TutorialConfig.LiftSpot
 				local flat = Vector3.new(root.Position.X - spot.X, 0, root.Position.Z - spot.Z)
 				local near = flat.Magnitude < AT_RACK and math.abs(root.Position.Y - spot.Y) < 8
-				if near then
+				-- (only where the key works: the prompt hangs 3 studs over the rack's middle, TrainingStationService)
+				local reach = (root.Position - rack * Vector3.new(0, 3, 0)).Magnitude < TrainingStationConfig.PromptMaxDistanceStuds - 0.1
+				-- (the arrows stay until the key works: they went a few steps too early, and a new player stopped with neither
+				-- arrows nor a button to press, play test 2026-12-29)
+				if reach then
 					TutorialGuide.hidePath()
 				else
 					TutorialGuide.showPath(feetOf(root), spot)
 				end
-				-- (only where the key works: the prompt hangs 3 studs over the rack's middle, TrainingStationService)
-				local reach = (root.Position - rack * Vector3.new(0, 3, 0)).Magnitude < TrainingStationConfig.PromptMaxDistanceStuds - 0.1
 				words.Text = if not near then step.words elseif not reach then W.StepUp elseif touch then W.HoldTouch else Gamepad.say(W.HoldKey)
 			else
 				TutorialGuide.hidePath()
@@ -729,7 +736,7 @@ function Tutorial.start()
 					-- (on his own floor: the spa is right above his office, and up there it said PRESS E already, Studio 2026-12-28)
 					local near = apart < 34 and math.abs((ownerRoot :: BasePart).Position.Y - root.Position.Y) < 8
 					goal = if near then (ownerRoot :: BasePart).CFrame:PointToWorldSpace(TutorialConfig.OwnerFront) else TutorialConfig.OfficeDoorAt
-					words.Text = if near and apart < 20 then (if touch then W.TalkTouch else Gamepad.say(W.TalkKey)) else step.words
+					words.Text = if near and apart < OWNER_TALK then (if touch then W.TalkTouch else Gamepad.say(W.TalkKey)) else step.words
 				end
 			end
 		end
@@ -765,6 +772,7 @@ function Tutorial.start()
 		end
 	end)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
+	require(script.Parent:WaitForChild("FirstDayButtons")).start()
 end
 
 return Tutorial

@@ -47,6 +47,7 @@ local LocalRoomVenue = require(script.Parent:WaitForChild("LocalRoomVenue"))
 local StateArenaVenue = require(script.Parent:WaitForChild("StateArenaVenue"))
 local LocalMeetService = require(script.Parent:WaitForChild("LocalMeetService"))
 local LiftAttemptService = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
+local SafeArrival = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SafeArrival"))
 
 local LocalRoomService = {}
 
@@ -818,7 +819,7 @@ local function leaveZone(player: Player, stay: boolean?)
 			-- (a moment after getting up: moved at once, the player's own client put them back where they sat)
 			task.delay(0.3, function()
 				if character.Parent and zoneOf[player] == nil then
-					character:PivotTo(zone.parts.outSpot)
+					character:PivotTo(SafeArrival.free(player, zone.parts.outSpot))
 				end
 			end)
 		end
@@ -1008,7 +1009,7 @@ local function enter(player: Player): (boolean, string?)
 	if humanoid.Sit then
 		humanoid.Sit = false
 	end
-	character:PivotTo(set.arrival)
+	character:PivotTo(SafeArrival.free(player, set.arrival))
 	player:SetAttribute(LocalRoomConfig.InRoomAttribute, true)
 	return true, nil
 end

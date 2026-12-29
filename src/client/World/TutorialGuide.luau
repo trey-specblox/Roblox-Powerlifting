@@ -55,6 +55,7 @@ local FIGURE_WAIT = 60
 ]]
 local TILE = 3.4
 local AHEAD = 110
+local PAST_GOAL = 4 -- studs the way goes on past where it leads (see work)
 local ARROW = 5.6 -- studs, the picture's side (the arrow fills three quarters of it)
 local SPACING = 7
 local SLIDE = 4 -- studs a second
@@ -62,6 +63,8 @@ local FADE = 2
 local STRAY = 9
 local RETRY_SECONDS = 1.2
 local AGENT = { AgentRadius = 2.5, AgentHeight = 6, AgentCanJump = false, AgentCanClimb = false, WaypointSpacing = 4 }
+local PATH_RADII = { 2.5, 1.5, 1 } -- (tried in turn, see work)
+local MOST_STUDS = 2500 -- (Roblox finds no way longer than 3,000)
 local STRAIGHT_STUDS = 160 -- (no way found: a straight line, if it is no farther than this)
 
 type FloorArrow = { back: Attachment, tip: Attachment, beam: Beam, shown: number }
@@ -159,14 +162,26 @@ local function work(feet: Vector3, goal: Vector3)
 	task.spawn(function()
 		local corners: { Vector3 }? = nil
 		local ok, problem = pcall(function()
-			local found = PathfindingService:CreatePath(AGENT)
-			found:ComputeAsync(feet + Vector3.new(0, 1, 0), goal)
-			if found.Status == Enum.PathStatus.Success then
-				local way = {}
-				for _, waypoint in ipairs(found:GetWaypoints()) do
-					table.insert(way, waypoint.Position)
+			-- (wide first, so the arrows keep off the walls; then as slim as a lifter: to Wren at the spa there was no wide way
+			-- from anywhere, and the arrows went straight through the wall instead; play test 2026-12-29)
+			for _, radius in ipairs(PATH_RADII) do
+				if (goal - feet).Magnitude > MOST_STUDS then
+					break -- (still in another building: they are on their way home)
 				end
-				corners = if #way >= 2 then way else nil
+				local agent = table.clone(AGENT)
+				agent.AgentRadius = radius
+				local found = PathfindingService:CreatePath(agent)
+				found:ComputeAsync(feet + Vector3.new(0, 1, 0), goal)
+				if found.Status == Enum.PathStatus.Success then
+					local way = {}
+					for _, waypoint in ipairs(found:GetWaypoints()) do
+						table.insert(way, waypoint.Position)
+					end
+					corners = if #way >= 2 then way else nil
+				end
+				if corners then
+					break
+				end
 			end
 		end)
 		if not ok then
@@ -176,6 +191,15 @@ local function work(feet: Vector3, goal: Vector3)
 			corners = { feet, goal }
 		end
 		TutorialGuide.hidePath()
+		-- (a little past the goal, straight on: an arrow needs room before and behind it, so the last ones went out 5 studs short,
+		-- before the E button of what they lead to was there; play test 2026-12-29, the rack and the front desk)
+		if corners then
+			local last, before = corners[#corners], corners[#corners - 1]
+			local on = Vector3.new(last.X - before.X, 0, last.Z - before.Z)
+			if on.Magnitude > 0.05 then
+				table.insert(corners, last + on.Unit * PAST_GOAL)
+			end
+		end
 		local points = if corners then pointsOf(corners) else {}
 		path = if #points >= 2 then { goal = goal, points = points } else nil
 		working = false
@@ -298,7 +322,8 @@ local filming = false
 local gone = false -- (between two places with no way over the floor)
 local faded = 0
 local fading: RBXScriptConnection? = nil
-local FADE_NEAR_STUDS, FADE_BETWEEN_STUDS, FADED = 7, 3, 0.85
+-- (0.96: his body, clothes and hair lie over each other, and at 0.85 they added up to a big reddish blob)
+local FADE_NEAR_STUDS, FADE_BETWEEN_STUDS, FADED = 7, 3, 0.96
 
 function TutorialGuide.film(on: boolean)
 	filming = on

@@ -255,6 +255,8 @@ export type AwardsMoment = {
 	-- A top-3 State placing toward Nationals that THIS player earned at this meet (GAME_DESIGN §36.4 "The Nationals
 	-- spot"), sent only to them; nil = none.
 	nationals: NationalsNews?,
+	-- Who stands on the podium, for the winning screen (client MedalScene). `figure` is nil where it isn't loaded.
+	medals: { { place: number, name: string, totalKg: number?, points: number?, figure: Model? } }?,
 	-- How long the ceremony lasts.
 	seconds: number,
 }

@@ -393,19 +393,12 @@ local function onPresentPhase(payload: any)
 		string.format("%s  %d / %d", challenge.displayName or payload.phaseName, payload.phaseIndex, payload.phaseCount),
 		"phase"
 	)
-	-- A meet attempt above the lifter's proven weight shows its Scale challenge on its own (GAME_DESIGN 33.4).
-	local scaleBonus = payload.scaleChallengeBonus
-	setStatus(string.format(
-		"%.1f kg  -  %.0f%% of forecasted max  -  difficulty %.0f%s",
-		challenge.attemptWeightKg,
-		challenge.intensityPercent,
-		challenge.baseDifficulty,
-		if scaleBonus and scaleBonus > 0 then string.format("  -  unproven weight +%.0f", scaleBonus) else ""
-	))
+	-- (the weight is in the lift's own panel, UIStyle.attemptLine: here it stood a second time, with testing numbers nobody
+	-- playing understands, "80% of forecasted max - difficulty 18 - unproven weight +10"; overnight play test 2026-12-29)
+	setStatus("")
 	-- On a phone the typing panel takes the top of the screen, above LetterPad: nothing else fits there.
 	if payload.kind == LiftAttempt.PhaseKind.Typing and UIStyle.isTouchOnly() then
 		setBanner("")
-		setStatus("")
 	end
 
 	if payload.kind == LiftAttempt.PhaseKind.Control then

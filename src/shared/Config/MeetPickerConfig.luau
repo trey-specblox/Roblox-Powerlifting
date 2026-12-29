@@ -24,7 +24,8 @@ MeetPickerConfig.Art = {
 
 -- The words on the screen (few words, big type: References/UI Study.md).
 MeetPickerConfig.Title = "MEETS"
-MeetPickerConfig.Subtitle = "Most of your stats come from here: Competition Number and technique!"
+-- (short: the longer line ran under Roblox's own buttons on phones and small windows, play test 2026-12-29)
+MeetPickerConfig.Subtitle = "Raises your Competition Number the most!"
 
 export type Section = {
 	id: string,

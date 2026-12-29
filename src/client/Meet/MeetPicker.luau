@@ -39,6 +39,7 @@ local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Meet
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
+local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
@@ -375,7 +376,7 @@ function MeetPicker.build(): Picker
 		pressedAt = os.clock()
 		play(pickSound)
 		local ok, went, message = pcall(function()
-			return teleport:InvokeServer(destinationId)
+			return ArrivalView.ask(teleport, destinationId)
 		end)
 		if ok and went == true then
 			close()

@@ -123,6 +123,13 @@ function ShopMenu.start()
 			onCoinsChanged()
 		end
 	end
+	-- (coins that come in while the shop is open: two purses on one screen said two things, play test 2026-12-29)
+	player:GetAttributeChangedSignal(CoinConfig.BalanceAttribute):Connect(function()
+		local now = player:GetAttribute(CoinConfig.BalanceAttribute)
+		if typeof(now) == "number" and now ~= coins then
+			apply({ coins = now } :: any)
+		end
+	end)
 
 	-- ------------------------------------------------ the crates
 	-- (user 2026-11-29: "When a player buys a crate I want them to have to go to inventory, and press on the crate to open

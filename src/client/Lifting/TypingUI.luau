@@ -827,13 +827,7 @@ function TypingUI.run(challenge: TypingChallengeType, report: Reporter, hooks: H
 	hideBoxes()
 
 	current.title.Text = string.format("%s  ·  %s", string.upper(liftName), challenge.displayName)
-	current.detail.Text = string.format(
-		"%.1f kg  ·  %.0f%%  ·  difficulty %.0f  ·  %d " .. (if hooks and hooks.signs then "presses" else "characters") .. " to lockout",
-		challenge.attemptWeightKg,
-		challenge.intensityPercent,
-		challenge.baseDifficulty,
-		challenge.tokensNeeded
-	)
+	current.detail.Text = UIStyle.attemptLine(challenge.attemptWeightKg, challenge.intensityPercent)
 	current.verdict.Text = ""
 	current.verdictBanner.Visible = false
 	current.gui.Enabled = true

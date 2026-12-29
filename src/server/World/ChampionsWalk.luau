@@ -39,6 +39,8 @@ local WeightClassConfig = require(ConfigFolder:WaitForChild("WeightClassConfig")
 local RoomProps = require(script.Parent:WaitForChild("RoomProps"))
 local StyledScreen = require(script.Parent:WaitForChild("StyledScreen")) -- (faceToward)
 local LeaderboardScreen = require(script.Parent:WaitForChild("LeaderboardScreen"))
+local MeetBannerArt = require(script.Parent:WaitForChild("MeetBannerArt"))
+local PicturePanel = require(script.Parent:WaitForChild("PicturePanel"))
 local RobuxSymbolEffect = require(script.Parent:WaitForChild("RobuxSymbolEffect"))
 local ChampionStatue = require(script.Parent:WaitForChild("ChampionStatue"))
 local Trophies = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("Trophies"))
@@ -244,6 +246,17 @@ local function floatRobux(parent: Instance, boardCf: CFrame): Model?
 	return symbol
 end
 
+-- The backs of the boards face the ring (and most of the island) and were bare black panels (overnight play test
+-- 2026-12-29): each carries one of the meets' badges, Local to Nationals in turn.
+local BACK_LEVELS: { MeetBannerArt.MeetKey } = { "Local", "Regional", "State", "Nationals" }
+local function boardBack(parent: Instance, boardCf: CFrame, index: number)
+	local art = MeetBannerArt.art(BACK_LEVELS[index % #BACK_LEVELS + 1])
+	PicturePanel.hang(parent, {
+		name = "BoardBackPicture", at = boardCf * CFrame.new(0, 8.15, 0.42) * CFrame.Angles(0, math.pi, 0),
+		width = 8.2, height = 10.8, image = art.badge, back = art.bg, fit = true, far = 260,
+	})
+end
+
 --[[
 	A board's screen until the saved-leaderboards job fills it: the game's one leaderboard look (LeaderboardScreen; user
 	2026-12-07 on the Hercules Hold board: "Yes, looks good, Do the same thing for every Leaderboard") with its heading,
@@ -306,6 +319,7 @@ function ChampionsWalk.build(): string
 		boardScreen(cscreen, StyledScreen.faceToward(cscreen, north), c.header, c.lines)
 		boards += 1
 	end
+	boardBack(folder, ccf, 3)
 	note(floatRobux(folder, ccf) or floatBarbell(folder, ccf, 0), "FloatBarbell")
 
 	-- The stations: the classes light to heavy, the left side (x < 0) first, from the ring to the door.
@@ -370,6 +384,7 @@ function ChampionsWalk.build(): string
 			boardScreen(screen, StyledScreen.faceToward(screen, toWalk), string.upper(class.label), cfg.comingSoon)
 			screens += 1
 		end
+		boardBack(folder, bcf, index)
 		note(floatBarbell(folder, bcf, index * 0.7), "FloatBarbell")
 	end
 

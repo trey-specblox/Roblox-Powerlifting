@@ -101,6 +101,22 @@ function PersonFace.of(key: string): ViewportFrame?
 		or figure:FindFirstChild("OutfitOld") then
 		return nil
 	end
+	local view = PersonFace.still(figure)
+	if view then
+		faces[key] = view
+	end
+	return view
+end
+
+-- Stretched hair in a picture: its width and depth, and how high its top is over the head's middle (parts of the head's size).
+local HAIR_ROOM = Vector3.new(1.24, 0.64, 1.26)
+
+-- The same of anybody who stands here, not kept (the podium's lifters, MedalScene).
+function PersonFace.still(figure: Instance): ViewportFrame?
+	local head = figure:FindFirstChild("Head")
+	if head == nil or not head:IsA("BasePart") then
+		return nil
+	end
 	local view = Instance.new("ViewportFrame")
 	view.Name = "Face"
 	view.BackgroundTransparency = 1
@@ -141,6 +157,34 @@ function PersonFace.of(key: string): ViewportFrame?
 				copy.Anchored = true
 				copy.CFrame = base:ToObjectSpace(at)
 				copy.Parent = view
+				-- (hair that Roblox stretches over the head isn't stretched in a picture like this: small and down in the neck
+				-- it left everybody bald. So it is made to fit round the head here, by eye. Studio 2026-12-29)
+				if part ~= head and copy:IsA("MeshPart") and part:FindFirstChildWhichIsA("WrapLayer") and part.Parent
+					and part.Parent:IsA("Accessory") and part:FindFirstChild("HairAttachment") then
+					local wide, deep = head.Size.X * HAIR_ROOM.X / part.Size.X, head.Size.Z * HAIR_ROOM.Z / part.Size.Z
+					local size = Vector3.new(part.Size.X * wide, part.Size.Y * (wide + deep) / 2, part.Size.Z * deep)
+					copy.Size = size
+					copy.CFrame = CFrame.new(0, head.Size.Y * HAIR_ROOM.Y - size.Y / 2, head.Size.Z * 0.04)
+				end
+				-- (a picture like this one draws a head's own face texture solid, white where the skin should show: the skin
+				-- goes underneath and the face over it, a hair see-through, which makes it draw right. Studio 2026-12-29)
+				if part == head and copy:IsA("MeshPart") and copy.TextureID ~= "" then
+					local face = Instance.new("Part")
+					face.Name = "HeadFace"
+					face.Anchored = true
+					face.Size = copy.Size
+					face.CFrame = copy.CFrame
+					face.Transparency = 0.01
+					local mesh = Instance.new("SpecialMesh")
+					mesh.MeshType = Enum.MeshType.FileMesh
+					mesh.MeshId = copy.MeshId
+					mesh.TextureId = copy.TextureID
+					mesh.Scale = copy.Size / copy.MeshSize
+					mesh.Parent = face
+					face.Parent = view
+					copy.TextureID = ""
+					copy.Size *= 0.99
+				end
 			end
 		end
 	end
@@ -150,7 +194,6 @@ function PersonFace.of(key: string): ViewportFrame?
 	camera.CFrame = CFrame.lookAt(Vector3.new(-far * 0.28, head.Size.Y * 0.12, -far), Vector3.new(0, head.Size.Y * 0.02, 0))
 	camera.Parent = view
 	view.CurrentCamera = camera
-	faces[key] = view
 	return view
 end
 

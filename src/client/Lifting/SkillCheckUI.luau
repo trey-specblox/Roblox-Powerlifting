@@ -690,12 +690,7 @@ function SkillCheckUI.run(challenge: any, report: PressReporter)
 	-- (a challenge may bring its own line: the Hercules Hold has no kilograms)
 	current.detail.Text = if typeof(challenge.detailText) == "string"
 		then challenge.detailText
-		else string.format(
-			"%.1f kg  -  %.0f%%  -  difficulty %.0f",
-			challenge.attemptWeightKg,
-			challenge.intensityPercent,
-			challenge.baseDifficulty
-		)
+		else UIStyle.attemptLine(challenge.attemptWeightKg, challenge.intensityPercent)
 	current.verdict.Text = ""
 	placeClosing(current, START_RADIUS)
 	showState(current, stateForAngle(0), true)

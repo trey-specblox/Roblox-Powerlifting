@@ -33,6 +33,7 @@ local ChampionBadge = require(script.Parent.Parent:WaitForChild("UI"):WaitForChi
 local NationalsCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("NationalsCard"))
 
 local MeetBottomPanel = require(script.Parent:WaitForChild("MeetBottomPanel"))
+local MedalScene = require(script.Parent:WaitForChild("MedalScene"))
 
 local LocalMeetAwards = {}
 
@@ -50,6 +51,8 @@ local current: {
 	track: AnimationTrack?,
 	tween: Tween?,
 	leaving: RBXScriptConnection?,
+	-- Ends the winning screen, if it is showing.
+	endMedal: (() -> ())?,
 	-- Ends the badge reveal, if one is showing.
 	endReveal: (() -> ())?,
 	-- Ends this player's Nationals card, if one is showing.
@@ -103,6 +106,9 @@ function LocalMeetAwards.stop()
 	if ceremony.leaving then
 		ceremony.leaving:Disconnect()
 	end
+	if ceremony.endMedal then
+		ceremony.endMedal()
+	end
 	if ceremony.endReveal then
 		ceremony.endReveal()
 	end
@@ -132,7 +138,7 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 	local id = nextId
 	local ceremony = { id = id, sounds = {} :: { Sound }, track = nil :: AnimationTrack?, tween = nil :: Tween?,
 		leaving = nil :: RBXScriptConnection?, endReveal = nil :: (() -> ())?, endNationals = nil :: (() -> ())?,
-		endClear = nil :: (() -> ())? }
+		endClear = nil :: (() -> ())?, endMedal = nil :: (() -> ())? }
 	local function clearForCard()
 		if ceremony.endClear == nil then
 			ceremony.endClear = clearBottomPanel()
@@ -167,10 +173,62 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 		tween:Play()
 	end
 
-	-- The opening: from further back and higher, drifting in to the wide shot of the whole stage.
+	-- THE WINNING SCREEN FIRST (MedalScene, LocalMeetConfig.MedalMoment, off until the user says yes): a lifter on the podium sees
+	-- themselves, everybody else the winner. Everything after it comes that much later, and the winner isn't shown close again.
+	local medal: MedalScene.Medal? = nil
+	local others: { MedalScene.Medal } = {}
+	if moment.medals and LocalMeetConfig.medalMomentOn() and player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil then
+		for _, one in ipairs(moment.medals) do
+			if one.figure and one.figure == player.Character then
+				medal = one
+			elseif one.place == 1 and medal == nil then
+				medal = one
+			end
+		end
+		for _, one in ipairs(moment.medals) do
+			if one ~= medal then
+				table.insert(others, one)
+			end
+		end
+	end
+	local function opening()
+		if not stillRunning() then
+			return
+		end
+		camera.CFrame = shot(stage, facing, SETTINGS.WideShotDistance + 12, 9)
+		glide(wide, SETTINGS.WideShotSeconds)
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = shot(stage, facing, SETTINGS.WideShotDistance + 12, 9)
-	glide(wide, SETTINGS.WideShotSeconds)
+	local lead = 0
+	if medal then
+		local times = LocalMeetConfig.MedalMoment.Times
+		local showPanel = clearBottomPanel()
+		local over = false
+		local function after()
+			if not over then
+				over = true
+				ceremony.endMedal = nil
+				showPanel()
+			end
+		end
+		local stopScene = MedalScene.play(medal, others, facing, function()
+			after()
+			-- (from where the winning screen ends, back to the whole podium and no further)
+			glide(shot(stage, facing, SETTINGS.AfterMedalDistance, 3), 2.2)
+		end)
+		if stopScene then
+			lead = times.Cover + times.Rise + times.Burst + times.Result
+			ceremony.endMedal = function()
+				after();
+				(stopScene :: () -> ())()
+			end
+		else
+			after()
+		end
+	end
+	if lead == 0 then
+		opening()
+	end
 
 	table.insert(ceremony.sounds, playSound(SETTINGS.CrowdCheerSoundId, SETTINGS.CheerVolume))
 	local themeId = moment.themeSoundId
@@ -201,8 +259,9 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 
 	-- The close-up on the winner's face (their head if it is here, else above the gold top), then back out.
 	local spot = moment.winnerSpot
-	if spot then
-		task.delay(SETTINGS.WideShotSeconds, function()
+	-- (whoever has just seen the winner in the winning screen doesn't get the same again, but for a new badge's card)
+	if spot and not (lead > 0 and medal and medal.place == 1 and moment.championBadge == nil) then
+		task.delay(lead + SETTINGS.WideShotSeconds, function()
 			local face = spot.Position + Vector3.new(0, FACE_HEIGHT, 0)
 			local winner = moment.winnerUserId and Players:GetPlayerByUserId(moment.winnerUserId)
 			local head = winner and winner.Character and winner.Character:FindFirstChild("Head")
@@ -214,14 +273,14 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 			glide(shot(face - Vector3.new(0, SETTINGS.CloseUpDrop, 0), facing, SETTINGS.CloseUpDistance, SETTINGS.CloseUpRise),
 				SETTINGS.GlideSeconds)
 		end)
-		task.delay(SETTINGS.WideShotSeconds + SETTINGS.CloseUpSeconds, function()
+		task.delay(lead + SETTINGS.WideShotSeconds + SETTINGS.CloseUpSeconds, function()
 			glide(wide, SETTINGS.GlideSeconds * 1.5)
 		end)
 		-- A new State Champion badge: shown as the camera reaches the winner, through the close-up and the glide back.
 		local badge = moment.championBadge
 		if badge and typeof(badge.number) == "number" and typeof(badge.seasonLabel) == "string"
 			and typeof(badge.name) == "string" then
-			task.delay(SETTINGS.WideShotSeconds + SETTINGS.GlideSeconds * 0.6, function()
+			task.delay(lead + SETTINGS.WideShotSeconds + SETTINGS.GlideSeconds * 0.6, function()
 				if stillRunning() then
 					clearForCard()
 					ceremony.endReveal = ChampionBadge.reveal(badge, moment.winnerName or "", SETTINGS.CloseUpSeconds + SETTINGS.GlideSeconds)
@@ -234,7 +293,7 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 	if nationals and typeof(nationals.placings) == "number" and typeof(nationals.target) == "number"
 		and typeof(nationals.classLabel) == "string" then
 		local hasReveal = spot ~= nil and moment.championBadge ~= nil
-		local startAt = SETTINGS.WideShotSeconds + SETTINGS.GlideSeconds * 0.6
+		local startAt = lead + SETTINGS.WideShotSeconds + SETTINGS.GlideSeconds * 0.6
 			+ (if hasReveal then SETTINGS.CloseUpSeconds + SETTINGS.GlideSeconds + 0.5 else 0)
 		local showFor = math.clamp(moment.seconds - startAt - 0.6, 2.5, NATIONALS_CARD_SECONDS)
 		task.delay(startAt, function()

@@ -90,7 +90,7 @@ local function build()
 	timerText.Text = "0:00.0"
 	countText = UIFancy.words(pill, "Count", UDim2.new(0, 0, 1, -22), UDim2.new(1, 0, 0, 18), 15, 2,
 		Color3.fromRGB(200, 205, 220), UIFancy.BodyFont)
-	countText.Text = "GET READY"
+	countText.Text = "ONE MISS ENDS IT"
 
 	-- The result card, under the timer.
 	card = UIFancy.make("Frame", {
@@ -216,7 +216,7 @@ local function onBegin(info: any)
 	card.Visible = false
 	pill.Visible = true
 	timerText.Text = "0:00.0"
-	countText.Text = "GET READY"
+	countText.Text = "ONE MISS ENDS IT"
 	gui.Enabled = true
 	UIMotion.pop(timerText.Parent :: GuiObject)
 	bindPress()

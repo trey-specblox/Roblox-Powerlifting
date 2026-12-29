@@ -19,6 +19,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local TeleportConfig = require(Shared:WaitForChild("Config"):WaitForChild("TeleportConfig"))
 local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
 
+local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
+
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
@@ -112,7 +114,7 @@ function TeleportMenu.start()
 		status.Text = "GOING TO " .. destination.label .. "..."
 		tile.edge.Color = GREEN
 		local ok, went, message = pcall(function()
-			return remote:InvokeServer(destination.id)
+			return ArrivalView.ask(remote, destination.id)
 		end)
 		asking = false
 		tile.edge.Color = C.yellow

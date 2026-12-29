@@ -526,7 +526,7 @@ function InventoryMenu.start()
 				local crate: { name: string, colour: Color3 }? = PlateDesignConfig.crate(item.crate) or GearStats.crate(item.crate)
 				if crate then
 					table.insert(list, { key = "item:" .. id, category = "CRATES", name = crate.name,
-						colour = crate.colour:Lerp(Color3.new(1, 1, 1), 0.45), qty = item.qty, item = item, itemId = id, rank = 4000 })
+						colour = crate.colour:Lerp(Color3.new(1, 1, 1), 0.75), qty = item.qty, item = item, itemId = id, rank = 4000 })
 				end
 			elseif item.type == "Booster" then
 				-- the rare strongman's Stat Gain Boosters (GAME_DESIGN §45)
@@ -662,6 +662,11 @@ function InventoryMenu.start()
 			if answer.outcome == "Eaten" and typeof(answer.percent) == "number" then
 				local left = if typeof(answer.kitchen) == "table"
 					then (if answer.kind == "Meal" then answer.kitchen.mealLeft else answer.kitchen.boostLeft) else nil
+				local chomp = make("Sound", { SoundId = KitchenConfig.Sounds.Eat, Volume = 0.9, Parent = gui })
+				chomp:Play()
+				task.delay(3, function()
+					chomp:Destroy()
+				end)
 				BoostBar.celebrate(string.format("%s %s FOR %s", KitchenConfig.percentText(answer.percent),
 					if answer.kind == "Meal" then "STATS FROM MEETS" else "STATS FROM RACKS", if typeof(left) == "number" then KitchenConfig.clockText(left) else ""),
 					if answer.kind == "Meal" then "MEAL EATEN!" else "STEAK EATEN!")

@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetConfig"))
 local NationalsConfig = require(Shared:WaitForChild("Config"):WaitForChild("NationalsConfig"))
+local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
 
@@ -94,7 +95,7 @@ local STANDINGS_FOOT = 14
 -- The columns, across the panel (user, 2026-11-06: place, name, weight class, total, points).
 local COLUMN = {
 	placeWidth = 42,
-	name = 62, nameWidth = 176,
+	name = 70, nameWidth = 166,
 	class = 240, classWidth = 62,
 	total = 304, totalWidth = 62,
 	points = 370, pointsWidth = 84,
@@ -457,24 +458,32 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	-- (and while a title pop-up is up, UI/RankMoment: it covered half of both, Studio 2026-12-28)
 	local dayCard: GuiObject? = nil
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	-- Not on a new player's first day (play test 2026-12-29): the moment their first meet ended, both stood open under the
+	-- title they won, their gift, the pass level and the coach's page. They come with the end of it.
+	local function firstDay(): boolean
+		return TutorialConfig.indexOf(Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute)) ~= nil
+	end
 	local function showPanels()
 		local card = dayCard
-		local free = not (card ~= nil and card.Visible) and not (ON_PHONE and playerGui:FindFirstChild("TitleUnlocked") ~= nil)
+		local free = not (card ~= nil and card.Visible) and playerGui:FindFirstChild("TitleUnlocked") == nil
+		-- (UI/Tutorial reads this: the hall is theirs again, although the board itself stays away)
+		cardHolder:SetAttribute("Due", free and not liftingNow and not inZoneNow)
+		free = free and not firstDay()
 		cardHolder.Visible = free and not liftingNow and not inZoneNow
 		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
 		standingsHolder.Visible = free and inVenueNow and not clearView and not liftingNow
 	end
+	Players.LocalPlayer:GetAttributeChangedSignal(TutorialConfig.StepAttribute):Connect(showPanels)
+	-- (on every screen: after a meet the list, the standings and the title stood on a computer all three at once, two-player
+	-- test 2026-12-29)
+	for _, signal in ipairs({ playerGui.ChildAdded, playerGui.ChildRemoved }) do
+		signal:Connect(function(child: Instance)
+			if child.Name == "TitleUnlocked" then
+				task.defer(showPanels)
+			end
+		end)
+	end
 	if ON_PHONE then
-		playerGui.ChildAdded:Connect(function(child)
-			if child.Name == "TitleUnlocked" then
-				showPanels()
-			end
-		end)
-		playerGui.ChildRemoved:Connect(function(child)
-			if child.Name == "TitleUnlocked" then
-				showPanels()
-			end
-		end)
 		task.spawn(function()
 			local day = playerGui:WaitForChild("Tutorial", 60)
 			local card = day and day:WaitForChild("Card", 10)

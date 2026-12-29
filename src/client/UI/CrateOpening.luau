@@ -1002,6 +1002,13 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 
 	local closed = false
 	local working = false
+	-- Worn or scrapped: read for a moment, then it closes by itself (it waited for a second press on CLOSE, and a new player's
+	-- card, hidden under it, could not tell them to; play test 2026-12-29).
+	local function doneWith()
+		task.delay(1.2, function()
+			closed = true
+		end)
+	end
 	local y = PANEL_H - 58 -- (a controller's yellow outline round the button must not cover the note above it)
 	local wear = UIStyle.button(s.result, "Wear", "WEAR", UDim2.new(0.5, -300, 0, y), UDim2.fromOffset(190, 46), "primary", function() end)
 	local scrap = UIStyle.button(s.result, "Scrap", "SCRAP +" .. rarity.scrap, UDim2.new(0.5, -95, 0, y), UDim2.fromOffset(190, 46),
@@ -1022,6 +1029,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
 			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			doneWith()
 		end
 	end)
 	local sureUntil = 0
@@ -1049,6 +1057,7 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
 			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			doneWith()
 		end
 	end)
 	close.Activated:Connect(function()

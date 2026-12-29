@@ -553,6 +553,14 @@ function CinemaSmoother.start()
 				end
 			end
 			returning = true
+		elseif gliding and dimTime == nil and target and lastOut
+			and (mine.Position - (target :: CFrame).Position).Magnitude > FAR_NO_SUBJECT then
+			-- (the player was moved to another place while the camera was on its way back to them: it flew after them, at State
+			-- right through the stand; play test 2026-12-29)
+			gliding = false
+			if not startDim(lastOut :: CFrame, lastFovOut or mineFov) then
+				return false
+			end
 		end
 		local out, fovOut = glideStep(camera, mine, mineFov, dt)
 		out, fovOut = dimStep(out, fovOut, dt)

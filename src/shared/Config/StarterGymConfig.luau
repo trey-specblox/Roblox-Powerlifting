@@ -1722,6 +1722,7 @@ StarterGymConfig.PropColourways = {
 	SpaStones = {
 		{ Stone = "Slate" },
 		{ Stone = "Charcoal" },
+		{ Stone = "White" },
 	},
 	Pouf = {
 		{ Body = "Mustard", Piping = "Cream" },

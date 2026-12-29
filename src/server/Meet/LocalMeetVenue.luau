@@ -529,6 +529,7 @@ function LocalMeetVenue.awardsStage(middle: Vector3): (Model, BasePart?, { CFram
 	local podiumSpots: { CFrame } = {}
 	local podium = prop("AwardPodium", "AwardPodium", middle + Vector3.new(0, 0, -half - 3.5))
 	if podium then
+		CollectionService:AddTag(podium, "AwardPodium") -- (client MedalScene hides the nearest behind its burst)
 		for _, top in ipairs({ "AwardPodium_Gold", "AwardPodium_Silver", "AwardPodium_Bronze" }) do
 			local part = podium:FindFirstChild(top, true)
 			if part and part:IsA("BasePart") then
@@ -1376,10 +1377,18 @@ function LocalMeetVenue.showAwards(v: Venue, on: boolean)
 					figure:Destroy()
 				end
 			end
+			-- (kept out of sight when they clap at the medals: MedalWatchers; clearStaff takes them away after the meet)
+			local kept = LocalMeetConfig.medalMomentOn()
 			for _, spotter in ipairs(platform.spotters) do
-				spotter:Destroy()
+				if kept then
+					spotter.Parent = nil
+				else
+					spotter:Destroy()
+				end
 			end
-			table.clear(platform.spotters)
+			if not kept then
+				table.clear(platform.spotters)
+			end
 		end
 	end
 	v.awards.Parent = if on then v.model else nil

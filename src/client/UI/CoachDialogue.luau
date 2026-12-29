@@ -10,7 +10,7 @@
 
 		"Can you coach me?"           coaching (§40.5): the price, paying, trial 1 (the Mock Meet room), what trial 2 asks, or
 		                              "Be my coach" once hired (CoachingRemotes; the server checks everything)
-		"I need a stronger squat"     takes today's quest (QuestRemotes.TAKE, it goes on the QuestTracker): what to do and
+		"Got a squat quest for me?"   takes today's quest (QuestRemotes.TAKE, it goes on the QuestTracker): what to do and
 		                              how far you are, or done
 		"Bye."                        closes it
 
@@ -748,7 +748,7 @@ function CoachDialogue.start()
 			do
 				local choice = ask({
 					{ text = "Can you coach me?", value = "Coach" },
-					{ text = "I need a stronger " .. string.lower(liftName), value = "Quest" },
+					{ text = "Got a " .. string.lower(liftName) .. " quest for me?", value = "Quest" },
 					{ text = "Bye.", value = "Bye" },
 				})
 				if choice == nil or choice == "Bye" then

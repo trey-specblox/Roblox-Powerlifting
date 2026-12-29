@@ -39,6 +39,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMeetRemotes"))
 
+local MeetCut = require(script.Parent:WaitForChild("MeetCut"))
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local HallCameraGuard = require(script.Parent:WaitForChild("HallCameraGuard"))
@@ -49,6 +50,9 @@ local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("M
 local C = UIStyle.Colours
 
 local MeetLiftMoment = {}
+
+-- The last shot of the lifter choosing a weight at the chalk stand (MeetChalkShot), for homeNow.
+MeetLiftMoment.standShot = nil :: { root: Vector3, eye: Vector3, look: Vector3 }?
 
 local SETTINGS = LocalMeetConfig.LiftMoment
 local RITUAL = LocalMeetConfig.Ritual
@@ -82,12 +86,17 @@ local CLEAR_PART = 0.95
 
 type Stage = "Walk" | "Set" | "Hold" | "Release" | "Home"
 local LENS_SECONDS = 1.5
+-- A 2nd attempt at a Local meet opens this much further back than the bar's shot (studs).
+local CUT_OPENS_BACK = 3
 type Run = {
 	stage: Stage,
 	-- The lens opening again after the ritual's film look (from, to, when it began), LENS_SECONDS long.
 	lens: { from: number, to: number, at: number }?,
 	lift: string,
 	stageStart: number,
+	-- No walk out (the state's `atBar`): "Going" while the screen goes dark (the camera stands still), "Dark" until they are
+	-- at the bar, then nil.
+	cut: string?,
 	-- The shot at the bar, in the world, once the lifter is there.
 	eye: Vector3?,
 	look: Vector3?,
@@ -125,7 +134,7 @@ type Run = {
 	homeAside: boolean?, -- nothing takes over as they choose (State and up): the camera steps aside (homeRest)
 	throughAt: number?, -- when the walk back went through a Nationals curtain (homeThrough)
 	chooseAt: Vector3?, -- where they were as the choosing opened
-	homeRest: { at: number, chest: Vector3, from: Vector3, to: Vector3, seconds: number }?,
+	homeRest: { at: number, chest: Vector3, from: Vector3, to: Vector3, seconds: number, look: Vector3? }?,
 	homeAt: Vector3?,
 	holdBack: number?,
 	stillSince: number?,
@@ -800,17 +809,7 @@ end
 -- as they went through it was pulled in against the cloth, 4 studs in a frame. It dims over instead, as the walk out's
 -- curtain does, to a still shot backstage that they walk toward, and stays there while they choose.
 local THROUGH_TURNS = { 0, 20, -20, 40, -40 }
-local function homeThrough(current: Run, camera: Camera, root: BasePart, chest: Vector3)
-	local steps = current.trail :: { { along: number, at: Vector3 } }
-	local newest = steps[#steps]
-	local way = root.CFrame.LookVector
-	for i = #steps, 1, -1 do
-		if newest.along - steps[i].along > 1.2 then
-			way = newest.at - steps[i].at
-			break
-		end
-	end
-	way = Vector3.new(way.X, 0, way.Z).Unit
+local function restBefore(current: Run, root: BasePart, chest: Vector3, way: Vector3): Vector3
 	local people = walkersNear(root)
 	local best, bestScore = way * 6, -math.huge
 	for _, reach in ipairs({ 13, 11, 9 }) do
@@ -823,6 +822,20 @@ local function homeThrough(current: Run, camera: Camera, root: BasePart, chest: 
 			end
 		end
 	end
+	return best
+end
+local function homeThrough(current: Run, camera: Camera, root: BasePart, chest: Vector3)
+	local steps = current.trail :: { { along: number, at: Vector3 } }
+	local newest = steps[#steps]
+	local way = root.CFrame.LookVector
+	for i = #steps, 1, -1 do
+		if newest.along - steps[i].along > 1.2 then
+			way = newest.at - steps[i].at
+			break
+		end
+	end
+	way = Vector3.new(way.X, 0, way.Z).Unit
+	local best = restBefore(current, root, chest, way)
 	current.throughAt = os.clock()
 	current.homeRest = { at = os.clock(), chest = chest, from = best, to = best, seconds = 1 }
 	camera:SetAttribute(NO_SMOOTH, nil)
@@ -851,6 +864,9 @@ local function step(dt: number)
 	end
 	if current.overAt and os.clock() - (current.overAt :: number) < OVER_HOLD then
 		camera:SetAttribute(NO_SMOOTH, nil)
+		return
+	end
+	if current.cut == "Going" then
 		return
 	end
 	local atBar = character:GetAttribute(LIFT_ATTRIBUTE) ~= nil
@@ -882,6 +898,12 @@ local function step(dt: number)
 			elapsed = 0
 			if current.ritualWalk then
 				endRitual(current)
+			end
+			if current.cut then
+				-- (nobody saw a walk: the shot opens a little further out and eases in, Set below)
+				current.cut = nil
+				local eye, look = current.eye :: Vector3, current.look :: Vector3
+				camera.CFrame = CFrame.lookAt(clearOfWalls(look, eye + (eye - look).Unit * CUT_OPENS_BACK, current.rayParams), look)
 			end
 		end
 	elseif current.stage == "Hold" and (not atBar or elapsed > SETTINGS.HoldMaxSeconds) then
@@ -1166,7 +1188,8 @@ local function step(dt: number)
 				eye = clearedEye(current, chest, eye, dt)
 			end
 		end
-		camera.CFrame = CFrame.lookAt(offBody(current, character, eye, chest, dt), chest)
+		camera.CFrame = if rest and rest.look then CFrame.lookAt(eye, rest.look)
+			else CFrame.lookAt(offBody(current, character, eye, chest, dt), chest)
 		-- (nothing took over: the player has the camera again once they have stood at the stand a while)
 		local newest = (current.trail :: { { along: number, at: Vector3 } })
 		if (newest[#newest].at - (current.homeAt or Vector3.zero)).Magnitude > 0.05 then
@@ -1313,7 +1336,21 @@ local function begin(state: MockMeetRemotes.MeetState)
 	local shares = LocalMeetConfig.StakesBuild.PushInShare
 	run = { stage = "Walk", lift = state.lift, stageStart = os.clock(), rayParams = params,
 		pushInShare = shares[state.stakesLevel or 1] or shares[1], ritualWalk = ritualWalk, walkShot = nil,
-		cardState = if ritualWalk then state else nil }
+		cardState = if ritualWalk then state else nil, cut = if state.atBar then "Going" else nil }
+	local started = run
+	if state.atBar then
+		MeetCut.play(function()
+			if started then
+				started.cut = "Dark"
+			end
+		end, function()
+			return run ~= started or started == nil or started.stage ~= "Walk"
+		end, function()
+			if started then
+				started.cut = nil
+			end
+		end)
+	end
 	local camera = Workspace.CurrentCamera
 	-- (it turns on from what is on the screen now: a glide of the shot before, cut short here, ended in a snap of 5 degrees
 	-- in one frame at every State walk out, Studio 2026-12-23)
@@ -1361,6 +1398,34 @@ function MeetLiftMoment.onState(state: MockMeetRemotes.MeetState)
 	elseif current.stage ~= "Release" and current.stage ~= "Home" then
 		enterStage(current, "Release")
 	end
+end
+
+-- SKIP on the walk back (MeetSkipBack), the screen dark and the lifter just put back at the chalk stand: a still shot of
+-- them there, until the next weight's shot takes over (or the player's own camera, once nothing does).
+function MeetLiftMoment.homeNow()
+	local current = run
+	local root = rootOf(Players.LocalPlayer.Character)
+	if current == nil or root == nil then
+		return
+	end
+	enterStage(current, "Home")
+	local now = os.clock()
+	local chest = root.Position + Vector3.new(0, SETTINGS.Track.LookUp, 0)
+	local ahead = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z).Unit
+	-- (the shot they chose their weight in, when they stand where they stood then: the next choice opens with no move at all)
+	local stand = MeetLiftMoment.standShot
+	local known = stand ~= nil and (stand.root - root.Position).Magnitude < 2
+	local best = if stand and known then stand.eye - chest else restBefore(current, root, chest, ahead)
+	current.trail, current.trailGo = { { along = 0, at = root.Position } }, now
+	current.homeAt, current.stillSince, current.trackClear = root.Position, now, 1
+	current.homeRest = { at = now, chest = chest, from = best, to = best, seconds = 1,
+		look = if stand and known then stand.look else nil }
+	shownLook = nil
+end
+
+-- Whether this turn still has the camera.
+function MeetLiftMoment.isRunning(): boolean
+	return run ~= nil
 end
 
 -- Ends it at once: the player left the meet or the awards take the camera. `restore` as in finish.

@@ -181,6 +181,12 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	-- (the room the referees' lights take)
 	local lampsW = 3 * LAMP_STEP + 18
 	-- The referees' lights, at the banner's right end.
+	-- (on a dark plate, as the real thing: white lamps on the white GOOD LIFT banner and red ones on the red NO LIFT banner
+	--  were three empty rings, play test 2026-12-29)
+	local plate = frame(banner, "Lights", bannerW - lampsW - 8, 5, 3 * LAMP_STEP + 10, BANNER_H - 10, P.ink)
+	local plateRound = Instance.new("UICorner")
+	plateRound.CornerRadius = UDim.new(0.5, 0)
+	plateRound.Parent = plate
 	local lamps: { Frame } = {}
 	for index = 1, 3 do
 		local lamp = frame(banner, "Lamp_" .. index, bannerW - lampsW + (index - 1) * LAMP_STEP, (BANNER_H - LAMP) / 2, LAMP, LAMP,
@@ -188,7 +194,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		local round = Instance.new("UICorner")
 		round.CornerRadius = UDim.new(0.5, 0)
 		round.Parent = lamp
-		UIStyle.stroke(lamp, P.ink, 4)
+		UIStyle.stroke(lamp, P.white, 2)
 		lamps[index] = lamp
 	end
 	-- (two lines on a phone)
@@ -567,12 +573,8 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			lamp.Visible = lights ~= nil
 			local white = lights ~= nil and lights[index] == "White"
 			lamp.BackgroundColor3 = if white then P.white else P.redFill
-			-- (a red light on the red NO LIFT banner: a white ring, or it would vanish)
-			local ring = lamp:FindFirstChildOfClass("UIStroke")
-			if ring then
-				ring.Color = if white then P.ink else P.white
-			end
 		end
+		plate.Visible = lights ~= nil
 		bannerText.Size = UDim2.fromOffset(across - 36 - (if lights then lampsW else 0), BANNER_H - 8)
 		if state.phase == "WeighIn" then
 			stepText.Text = state.stepTag or state.meetTitle or look.tag
@@ -589,6 +591,13 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 				then string.format("%s %d  ·  %s KG", liftName, state.attemptNumber or 1, kgText(state.declaredKg or 0))
 				else attemptText)
 			local good = state.verdict == "GoodLift"
+			-- (a place that no longer holds isn't claimed: the others lift at the same time, and the card said "TAKES THE LEAD!"
+			-- over "3RD", two-player test 2026-12-29)
+			local placeNow, claim = myPlace(), state.moment
+			if placeNow and typeof(claim) == "string" and (claim == "TAKES THE LEAD!" and placeNow ~= 1
+				or string.sub(claim, 1, 6) == "UP TO " and claim ~= "UP TO " .. MeetPanelParts.ordinal(placeNow) .. "!") then
+				state.moment = nil
+			end
 			-- A Local meet's good lift that did something says so ("NEW BEST!", GAME_DESIGN §37.5).
 			setBanner(if good then state.moment or "GOOD LIFT" else "NO LIFT", if good then C.white else C.red,
 				if good then C.ink else C.white)

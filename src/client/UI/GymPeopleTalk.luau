@@ -202,12 +202,13 @@ local function talkToOwner(prompt: ProximityPrompt)
 	-- (once the talk has closed: two screens never lie over each other)
 	if page then
 		IndexMenu.open(if page == "" then nil else page)
-		-- (the first day's last step, TutorialConfig: the server checks where they stand)
-		if Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute) == "Office" then
-			local request = ReplicatedStorage:FindFirstChild(TutorialConfig.RemoteName)
-			if request and request:IsA("RemoteEvent") then
-				request:FireServer(TutorialConfig.Requests.AskedOwner)
-			end
+	end
+	-- (the first day's last step, TutorialConfig: the server checks where they stand. Whatever they answered: after "Bye." it
+	-- still said "press E to talk to him" and the first day never ended, play test 2026-12-29)
+	if Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute) == "Office" then
+		local request = ReplicatedStorage:FindFirstChild(TutorialConfig.RemoteName)
+		if request and request:IsA("RemoteEvent") then
+			request:FireServer(TutorialConfig.Requests.AskedOwner)
 		end
 	end
 end

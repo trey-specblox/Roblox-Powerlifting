@@ -272,6 +272,13 @@ TutorialConfig.DreamRemoteName = "TutorialDream"
 -- DreamAttribute: "Coming" from the moment a new player's save is read, "Ready" once the hall and the body stand (the
 -- loading screen waits for it, first/LoadingScreen), nil once they are awake.
 TutorialConfig.StepAttribute = "TutorialStep"
+-- THE BUTTONS ONE BY ONE (client UI/FirstDayButtons): the step each button of the screen comes with; one not named here comes
+-- when the first day is over. OFF until the user says yes (play test 2026-12-29).
+TutorialConfig.ButtonsOneByOne = false
+TutorialConfig.ButtonsFrom = {
+	Admin = "Dream", Stats = "Stats", Inventory = "Crate", Teleport = "Chef", Meets = "Meet", Quests = "Quest", Emotes = "Quest",
+	Invite = "Quest",
+} :: { [string]: string }
 TutorialConfig.RackAttribute = "TutorialRack"
 TutorialConfig.DreamAttribute = "TutorialDream"
 TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go now)

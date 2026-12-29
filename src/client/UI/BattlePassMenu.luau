@@ -301,6 +301,13 @@ function BattlePassMenu.start()
 		local middle, half = top + gui.AbsoluteSize.Y / 2, DESIGN_H / 2 * contentScale.Scale
 		local missing = middle + half + 45 * contentScale.Scale + 6 - view.Y
 		content.Position = UDim2.new(0.5, 0, 0.5, -math.clamp(missing, 0, math.max(0, middle - half)))
+		-- On a phone the level and its bar are the top row, and they lay behind Roblox's own buttons (overnight play test
+		-- 2026-12-29): the page starts under those, a touch smaller.
+		local under = game:GetService("GuiService").TopbarInset.Max.Y
+		if PHONE and under > 0 then
+			contentScale.Scale = math.clamp(math.min(view.X / (DESIGN_W + 40), (view.Y - under - 6) / (DESIGN_H + 45)), 0.3, 1.25)
+			content.Position = UDim2.new(0.5, 0, 0, under + 2 + DESIGN_H / 2 * contentScale.Scale - top)
+		end
 	end
 
 	-- ---------------------------------------------------------------- state (the server's last answer)

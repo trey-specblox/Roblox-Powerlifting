@@ -31,6 +31,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 local StateArenaConfig = require(Shared:WaitForChild("Config"):WaitForChild("StateArenaConfig"))
 local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("TeleportRemotes"))
+local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
 local LocalRoomConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalRoomConfig"))
 -- (how far from the State arena's middle a player counts as at the State arena: its outer wall is at 156)
 local STATE_ARENA_REACH = 170
@@ -44,11 +45,13 @@ local LocalMeetAwards = require(script.Parent:WaitForChild("LocalMeetAwards"))
 local LocalMeetWarmUpUI = require(script.Parent:WaitForChild("LocalMeetWarmUpUI"))
 local FirstMeetLesson = require(script.Parent:WaitForChild("FirstMeetLesson"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
+local MeetSkipBack = require(script.Parent:WaitForChild("MeetSkipBack"))
 local MeetLensClear = require(script.Parent:WaitForChild("MeetLensClear"))
 local MeetChalkShot = require(script.Parent:WaitForChild("MeetChalkShot"))
 local MeetRitualShot = require(script.Parent:WaitForChild("MeetRitualShot"))
 local MeetsTab = require(script.Parent:WaitForChild("MeetsTab"))
 local MeetPicker = require(script.Parent:WaitForChild("MeetPicker"))
+local WhatsNext = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("WhatsNext"))
 
 local LocalMeetController = {}
 
@@ -236,6 +239,9 @@ function LocalMeetController.start()
 	remotes.state.OnClientEvent:Connect(MeetRitualShot.onState)
 	-- The lifter's turn on their own screen: the camera and the card.
 	remotes.state.OnClientEvent:Connect(MeetLiftMoment.onState)
+	-- SKIP after the lights, at a Local meet.
+	MeetSkipBack.start(remotes.scene)
+	remotes.state.OnClientEvent:Connect(MeetSkipBack.onState)
 	-- A new player's first meet: the Gym Owner explains what is on the screen.
 	remotes.state.OnClientEvent:Connect(FirstMeetLesson.onState)
 	-- (and your coach never in front of them)
@@ -265,7 +271,7 @@ function LocalMeetController.start()
 			if meet and meet.state and (lobby :: LocalMeetRemotes.LobbyState).stateZone and not meet.signedUp then
 				task.spawn(function()
 					pcall(function()
-						TeleportRemotes.waitForClient(ReplicatedStorage):InvokeServer("StateArena")
+						ArrivalView.ask(TeleportRemotes.waitForClient(ReplicatedStorage), "StateArena")
 					end)
 				end)
 				return
@@ -321,13 +327,15 @@ function LocalMeetController.start()
 			ui.setClearView(false)
 		end
 	end
-	tab = MeetsTab.build(function()
+	local function toggleMeets()
 		if not picker.isOpen() then
 			remotes.lobbyRequest:FireServer()
 			nationalsRemotes.request:FireServer()
 		end
 		picker.toggle()
-	end, picker.isOpen)
+	end
+	tab = MeetsTab.build(toggleMeets, picker.isOpen)
+	WhatsNext.setOpen(toggleMeets)
 	remotes.state.OnClientEvent:Connect(function(state: MockMeetRemotes.MeetState)
 		-- The weight panel sits to the right now, so the standings stay beside it, on a phone too (user 2026-11-06).
 		ui.setClearView(state.phase == "Ready" or state.phase == "Lifting")

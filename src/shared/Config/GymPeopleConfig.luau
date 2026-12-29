@@ -135,7 +135,7 @@ GymPeopleConfig.People = {
 		id = "FrontDesk", name = "Riley", room = "Lobby", a = 40.7, d = 20, facing = "-a", activity = "Desk",
 		work = { a = 39.15, d = 20, y = 3.02 }, step = 0.75,
 		staff = { outfit = "TrackJacket" }, skin = rgb(198, 145, 105), looks = { hair = "87331305394068", hats = "101352268122936", face = FACES.Woman },
-		hello = "Welcome to CENTRAL! Need a hand finding something?",
+		hello = "Welcome to ELITE PREP GYM! Need a hand finding something?",
 		asks = {
 			{ ask = "Where do I train?", answer = "Go through the gates. The racks are straight ahead: squat, bench and deadlift." },
 			{ ask = "I'm lost.", answer = "Go see the Gym Owner. His office is in the main hall, on the left. Ask him anything." },

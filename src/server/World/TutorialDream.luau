@@ -66,6 +66,9 @@ local D = TutorialConfig.Dream
 local DRESS_SECONDS = 45
 local STREAM_SECONDS = 6
 local OWNER_WAIT_SECONDS = 15
+-- The hall is sent to their screen until it says it stands there; asked again every FETCH_EVERY seconds. After FETCH_MOST there is
+-- no dream: they start in front of the gym. (Once in a Studio test it never came: a dream of blue sky; 2026-12-29)
+local FETCH_EVERY, FETCH_MOST = 7, 35
 local COMMAND_SECONDS = 1.6
 local LIFT_SECONDS = LiftAttemptConfig.MaxAttemptSeconds + 5
 
@@ -94,6 +97,16 @@ local function standAt(character: Model, spot: CFrame, anchored: boolean)
 		root.AssemblyLinearVelocity = Vector3.zero
 		character:PivotTo(spot * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0))
 	end
+end
+
+-- On the ground in front of the gym, looking at it.
+local function frontOfGym(character: Model): CFrame
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character :: Instance }
+	local ground = Workspace:Raycast(D.GymFront + Vector3.new(0, 10, 0), Vector3.new(0, -40, 0), params)
+	local spot = if ground then ground.Position else D.GymFront - Vector3.new(0, 6, 0)
+	return CFrame.lookAt(spot, Vector3.new(D.GymFrontLooks.X, spot.Y, D.GymFrontLooks.Z))
 end
 
 -- Whether the character stands in the body it should have now, with its clothes on.
@@ -378,9 +391,33 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boo
 	LocalMeetVenue.loadBar(platform, D.Lifts[1].shownKg)
 	screens({ "ON THE PLATFORM" })
 	standAt(character, CFrame.lookAt(place.way[1], place.way[2]), true)
-	pcall(function()
-		player:RequestStreamAroundAsync(platform.liftSpot.Position, STREAM_SECONDS)
-	end)
+	-- (the loading screen stays up meanwhile: their dream is still "Coming")
+	dream.next = false
+	local fetchedFrom, askedAt = os.clock(), -math.huge
+	while not awakeNow() and not dream.next and os.clock() - fetchedFrom < FETCH_MOST do
+		if os.clock() - askedAt >= FETCH_EVERY then
+			askedAt = os.clock()
+			tell(player, "Fetch", { spot = platform.liftSpot.Position })
+			task.spawn(function()
+				pcall(function()
+					player:RequestStreamAroundAsync(platform.liftSpot.Position, STREAM_SECONDS)
+				end)
+			end)
+		end
+		task.wait(0.05)
+	end
+	local cameThrough = dream.next
+	dream.next = false
+	if still() and not cameThrough then
+		warn(string.format("[TutorialDream] the hall never came to %s's screen: no dream", player.Name))
+		LocalMeetVenue.showLifter(platform, nil)
+		DreamHall.give(place)
+		dreams[player] = nil
+		selfHolder:Destroy()
+		LiftAttemptService.setFreeAttemptsBlocked(player, false)
+		standAt(character, frontOfGym(character), false)
+		return false
+	end
 	-- (a server just started is still dressing the Gym Owner: the player's screen stays shut till he can stand there)
 	local figures = ReplicatedStorage:FindFirstChild(CoachingConfig.FiguresFolder)
 	local owner = figures and figures:FindFirstChild(CoachingConfig.OwnerId)
@@ -487,20 +524,14 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boo
 	end
 	print(string.format("[TutorialDream] %s back in their own body in %.1f s", player.Name, os.clock() - from))
 	tell(player, "Awake")
-	local ground = Workspace:Raycast(D.GymFront + Vector3.new(0, 10, 0), Vector3.new(0, -40, 0), (function()
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = { character :: Instance }
-		return params
-	end)())
-	local spot = if ground then ground.Position else D.GymFront - Vector3.new(0, 6, 0)
+	local home = frontOfGym(character)
+	local spot = home.Position
 	pcall(function()
 		player:RequestStreamAroundAsync(spot, STREAM_SECONDS)
 	end)
 	wait_(D.WakeSeconds, answered)
 	selfHolder:Destroy()
 	-- (whoever has a new character by now too: they wake up in front of the gym all the same)
-	local home = CFrame.lookAt(spot, Vector3.new(D.GymFrontLooks.X, spot.Y, D.GymFrontLooks.Z))
 	local now = player.Character
 	if now then
 		standAt(now, home, false)

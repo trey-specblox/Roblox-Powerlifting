@@ -44,6 +44,7 @@ local ConfigFolder = Shared:WaitForChild("Config")
 local EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
+local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local EmoteRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("EmoteRemotes"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
@@ -449,6 +450,11 @@ local function countOwned(kind: string): (number, number)
 	return have, total
 end
 
+-- A 2nd attempt has no walk out at a Local meet (LocalMeetConfig.Quick): say where this one plays.
+local function slotLine(index: number): string
+	return if page == "Entrance" and LocalMeetConfig.Quick.AtBarAttempts[index] then "Regional and up" else ""
+end
+
 -- What the hub says on a slot page when nothing is pointed at.
 local function hubForPage()
 	if page == "Emote" then
@@ -464,7 +470,7 @@ local function hubForPage()
 	local have, total = countOwned(page)
 	local item = itemOf(page, slotIds[page][selectedSlot])
 	setHub(string.format("%d / %d collected\n%s:\n%s", have, total, LoadoutConfig.SlotNames[selectedSlot],
-		if item then item.name else "?"))
+		if item then item.name else "?") .. (if slotLine(selectedSlot) ~= "" then "\n" .. slotLine(selectedSlot) else ""))
 end
 
 -- Lights the emotes you have, darkens the others.
@@ -1094,14 +1100,15 @@ local function build(): (ScreenGui, Frame)
 		local pop = hoverPop(button, function()
 			local item = itemOf(page, slotIds[page][index])
 			setHub(string.format("%s:\n%s\n%s", LoadoutConfig.SlotNames[index], if item then item.name else "?",
-				if index == selectedSlot then "pick one below" else "click to change"), GOLD_TOP)
+				if slotLine(index) ~= "" then slotLine(index) elseif index == selectedSlot then "pick one below" else "click to change"), GOLD_TOP)
 		end)
 		button.MouseLeave:Connect(hubForPage)
 		button.Activated:Connect(function()
 			play("Tick")
 			selectedSlot = index
 			refreshLoadout()
-			setHub(string.format("%s:\nnow pick one below", LoadoutConfig.SlotNames[index]), GOLD_TOP)
+			setHub(string.format("%s:\nnow pick one below", LoadoutConfig.SlotNames[index])
+				.. (if slotLine(index) ~= "" then "\n" .. slotLine(index) else ""), GOLD_TOP)
 		end)
 		slotButtons[index] = { button = button, record = record, badge = badge, badgeFill = badgeFill, glow = slotGlow, pop = pop }
 	end

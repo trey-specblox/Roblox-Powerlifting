@@ -675,14 +675,7 @@ function PowerUI.run(challenge: PowerChallengeType, report: Reporter)
 	current.titleText.Text = if liftName ~= nil
 		then string.format("%s // %s", string.upper(liftName), challenge.displayName)
 		else challenge.displayName
-	current.detail.Text = string.format(
-		"%.1f kg - %.0f%% - difficulty %.0f - %d holds of %.2fs",
-		challenge.attemptWeightKg,
-		challenge.intensityPercent,
-		challenge.baseDifficulty,
-		#challenge.holdTriggers,
-		challenge.requiredHoldSeconds
-	)
+	current.detail.Text = UIStyle.attemptLine(challenge.attemptWeightKg, challenge.intensityPercent)
 	current.verdictText.Text = ""
 	current.verdictTag.Visible = false
 	current.holdBar.Visible = false

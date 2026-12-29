@@ -87,6 +87,8 @@ local HERO: { [string]: { eye: Vector3, look: Vector3, lens: number, drift: Vect
 	Deadlift = { eye = Vector3.new(-0.4, 2.6, -13), look = Vector3.new(2.5, 3.2, 0), lens = 48 },
 }
 -- Photographers' flashes in the crowd, so many a second in each phase, and how many there are to go round.
+-- So many pieces so near the bar: the hall is on this screen (the platform alone is more than this).
+local HALL_STUDS, HALL_PARTS = 25, 8
 local FLASHES: { [string]: number } = { Intro = 9, Ready = 3, Result = 12, Celebrate = 20, Won = 22 }
 local FLASH_POOL = 10
 -- A celebration: low in front, looking up at them, then slowly round and closer. (The bar is out of the picture meanwhile.)
@@ -368,6 +370,7 @@ local function bedroom(): Bedroom?
 	make("PointLight", { Range = 26, Brightness = 0.9, Color = Color3.fromRGB(214, 228, 255), Parent = fill })
 	make("Part", { Name = "Day", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false, Material = Enum.Material.Neon,
 		Color = Color3.fromRGB(255, 246, 220), Size = Vector3.new(0.2, 9, 8), CFrame = CFrame.new(plan(14.5, -5, 4)), Parent = folder })
+	folder:AddTag("ShadowScene") -- (its window lamp throws shadows: FigureShadows leaves everybody's on)
 	folder.Parent = Workspace
 	return room
 end
@@ -696,6 +699,26 @@ function DreamScene.start()
 
 	-- ---------------------------------------------------------------------------------------------------------- the phases
 	local phases: { [string]: (any) -> () } = {}
+
+	-- Is the hall on this screen yet? The server asks before anything of the dream begins, and asks again until it is.
+	function phases.Fetch(message)
+		local spot = message.spot
+		if typeof(spot) ~= "Vector3" then
+			return
+		end
+		local params = OverlapParams.new()
+		params.MaxParts = HALL_PARTS
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { player.Character :: Instance }
+		local from = os.clock()
+		while os.clock() - from < 6 do
+			if #Workspace:GetPartBoundsInRadius(spot, HALL_STUDS, params) >= HALL_PARTS then
+				request:FireServer(TutorialConfig.Requests.DreamNext)
+				return
+			end
+			task.wait(0.1)
+		end
+	end
 
 	function phases.Intro(message)
 		info = message

@@ -116,6 +116,8 @@ end
 -- every screen off, one after another: the bar keeps its last layout, so the trophy flight's copy of it still has
 -- INVENTORY where it was). Deferred, so a run of screens switching on or off is laid out once, at the end.
 local layoutQueued = false
+-- Buttons left out for now (a new player's first day: FirstDayButtons).
+local heldBack: ((id: string) -> boolean)? = nil
 local function layoutNow()
 	layoutQueued = false
 	local holder = bar
@@ -127,7 +129,7 @@ local function layoutNow()
 	end)
 	local shown = {}
 	for _, entry in ipairs(entries) do
-		local on = entry.wanted and (entry.gui == nil or entry.gui.Enabled)
+		local on = entry.wanted and (entry.gui == nil or entry.gui.Enabled) and not (heldBack and heldBack(entry.options.id))
 		entry.button.Visible = on
 		if on then
 			table.insert(shown, entry)
@@ -393,6 +395,14 @@ end
 ]]
 function HudBar.setMenuOpen(name: string, open: boolean)
 	menusOpen[name] = if open then true else nil
+end
+
+-- Leaves out every button `held` says true for; nil: none.
+function HudBar.hold(held: ((id: string) -> boolean)?)
+	if held or heldBack then
+		heldBack = held
+		layout()
+	end
 end
 
 function HudBar.icon(id: string): string?

@@ -115,7 +115,7 @@ function RareStrongmanController.start()
 			end
 			local minutes = math.max(1, math.ceil(left / 60 - 0.2))
 			GymRecordAnnouncer.withButton(string.format(
-				"<font color=\"#FACE24\">%s</font> is on the strongman beach for %d more minute%s, selling Experiments 861, 862 and 863!",
+				"<font color=\"#FACE24\">%s</font> is on the beach for %d more minute%s! His flasks give up to +50%% stats from racks and meets.",
 				RareStrongmanConfig.DisplayName, minutes, if minutes == 1 then "" else "s"), 14, "StrongmanBeach", "GO")
 		end)
 	end)

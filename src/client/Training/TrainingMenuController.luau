@@ -53,6 +53,7 @@ local CoachLesson = require(UIFolder:WaitForChild("CoachLesson"))
 local WeightGoalPanel = require(script.Parent:WaitForChild("WeightGoalPanel"))
 local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
+local PromptController = require(UIFolder:WaitForChild("PromptController"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -210,6 +211,7 @@ local weightPanel: WeightGoalPanel.Panel
 
 local remotes: TrainingRemotes.RemoteSet? = nil
 
+local startPressed = false -- (START TRAINING was pressed; onState closes the menu once it runs)
 local function send(action: string, payload: any?)
 	local set = remotes
 	if set == nil then
@@ -370,6 +372,7 @@ local function buildGui(player: Player)
 	closeButton.Visible = false
 
 	startButton.Activated:Connect(function()
+		startPressed = true
 		if chosenMode == "Practice" then
 			send("Practice")
 		elseif chosenMode == "CN" then
@@ -422,14 +425,10 @@ local function todayText(state: TrainingRemotes.MenuState): string
 			left // 3600, left % 3600 // 60)
 	end
 	local hours = state.liftHoursToday
-	local liftHours = if hours and hours[chosenLift] then string.format("%.2f h", hours[chosenLift]) else "?"
-
-	return string.format(
-		"Trained today: %s  (at 100%% you're burnt out until tomorrow)  |  %s: %s",
-		dayShare(state),
-		chosenLift,
-		liftHours
-	)
+	-- (a lift not trained yet today says nothing of its hours: "Squat: 0.00 h" was one more thing to puzzle over)
+	local spent = if hours then hours[chosenLift] else nil
+	return string.format("Trained today: %s  (at 100%% you're burnt out until tomorrow)", dayShare(state))
+		.. (if spent and spent >= 0.01 then string.format("  |  %s: %.2f hours", chosenLift, spent) else "")
 end
 
 -- A technique stat's raw points as every screen writes them: its effective value in the gear's unit (a new lifter 100,
@@ -557,7 +556,8 @@ refreshMenu = function()
 
 	-- The panel fits what is showing (the technique rows come and go), staying centred. (A phone's is as tall as the taller of
 	-- its two sides, and a notice takes the place of what is being trained now.)
-	currentLabel.Visible = not (TOUCH and noticeLabel.Visible)
+	-- (nothing being trained yet: "Your choice" above it and the START button under it say it all)
+	currentLabel.Visible = not (TOUCH and noticeLabel.Visible) and not (state ~= nil and state.sessionState == "Selecting")
 	local tallest = 0
 	for _, name in ipairs({ "Content", "Side" }) do
 		local column = panel:FindFirstChild(name, true)
@@ -622,6 +622,17 @@ local function onState(state: TrainingRemotes.MenuState)
 	wasOpen = state.open
 
 	panel.Visible = state.open
+	PromptController.hide("TrainingMenu", state.open) -- (no "E" tile behind the open menu)
+	-- START TRAINING really started it: the menu closes by itself and you see your lifter lift (overnight play test
+	-- 2026-12-29: it stayed open over them). On the first day the tutorial leads out through EXIT itself.
+	if startPressed and state.open and state.sessionState == "Training" then
+		startPressed = false
+		if Players.LocalPlayer:GetAttribute("TutorialStep") == nil then
+			send("Close")
+		end
+	elseif not state.open then
+		startPressed = false
+	end
 
 	-- While practising, the PRACTICE card is the player's screen.
 	local practising = state.sessionState == "Practising"
@@ -629,7 +640,7 @@ local function onState(state: TrainingRemotes.MenuState)
 	statusBar.Visible = state.occupying and not state.open and not practising
 		and Players.LocalPlayer:GetAttribute("TutorialStep") == nil
 	statusBar.Text = Gamepad.say(string.format(
-		"%s\n%sTrained today: %s  \u{2014}  " .. (if TOUCH then "hold your rack's button for the menu" else "hold [E] at your rack for the menu"),
+		"%s\n%sTrained today: %s  \u{2014}  " .. (if TOUCH then "hold your rack's button to stop or change" else "hold [E] to stop or change"),
 		if state.sessionState == "Training"
 			then describeChoice(state.mode, state.lift, state.primary)
 			else state.statusLine,

@@ -78,7 +78,7 @@ local function spotFor(destination: TeleportConfig.Destination): (Vector3?, Vect
 			return door, Vector3.zAxis
 		end
 		inward = inward.Unit
-		return door + inward * TeleportConfig.RoomInsetStuds, inward
+		return door + inward * (destination.inset or TeleportConfig.RoomInsetStuds), inward
 	end
 	if destination.tag then
 		for _, tagged in ipairs(CollectionService:GetTagged(destination.tag)) do

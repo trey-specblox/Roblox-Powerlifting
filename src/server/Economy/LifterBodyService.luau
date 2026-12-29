@@ -824,7 +824,11 @@ function swapBody(character: Model, build: string, label: string, muscle: Muscle
 			local handle = child:FindFirstChild("Handle")
 			local mark = handle and handle:FindFirstChildOfClass("Attachment")
 			local onHead = mark ~= nil and head:FindFirstChild(mark.Name) ~= nil
-			if not onHead or (handle and handle:FindFirstChildOfClass("WrapLayer")) then
+			-- (hair of the newer kind wraps round the head it is on, and the head stays the avatar's own: it fits. Until 2026-12-29
+			-- everything that wraps was taken off, so 20 of the computer lifters' 29 hairs were never seen, and a player with such
+			-- hair was bald. All 20 looked at on a muscle body in Studio. Clothes that wrap still go: the body has no cage for them.)
+			local wraps = handle ~= nil and handle:FindFirstChildOfClass("WrapLayer") ~= nil
+			if not onHead or (wraps and head:FindFirstChildOfClass("WrapTarget") == nil) then
 				child:Destroy()
 			end
 		end

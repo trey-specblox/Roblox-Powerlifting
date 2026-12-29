@@ -6,7 +6,7 @@
 	The quests you have, on the right side of the screen (user 2026-11-19, from their reference picture: an "!" header
 	with the count, each task in white with its time left in yellow under it, and a thin line between them).
 
-		- shows a coach's quest once you asked them for it ("I need a stronger squat", CoachDialogue) or once a meet
+		- shows a coach's quest once you asked them for it ("Got a squat quest for me?", CoachDialogue) or once a meet
 		  moved it, until the daily reset
 		- a finished quest says so for a moment, then leaves the list; nothing to show means nothing on screen
 		- the timer counts down to the daily reset (the server's UTC day); at zero it asks the server again
@@ -17,6 +17,8 @@
 
 	THE GYM PEOPLE'S JOBS (user 2026-12-23, GymJobs) come after them, at most GymQuestConfig.MaxActive: a lower row each,
 	what to do, how far along it is, and who to go back to once it is done.
+
+	With no quest on it, it can say WHAT'S NEXT instead (UI/WhatsNext; off until the user says yes: WhatsNextConfig).
 
 	Display only: the server keeps the quests (QuestService, ProfileOperations).
 
@@ -34,6 +36,7 @@ local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQu
 local QuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("QuestRemotes"))
 
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
+local WhatsNext = require(script.Parent:WaitForChild("WhatsNext"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
@@ -43,6 +46,7 @@ local QuestTracker = {}
 local WIDTH = 320
 local HEADER_HEIGHT = 36
 local ROW_HEIGHT = 80
+local NEXT_HEIGHT = 78
 local JOB_GREEN = Color3.fromRGB(120, 230, 110)
 -- A phone shows it this much bigger, so the words stay readable on a small screen.
 local PHONE_SIZE = 1.3
@@ -227,6 +231,53 @@ function QuestTracker.start()
 		return row :: Row
 	end
 
+	-- WHAT'S NEXT, in the list's place while it is empty: the goal, a bar, how to get there. All of it is one button.
+	local nextRow: { button: TextButton, goal: TextLabel, how: TextLabel, track: Frame, fill: Frame }? = nil
+	local function makeNext()
+		local button = Instance.new("TextButton")
+		button.Name = "Next"
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.Size = UDim2.new(1, 0, 0, NEXT_HEIGHT)
+		button.BackgroundTransparency = 1
+		button.LayoutOrder = 100
+		button.Parent = list
+		local function line(name: string, y: number, height: number, size: number, colour: Color3): TextLabel
+			local words = UIStyle.text(button, name, UDim2.fromOffset(4, y), UDim2.new(1, -8, 0, height), size, colour, UIStyle.heading())
+			words.TextStrokeColor3 = C.ink
+			words.TextStrokeTransparency = 0
+			words.TextWrapped = false
+			words.TextScaled = true
+			local most = Instance.new("UITextSizeConstraint")
+			most.MaxTextSize = size
+			most.Parent = words
+			return words
+		end
+		local goal, how = line("Goal", 2, 26, 21, C.white), line("How", 46, 22, 17, C.yellow)
+		local track = Instance.new("Frame")
+		track.Name = "Track"
+		track.Position = UDim2.fromOffset(4, 32)
+		track.Size = UDim2.new(1, -8, 0, 9)
+		track.BackgroundColor3 = C.ink
+		track.BorderSizePixel = 0
+		track.Parent = button
+		local fill = Instance.new("Frame")
+		fill.Name = "Fill"
+		fill.BackgroundColor3 = C.yellow
+		fill.BorderSizePixel = 0
+		fill.Parent = track
+		for _, piece in ipairs({ track, fill }) do
+			local round = Instance.new("UICorner")
+			round.CornerRadius = UDim.new(1, 0)
+			round.Parent = piece
+		end
+		button.Activated:Connect(function()
+			addSound:Play()
+			WhatsNext.press()
+		end)
+		nextRow = { button = button, goal = goal, how = how, track = track, fill = fill }
+	end
+
 	-- On a phone the first day's card (UI/Tutorial) reaches over the list: the list waits until it is gone.
 	local wanted = false
 	local dayCard: GuiObject? = nil
@@ -239,7 +290,9 @@ function QuestTracker.start()
 		local card = dayCard
 		local over = gains ~= nil and gains.Visible and gains.AbsolutePosition.Y < holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
 		local meet = venue ~= nil and venue.Enabled and standings ~= nil and standings.Visible
-		holder.Visible = wanted and not meet and not (phone and card ~= nil and card.Visible) and not over
+		-- (a new title's panel, UI/RankMoment, reaches over it on a phone: play test 2026-12-29)
+		local title = phone and player.PlayerGui:FindFirstChild("TitleUnlocked") ~= nil
+		holder.Visible = wanted and not meet and not (phone and card ~= nil and card.Visible) and not over and not title
 	end
 	task.spawn(function()
 		local hall = player:WaitForChild("PlayerGui"):WaitForChild("LocalMeetVenue", 60)
@@ -252,6 +305,16 @@ function QuestTracker.start()
 		end
 	end)
 	if phone then
+		task.spawn(function()
+			local playerGui = player:WaitForChild("PlayerGui")
+			local function heard(child: Instance)
+				if child.Name == "TitleUnlocked" then
+					task.defer(fit)
+				end
+			end
+			playerGui.ChildAdded:Connect(heard)
+			playerGui.ChildRemoved:Connect(heard)
+		end)
 		task.spawn(function()
 			local day = player:WaitForChild("PlayerGui"):WaitForChild("Tutorial", 60)
 			local card = day and day:WaitForChild("Card", 10)
@@ -321,11 +384,27 @@ function QuestTracker.start()
 				rows[key].frame.Visible = false
 			end
 		end
-		title.Text = string.format("CURRENT QUESTS [%d]", shown)
-		local height = HEADER_HEIGHT + shown * ROW_HEIGHT
+		local goal = if shown == 0 then WhatsNext.goal() else nil
+		if goal and nextRow == nil then
+			makeNext()
+		end
+		local row = nextRow
+		if row then
+			row.button.Visible = goal ~= nil
+			if goal then
+				row.goal.Text, row.how.Text = goal.goal, goal.how
+				row.track.Visible = goal.share ~= nil
+				row.fill.Size = UDim2.fromScale(math.max(0.03, goal.share or 0), 1)
+				row.how.Position = UDim2.fromOffset(4, if goal.share then 46 else 30)
+			end
+		end
+		bang.Text = if goal then ">" else "!"
+		title.Text = if goal then "WHAT'S NEXT" else string.format("CURRENT QUESTS [%d]", shown)
+		title.TextColor3 = if goal then C.yellow else C.white
+		local height = HEADER_HEIGHT + (if goal then NEXT_HEIGHT else shown * ROW_HEIGHT)
 		box.Size = UDim2.fromOffset(WIDTH, height)
 		holder.Size = UDim2.fromOffset(WIDTH * size, height * size)
-		wanted = shown > 0
+		wanted = shown > 0 or goal ~= nil
 		fit()
 	end
 
@@ -370,6 +449,7 @@ function QuestTracker.start()
 	end)
 
 	GymJobs.onChange(draw)
+	task.spawn(WhatsNext.start, draw)
 
 	-- The quests you already had today when you join.
 	QuestTracker.refresh()

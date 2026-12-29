@@ -32,6 +32,7 @@ local MockMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("MockMe
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
 local MeetCoachLook = require(script.Parent:WaitForChild("MeetCoachLook"))
 local MeetShotGeometry = require(script.Parent:WaitForChild("MeetShotGeometry"))
+local MeetCut = require(script.Parent:WaitForChild("MeetCut"))
 local MeetLiftMoment = require(script.Parent:WaitForChild("MeetLiftMoment"))
 local MeetSoundController = require(script.Parent:WaitForChild("MeetSoundController"))
 
@@ -399,6 +400,8 @@ local function step(dt: number)
 		end
 		local eye, look = fit(out)
 		MeetCoachLook.setShotWay(eye - rootAt)
+		-- (SKIP on the walk back comes straight to this shot: MeetLiftMoment.homeNow)
+		MeetLiftMoment.standShot = { root = rootAt, eye = eye, look = look }
 		held = { root = rootAt, ahead = ahead, coachIn = coachIn, viewport = viewport, panelEdge = panelEdge, fov = camera.FieldOfView,
 			eye = eye, look = look }
 		current.held = held
@@ -443,6 +446,11 @@ local function step(dt: number)
 		current.glide.seconds = math.max(GLIDE_SECONDS, math.abs(math.deg(turn)) / 62)
 	end
 	local glide = current.glide :: Glide
+	-- (the screen is dark, a SKIP on the walk back: straight to the shot, no way in to see)
+	if MeetCut.isDark() then
+		glide.done = true
+		glide.eye, glide.look = still.eye, still.look
+	end
 	-- (the shot worked out again on the way there, as they walk up: the same glide carries on, its end drifting over)
 	glide.to = still
 	local near = 1 - math.exp(-6 * dt)

@@ -226,7 +226,7 @@ function QuestService.tell(player: Player, progress: { ProfileOperations.QuestPr
 		local plural = QuestConfig.Plural[step.lift] or step.lift
 		if step.finished then
 			local gained = if step.cnBefore and step.cnAfter
-				then string.format(" +%.2f kg %s strength.", step.cnAfter - step.cnBefore, string.lower(step.lift))
+				then string.format(" +%.2f kg %s Number.", step.cnAfter - step.cnBefore, step.lift)
 				else ""
 			table.insert(lines, string.format("%s's quest done: %d/%d good %s!%s", name, step.goodLifts, step.needed,
 				plural, gained))

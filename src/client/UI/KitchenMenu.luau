@@ -327,6 +327,19 @@ function KitchenMenu.start()
 		open = true
 		gui.Enabled = true
 		PromptController.hide("KitchenPicker", true)
+		-- It opens on a cook they can pay for (overnight play test 2026-12-29: the first thing a new player read was NOT ENOUGH
+		-- COINS, under 50 steaks for 24 hours): a shorter timer first, then fewer.
+		if KitchenConfig.cost(count, mode, hours) > coins() then
+			for index = #KitchenConfig.CookHours, 1, -1 do
+				hours = KitchenConfig.CookHours[index]
+				if KitchenConfig.cost(count, mode, hours) <= coins() then
+					break
+				end
+			end
+			while count > 1 and KitchenConfig.cost(count, mode, hours) > coins() do
+				count -= 1
+			end
+		end
 		draw()
 		if spinConnection == nil then
 			spinConnection = RunService.RenderStepped:Connect(function(dt)

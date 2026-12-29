@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfig"))
+local WhatsNextConfig = require(Shared:WaitForChild("Config"):WaitForChild("WhatsNextConfig"))
 local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("KitchenRemotes"))
 
 local TweenService = game:GetService("TweenService")
@@ -140,7 +141,7 @@ function BoostBar.start()
 	holder.Name = "Chips"
 	holder.AnchorPoint = Vector2.new(1, 1)
 	holder.Position = UDim2.new(1, -14, 1, -columnLift)
-	holder.Size = UDim2.fromOffset(CHIP_WIDTH, CHIP_HEIGHT * 5 + 40) -- (ready, steak, meal, booster, luck)
+	holder.Size = UDim2.fromOffset(CHIP_WIDTH, CHIP_HEIGHT * 6 + 50) -- (ready, cooking, steak, meal, booster, luck)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
 	local layout = Instance.new("UIListLayout")
@@ -254,6 +255,9 @@ function BoostBar.start()
 		make("UIGradient", { Color = ColorSequence.new(YELLOW_TOP, YELLOW_BOTTOM), Parent = left })
 		return chip, amount, time, left
 	end
+	-- (what the chef is cooking and how long it still takes: off until the user says yes, WhatsNextConfig)
+	local cookChip, cookCount, cookClock, cookDone = boostChip("Cooking", 1, Color3.fromRGB(214, 110, 40), Color3.fromRGB(92, 38, 12),
+		Color3.fromRGB(255, 170, 80), "COOKING")
 	local steakChip, gainText, clockText, drain = boostChip("Steak", 2, STEAK_TOP, STEAK_BOTTOM, Color3.fromRGB(255, 140, 90),
 		"RACK STATS") -- ("+24% RACK STATS": what goes up, not only that something does; user 2026-12-28)
 	local mealChip, mealGain, mealClock, mealDrain = boostChip("MeetMeal", 3, MEAL_TOP, MEAL_BOTTOM,
@@ -327,6 +331,7 @@ function BoostBar.start()
 		end
 		-- (both pans: StoreConfig's SECOND PAN)
 		local ready, meal = false, false
+		local next: any = nil -- (the pan that is done first)
 		for index, pan in { current, if current then current.second else nil } do
 			local cooking = pan.steaks >= 1 and pan.readyIn - since > 0
 			if pan.steaks >= 1 and not cooking then
@@ -340,6 +345,15 @@ function BoostBar.start()
 				end
 			end
 			wasCooking[index] = cooking
+			if cooking and (next == nil or pan.readyIn < next.readyIn) then
+				next = pan
+			end
+		end
+		cookChip.Visible = next ~= nil and WhatsNextConfig.on("CookTimer")
+		if next then
+			cookCount.Text = "x" .. next.steaks
+			cookClock.Text = KitchenConfig.clockText(next.readyIn - since)
+			cookDone.Size = UDim2.fromScale(math.clamp(1 - (next.readyIn - since) / math.max(1, next.cookSeconds), 0.02, 1), 1)
 		end
 		readyText.Text = if meal then "MEET MEAL READY!  GET IT FROM THE CHEF" else "STEAK READY!  GET IT FROM THE CHEF"
 		if ready ~= readyChip.Visible then
@@ -366,13 +380,13 @@ function BoostBar.start()
 	local popGui = Instance.new("ScreenGui")
 	popGui.Name = "SteakEaten"
 	popGui.ResetOnSpawn = false
-	popGui.DisplayOrder = 33
+	popGui.DisplayOrder = 45 -- (over an open full menu, which stands at 40: eating happens in the INVENTORY; under a crate, 46)
 	UIStyle.fitToScreen(popGui)
 	-- (The place is shrunk to fit the screen; the words inside have their own scale for the pop. Both on one piece fought,
 	-- and a phone got the words at full size, Studio 2026-12-23.)
 	local place = UIFancy.make("Frame", {
 		Name = "Place", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4),
-		Size = UDim2.fromOffset(620, 200), BackgroundTransparency = 1, Parent = popGui,
+		Size = UDim2.fromOffset(760, 200), BackgroundTransparency = 1, Parent = popGui,
 	})
 	local pop = UIFancy.make("Frame", {
 		Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -387,6 +401,9 @@ function BoostBar.start()
 	local headline = UIFancy.words(pop, "Headline", UDim2.fromScale(0, 0.05), UDim2.new(1, 0, 0, 90), 76, 5)
 	headline.Text = "STEAK EATEN!"
 	local sub = UIFancy.words(pop, "Line", UDim2.fromScale(0, 0.55), UDim2.new(1, 0, 0, 56), 44, 4, Color3.fromRGB(110, 236, 96))
+	-- (one line, however long: "+45% STATS FROM RACKS FOR 30:00" lost its time on a second line)
+	sub.TextWrapped, sub.TextScaled = false, true
+	UIFancy.make("UITextSizeConstraint", { MaxTextSize = 44, Parent = sub })
 	local popScale = UIFancy.make("UIScale", { Parent = pop })
 	popGui.Parent = player:WaitForChild("PlayerGui")
 	local popToken = 0
