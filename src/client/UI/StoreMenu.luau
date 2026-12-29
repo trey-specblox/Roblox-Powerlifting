@@ -3,8 +3,9 @@
 	StoreMenu
 	Client / UI
 
-	THE STORE (user 2026-12-28: "i want to add a store button"): everything sold for Robux on one screen, with its own button on
-	the bottom bar and the K key. On top the character packs with their celebration's picture; under them the battle pass's
+	THE STORE (user 2026-12-28: "i want to add a store button"): everything sold for Robux on one screen, with its own gold
+	button on the LEFT, under INVITE, and the K key (user 2026-12-29: "put the store on the left side of the screen this is paid
+	stuff so dont use the same icon": it had the coin SHOP's bag, on the bottom bar). The button carries the Robux sign. On top the character packs with their own icon (2026-12-29); under them the battle pass's
 	PREMIUM and PREMIUM PLUS and the other game passes. A tile shows its price, or OWNED; pressing one opens its card
 	(StoreOffer; premium's own PremiumOffer). It never opens by itself.
 
@@ -15,6 +16,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -30,6 +32,7 @@ local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local PremiumOffer = require(script.Parent:WaitForChild("PremiumOffer"))
@@ -48,12 +51,17 @@ local NAME = if PHONE then 32 else 26
 local PILL = if PHONE then 48 else 40
 local MARGIN, GAP, TOP = 20, 14, 24
 local ACCENT = Color3.fromRGB(70, 214, 96)
+local GOLD_TOP, GOLD_BOTTOM = Color3.fromRGB(255, 214, 74), Color3.fromRGB(222, 134, 14) -- the button's
+local INK = Color3.fromRGB(24, 20, 12)
 local BODY = Color3.fromRGB(18, 20, 30)
 local WHITE = Color3.fromRGB(250, 250, 250)
 local GREEN, GREEN_DEEP = Color3.fromRGB(70, 214, 96), Color3.fromRGB(30, 150, 60)
 local GREY, GREY_DEEP = Color3.fromRGB(96, 100, 118), Color3.fromRGB(62, 66, 82)
 
 -- The battle pass's two, drawn like the rest.
+local ICON = 1024 -- a character icon's size in pixels (art/ui/store/passes)
+local CHIN = 0.63 -- how far down in it the faces end
+
 type Tile = { key: string, name: string, short: string, picture: string, colour: Color3, deep: Color3, item: StoreConfig.Item? }
 local PREMIUM: { Tile } = {
 	{ key = "Premium", name = "PREMIUM PASS", short = "Every premium reward this season", picture = BattlePassConfig.Icons.PremiumBadge,
@@ -75,10 +83,45 @@ function StoreMenu.start()
 	gui.Name = "Store"
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 5
+	gui.DisplayOrder = 6
 	UIStyle.fitToScreen(gui)
-	-- (the button the bottom bar takes over)
-	local tab = make("TextButton", { Name = "Tab", Text = "", Visible = true, Size = UDim2.fromOffset(150, 44), Parent = gui })
+
+	-- THE BUTTON: the last of the left column (REWARDS, QUESTS, INVITE), the same size and make, in gold, with the Robux sign.
+	local tab = make("TextButton", { Name = "Tab", Position = UDim2.fromOffset(12, 276), Size = UDim2.fromOffset(150, 52),
+		BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Parent = gui })
+	local face = make("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = tab })
+	UIFancy.corner(face, UDim.new(0, 12))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(GOLD_TOP, GOLD_BOTTOM), Parent = face })
+	UIFancy.outline(face, 3)
+	local faceScale = make("UIScale", { Parent = face })
+	local disc = make("Frame", { Name = "Disc", Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(42, 42), BackgroundColor3 = INK,
+		BorderSizePixel = 0, Parent = face })
+	UIFancy.corner(disc, UDim.new(0.5, 0))
+	make("TextLabel", { Name = "Robux", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = UIStyle.font(Enum.FontWeight.Heavy, false),
+		Text = utf8.char(0xE002), TextColor3 = Color3.fromRGB(255, 226, 92), TextSize = 36, Parent = disc })
+	local tabWords = UIFancy.words(face, "Words", UDim2.fromOffset(52, 0), UDim2.new(1, -56, 1, 0), 22, 2.5)
+	tabWords.Text = "STORE"
+	if not PHONE then
+		local badge = make("Frame", { Name = "Key", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(24, 22),
+			BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 3, Parent = face })
+		UIFancy.corner(badge, UDim.new(0, 6))
+		UIFancy.outline(badge, 2)
+		make("TextLabel", { Name = "Text", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = UIStyle.heading(),
+			Text = OPEN_KEY.Name, TextColor3 = INK, TextSize = 15, ZIndex = 4, Parent = badge })
+		Gamepad.follow(function(active)
+			badge.Visible = not active
+		end)
+	end
+	local function swell(size: number)
+		TweenService:Create(faceScale, TweenInfo.new(0.12), { Scale = size }):Play()
+	end
+	tab.MouseEnter:Connect(function()
+		swell(1.05)
+	end)
+	tab.MouseLeave:Connect(function()
+		swell(1)
+	end)
 
 	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(SIZE.X, SIZE.Y))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -110,6 +153,14 @@ function StoreMenu.start()
 		local picture = make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = tile.picture,
 			ScaleType = if crop then Enum.ScaleType.Crop else Enum.ScaleType.Fit,
 			Position = UDim2.fromOffset(if crop then 0 else 8, if crop then 0 else 6), Size = UDim2.new(1, if crop then 0 else -16, 1, -foot - (if crop then 0 else 6)), Parent = button })
+		if crop and high - foot < wide then
+			-- a character's icon is square: show its full width, from the top edge, or on a low card (a phone's) the strip that
+			-- ends under the chin, so the face always shows
+			local share = (high - foot) / wide
+			picture.ScaleType = Enum.ScaleType.Stretch
+			picture.ImageRectOffset = Vector2.new(0, math.floor(ICON * math.max(0, CHIN - share)))
+			picture.ImageRectSize = Vector2.new(ICON, math.floor(ICON * share))
+		end
 		UIFancy.corner(picture, UDim.new(0, 14))
 		local plate = make("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, foot),
 			BackgroundColor3 = BODY, BackgroundTransparency = 0.25, BorderSizePixel = 0, Parent = button })
@@ -187,6 +238,20 @@ function StoreMenu.start()
 			redraw()
 		end
 	end
+	BattlePassMenu.onView = redrawAll
+	-- While premium's answer isn't there the screen keeps asking, so nobody who wants to buy looks at "..." for long.
+	local askingPass = false
+	local function askPass()
+		if askingPass then
+			return
+		end
+		askingPass = true
+		while holder.Visible and BattlePassMenu.premiumState("Premium") == "Checking" do
+			BattlePassMenu.refresh()
+			task.wait(2)
+		end
+		askingPass = false
+	end
 	local remotes: StoreRemotes.RemoteSet? = nil
 	local function ask()
 		local set = remotes
@@ -214,7 +279,7 @@ function StoreMenu.start()
 		UIPhone.sides(gui, holder)
 	end
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), shut)
-	UIScreen.adopt(gui, holder, { title = "STORE", accent = ACCENT, icon = HudBar.icon("Store"), personality = "store", button = "Store",
+	UIScreen.adopt(gui, holder, { title = "STORE", accent = ACCENT, personality = "store", button = "Store",
 		inPanel = true, picture = false, onOpen = function()
 			UIMotion.stagger(pressables, 0.035, 0.7)
 		end })
@@ -229,11 +294,10 @@ function StoreMenu.start()
 		redrawAll()
 		holder.Visible = true
 		task.spawn(ask)
+		task.spawn(askPass)
 	end
 	tab.Activated:Connect(toggle)
-	HudBar.add(tab, { id = "Store", label = "STORE", key = OPEN_KEY, order = 8, accent = ACCENT, onPress = toggle, isOpen = function()
-		return holder.Visible
-	end })
+	HudBar.own("Store", tab)
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		if input.KeyCode == OPEN_KEY and MenuKeys.allowed(gameProcessed) then
 			toggle()
@@ -242,6 +306,7 @@ function StoreMenu.start()
 	-- (not in a meet's venue, like the PASS)
 	local function placeTab()
 		local inVenue = player:GetAttribute(LocalMeetConfig.VenueAttribute) == true or player:GetAttribute(NationalsConfig.InHallAttribute) == true
+		tab:SetAttribute("Away", inVenue) -- (a phone's menus put the button back when they shut: not here, UIPhone)
 		tab.Visible = not inVenue
 		if inVenue then
 			shut()

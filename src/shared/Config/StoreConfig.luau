@@ -44,25 +44,25 @@ StoreConfig.Items = {
 	{
 		key = "PackSenpu", kind = "Pass", id = 2134419659, where = "Store", person = "Senpu", name = "DLC 1: HARUKI SENPU",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
-		picture = "rbxassetid://107620539993921", colour = rgb(255, 146, 40), deep = rgb(160, 66, 8),
+		picture = "rbxassetid://86342731817276", colour = rgb(255, 146, 40), deep = rgb(160, 66, 8),
 		thanks = "Pick the moves in EMOTES. Haruki has a quest for you!",
 	},
 	{
 		key = "PackWukong", kind = "Pass", id = 2134761155, where = "Store", person = "Wukong", name = "DLC 2: SUN WUKONG",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
-		picture = "rbxassetid://130504843205918", colour = rgb(250, 196, 40), deep = rgb(170, 84, 10),
+		picture = "rbxassetid://136798246088465", colour = rgb(250, 196, 40), deep = rgb(170, 84, 10),
 		thanks = "Pick the moves in EMOTES. Wukong has a quest for you!",
 	},
 	{
 		key = "PackRyo", kind = "Pass", id = 2134379733, where = "Store", person = "Ryo", name = "DLC 3: RYO TACHI",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
-		picture = "rbxassetid://112834506975732", colour = rgb(120, 124, 170), deep = rgb(34, 34, 58),
+		picture = "rbxassetid://91928742343729", colour = rgb(120, 124, 170), deep = rgb(34, 34, 58),
 		thanks = "Pick the moves in EMOTES. Ryo has a quest for you!",
 	},
 	{
 		key = "PackBrunhild", kind = "Pass", id = 2134774982, where = "Store", person = "Brunhild", name = "DLC 4: BRUNHILD",
 		short = "Her 3 moves and her quest line", about = string.format(PACK_ABOUT, "her"),
-		picture = "rbxassetid://113471865903677", colour = rgb(226, 74, 110), deep = rgb(116, 20, 52),
+		picture = "rbxassetid://99225290965631", colour = rgb(226, 74, 110), deep = rgb(116, 20, 52),
 		thanks = "Pick the moves in EMOTES. Brunhild has a quest for you!",
 	},
 	{

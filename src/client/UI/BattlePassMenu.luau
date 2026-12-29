@@ -78,6 +78,8 @@ local SIZES = UIStyle.TextSizes
 local make = UIFancy.make
 
 local BattlePassMenu = {}
+-- (the STORE's: called whenever the server's view changed)
+BattlePassMenu.onView = nil :: (() -> ())?
 
 -- Layout (design pixels; the whole screen is scaled to fit).
 -- THE PHONE (user 2026-12-23) draws it lower, so bigger: five levels a page with the level row on top, and the picked
@@ -477,13 +479,15 @@ function BattlePassMenu.start()
 			remote:FireServer(step)
 		end
 	end
-	-- For the STORE: what its two premium tiles say ("Open", "Owned", "Soon", "Over", "TooHigh" or "NotHere"), and what they open.
+	-- For the STORE: what its two premium tiles say ("Checking", "Open", "Owned", "Soon", "Over", "TooHigh" or "NotHere"), and what they open.
 	function BattlePassMenu.premiumState(kind: string): string
 		local now = view
-		if now == nil or now.sale == "Checking" or now.sale == "Soon" then
-			return "Soon"
+		if now == nil then
+			return "Checking"
 		elseif now.premium then
 			return "Owned"
+		elseif now.sale == "Checking" or now.sale == "Soon" then
+			return now.sale
 		elseif now.sale == "Open" then
 			return if BattlePassConfig.levelsFit(kind, now.level) then "Open" else "TooHigh"
 		end
@@ -950,7 +954,7 @@ function BattlePassMenu.start()
 	local function stepAside(hide: boolean)
 		if hide then
 			-- (REWARDS, QUESTS and the quest list showed through at the left edge; Studio 2026-12-27)
-			for _, name in ipairs({ "RecordNews", "Coins", "DailyRewards", "Quests", "InviteFriends", "QuestTracker", "Boosts" }) do
+			for _, name in ipairs({ "RecordNews", "Coins", "DailyRewards", "Quests", "InviteFriends", "Store", "QuestTracker", "Boosts" }) do
 				local other = player.PlayerGui:FindFirstChild(name)
 				if other and other:IsA("ScreenGui") and other.Enabled then
 					other.Enabled = false
@@ -1085,6 +1089,10 @@ function BattlePassMenu.start()
 			drawPage(false)
 			showClaim()
 		end
+		local told = BattlePassMenu.onView
+		if told then
+			told()
+		end
 	end
 	local PROBLEMS: { [string]: string } = {
 		Full = "Your inventory is full. Open or use some items first, then claim it.",
@@ -1124,6 +1132,10 @@ function BattlePassMenu.start()
 		local ok, answer = pcall(remote.InvokeServer, remote, ...)
 		asking = false
 		return if ok and typeof(answer) == "table" then answer else nil
+	end
+	-- For the STORE: asks the server again (its answer to "may this player buy premium?" can come late, or not the first time).
+	function BattlePassMenu.refresh()
+		setView(ask(remotes and remotes.get))
 	end
 	function buyPass(kind: string): string
 		local set = remotes

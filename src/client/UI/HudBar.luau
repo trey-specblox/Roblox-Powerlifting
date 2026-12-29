@@ -76,7 +76,6 @@ local ICONS: { [string]: string } = {
 	Emotes = "rbxassetid://73839760053258", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://104791090944925)
 	Ranks = "rbxassetid://98771804403064", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95632793186163)
 	Pass = "rbxassetid://90074925330562", -- (the battle pass's gold belt; 2026-12-19 ElevenLabs set, was rbxassetid://93860473456801)
-	Store = "rbxassetid://130325980509572", -- (the Shop's picture from the TELEPORT menu)
 	Admin = "rbxassetid://102469214618321", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95930422265104)
 }
 -- Pictures drawn bigger than the rest; they stand out of the top of their tile (the reference pass's look).
@@ -103,6 +102,8 @@ type Entry = {
 }
 
 local entries: { Entry } = {}
+-- Buttons that stand elsewhere on the screen (HudBar.own): the STORE's, on the left.
+local owned: { [string]: GuiButton } = {}
 local gui: ScreenGui? = nil
 local bar: Frame? = nil
 local barScale: UIScale? = nil
@@ -398,6 +399,11 @@ function HudBar.icon(id: string): string?
 	return ICONS[id]
 end
 
+-- Menu `id` has a button of its own off the bar: HudBar.button finds it too (its panel grows out of it, UIScreen).
+function HudBar.own(id: string, button: GuiButton)
+	owned[id] = button
+end
+
 -- The button for menu `id` (e.g. "Inventory"), or nil.
 function HudBar.button(id: string): GuiButton?
 	for _, entry in ipairs(entries) do
@@ -405,7 +411,7 @@ function HudBar.button(id: string): GuiButton?
 			return entry.button
 		end
 	end
-	return nil
+	return owned[id]
 end
 
 -- Changes a button's words and their colour (MEETS shows its countdown: "MEET 3 0:45"); nil puts its own name back.

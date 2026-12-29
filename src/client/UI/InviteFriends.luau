@@ -87,7 +87,7 @@ function InviteFriends.start()
 	local gui = make("ScreenGui", { Name = "InviteFriends", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 6 })
 	UIStyle.fitToScreen(gui)
 
-	local tab = make("TextButton", { Name = "Tab", Position = UDim2.fromOffset(12, if PHONE then 214 else 224), Size = UDim2.fromOffset(150, 52), BackgroundTransparency = 1,
+	local tab = make("TextButton", { Name = "Tab", Position = UDim2.fromOffset(12, 214), Size = UDim2.fromOffset(150, 52), BackgroundTransparency = 1,
 		Text = "", AutoButtonColor = false, Parent = gui })
 	local face = make("Frame", { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = UIFancy.White, BorderSizePixel = 0, Parent = tab })
@@ -100,7 +100,7 @@ function InviteFriends.start()
 	local tabWords = UIFancy.words(face, "Words", UDim2.fromOffset(52, 0), UDim2.new(1, -56, 1, 0), 22, 2.5)
 	tabWords.Text = "INVITE"
 	-- The line beside the button: what a friend is worth, who came, or why there is no window.
-	local message = make("Frame", { Name = "Message", Position = if PHONE then UDim2.fromOffset(172, 216) else UDim2.fromOffset(12, 284), -- (a PC: under it, the meet hall's MEETS list is beside it)
+	local message = make("Frame", { Name = "Message", Position = if PHONE then UDim2.fromOffset(172, 216) else UDim2.fromOffset(12, 358), -- (a PC: under the column, the meet hall's MEETS list is beside it)
 		Size = if PHONE then UDim2.fromOffset(470, 48) else UDim2.fromOffset(180, 84), BackgroundColor3 = C.ink,
 		BackgroundTransparency = 0.12, BorderSizePixel = 0, Visible = false, Parent = gui })
 	UIFancy.corner(message, UDim.new(0, 12))

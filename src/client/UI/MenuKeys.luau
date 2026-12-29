@@ -75,11 +75,11 @@ local BAR_BLOCKERS: { [string]: string } = {
 local BAR_SCREENS = { "HudBar", "Boosts" }
 -- And on a phone, for the rack's panel only: it is as wide as the screen there and reached the buttons on the left and the
 -- SESSION GAINS card on the right (Studio 2026-12-27).
-local PHONE_RACK_SCREENS = if UIStyle.isTouchOnly() then { "DailyRewards", "Quests", "InviteFriends", "QuestTracker", "Gains" } else {}
+local PHONE_RACK_SCREENS = if UIStyle.isTouchOnly() then { "DailyRewards", "Quests", "InviteFriends", "Store", "QuestTracker", "Gains" } else {}
 
 -- Off the screen for the whole of a meet, not only the turn (user 2026-12-20, the meet's screen was too crowded; coins
 -- earned meanwhile show beside the meet's own strip, MeetStrip).
-local HIDDEN_IN_MEET = { "Coins", "DailyRewards", "Quests", "InviteFriends" }
+local HIDDEN_IN_MEET = { "Coins", "DailyRewards", "Quests", "InviteFriends", "Store" }
 
 local onTurn = false
 -- The meet screens (by ScreenGui name) that have the player in a meet now.

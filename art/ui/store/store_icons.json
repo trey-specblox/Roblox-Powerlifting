@@ -1,5 +1,5 @@
 {
- "about": "The STORE's drawn pictures (src/shared/Config/StoreConfig.luau): Titan Fuel's flask and the strongman alert's bell. ElevenLabs, 2026-12-28, in the same glossy style as art/ui/rewards. Upload: python art/scripts/upload_group_images.py art/ui/store/store_icons.json",
+ "about": "The STORE's drawn pictures (src/shared/Config/StoreConfig.luau): Titan Fuel's flask and the strongman alert's bell. ElevenLabs, 2026-12-28, in the same glossy style as art/ui/rewards. Upload: python art/scripts/upload_group_images.py art/ui/store/store_icons.json The four StoreDLC icons: ElevenLabs, 2026-12-29 (the characters' icons on the DLC cards and on the game passes, no words); art/ui/store/passes holds all ten pass pictures as set on Roblox.",
  "images": {
   "StoreTitanFuel": {
    "file": "art/ui/store/StoreTitanFuel.png",
@@ -11,6 +11,30 @@
    "file": "art/ui/store/StoreStrongmanAlert.png",
    "ids": {
     "image": "rbxassetid://129447860715035"
+   }
+  },
+  "StoreDLC1": {
+   "file": "art/ui/store/passes/PackSenpu.png",
+   "ids": {
+    "image": "rbxassetid://86342731817276"
+   }
+  },
+  "StoreDLC2": {
+   "file": "art/ui/store/passes/PackWukong.png",
+   "ids": {
+    "image": "rbxassetid://136798246088465"
+   }
+  },
+  "StoreDLC3": {
+   "file": "art/ui/store/passes/PackRyo.png",
+   "ids": {
+    "image": "rbxassetid://91928742343729"
+   }
+  },
+  "StoreDLC4": {
+   "file": "art/ui/store/passes/PackBrunhild.png",
+   "ids": {
+    "image": "rbxassetid://99225290965631"
    }
   }
  }
