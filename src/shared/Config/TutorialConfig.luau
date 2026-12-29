@@ -45,13 +45,14 @@ TutorialConfig.Steps = {
 		giftText = "A FREE BELT CRATE", giftWhy = "A BETTER BELT MAKES EVERY LIFT EASIER",
 		funnel = "Opened a crate" },
 	-- (before the first meet, so that meet already gives more: user 2026-12-28)
-	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", lesson = "Gear", says = { "DR50" }, funnel = "Met the chef" },
+	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", lesson = "Gear", says = { "DR50" },
+		giftText = "25 MEET MEALS + 25 STEAKS", funnel = "Met the chef" },
 	{ id = "Meal", words = "EAT A MEET MEAL BEFORE YOUR MEET", gift = { meal = TutorialConfig.FreeMeals, steak = TutorialConfig.FreeSteaks }, giftAt = "Start",
 		giftText = "25 MEET MEALS + 25 STEAKS", giftWhy = "+24% STATS FROM MEETS  ·  +24% STATS FROM RACKS", funnel = "Ate a meet meal" },
 	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
 		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
 	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
-		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT HYPE MAN", funnel = "Took a job" },
+		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT HYPE MAN", funnel = "Finished a job" },
 	-- (where every question is answered from now on: he stands in his office and opens his Index)
 	{ id = "Office", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
 		giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
@@ -220,7 +221,7 @@ TutorialConfig.Dream = {
 	-- (seconds from the first tremble to the white in which the clothes change, and the longest it waits for the player's screen)
 	PowerHold = 5.1, -- (he stands there glowing till the Gym Owner's line, 4.9 s, is out)
 	PowerCharge = 1.7,
-	PowerSeconds = 12,
+	PowerSeconds = 20,
 	Says = { Open = "DR1", Good = "DR5", TwoDown = "DR6", Won = "DR7", Miss = "DR8", Wake = "DR9", Gym = "DR10", Power = "DR17" },
 	-- The minigame's weight: this share of the lift's Competition Number, never under the empty bar.
 	LiftShare = 0.6,
@@ -233,8 +234,9 @@ TutorialConfig.Dream = {
 		{ difficulty = 0, technique = 90 },
 	} :: { { difficulty: number, technique: number } },
 	-- The server waits this long at most for the player's own screen (a phone that stopped answering).
-	IntroSeconds = 40,
+	IntroSeconds = 75, -- (their loading screen may still be up for part of it)
 	WakeSeconds = 30,
+	SelfName = "DreamSelf", -- (in the player's own PlayerGui while they dream: who they really are, for the waking-up)
 	WinSeconds = 5.6,
 	-- Where they stand after waking up: in front of the gym's door, facing it.
 	GymFront = Vector3.new(0, 6, -58),
@@ -272,6 +274,7 @@ TutorialConfig.DreamRemoteName = "TutorialDream"
 TutorialConfig.StepAttribute = "TutorialStep"
 TutorialConfig.RackAttribute = "TutorialRack"
 TutorialConfig.DreamAttribute = "TutorialDream"
+TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go now)
 
 -- What a client may tell the server (one RemoteEvent). Stats and Chef (their lesson read to its end) are known on the client
 -- only; the server still takes them in order, once each, and checks the chef's distance itself.
@@ -326,6 +329,9 @@ TutorialConfig.Words = {
 	Training = "STAY HERE. YOUR STATS ARE GOING UP!",
 	Zone = "WALK ONTO A MEET'S FLOOR",
 	ZoneStart = "PRESS START TO LIFT",
+	MeetAgain = "FINISH ONE WHOLE MEET",
+	JobReady = "JOB DONE! GO BACK FOR YOUR PAY",
+	Again_ = "AGAIN?",
 	Next = "NEXT",
 	CelebrationHead = "CELEBRATIONS: WIN MORE FROM HYPE MAN",
 	GiftHead = "FROM THE GYM OWNER",

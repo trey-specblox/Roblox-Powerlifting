@@ -594,6 +594,17 @@ function PlayerDataService.hasFood(player: Player, food: string): boolean
 	return false
 end
 
+-- Whether an unopened crate is in the inventory.
+function PlayerDataService.hasCrateItem(player: Player): boolean
+	local data = activeData(player, "hasCrateItem")
+	for _, item in pairs(if data then ProfileOperations.getItems(data) else {}) do
+		if item.type == "Crate" then
+			return true
+		end
+	end
+	return false
+end
+
 -- What it waits for: `did` is called where a player really did it ("Crate" opened, "Meal" or "Steak" eaten, "Meet" finished), and
 -- TutorialService hears it.
 local didCallback: ((player: Player, what: string) -> ())? = nil
@@ -1227,6 +1238,23 @@ function PlayerDataService.setWeightGoal(player: Player, goal: string, confirmed
 	return ProfileOperations.setWeightGoal(data, goal, confirmed, os.time())
 end
 
+-- Gaining or losing weight toward the lifter's goal (GAME_DESIGN §38.3): only with time an award really counted.
+local function moveBodyweight(player: Player, data: ProfileOperations.ProfileData, trainedSeconds: number)
+	local speed = 1
+	if RunService:IsStudio() then
+		local studio = Workspace:GetAttribute(BodyweightConfig.StudioSpeedAttribute)
+		if typeof(studio) == "number" and studio > 0 and studio < math.huge then
+			speed = studio
+		end
+	end
+	local change = ProfileOperations.applyBodyweightChange(data, trainedSeconds, speed)
+	if change then
+		for _, listener in ipairs(bodyweightListeners) do
+			task.spawn(listener, player, change)
+		end
+	end
+end
+
 --[[
 	Applies `elapsedSeconds` of gym-station training on `lift`: debits the
 	account's daily allowance and awards the Competition Number it paid for, in
@@ -1269,21 +1297,8 @@ function PlayerDataService.awardTrainingProgression(
 		end
 	end
 
-	-- Gaining or losing weight toward the lifter's goal (GAME_DESIGN §38.3): only with EV this award really granted.
 	if result.outcome == "Awarded" and result.earnedEV > 0 then
-		local speed = 1
-		if RunService:IsStudio() then
-			local studio = Workspace:GetAttribute(BodyweightConfig.StudioSpeedAttribute)
-			if typeof(studio) == "number" and studio > 0 and studio < math.huge then
-				speed = studio
-			end
-		end
-		local change = ProfileOperations.applyBodyweightChange(data, result.earnedEV, speed)
-		if change then
-			for _, listener in ipairs(bodyweightListeners) do
-				task.spawn(listener, player, change)
-			end
-		end
+		moveBodyweight(player, data, elapsedSeconds)
 	end
 
 	if result.outcome == "Rejected" then
@@ -1350,6 +1365,7 @@ function PlayerDataService.awardTechniqueTraining(
 			end
 		end
 		GainNews.send(player, "Training", gains)
+		moveBodyweight(player, data, elapsedSeconds)
 	end
 
 	if result.outcome == "Rejected" then

@@ -1,0 +1,11 @@
+{
+ "about": "The crowd in the State arena's stands (GAME_DESIGN \u00a756; art/scripts/build_state_crowd_01.py). Uploaded as a Model asset with art/scripts/upload_group_images.py.",
+ "models": {
+  "StateCrowd_01": {
+   "file": "D:/Powerlifting Roblox/art/exports/StateCrowd_01.glb",
+   "ids": {
+    "model": "rbxassetid://131904337029901"
+   }
+  }
+ }
+}

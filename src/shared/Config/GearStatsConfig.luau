@@ -167,12 +167,21 @@ GearStatsConfig.Crates = {
 	{ id = "WristWraps", slot = "WristWraps", name = "WRIST WRAP CRATE", button = "WRIST", price = 5000, colour = rgb(150, 28, 36) },
 	{ id = "Singlet", slot = "Singlet", name = "SINGLET CRATE", button = "SINGLET", price = 5000, colour = rgb(16, 110, 110) },
 	{ id = "KneeSleeves", slot = "KneeSleeves", name = "KNEE SLEEVE CRATE", button = "SLEEVES", price = 5000, colour = rgb(44, 46, 54) },
-	{ id = "KneeWraps", slot = "KneeSleeves", category = "KNEE WRAPS", name = "KNEE WRAP CRATE", button = "KNEE", price = 5000, colour = rgb(30, 100, 50) },
 } :: { Crate }
+--[[
+	KNEE WRAPS ARE NOT IN THE GAME (user 2026-12-28: "make sure players cant just unlock a knee wrap ... remove them from all
+	public things. knee wraps are going to a completly different thing, like a whole new crate, when i say to make em"). No shop
+	crate, no reward, no crate's contents. The looks and models stay in the project for that later crate. Anyone who already had
+	a pair or an unopened knee wrap crate has knee sleeves in their place, of the same rarity: the save keeps what it had, and
+	GearStats.shownLook / GearStats.crate swap it as it is read.
+]]
+GearStatsConfig.RetiredCrates = { KneeWraps = "KneeSleeves" } :: { [string]: string }
+GearStatsConfig.RetiredLooks = {
+	wraps_knee_navy = "sleeves_black", wraps_knee_red = "sleeves_black", wraps_knee_grey = "sleeves_black",
+	wraps_knee_green = "sleeves_black", lava_knee_wraps = "lava_sleeves", ferry_knee_wraps = "ferry_sleeves",
+} :: { [string]: string }
 -- How many stat pieces a player can hold: a full inventory has to scrap before opening another crate.
 GearStatsConfig.MaxPieces = 100
-
--- (Knee wraps' crate holds the sleeves' slot: wraps replace sleeves while worn, and help squat as they do.)
 
 -- The crate's sounds, played on the player's own screen: Drop, Rattle and Open through its intro, Tick for the reel's
 -- cards passing, Big for Epic and up.

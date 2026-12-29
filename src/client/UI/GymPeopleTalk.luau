@@ -146,7 +146,8 @@ local function talkTo(prompt: ProximityPrompt)
 				local mine = seen and seen.jobs[id]
 				say(if line and mine and mine.state == "Paid" then line.after else person.hello :: string)
 				local asks = person.asks or {}
-				while true do
+				-- (one answer or one piece of work, then the talk is over: it used to begin again, user 2026-12-28)
+				do
 					-- The first answer is about work, when there is some (GymQuestConfig); then their questions, as many as fit.
 					local choices = {}
 					local work = workWith(id)

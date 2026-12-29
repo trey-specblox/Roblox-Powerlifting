@@ -14,6 +14,10 @@
 		                              how far you are, or done
 		"Bye."                        closes it
 
+	A tap, a click, E, Space, Enter or a controller's A finishes the line being typed, or goes on to its next part (user
+	2026-12-28: "there is a akward long pause make sure players and speed fast it by tapping"). After what somebody has told
+	them the talk is over: it stays to be read for a moment, or until a tap, and closes; it never starts again by itself.
+
 	Walking away from the coach, or nothing pressed for a while, closes it too. Display only: the server keeps the
 	quests (QuestService, ProfileOperations).
 
@@ -23,6 +27,7 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
@@ -34,6 +39,7 @@ local CoachRoomsConfig = require(Shared:WaitForChild("Config"):WaitForChild("Coa
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
@@ -43,13 +49,14 @@ local C = UIStyle.Colours
 local CoachDialogue = {}
 
 -- Set by start: open a dialogue on any NPC (see converse below), and close it.
-CoachDialogue.converse = nil :: ((Model, string, (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()) -> boolean)?
+CoachDialogue.converse = nil :: ((Model, string, (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ...any) -> boolean)?
 CoachDialogue.close = nil :: (() -> ())?
 
 -- QuestService.PromptTag (server-side constant, repeated here).
 local PROMPT_TAG = "QuestCoachPrompt"
 local PORTRAIT_WATCH_SECONDS = 20
-local LETTER_SECONDS = 0.03
+local LETTERS_PER_SECOND = 60
+local LAST_LINE_SECONDS = 2.4 -- (the last line stays this long to be read, or until a tap)
 local STAND_ANIMATION = "rbxassetid://507766388"
 -- Farther than this from the coach (studs) closes the dialogue.
 local WALK_AWAY = 14
@@ -336,7 +343,52 @@ function CoachDialogue.start()
 		coach text stops continuing"). Parts break after a sentence, else after a comma, else between words.
 	]]
 	local PART_LETTERS = 95
-	local PART_PAUSE_SECONDS = 2.2
+	local PART_PAUSE_SECONDS = 1.6
+	-- A tap anywhere while he speaks (on a sheet of its own under the answers: on a phone the thumbstick would take it).
+	local hurry = false
+	local saidAt = -math.huge -- (when the last line was whole, with nothing asked since)
+	local tapGui = Instance.new("ScreenGui")
+	tapGui.Name = "DialogueTap"
+	tapGui.ResetOnSpawn = false
+	tapGui.ScreenInsets = Enum.ScreenInsets.None
+	tapGui.DisplayOrder = gui.DisplayOrder - 1
+	tapGui.Enabled = false
+	local sheet = Instance.new("TextButton")
+	sheet.Name = "Sheet"
+	sheet.Size = UDim2.fromScale(1, 1)
+	sheet.BackgroundTransparency = 1
+	sheet.Text = ""
+	sheet.AutoButtonColor = false
+	sheet.Selectable = false
+	sheet.Parent = tapGui
+	tapGui.Parent = playerGui
+	sheet.Activated:Connect(function()
+		hurry = true
+	end)
+	local HURRY_KEYS = { [Enum.KeyCode.E] = true, [Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.ButtonA] = true }
+	UserInputService.InputBegan:Connect(function(input)
+		if tapGui.Enabled and HURRY_KEYS[input.KeyCode] then
+			hurry = true
+		end
+	end)
+	local hint = UIStyle.text(gui, "Hint", UDim2.new(0, 580, 1, -158), UDim2.fromOffset(420, 30), 22, C.yellow, UIStyle.heading())
+	hint.TextStrokeColor3 = Color3.new(0, 0, 0)
+	hint.TextStrokeTransparency = 0
+	hint.ZIndex = 3
+	hint.Visible = false
+	local function speaking(on: boolean)
+		tapGui.Enabled, hint.Visible = on, on
+		hint.Text = if UIStyle.isTouchOnly() then "TAP TO SPEED UP" elseif Gamepad.active() then "PRESS " .. Gamepad.word("ButtonA") .. " TO SPEED UP" else "CLICK TO SPEED UP"
+	end
+	-- So long, or until a tap.
+	local function pause(seconds: number, mine: number)
+		hurry = false
+		local until_ = os.clock() + seconds
+		while session == mine and not hurry and os.clock() < until_ do
+			task.wait()
+		end
+		hurry = false
+	end
 	local function partsOf(text: string): { string }
 		local parts: { string } = {}
 		local rest = text
@@ -368,32 +420,42 @@ function CoachDialogue.start()
 
 	local function say(text: string, mine: number)
 		local parts = partsOf(text)
+		speaking(true)
 		for index, part in ipairs(parts) do
 			words.Text = part
 			words.MaxVisibleGraphemes = 0
-			for shown = 1, #part do
+			hurry = false
+			local began, ticked = os.clock(), 0
+			local shown = 0
+			while shown < #part and not hurry do
+				task.wait()
 				if session ~= mine then
 					return
 				end
+				shown = math.floor((os.clock() - began) * LETTERS_PER_SECOND)
 				words.MaxVisibleGraphemes = shown
-				if shown % 3 == 0 and not quietTicks then
+				if shown - ticked >= 6 and not quietTicks then
+					ticked = shown
 					tickSound:Play()
 				end
-				task.wait(LETTER_SECONDS)
 			end
 			words.MaxVisibleGraphemes = -1
 			if index < #parts then
-				task.wait(PART_PAUSE_SECONDS)
+				pause(PART_PAUSE_SECONDS, mine)
 				if session ~= mine then
 					return
 				end
 			end
 		end
+		speaking(false)
+		saidAt = os.clock()
 	end
 
 	-- Shows these answers (text, value) and waits for one; nil when the dialogue closed instead.
 	local function ask(choices: { { text: string, value: string } }, mine: number): string?
 		picked = nil
+		saidAt = -math.huge
+		local shownAt = os.clock()
 		for index, tab in ipairs(tabs) do
 			local choice = choices[index]
 			tab.Visible = false
@@ -406,7 +468,11 @@ function CoachDialogue.start()
 		end
 		local deadline = os.clock() + IDLE_SECONDS
 		while session == mine and picked == nil and os.clock() < deadline do
-			task.wait(0.05)
+			task.wait()
+			-- (a second tap meant for the words never picks the answer that has just come up under it)
+			if os.clock() - shownAt < 0.2 then
+				picked = nil
+			end
 		end
 		for _, tab in ipairs(tabs) do
 			tab.Visible = false
@@ -420,6 +486,7 @@ function CoachDialogue.start()
 		CoachVoice.stop()
 		quietTicks = false
 		gui.Enabled = false
+		speaking(false)
 		portraitWorld:ClearAllChildren()
 		PromptController.hide("Dialogue", false)
 		MenuKeys.setTalking(false)
@@ -488,11 +555,12 @@ function CoachDialogue.start()
 	--[[
 		Opens the dialogue on `figure` (its portrait), titled `title`, and runs `conversation(say, ask)` in it: say(text)
 		types a line (say(text, true): without the typing ticks, for a line that is spoken), ask(choices) shows the answer bubbles and returns the picked value (nil once the dialogue closed).
-		Closes when the conversation returns, when the player walks away, or after IDLE_SECONDS with no answer. Returns
+		Closes when the conversation returns (its last line stays to be read first, unless it returns true: something else opens
+		now), when the player walks away, or after IDLE_SECONDS with no answer. Returns
 		false when a dialogue is already open. The coaches use it, and the Kitchen's chef (KitchenMenu).
 	]]
 	local function converse(figure: Model, title: string,
-		conversation: (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ()): boolean
+		conversation: (say: (string, boolean?) -> (), ask: ({ { text: string, value: string } }) -> string?) -> ...any): boolean
 		if open then
 			return false
 		end
@@ -557,14 +625,19 @@ function CoachDialogue.start()
 			end
 		end)
 
-		task.wait(0.25)
-		conversation(function(text: string, spoken: boolean?)
+		task.wait(0.1)
+		local onward = (conversation :: any)(function(text: string, spoken: boolean?)
 			quietTicks = spoken == true
 			say(text, mine)
 			quietTicks = false
 		end, function(choices)
 			return ask(choices, mine)
 		end)
+		if session == mine and onward ~= true and os.clock() - saidAt < 0.3 then
+			speaking(true)
+			hint.Visible = false
+			pause(LAST_LINE_SECONDS, mine)
+		end
 		if session == mine then
 			close()
 		end
@@ -667,7 +740,7 @@ function CoachDialogue.start()
 				return true
 			end
 			say("What do you need?", { "D1" })
-			while true do
+			do
 				local choice = ask({
 					{ text = "Can you coach me?", value = "Coach" },
 					{ text = "I need a stronger " .. string.lower(liftName), value = "Quest" },

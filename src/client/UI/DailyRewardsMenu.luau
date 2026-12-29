@@ -216,9 +216,8 @@ local function grantLook(grant: DailyRewardConfig.Grant): (string?, string?, str
 		return nil, "x" .. count, string.format("%d LUCK SPIN%s", count, if count == 1 then "" else "S")
 	elseif grant.kind == "Booster" then
 		local spec = RareStrongmanConfig.booster(grant.size)
-		local minutes = grant.minutes or 0
-		return if spec then spec.icon else nil, minutes .. "m",
-			string.format("%d%% MORE STATS %d MIN", if spec then spec.percent else 0, minutes)
+		return if spec then spec.icon else nil, (grant.minutes or 0) // 60 .. "h",
+			string.format("%d%% MORE STATS %s", if spec then spec.percent else 0, RareStrongmanConfig.lengthText(grant.minutes))
 	elseif grant.kind == "Crate" then
 		local name = "RANDOM CRATE"
 		for _, crate in ipairs(GearStatsConfig.Crates) do

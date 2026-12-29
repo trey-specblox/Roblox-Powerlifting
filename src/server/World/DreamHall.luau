@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
+local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local MeetConfig = require(ConfigFolder:WaitForChild("MeetConfig"))
 local NationalsConfig = require(ConfigFolder:WaitForChild("NationalsConfig"))
 
@@ -117,6 +118,7 @@ local function build(at: number): Hall?
 			continue
 		end
 		staff:ClearAllChildren()
+		staff:SetAttribute(ClothesConfig.FirstAttribute, true)
 		local zone = holder:FindFirstChild("CheerZone_Stands")
 		if zone then
 			zone:Destroy()

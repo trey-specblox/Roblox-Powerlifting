@@ -381,17 +381,42 @@ function CoachLesson.prepare()
 	screen = screen or build()
 end
 
+-- What was not read to its end is told to whoever asked for it (`cut`), so that it is told again: nothing of the tutorial is
+-- lost by accident (user 2026-12-28).
+local waiting: { () -> () } = {}
+local cutNow: (() -> ())? = nil
+local cuts: { () -> () } = {}
+
 -- Ends the lesson where it is, without its `done`.
 function CoachLesson.close()
 	token += 1
 	if open then
 		close()
 	end
+	local unread = cuts
+	if cutNow then
+		table.insert(unread, 1, cutNow)
+	end
+	cutNow, cuts = nil, {}
+	table.clear(waiting)
+	for _, cut in ipairs(unread) do
+		cut()
+	end
 end
 
 -- Tells `pages`, one after another; `done` once the last is read. `clear`: nothing is dimmed and nothing held off (the
--- player may walk, or a scene has the picture). `onPage` hears each page as it opens.
-function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, onPage: ((page: Page) -> ())?)
+-- player may walk, or a scene has the picture). `onPage` hears each page as it opens. `cut`: it was closed before its end.
+-- A lesson asked for while another is open waits for it.
+function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, onPage: ((page: Page) -> ())?, cut: (() -> ())?)
+	if open then
+		table.insert(cuts, cut or function() end)
+		table.insert(waiting, function()
+			table.remove(cuts, 1)
+			CoachLesson.play(pages, done, clear, onPage, cut)
+		end)
+		return
+	end
+	cutNow = cut
 	token += 1
 	local mine = token
 	local s = screen or build()
@@ -420,8 +445,13 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 		if index > #pages then
 			loop:Disconnect()
 			close()
+			cutNow = nil
 			if done then
 				done()
+			end
+			local after = if open then nil else table.remove(waiting, 1)
+			if after then
+				after()
 			end
 			return
 		end
@@ -490,7 +520,7 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 	loop = RunService.RenderStepped:Connect(draw)
 	advance = function()
 		-- (a double click never skips a page unread)
-		if mine == token and os.clock() - openedAt > 0.35 then
+		if mine == token and os.clock() - openedAt > 0.6 then
 			turn()
 		end
 	end

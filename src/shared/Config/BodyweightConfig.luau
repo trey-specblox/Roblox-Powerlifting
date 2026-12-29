@@ -10,9 +10,10 @@
 		  until it gets there; then the goal is MAINTAIN by itself (the saved target IS the weight they have) until they
 		  pick again. The open class (120+) has no limit: a bulk to it keeps going until the lifter picks MAINTAIN, with
 		  only OpenClassCeilingKg as a safety stop.
-		- The weight moves while the lifter earns Competition Number at a training rack: KgPerFullTrainingDay for a full
-		  day's training (the daily cap, ProgressionConfig.DailyTraining.DailyCapEV), i.e. KgPerEV for each EV earned. The
-		  same speed up and down. Meets, technique training and practice lifts never change it.
+		- The weight moves the whole time the lifter trains at a rack, Competition Number or technique: KgPerHour, the same
+		  speed up and down, with no daily limit (user 2026-12-28: "the longer they are, the more they gain and lose so they
+		  can pick their designated weightclass that way"; until then only with Competition Number, 2 kg a day at most).
+		  Meets and practice lifts never change it. The rack's menu has its own panel for it (client/Training/WeightGoalPanel).
 
 	Shared so the STATS screen can name the goal class of a target weight the same way the server sets it.
 ]]
@@ -20,14 +21,13 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
-local ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig"))
 local WeightClassConfig = require(ConfigFolder:WaitForChild("WeightClassConfig"))
 
 local BodyweightConfig = {}
 
--- How much a full day of training moves the weight (user's pick, "Fast": 2 kg; Claude had recommended 1 kg).
-BodyweightConfig.KgPerFullTrainingDay = 2.0
-BodyweightConfig.KgPerEV = BodyweightConfig.KgPerFullTrainingDay / ProgressionConfig.DailyTraining.DailyCapEV
+-- How much an hour of training at a rack moves the weight (the speed the user picked on 2026-11-18, "Fast": 2 kg over a full
+-- day's four hours).
+BodyweightConfig.KgPerHour = 0.5
 
 -- The open class (120+) is unlimited (user 2026-11-19), so a bulk to it has no class limit to stop at. This is only a
 -- safety stop for a bulk left running, the same as the admin panel's highest bodyweight (AdminConfig.StatLimits).
@@ -69,6 +69,6 @@ function BodyweightConfig.classLabels(): { string }
 	return labels
 end
 
-assert(BodyweightConfig.KgPerEV > 0 and BodyweightConfig.KgPerEV < math.huge, "[BodyweightConfig] KgPerEV must be positive")
+assert(BodyweightConfig.KgPerHour > 0 and BodyweightConfig.KgPerHour < math.huge, "[BodyweightConfig] KgPerHour must be positive")
 
 return BodyweightConfig

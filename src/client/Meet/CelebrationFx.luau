@@ -659,6 +659,7 @@ end
 function CelebrationFx.start()
 	CelebrationCinema.start()
 	task.spawn(SetTheme.load)
+	SetTheme.watch()
 	task.spawn(function()
 		local hype = CelebrationRemotes.waitForHypeClient(ReplicatedStorage)
 		hype.OnClientEvent:Connect(function(id: any, startedAt: any, figure: any)

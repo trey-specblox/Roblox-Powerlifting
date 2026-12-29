@@ -27,7 +27,10 @@ local MARK, SINCE = "SetTheme", "SetThemeSince"
 -- Between one move and the next (the mark's own way here, a celebration and the way off after it).
 local GAP_SECONDS = 0.9
 
-type Playing = { keepUntil: number }
+-- (server MeetEntrance.gymTheme: a gym rack's theme is faint)
+local IN_GYM = "SetThemeInGym"
+
+type Playing = { keepUntil: number, reach: number, root: BasePart }
 local playing: { [Model]: Playing } = {}
 
 local function run(figure: Model, root: BasePart, mine: Playing, theme: SetThemeConfig.Theme, startedAt: number)
@@ -39,8 +42,9 @@ local function run(figure: Model, root: BasePart, mine: Playing, theme: SetTheme
 	sound.PlaybackRegionsEnabled = true
 	sound.LoopRegion = NumberRange.new(theme.loopFrom, theme.loopTo)
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
-	sound.RollOffMinDistance = CelebrationConfig.SoundNear
-	sound.RollOffMaxDistance = CelebrationConfig.SoundFar
+	local inGym = figure:GetAttribute(IN_GYM) == true
+	sound.RollOffMinDistance = if inGym then SetThemeConfig.InGymNear else CelebrationConfig.SoundNear
+	sound.RollOffMaxDistance = mine.reach
 	sound.Parent = root
 	local function wanted(): boolean
 		return figure.Parent ~= nil and root.Parent ~= nil and (figure:GetAttribute(MARK) ~= nil or os.clock() < mine.keepUntil)
@@ -57,7 +61,9 @@ local function run(figure: Model, root: BasePart, mine: Playing, theme: SetTheme
 	end
 	sound:Play()
 	sound.TimePosition = SetThemeConfig.at(theme, Workspace:GetServerTimeNow() - startedAt)
-	local loud = SetThemeConfig.Volume * (if figure == Players.LocalPlayer.Character then 1 else SetThemeConfig.OthersShare)
+	local own = figure == Players.LocalPlayer.Character
+	local loud = SetThemeConfig.Volume * (if inGym then (if own then SetThemeConfig.InGymShare else SetThemeConfig.InGymOthersShare)
+		elseif own then 1 else SetThemeConfig.OthersShare)
 	-- Down a little once for the lift itself, and up again for whatever follows it.
 	local goal, lifted, after = -1, false, false
 	while wanted() do
@@ -101,7 +107,8 @@ function SetTheme.keep(figure: Model, person: string?, startedAt: number, second
 	if theme == nil or root == nil or not root:IsA("BasePart") then
 		return
 	end
-	local mine: Playing = { keepUntil = keepUntil }
+	local mine: Playing = { keepUntil = keepUntil, root = root,
+		reach = if figure:GetAttribute(IN_GYM) == true then SetThemeConfig.InGymFar else CelebrationConfig.SoundFar }
 	playing[figure] = mine
 	local since = figure:GetAttribute(SINCE)
 	local from = if marked and typeof(since) == "number" then since elseif whole then startedAt else startedAt - theme.loopFrom
@@ -126,9 +133,40 @@ function SetTheme.load()
 	end
 end
 
--- Whether a set's theme is playing on anybody near.
+-- Whether a set's theme is playing that this player hears: the game's own music makes room for it. (Until 2026-12-28 anybody's
+-- theme anywhere took everybody's music away.)
 function SetTheme.isPlaying(): boolean
-	return next(playing) ~= nil
+	local camera = Workspace.CurrentCamera
+	for _, now in pairs(playing) do
+		if camera == nil or (now.root.Position - camera.CFrame.Position).Magnitude < now.reach * 0.6 then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whoever is marked without a move (a lifter at a gym rack): their theme starts with the mark.
+function SetTheme.watch()
+	local function character(figure: Model)
+		local function look()
+			local since = figure:GetAttribute(SINCE)
+			if figure:GetAttribute(IN_GYM) == true and typeof(since) == "number" and typeof(figure:GetAttribute(MARK)) == "string" then
+				SetTheme.keep(figure, nil, since, 0, true)
+			end
+		end
+		figure:GetAttributeChangedSignal(MARK):Connect(look)
+		look()
+	end
+	local function player(one: Player)
+		one.CharacterAdded:Connect(character)
+		if one.Character then
+			character(one.Character)
+		end
+	end
+	Players.PlayerAdded:Connect(player)
+	for _, one in ipairs(Players:GetPlayers()) do
+		player(one)
+	end
 end
 
 return SetTheme

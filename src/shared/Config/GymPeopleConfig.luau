@@ -59,6 +59,7 @@ export type Person = {
 	asks: { { ask: string, answer: string } }?, -- two at most: a talk shows three answers, the last is "Bye."
 }
 
+local CampusConfig = require(script.Parent:WaitForChild("CampusConfig"))
 local KitchenConfig = require(script.Parent:WaitForChild("KitchenConfig"))
 
 local GymPeopleConfig = {}
@@ -116,10 +117,17 @@ end
 
 -- Places outside the gym's rooms: `at` = the floor there, `inward` = the way "+d" goes. `label` for the QUESTS menu, `where` for
 -- the admin panel. Whoever is there is always sent to every player (GymPeople), so the QUESTS menu can show their face.
+local beach = CampusConfig.StrongmanBeach
+local beachOut = Vector3.new(math.sin(math.rad(beach.angle)), 0, math.cos(math.rad(beach.angle)))
+local beachAt = CampusConfig.Ring.centre + beachOut * beach.radius
+beachAt = Vector3.new(beachAt.X, CampusConfig.Ground.heights.sand, beachAt.Z)
+
 GymPeopleConfig.Places = {
 	WChews = { at = (KitchenConfig.HallOrigin * KitchenConfig.planSpot(0, -100)).Position, inward = Vector3.zAxis, label = "W CHEWS", where = "W Chews, at a table" },
 	-- (the glass hall in the middle of the park, CommunityCentreConfig: the middle of its atrium, facing the doors)
 	Plaza = { at = Vector3.new(0, 0.18, -191), inward = -Vector3.zAxis, label = "THE PLAZA", where = "Inside the plaza" },
+	-- (the strongman bay: `a` across, `d` toward the sea, as in CampusConfig.StrongmanBeach.equipment)
+	StrongmanBeach = { at = beachAt, inward = beachOut, label = "STRONGMAN BEACH", where = "Strongman beach, at the atlas stones" },
 } :: { [string]: { at: Vector3, inward: Vector3, label: string, where: string } }
 
 GymPeopleConfig.People = {
@@ -378,14 +386,11 @@ GymPeopleConfig.People = {
 	},
 	{
 		-- The Warrior Queen set's own person: BRUNHILD, the queen of the old poem. A wine red training dress, a golden braid, her own
-		-- crown. She presses the stone twelve men could not carry on one hand, and is bored (References/Brunhild Study.md).
-		id = "Brunhild", name = "Brunhild", room = "Plaza", a = 0, d = 0, facing = "-d", activity = "QueenStone",
+		-- crown. On the strongman beach, at the end of the row of atlas stones (user 2026-12-28): she lifts the stone twelve men could
+		-- not carry off the sand and over her head, holds it on one hand, and is bored (References/Brunhild Study.md; GymPeopleMoves).
+		id = "Brunhild", name = "Brunhild", room = "StrongmanBeach", a = -23, d = 17, facing = "-d", activity = "QueenStone",
 		lays = {
-			{ item = "QueenStone", a = 4.6, d = 1.6, y = 1.55, facing = "+a", scale = 0.70, solid = Vector3.new(3, 3, 3) },
-			{ item = "QueenStone", a = -4.4, d = 2.4, y = 0.78, facing = "-d", scale = 0.36 },
-		},
-		holds = {
-			{ hand = "Right", item = "QueenStone", scale = 0.52, at = CFrame.new(-0.17, -0.12, 0) * CFrame.Angles(0, 0, math.rad(90)) },
+			{ item = "QueenStone", a = -23, d = 15.05, y = 1.26, facing = "-d", scale = 0.55, solid = Vector3.new(2.2, 2.4, 2.2) },
 		},
 		staff = { outfit = "QueenDress", props = { "QueenBraid", "QueenLocks", "QueenCrown" } },
 		skin = rgb(244, 204, 172), looks = { face = "rbxassetid://81121387532522" },

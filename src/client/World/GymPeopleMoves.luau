@@ -729,38 +729,186 @@ function MOVES.CloudFeast(figure, t, pose)
 end
 
 --[[
-	BRUNHILD AND HER STONE: the stone twelve men could not carry, on the flat of one hand beside her head like a waiter's tray, the other
-	fist on her hip. She presses it slowly to a straight arm and lets it down again, looks at nobody in particular, yawns behind her
-	free hand with it still up there, and goes on. (References/Brunhild Study.md: the poem's stone.)
+	BRUNHILD AND HER STONE, on the strongman beach beside the atlas stones (user 2026-12-28: "place her in the strongmen section ...
+	make her doing something"). She bends down to the stone twelve men could not carry, takes it off the sand into her lap, stands up
+	with it, presses it over her head, lets go with one hand and yawns behind it, brings it down again, drops it (the sand jumps),
+	claps the dust off her hands and looks round for somebody who is not boring. (References/Brunhild Study.md: the poem's stone.)
 ]]
-function MOVES.QueenStone(figure, t, pose)
-	local cycle = 16
-	local at = t % cycle
-	local up = 0
-	for _, moment in ipairs({ 0.3, 3.9, 7.5 }) do
-		up = math.max(up, smooth((at - moment) / 1.5) * smooth((moment + 3.5 - at) / 1.5))
+local STONE_CYCLE, STONE_DROPS, STONE_LANDS = 18, 12.45, 12.80
+local STONE_RADIUS = 1.31 -- (GymPeopleConfig lays it at scale 0.55)
+local STONE_THUD = "rbxassetid://91626447337542"
+local THUMP_HEARD = 85
+-- time; the stone's middle from her root (right, ahead, up; nil = where it lies); how far out on it the hands are (degrees from
+-- right under it); how far the hips go down and back; the lean at the hips and at the waist (degrees).
+type Key = { number }
+local STONE_KEYS: { Key } = {
+	{ 0.0, 0, 1.95, -1.79, 78, 0, 0, 0, 0 },
+	{ 1.3, 0, 1.95, -1.79, 78, 1.10, 0.62, 34, -24 },
+	{ 1.7, 0, 1.95, -1.79, 78, 1.10, 0.62, 34, -24 },
+	{ 2.7, 0, 1.62, -0.45, 74, 0.62, 0.40, 16, -8 },
+	{ 3.4, 0, 1.76, 0.36, 66, 0.04, 0.05, -2, 6 },
+	{ 3.9, 0, 1.76, 0.12, 62, 0.30, 0.06, 0, 5 },
+	{ 4.4, 0, 1.86, 1.95, 48, 0.02, 0, 0, 9 },
+	{ 5.0, 0, 0.30, 3.62, 36, 0, 0, 0, 2 },
+	{ 5.6, 0, 0.30, 3.62, 36, 0, 0, 0, 2 },
+	{ 6.4, 0.86, 0.14, 3.86, 4, 0, 0, 0, 1 },
+	{ 10.0, 0.86, 0.14, 3.86, 4, 0, 0, 0, 1 },
+	{ 10.8, 0, 0.30, 3.62, 36, 0, 0, 0, 2 },
+	{ 11.0, 0, 0.30, 3.62, 36, 0, 0, 0, 2 },
+	{ 11.6, 0, 1.86, 1.95, 50, 0.08, 0, 0, 7 },
+	{ 12.1, 0, 1.80, 0.62, 68, 0.22, 0.06, 2, 2 },
+	{ 12.45, 0, 1.95, 0.40, 76, 0.18, 0.10, 6, -5 },
+	{ 13.2, 0, 1.95, -1.79, 78, 0, 0, 0, 0 },
+	{ 18.0, 0, 1.95, -1.79, 78, 0, 0, 0, 0 },
+}
+-- The value of column `i` at `at`: a smooth line through the keys that never overshoots them, so a hold is really still.
+local function onLine(keys: { Key }, at: number, i: number): number
+	local k = 1
+	while k < #keys - 1 and at >= keys[k + 1][1] do
+		k += 1
 	end
-	local yawn = during(t, cycle, 11.4, 14.6, 0.8)
-	up = math.max(up, 0.55 * during(t, cycle, 10.9, 15.6, 1.2))
-	local look = math.sin(t * 0.55) * (1 - yawn)
-	pose({ Waist = V(1 + 2 * yawn, 5 * look, 3.5 - 2 * up), Neck = V(1 + 7 * yawn, 16 * look - 6, -3), RS = V(0, 0, 0), RE = V(0, 0, 0) })
+	local function slope(n: number): number
+		local a, b, c = keys[n - 1], keys[n], keys[n + 1]
+		if a == nil or c == nil then
+			return 0
+		end
+		local before, after = (b[i] - a[i]) / (b[1] - a[1]), (c[i] - b[i]) / (c[1] - b[1])
+		return if before * after <= 0 then 0 else 2 * before * after / (before + after)
+	end
+	local a, b = keys[k], keys[k + 1]
+	local long = b[1] - a[1]
+	local u = math.clamp((at - a[1]) / long, 0, 1)
+	local u2, u3 = u * u, u * u * u
+	return (2 * u3 - 3 * u2 + 1) * a[i] + (u3 - 2 * u2 + u) * long * slope(k) + (3 * u2 - 2 * u3) * b[i] + (u3 - u2) * long * slope(k + 1)
+end
+
+-- Where an ankle is while she just stands.
+local function ankleAtRest(figure: Figure, side: string): Vector3?
+	local at = figure.root.CFrame
+	for _, name in ipairs({ "Root", side .. "Hip", side .. "Knee", side .. "Ankle" }) do
+		local joint = figure.joints[name]
+		local a, b = joint and joint.Attachment0, joint and joint.Attachment1
+		if a == nil or b == nil then
+			return nil
+		end
+		at = at * a.CFrame
+		if name == side .. "Ankle" then
+			return at.Position
+		end
+		at = at * b.CFrame:Inverse()
+	end
+	return nil
+end
+
+-- Sand thrown up where the stone lands.
+local function sandJumps(at: Vector3)
+	local spot = Instance.new("Attachment")
+	spot.Name, spot.WorldPosition = "SandJump", at
+	spot.Parent = workspace.Terrain
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Color = ColorSequence.new(Color3.fromRGB(222, 200, 158))
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 2.4) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.5, 0.95), NumberRange.new(4, 9), Vector2.new(75, 75)
+	e.Drag, e.Acceleration, e.LightEmission, e.Rate = 3, V(0, -5, 0), 0, 0
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Parent = spot
+	e:Emit(22)
+	task.delay(1.5, function()
+		spot:Destroy()
+	end)
+end
+
+local stoneLanded: { [BasePart]: boolean } = {}
+function MOVES.QueenStone(figure, t, pose)
+	local at = t % STONE_CYCLE
+	local function now(i: number): number
+		return onLine(STONE_KEYS, at, i)
+	end
+	local root, joints = figure.root, figure.joints
 	local ahead, right = ways(figure)
-	local chest = ArmReach.chest(figure.root, figure.joints)
-	local head = ArmReach.head(figure.root, figure.joints)
+	local from = root.Position
+	-- the body: hips down and back, the feet where they stand, a little wider than at rest
+	local lift = during(t, STONE_CYCLE, 5.9, 10.4, 0.6) -- (one hand holds it)
+	local yawn = during(t, STONE_CYCLE, 7.3, 9.6, 0.7)
+	local clap = during(t, STONE_CYCLE, 13.2, 14.9, 0.45)
+	local proud = during(t, STONE_CYCLE, 14.9, 17.7, 0.6)
+	if joints.Root then
+		joints.Root.Transform = CFrame.new(0, -now(6), now(7)) * CFrame.Angles(math.rad(-now(8)), 0, 0)
+	end
+	for side, s in pairs({ Right = 1, Left = -1 }) do
+		local rest = ankleAtRest(figure, side)
+		if rest then
+			local toes = (ahead + right * s * 0.32).Unit
+			ArmReach.leg(root, joints, side, rest + right * s * 0.26, ahead + right * s * 0.85, toes, Vector3.yAxis)
+		end
+	end
+	local look = math.sin(t * 0.9) * proud
+	pose({ Waist = V(now(9) + 2 * yawn, 6 * look, -6 * lift), Neck = V(0.45 * now(8) + 6 * during(t, STONE_CYCLE, 4.2, 6.6, 0.6) + 7 * yawn
+		- 14 * clap - 0.3 * now(9), 24 * look, 4 * lift), RS = V(2, 0, 9), LS = V(2, 0, 9), RE = V(12, 0, 0), LE = V(12, 0, 0) })
+
+	-- the stone: with her hands, then on its own way down
+	local home = from + ahead * 1.95 + V(0, -1.79, 0)
+	local middle = from + right * now(2) + ahead * now(3) + V(0, now(4), 0)
+	if at > STONE_DROPS then
+		local held = STONE_KEYS[#STONE_KEYS - 2]
+		local u = math.clamp((at - STONE_DROPS) / (STONE_LANDS - STONE_DROPS), 0, 1)
+		middle = from + ahead * held[3] + V(0, held[4] + (-1.79 - held[4]) * u * u, 0)
+	elseif lift > 0 then
+		middle += V(0, 0.05 * math.sin(t * 1.4), 0) * lift
+	end
+	local kit = kitOf(figure, "QueenStone")
+	if kit then
+		moveKit(kit, CFrame.new(middle - home))
+	end
+	if at < STONE_DROPS then
+		stoneLanded[root] = false
+	elseif at > STONE_LANDS and at < STONE_LANDS + 0.4 and stoneLanded[root] == false then
+		stoneLanded[root] = true
+		workSound(root, STONE_THUD, 0.55, THUMP_HEARD, 0.86)
+		sandJumps(home - V(0, STONE_RADIUS - 0.1, 0))
+	end
+
+	local chest = ArmReach.chest(root, joints)
+	local head = ArmReach.head(root, joints)
 	if chest == nil or head == nil then
 		return
 	end
-	local sway = 0.03 * math.sin(t * 1.3)
-	local low = chest.Position + right * 2.18 + ahead * 0.12 + V(0, 0.82, 0)
-	local high = chest.Position + right * 1.78 + ahead * 0.05 + V(0, 2.02, 0)
-	ArmReach.place(figure.root, figure.joints, "Right", low:Lerp(high, up) + right * sway, right * 0.7 + DOWN - ahead * 0.15,
-		(right + ahead * 0.25).Unit, Vector3.yAxis)
-	-- (the free hand: a fist on the hip, then over the yawn)
-	local hip = chest.Position - right * 0.98 + ahead * 0.10 + V(0, -0.86, 0)
-	local mouth = head.Position + head.LookVector * 0.90 - head.UpVector * 0.30 - head.RightVector * 0.06
-	ArmReach.place(figure.root, figure.joints, "Left", hip:Lerp(mouth, yawn), -right * 1.4 - ahead * 0.55 + DOWN * (0.6 * yawn),
-		(right * (0.45 + 0.5 * yawn) + ahead * 0.35 * (1 - yawn) + DOWN * 0.75 * (1 - yawn) + V(0, 0.35 * yawn, 0)).Unit,
-		(right * 0.8 * (1 - yawn) - ahead * yawn + DOWN * 0.1).Unit)
+	local grip = smooth((at - 0.35) / 0.9) * smooth((12.95 - at) / 0.45)
+	local gripAt = if at > STONE_DROPS then from + ahead * 1.95 + V(0, 0.40, 0) else middle
+	local overhead = smooth((now(4) - 1.2) / 1.6)
+	for side, s in pairs({ Right = 1, Left = -1 }) do
+		local out = right * s
+		local share = if side == "Left" then grip * (1 - lift) else grip
+		if share > 0 then
+			local angle = math.rad(now(5))
+			-- (from the middle of the stone to the palm: out to the side, and under it; a little on her side of it)
+			local toward = (out * math.sin(angle) - V(0, math.cos(angle), 0) - ahead * 0.22 * (1 - lift)).Unit
+			local fingers = (ahead * 0.9 + V(0, -0.35, 0)):Lerp(-ahead * 0.25 + out * 0.9, overhead)
+			ArmReach.place(root, joints, side, gripAt + toward * (STONE_RADIUS + 0.13), out * 1.1 + DOWN * 0.7 - ahead * 0.35 * (1 - overhead),
+				fingers, -toward, share)
+		end
+		-- (the free hand: a fist on the hip, then over the yawn)
+		if side == "Left" and lift > 0 then
+			local hip = chest.Position - right * 0.98 + ahead * 0.10 + V(0, -0.86, 0)
+			local mouth = head.Position + head.LookVector * 0.90 - head.UpVector * 0.30 - head.RightVector * 0.06
+			ArmReach.place(root, joints, "Left", hip:Lerp(mouth, yawn), -right * 1.4 - ahead * 0.55 + DOWN * (0.6 * yawn),
+				(right * (0.45 + 0.5 * yawn) + ahead * 0.35 * (1 - yawn) + DOWN * 0.75 * (1 - yawn) + V(0, 0.35 * yawn, 0)).Unit,
+				(right * 0.8 * (1 - yawn) - ahead * yawn + DOWN * 0.1).Unit, lift)
+		end
+		if clap > 0 then
+			-- (the dust off the hands: palm against palm, one up while the other goes down)
+			local beat = math.sin(t * 11)
+			local apart = 0.13 + 0.16 * math.max(0, math.cos(t * 11))
+			ArmReach.place(root, joints, side, chest.Position + ahead * 1.35 + out * apart + V(0, -0.12 + 0.16 * s * beat, 0), out + DOWN * 0.8,
+				(ahead * 0.75 + V(0, 0.65, 0)).Unit, -out, clap)
+		end
+		if proud > 0 then
+			ArmReach.place(root, joints, side, chest.Position + out * 0.98 + ahead * 0.10 + V(0, -0.86, 0), out * 1.4 - ahead * 0.55,
+				(-out * 0.45 + ahead * 0.35 + DOWN * 0.75).Unit, (-out * 0.8 + DOWN * 0.1).Unit, proud)
+		end
+	end
 end
 
 -- At the microphone in the Media Room: talks with one hand, the other on his headphones; leans in; listens and nods; laughs.

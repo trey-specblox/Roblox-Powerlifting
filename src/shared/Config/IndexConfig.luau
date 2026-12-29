@@ -266,7 +266,7 @@ local LIFTS: Page = {
 		},
 		{
 			name = "OVER THE LIMIT",
-			text = "At a meet you can try far more than your Competition Number. A good lift past the limit counts for your total and pays extra coins, but it does not raise your Competition Number.",
+			text = "At a meet you can try far more than your Competition Number, but the games get much harder with every step. A good lift past the limit counts for your total and pays extra coins, but it does not raise your Competition Number.",
 			facts = {
 				fact("THE LIMIT", percent(LiftAttemptConfig.MaximumAttemptPercent) .. " of your number"),
 				fact("MOST YOU CAN TRY", percent(LiftAttemptConfig.MeetCeilingPercent) .. " of your number"),
@@ -323,12 +323,12 @@ local STRENGTH: Page = {
 		},
 		{
 			name = "BODYWEIGHT",
-			text = "What your lifter weighs. Set a goal on the STATS screen: stay the same, or move to another weight class. Your weight only changes while you get stronger at the racks.",
+			text = "What your lifter weighs. Hold E at a rack and pick a class: your weight moves toward it the whole time you train there. Pick STAY to keep the weight you have.",
 			facts = {
 				fact("YOU START AT", string.format("%d kg", StartingValuesConfig.BodyweightKg)),
-				fact("CHANGES UP TO", short(BodyweightConfig.KgPerFullTrainingDay) .. " kg a day"),
+				fact("MOVES", short(BodyweightConfig.KgPerHour) .. " kg an hour at a rack"),
 			},
-			where = "STATS button, then GOAL",
+			where = "A rack's menu, or STATS, then GOAL",
 		},
 		{
 			name = "WEIGHT CLASSES",
@@ -724,7 +724,7 @@ local GEAR: Page = {
 				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
 				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
 			},
-			where = "Brunhild, inside the plaza building",
+			where = "Brunhild, on the strongman beach at the atlas stones",
 			icon = CelebrationConfig.byId.TheQueensStone.picture, -- (not the gear: that is a secret)
 		},
 		{
@@ -763,10 +763,10 @@ local GEAR: Page = {
 			icon = ICONS.belt_black,
 		},
 		{
-			name = "KNEE SLEEVES AND WRAPS",
-			text = "Sleeves keep your knees warm and tight. Wraps are long bands wound around the knees. You can wear one or the other, not both.",
+			name = "KNEE SLEEVES",
+			text = "Tight sleeves that keep your knees warm and help you out of the bottom of a squat.",
 			facts = { fact("HELPS", "Squat") },
-			where = "Knee crates, at the Shop",
+			where = "Knee Sleeve Crate, at the Shop",
 			icon = ICONS.sleeves_black,
 		},
 		{
@@ -948,7 +948,7 @@ local FOOD: Page = {
 		{
 			name = "COOK SKIP",
 			text = "Finishes the food that is cooking right now, whatever time is left. The boost still lasts as long as the full cook. Tell the Chef to skip the wait to use one.",
-			where = "Do a job for Marlo in the cafe",
+			where = "The battle pass",
 		},
 		{
 			name = "LUCK",
@@ -1129,13 +1129,13 @@ local CAMPUS: Page = {
 		},
 		{
 			name = "HERCULES HOLD",
-			text = "Hold up two falling columns by hitting one timing check after another. They never stop, and one miss ends it. The longest holds go on the board. Just for glory.",
+			text = "Hold up two falling columns by hitting one timing check after another. They never stop, and one miss ends it. The longest holds go on the board. Just for glory. Brunhild lifts her stone next to it.",
 			facts = { fact("BOARD", string.format("Top %d", HerculesHoldConfig.Leaderboard.TopCount)) },
 			where = "Strongman Beach",
 		},
 		{
 			name = "COMMUNITY CENTER",
-			text = "The plaza: the big glass hall in the middle of the park. Sofas, a juice bar and lots of seats, a good place to meet up with friends. Brunhild trains in here with her stones.",
+			text = "The plaza: the big glass hall in the middle of the park. Sofas, a juice bar and lots of seats, a good place to meet up with friends.",
 			where = "The middle of the circle",
 		},
 		{

@@ -532,8 +532,8 @@ function InventoryMenu.start()
 				-- the rare strongman's Stat Gain Boosters (GAME_DESIGN §45)
 				local spec = RareStrongmanConfig.booster(item.booster)
 				if spec then
-					table.insert(list, { key = "item:" .. id, category = "BOOSTS", name = string.format("%s  %d MIN", spec.name,
-						item.minutes or 0), colour = spec.colour, qty = item.qty, item = item, itemId = id,
+					table.insert(list, { key = "item:" .. id, category = "BOOSTS", name = string.format("%s  %s", spec.name,
+						RareStrongmanConfig.lengthText(item.minutes)), colour = spec.colour, qty = item.qty, item = item, itemId = id,
 						rank = 2500 + spec.percent + (item.minutes or 0) / 100 })
 				end
 			elseif item.type == "Medal" or item.type == "Trophy" then
@@ -870,8 +870,8 @@ function InventoryMenu.start()
 			end
 		elseif entry.item and entry.item.type == "Booster" and entry.itemId then
 			local spec = RareStrongmanConfig.booster(entry.item.booster)
-			descSub.Text = string.format("+%d%% STATS FROM RACKS AND MEETS  ·  %d MIN", if spec then spec.percent else 0,
-				entry.item.minutes or 0)
+			descSub.Text = string.format("+%d%% STATS FROM RACKS AND MEETS  ·  %s", if spec then spec.percent else 0,
+				RareStrongmanConfig.lengthText(entry.item.minutes))
 			descBody.Text = "From the rare strongman's bag. Drink it, then train or compete: your Competition Number and technique go up faster "
 				.. "while it runs. One at a time: the same size adds its time, a bigger one replaces a smaller."
 			primary.Visible = true

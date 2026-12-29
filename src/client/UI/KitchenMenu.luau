@@ -468,7 +468,7 @@ function KitchenMenu.start()
 			if steaks >= 1 and view.readyIn > 0 then
 				say(string.format("Your %s %s on the pan. Ready in %s.", string.lower(steaksText(steaks, kind)),
 					if steaks == 1 then "is" else "are", KitchenConfig.clockText(view.readyIn)))
-				while true do
+				do
 					local choice = ask({
 						{ text = "Skip the wait", value = "Skip" },
 						{ text = if kind == "Meal" then "Steaks?" else "Meet meals?", value = "Other" },
@@ -480,13 +480,13 @@ function KitchenMenu.start()
 						-- A cook skip won from the people in the gym (GymQuestConfig, user 2026-12-23).
 						local left = if typeof(view.skips) == "number" then view.skips else 0
 						if left < 1 then
-							say("You need a cook skip for that. Marlo at the gym cafe hands them out if you do him a favour.")
-							continue
+							say("You need a cook skip for that. You can win them on the battle pass.")
+							return
 						end
 						say(string.format("You have %d cook %s. Use one and it's done right now?", left, if left == 1 then "skip" else "skips"))
 						if ask({ { text = "Use a cook skip", value = "Yes" }, { text = "I'll wait.", value = "No" } }) ~= "Yes" then
 							say("Good things take time.")
-							continue
+							return
 						end
 						local sent, answer = pcall(function()
 							return remotes.skip:InvokeServer()
@@ -533,7 +533,7 @@ function KitchenMenu.start()
 				end
 			else
 				say("What are we cooking? Steaks give you more stats from rack training. Meet meals give you more stats from meets.")
-				while true do
+				do
 					local choice = ask({
 						{ text = "Steaks: more stats from racks", value = "Steaks" },
 						{ text = "Meet meals: more stats from meets", value = "Meals" },
@@ -544,11 +544,11 @@ function KitchenMenu.start()
 					elseif choice == "Steaks" then
 						say("Eat it, then train at a rack: your Competition Number and technique go up faster! How many?")
 						wants = "Steak"
-						return
+						return true
 					else
 						say("Eat it, then compete: your good lifts raise your Competition Number and technique more! How many?")
 						wants = "Meal"
-						return
+						return true
 					end
 				end
 			end

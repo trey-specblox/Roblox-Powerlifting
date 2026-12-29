@@ -6,8 +6,10 @@
 	Every gain on screen (GAME_DESIGN §40.1, user 2026-11-19: "gains as a whole should be on a screen gain display.
 	Any sort of gains"). Two parts, both only on this player's own screen (memory: no screen clutter):
 
-		SESSION GAINS   a small panel on the right edge: one row per thing that grew since you joined (SQUAT, BENCH
-		                SCALE, BAR PATH...), counting up with a little pop each time. Rack training adds about 0.004 kg
+		STATS GAINED    a small panel on the right edge: one row per thing that grew, from ONE source at a time, named in
+		                its title (FROM THE RACKS, FROM YOUR MEET, FROM YOUR QUEST). Another source starts a new list
+		                (user 2026-12-28: a meet's rows came back up during rack training, as if the rack had raised
+		                the meet best). A meet best is the weight lifted, without a "+". Counting up with a little pop each time. Rack training adds about 0.004 kg
 		                every 10 s, so small totals show three decimals and visibly move on every tick. The panel fades
 		                out HIDE_AFTER seconds after the last gain and comes back with the next one.
 		Floating pops   big outlined numbers in the lift's colour rising just left of the panel: training pops
@@ -56,6 +58,14 @@ local POP_HEIGHT = 66
 local POP_GAP_SHARE = 0.3
 local GREEN = Color3.fromRGB(96, 220, 120)
 
+-- The list's title for each source.
+local TITLES: { [string]: string } = {
+	Training = "GAINED FROM THE RACKS",
+	Meet = "GAINED FROM YOUR MEET",
+	MockMeet = "YOUR MOCK MEET",
+	Quest = "GAINED FROM YOUR QUEST",
+}
+
 local started = false
 
 type Row = {
@@ -65,14 +75,16 @@ type Row = {
 	shown: NumberValue,
 	total: number,
 	unit: string,
+	plus: boolean,
 	popped: number,
 	lastAt: number,
 }
 
 -- "+0.347 kg", "+2.50 kg", "+12.5 kg"; technique (no unit) "+0.84".
-local function amountText(amount: number, unit: string): string
-	local decimals = if amount < 1 then 3 elseif amount < 10 then 2 else 1
-	local number = string.format("+%." .. decimals .. "f", amount)
+-- (`plus` false: a meet best, the weight itself, "182.5 kg")
+local function amountText(amount: number, unit: string, plus: boolean?): string
+	local decimals = if plus == false then 1 elseif amount < 1 then 3 elseif amount < 10 then 2 else 1
+	local number = (if plus == false then "" else "+") .. string.format("%." .. decimals .. "f", amount)
 	return if unit ~= "" then number .. " " .. unit else number
 end
 
@@ -160,6 +172,7 @@ function GainDisplay.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local rows: { [string]: Row } = {}
+	local listSource = ""
 	local order = 0
 	local lastGainAt = -math.huge
 
@@ -232,9 +245,10 @@ function GainDisplay.start()
 		amount.TextWrapped = false
 		local shown = Instance.new("NumberValue")
 		local row: Row = { frame = frame, amount = amount, scale = scale, shown = shown, total = 0, unit = gain.unit,
+			plus = gain.kind ~= "Scale",
 			popped = 0, lastAt = os.clock() }
 		shown.Changed:Connect(function(value)
-			amount.Text = amountText(value, row.unit)
+			amount.Text = amountText(value, row.unit, row.plus)
 		end)
 		rows[key] = row
 		resize()
@@ -326,6 +340,15 @@ function GainDisplay.start()
 			return
 		end
 		local training = news.source == "Training"
+		-- (a coach's quest is finished by the meet: its row joins the meet's)
+		if news.source ~= listSource and not (news.source == "Quest" and listSource == "Meet") then
+			listSource = news.source
+			for key, row in pairs(rows) do
+				row.frame:Destroy()
+				rows[key] = nil
+			end
+			title.Text = TITLES[news.source] or "STATS GAINED"
+		end
 		local anyGain = false
 		for _, gain in ipairs(news.gains) do
 			if not isGain(gain) then
@@ -334,7 +357,7 @@ function GainDisplay.start()
 			anyGain = true
 			local key = gain.kind .. ":" .. gain.stat
 			local row = rowFor(key, gain)
-			row.total += gain.amount
+			row.total = if row.plus then row.total + gain.amount else gain.amount
 			row.lastAt = os.clock()
 			TweenService:Create(row.shown, TweenInfo.new(COUNT_SECONDS, Enum.EasingStyle.Quad), { Value = row.total }):Play()
 			row.scale.Scale = 1.12
@@ -357,7 +380,7 @@ function GainDisplay.start()
 			else
 				row.popped = math.floor(row.total / step + 1e-9)
 				task.spawn(queuePop, function()
-					pop(amountText(gain.amount, gain.unit), gain.label, colour)
+					pop(amountText(gain.amount, gain.unit, row.plus), gain.label, colour)
 				end)
 			end
 		end

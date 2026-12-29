@@ -474,7 +474,7 @@ end
 -- person: which of the three REFEREES (nil = the next one round).
 -- handsOnThighs: seated, the hands rest on the thighs.
 export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: string?, person: number?,
-	handsOnThighs: boolean? }
+	handsOnThighs: boolean?, first: boolean? }
 --[[
 	Seats a figure's name tag just above the top of the figure (its head, hair or hat), with the tag's BOTTOM edge there
 	at every distance (user 2026-11-21: "fix the ui sinking inside the chef, and not staying on top of the character ...
@@ -803,6 +803,9 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	-- The cartoon body (§38.1: staff get the same bodies; open hands when talking or relaxed, user 2026-11-12), in
 	-- their outfit's colours: a tee, joggers, dark sneakers. The referees: the muscle body in the suit.
+	if (look and look.first) or parent:GetAttribute(ClothesConfig.FirstAttribute) == true then
+		figure:SetAttribute(ClothesConfig.FirstAttribute, true)
+	end
 	local suited = person ~= nil and LifterBodyService.prepareStaff(figure, LifterBuild.BuildRules.Spotter, REFEREE_STAFF)
 	if suited then
 		figure:SetAttribute(ARMS_ON_THIGHS, true)
@@ -1121,6 +1124,9 @@ local SPOTTER_LOOKS: { PersonLooks } = {
 function MeetFigures.buildSpotter(parent: Instance, skin: Color3, at: Vector3, watching: Vector3, index: number?): Model?
 	local look = SPOTTER_LOOKS[((index or 1) - 1) % #SPOTTER_LOOKS + 1]
 	local strong = MeetFigures.person(parent, "Spotter", skin, look, at, watching - at, nil, function(figure: Model): boolean
+		if parent:GetAttribute(ClothesConfig.FirstAttribute) == true then
+			figure:SetAttribute(ClothesConfig.FirstAttribute, true)
+		end
 		return LifterBodyService.prepareMember(figure, LifterBuild.BuildRules.Spotter, SPOTTER_CLASS, SPOTTER_LEVEL, SPOTTER_WEARS :: any)
 	end)
 	if strong then

@@ -59,6 +59,8 @@ export type ModifierContext = {
 	competitionScaleKg: number?,
 	-- The lift's Competition Number, in kg (NewLifterHelp).
 	competitionNumberKg: number?,
+	-- The lifter's weight class, as ReferenceRecordConfig names it (HeavyBar).
+	classLabel: string?,
 }
 
 -- (context) -> modifiers contributed by this source

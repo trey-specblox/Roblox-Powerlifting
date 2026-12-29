@@ -589,7 +589,7 @@ function MeetChooser.build(parent: GuiObject, handlers: Handlers): Chooser
 			ui.unit.Text = if row.kg and not TOUCH then "KG" else ""
 			ui.unit.TextColor3 = ui.kg.TextColor3
 			if row.kg then
-				local level, word = MeetChoiceMath.hardness(row.kg, cn)
+				local level, word = MeetChoiceMath.hardness(row.kg, cn, state.lift, state.classLabel)
 				ui.meter.set(level, if locked then "TOO HEAVY" else word, on)
 			else
 				ui.meter.set(1, "NO RISK", on)

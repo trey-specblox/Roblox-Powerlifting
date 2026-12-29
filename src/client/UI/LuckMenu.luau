@@ -794,7 +794,7 @@ function LuckMenu.start()
 			else
 				say("You want another spin? Beat me at my game first.")
 			end
-			while true do
+			do
 				local choice = ask({
 					{ text = "Spin the wheel", value = "Wheel" },
 					{ text = "Play the shuffle", value = "Shuffle" },
@@ -810,7 +810,7 @@ function LuckMenu.start()
 				else
 					say("Three cloches, one steak. Keep your eyes on it. Find it in ten seconds and you win a spin.")
 					wants = "Shuffle"
-					return
+					return true
 				end
 			end
 		end)

@@ -29,7 +29,7 @@ export type Gain = {
 	lift: string,
 	-- The name shown: "SQUAT", "SQUAT SCALE", "BAR PATH".
 	label: string,
-	-- How much it grew, in `unit`. Always above zero.
+	-- How much it grew, in `unit`; for a meet best ("Scale") the new best itself. Always above zero.
 	amount: number,
 	-- "kg" for Strength and Scale, "" for technique (its 0-100 value, as the STATS screen shows it).
 	unit: string,

@@ -94,6 +94,7 @@ local handsModel: Model? = nil
 local handsTried = false
 local redress: ((Player) -> ())? = nil
 local lastAsked: { [Player]: number } = {}
+local UNDRESSED_LOOK_SECONDS, UNDRESSED_LOOKS = 3, 4
 
 -- (defined further down)
 local swapBody: (Model, string, string, MuscleBody.Templates?) -> boolean
@@ -417,9 +418,10 @@ function LifterBodyService.getPreview(player: Player): { classKg: number, levels
 end
 
 -- The player's muscle levels (squat, deadlift, bench; each 0..1): each lift's PP (LifterBuild.liftProximity) over
--- ClothesConfig.MuscleFullAtPP. In Studio the workspace attribute ClothesConfig.MuscleStatsAttribute picks them.
-function LifterBodyService.muscleLevels(player: Player): (number, number, number)
-	local shown = preview[player] or DreamBody.of(player)
+-- ClothesConfig.MuscleFullAtPP. In Studio the workspace attribute ClothesConfig.MuscleStatsAttribute picks them. `own`: their
+-- real ones, also while they dream of their future self.
+function LifterBodyService.muscleLevels(player: Player, own: boolean?): (number, number, number)
+	local shown = preview[player] or (if own then nil else DreamBody.of(player))
 	if shown then
 		return shown.levels.X, shown.levels.Y, shown.levels.Z
 	end
@@ -482,8 +484,8 @@ end
 
 -- The weight class the player's muscle body is sized for (GAME_DESIGN §38.2): its kg (59, 66 ... 120; 120+ = 120). In
 -- Studio the workspace attribute ClothesConfig.MuscleClassAttribute (a number) picks one.
-function LifterBodyService.muscleClass(player: Player): number
-	local shown = preview[player] or DreamBody.of(player)
+function LifterBodyService.muscleClass(player: Player, own: boolean?): number
+	local shown = preview[player] or (if own then nil else DreamBody.of(player))
 	if shown then
 		return shown.classKg
 	end
@@ -564,8 +566,10 @@ end
 	no respawn, no camera reset); only its body pieces are swapped for the body its lifts and weight class call for now
 	(swapBody uses Humanoid:ReplaceBodyPartR15 and rebuilds the joints), then its clothes and gear are fitted again
 	(the redress callback: GearService). Returns whether it grew. Yields while a body is built for the first time.
+	`newClothes`: the clothes change with the body, so today's are not made for the new one (waking from the dream made the
+	Golden King's whole set for a beginner's body first, and threw it away: 6 to 16 s, 2026-12-28).
 ]]
-function LifterBodyService.regrow(player: Player): boolean
+function LifterBodyService.regrow(player: Player, newClothes: boolean?): boolean
 	local character = player.Character
 	if character == nil or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true
 		or not LifterBodyService.muscleEnabled() then
@@ -585,7 +589,9 @@ function LifterBodyService.regrow(player: Player): boolean
 	--  fit takes seconds, and between the swap and its clothes the body is kept out of sight on every screen
 	--  (MuscleWear, user 2026-12-22: never seen half dressed). Made ahead, that is only the moment the new pieces take
 	--  to draw.)
-	MuscleWear.warm(character, muscle, classKg)
+	if not newClothes then
+		MuscleWear.warm(character, muscle, classKg)
+	end
 	if player.Character ~= character or character.Parent == nil then
 		return false
 	end
@@ -616,7 +622,14 @@ function LifterBodyService.prepareFigure(figure: Model, build: string, outfit: {
 	-- own outfit is made for this body. Falls back to his cartoon body if the muscle body cannot be made.
 	local coachSpec = CoachBodyConfig.Bodies[build]
 	if coachSpec and CoachBodyConfig.Enabled and MuscleBody.available() and not LifterBodyService.hasBody(figure) then
-		local own = MuscleBody.coachTemplates(build)
+		local first = figure:GetAttribute(ClothesConfig.FirstAttribute) == true
+		if first then
+			MuscleBody.rush()
+		end
+		local own = MuscleBody.coachTemplates(build, first) -- (it never throws)
+		if first then
+			MuscleBody.rushDone()
+		end
 		if own and swapBody(figure, build, figure.Name, own) then
 			local wear = coachSpec.wear
 			local want = { cut = wear.cut, main = wear.main, panel = wear.panel, piping = wear.piping, belt = wear.belt,
@@ -709,7 +722,7 @@ function LifterBodyService.prepareMember(figure: Model, build: string, classKg: 
 	if not (LifterBodyService.enabled() and LifterBodyService.muscleEnabled()) or LifterBodyService.hasBody(figure) then
 		return false
 	end
-	local muscle = MuscleBody.templatesFor(level, level, level, classKg)
+	local muscle = MuscleBody.templatesFor(level, level, level, classKg, nil, nil, nil, figure:GetAttribute(ClothesConfig.FirstAttribute) == true)
 	if muscle == nil or not swapBody(figure, build, figure.Name, muscle) then
 		return false
 	end
@@ -1319,6 +1332,55 @@ function LifterBodyService.makeAhead(player: Player, worn: { [string]: string })
 	end
 end
 
+--[[
+	A stand-in of the player as they really are (their own body, the clothes and gear of their save), put into `holder` and dressed
+	there, while they themselves still wear the dream's body: the waking-up scene has it at once (client World/DreamScene), and the
+	body and clothes it needed are ready for regrow. Nil when it could not be made. Yields.
+]]
+function LifterBodyService.ownFigure(player: Player, holder: Instance): Model?
+	local character = player.Character
+	local build = character and character:GetAttribute(ClothesConfig.BodyAttribute .. "Build")
+	if character == nil or typeof(build) ~= "string" or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
+		return nil
+	end
+	local squat, deadlift, bench = LifterBodyService.muscleLevels(player, true)
+	local muscle = MuscleBody.templatesFor(squat, deadlift, bench, LifterBodyService.muscleClass(player, true))
+	if muscle == nil or player.Character ~= character or holder.Parent == nil then
+		return nil
+	end
+	local was = character.Archivable
+	character.Archivable = true
+	local figure = character:Clone()
+	character.Archivable = was
+	for _, d in ipairs(figure:GetDescendants()) do
+		if d.Name == ClothesConfig.FolderName or d.Name == ClothesConfig.OldFolderName or d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("BillboardGui")
+			or d:IsA("ProximityPrompt") or d:IsA("ForceField") or d:IsA("Tool") then
+			d:Destroy()
+		end
+	end
+	figure.Name = "Self"
+	if not swapBody(figure, build, player.Name, muscle) then
+		figure:Destroy()
+		return nil
+	end
+	figure:SetAttribute(ClothesConfig.BareAttribute, true)
+	figure.Parent = holder
+	local want = muscleWant(player, figure, if PlayerDataService.getGearOn(player) == false then {} else PlayerDataService.getWorn(player) or {})
+	if GearSkinConfig.hasModes(want.skins) then
+		want = matchShirt(inMode(want, nil))
+	end
+	for _ = 1, 3 do
+		if MuscleWear.dress(figure, want) then
+			return figure
+		elseif figure.Parent == nil then
+			return nil
+		end
+		task.wait(1)
+	end
+	figure:Destroy()
+	return nil
+end
+
 -- GearService hands over its dressing (worn gear, then these clothes), so a change here redresses the whole character.
 function LifterBodyService.setRedress(callback: (Player) -> ())
 	redress = callback
@@ -1359,18 +1421,34 @@ function LifterBodyService.start()
 		return ok, if not ok then "Your save hasn't loaded yet." elseif on then "Gear on." else "Gear off.", viewFor(player)
 	end
 	-- Pieces that never reached somebody's screen are made anew (MuscleWear.again). Looks only.
-	local lastMissing: { [Player]: number } = {}
+	-- (each figure on its own: with one question a second for all of them, a player's was thrown away when several figures' came
+	--  together, and he stood there without clothes)
+	local lastMissing: { [Player]: { [Instance]: number } } = {}
 	remotes.missing.OnServerEvent:Connect(function(player: Player, figure: any, names: any, isAhead: any)
+		if typeof(figure) ~= "Instance" or not figure:IsA("Model") or typeof(names) ~= "table" then
+			return
+		end
+		-- (the scenes' own figures wait in ReplicatedStorage: the lava's giant)
+		if not figure:IsDescendantOf(workspace) and not figure:IsDescendantOf(ReplicatedStorage) then
+			return
+		end
 		local now = os.clock()
-		if now - (lastMissing[player] or -math.huge) < 1 then
+		local mine = lastMissing[player]
+		if mine == nil then
+			mine = {}
+			lastMissing[player] = mine
+		end
+		for other, at in pairs(mine) do
+			if now - at > 1 then
+				mine[other] = nil
+			end
+		end
+		if mine[figure] then
 			return
 		end
-		lastMissing[player] = now
-		if typeof(figure) ~= "Instance" or not figure:IsA("Model") or not figure:IsDescendantOf(workspace) or typeof(names) ~= "table" then
-			return
-		end
+		mine[figure] = now
 		local asked: { string } = {}
-		for i = 1, 16 do
+		for i = 1, 20 do
 			local name = names[i]
 			if typeof(name) ~= "string" then
 				break
@@ -1408,6 +1486,29 @@ function LifterBodyService.start()
 	if LifterBodyService.enabled() then
 		task.spawn(getTemplates, ClothesConfig.DefaultBuild)
 	end
+	-- NEVER WITHOUT CLOTHES (user 2026-12-28): a lifter whose dressing failed (nothing on at all, look after look) is dressed again.
+	task.spawn(function()
+		local bare: { [Player]: number } = {}
+		while true do
+			task.wait(UNDRESSED_LOOK_SECONDS)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local character = player.Character
+				local without = character ~= nil and character:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true
+					and character:FindFirstChild(ClothesConfig.FolderName) == nil
+				bare[player] = if without then (bare[player] or 0) + 1 else nil
+				if (bare[player] or 0) >= UNDRESSED_LOOKS and redress then
+					bare[player] = nil
+					warn("[LifterBodyService] " .. player.Name .. " had no clothes on: dressed again")
+					redress(player)
+				end
+			end
+			for player in pairs(bare) do
+				if player.Parent == nil then
+					bare[player] = nil
+				end
+			end
+		end
+	end)
 end
 
 return LifterBodyService

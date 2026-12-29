@@ -43,8 +43,9 @@ function GainNews.strength(lift: string, kg: number): GainRemotes.Gain
 	return { kind = "Strength", stat = lift, lift = lift, label = string.upper(lift) .. " NUMBER", amount = kg, unit = "kg" }
 end
 
--- Competition Scale gained in `lift` (kg).
-function GainNews.scale(lift: string, kg: number): GainRemotes.Gain
+-- A new meet best in `lift`: `kg` is the weight lifted. (user 2026-12-28: "thats for ... when you lift at a meet and get a number
+-- why would a rack training increase it": only meets send this, and the screen shows the lifted weight, never a "+".)
+function GainNews.meetBest(lift: string, kg: number): GainRemotes.Gain
 	return { kind = "Scale", stat = lift, lift = lift, label = string.upper(lift) .. " MEET BEST", amount = kg, unit = "kg" }
 end
 

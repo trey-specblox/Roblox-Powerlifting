@@ -11,7 +11,7 @@
 		  "Browse the shop" prompt; holding it opens the client's menu
 		- GetShop answers the player's coins (read only)
 		- BuyCrate buys one crate (one per item: belt, wrist wraps, singlet, knee
-		  sleeves, knee wraps) after checking the crate, that the player is at the counter
+		  sleeves) after checking the crate, that the player is at the counter
 		  and has not asked too fast: the coins go and an unopened crate goes into the
 		  Inventory (user 2026-11-29); the price is the server's
 		- OpenCrateItem opens one of the player's unopened crates, anywhere: the roll is

@@ -12,7 +12,9 @@
 		the second           the three lights
 		the end              what a meet pays, and gym records
 
-	Once each. A lift that starts, or leaving, ends a page still open.
+	Once each. A lift that starts ends a page still open; it is told again at the next choice. Whoever leaves before the end's
+	pages hears them outside (UI/Tutorial asks for tellEnd; user 2026-12-28: "i just exited a meet and it skipped pass important
+	steps").
 ]]
 
 local Players = game:GetService("Players")
@@ -55,6 +57,20 @@ local function inHall(): boolean
 	return Players.LocalPlayer:GetAttribute(LocalMeetConfig.HallAttribute) ~= nil
 end
 
+local function play(lesson: string)
+	told[lesson] = true
+	CoachLesson.play(TutorialConfig.Lessons[lesson], nil, nil, nil, function()
+		told[lesson] = nil
+	end)
+end
+
+-- What a meet pays, stats and records: now, unless it has been told.
+function FirstMeetLesson.tellEnd()
+	if not told.MeetDone then
+		play("MeetDone")
+	end
+end
+
 -- Tells `lesson` once `panel` has been on the screen for a moment.
 local function tell(lesson: string, panel: string, most: number)
 	-- (the server sends a phase again whenever something in it changes)
@@ -79,8 +95,7 @@ local function tell(lesson: string, panel: string, most: number)
 		end
 		waiting = nil
 		if calm >= PANEL_SECONDS and not told[lesson] then
-			told[lesson] = true
-			CoachLesson.play(TutorialConfig.Lessons[lesson])
+			play(lesson)
 		end
 	end)
 end
@@ -92,9 +107,9 @@ function FirstMeetLesson.onState(state: any)
 	if state.phase == "WeighIn" then
 		table.clear(told)
 	elseif state.phase == "Choose" then
-		if state.attemptNumber == 1 and not told.MeetChoose then
+		if not told.MeetChoose then
 			tell("MeetChoose", "ChoosePanel", 20)
-		elseif state.attemptNumber == 2 then
+		elseif state.attemptNumber > 1 then
 			tell("MeetLights", "ChoosePanel", 20)
 		end
 	elseif state.phase == "Done" then

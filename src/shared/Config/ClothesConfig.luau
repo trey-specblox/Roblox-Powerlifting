@@ -183,6 +183,10 @@ ClothesConfig.AheadFolderName = "WearAhead"
 ClothesConfig.OutfitTag = "MuscleWearOutfit"
 ClothesConfig.FigureTag = "MuscleWearFigure"
 ClothesConfig.BareAttribute = "MuscleWearBare"
+-- Who a new player sees first (the Gym Owner, the staff of the dream's platform): on a figure, or on the folder a platform's staff
+-- goes in. The server makes their bodies and clothes along with the players' own, before anybody else's (MuscleBody.rush): made in
+-- turn with the forty others of a fresh server, they kept a new player on the loading screen for most of a minute (2026-12-28).
+ClothesConfig.FirstAttribute = "DressFirst"
 -- On a piece MuscleWearGate keeps out of sight on this screen: the Transparency it goes back to. Whoever changes such a
 -- piece meanwhile (HandShapeAnimator) changes this instead.
 ClothesConfig.HiddenWasAttribute = "MuscleWearWas"

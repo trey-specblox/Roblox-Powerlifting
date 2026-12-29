@@ -54,7 +54,7 @@ local ROWS = {
 	{ kind = "BAR", words = "BARS" },
 	{ kind = "GEAR", words = "CHRISTMAS\nGEAR" },
 }
-local ORDINARY = { Belt = "BELTS", WristWraps = "WRIST\nWRAPS", Singlet = "SINGLETS", KneeSleeves = "KNEE\nSLEEVES", KneeWraps = "KNEE\nWRAPS" }
+local ORDINARY = { Belt = "BELTS", WristWraps = "WRIST\nWRAPS", Singlet = "SINGLETS", KneeSleeves = "KNEE\nSLEEVES" }
 -- (the battle pass's gear crate picture)
 local GEAR_CRATE = BattlePassConfig.Icons.GearCrate
 local PLAIN = Color3.fromRGB(120, 140, 180)

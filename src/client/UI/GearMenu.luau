@@ -9,8 +9,7 @@
 	belt, knee sleeves, wrist wraps): what is worn, and a card for every owned
 	item in that slot (3D preview, name, WEAR or WORN), and TAKE OFF.
 
-	The rare suits go in these rows too: a squat or deadlift suit under SINGLET, a bench shirt in its own row, and knee wraps
-	under KNEE SLEEVES.
+	The rare suits go in these rows too: a squat or deadlift suit under SINGLET, a bench shirt in its own row.
 
 	Two pages (GAME_DESIGN §38.6, user 2026-11-12): GEAR (the slots, above) and CLOTHES (a shirt, a bottom and shoes,
 	each in any colour; ClothesRemotes), and the GEAR ON / GEAR OFF toggle at the top: gear on wears the slots and, with

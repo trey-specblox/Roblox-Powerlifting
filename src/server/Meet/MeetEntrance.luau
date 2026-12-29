@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local EntranceConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("EntranceConfig"))
+local CelebrationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local SetThemeConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("SetThemeConfig"))
 local MuscleMoveAnimations = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local MeetWalkPath = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("MeetWalkPath"))
@@ -25,6 +26,8 @@ local FADE_SECONDS = 0.2
 -- (client Meet/ActedMoves, Meet/FerryWalk)
 local MOVE, ARRIVED = "ActedMove", "ActedArrived"
 local THEME, THEME_SINCE = "SetTheme", "SetThemeSince"
+-- On top of them when it plays at a gym rack: faint, and only for those near (client Meet/SetTheme).
+local THEME_IN_GYM = "SetThemeInGym"
 local keepingTheme: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 local random = Random.new()
@@ -172,6 +175,24 @@ local THEME_MOST_SECONDS = 240
 function MeetEntrance.endTheme(character: Model?)
 	if character then
 		character:SetAttribute(THEME, nil)
+		character:SetAttribute(THEME_IN_GYM, nil)
+	end
+end
+-- At a gym rack (LocalMeetWarmUp `showsOff`): the theme of the set whose celebration or walk-out this lifter uses, faint, from the
+-- first lift until they leave the rack (`endTheme`).
+function MeetEntrance.gymTheme(character: Model?, celebrationId: string?, entranceId: string?)
+	if character == nil or character:GetAttribute(THEME) ~= nil then
+		return
+	end
+	local celebration = CelebrationConfig.byId[celebrationId or ""]
+	local entrance = EntranceConfig.get(entranceId or "")
+	for _, from in ipairs({ (celebration and celebration.from) or "", (entrance and entrance.from) or "" }) do
+		if SetThemeConfig.Themes[from] then
+			character:SetAttribute(THEME_IN_GYM, true)
+			character:SetAttribute(THEME_SINCE, Workspace:GetServerTimeNow())
+			character:SetAttribute(THEME, from)
+			return
+		end
 	end
 end
 function MeetEntrance.keepTheme(character: Model?, entrance: EntranceConfig.Entrance?, current: () -> boolean)

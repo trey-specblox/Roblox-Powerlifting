@@ -188,6 +188,15 @@ function MeetSoundController.playRep(name: string, at: Vector3, isOwnLifter: boo
 	startVoice(state, config, at, isOwnLifter, if isOwnLifter then reps.ownVolume else reps.othersVolume)
 end
 
+-- A lifter's yell in a gym rep: the same loudness rules, never held back by somebody else's bar.
+function MeetSoundController.playYell(name: string, at: Vector3, isOwnLifter: boolean)
+	local config, state, listener = MeetSoundConfig.Cues[name], cues[name], listenerPosition()
+	local reps = MeetSoundConfig.TrainingReps
+	if config and state and listener and (isOwnLifter or (at - listener).Magnitude <= reps.othersHeardStuds) then
+		startVoice(state, config, at, isOwnLifter, if isOwnLifter then reps.ownVolume else reps.othersVolume)
+	end
+end
+
 local function within(box: Box, at: Vector3): boolean
 	local offset = box.frame:PointToObjectSpace(at)
 	return math.abs(offset.X) <= box.size.X / 2 and math.abs(offset.Y) <= box.size.Y / 2

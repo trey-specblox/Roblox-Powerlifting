@@ -4899,9 +4899,9 @@ MuscleBody.shapeThigh = function(body: Model, rest: { [string]: CFrame }, side: 
 	return string.format("%s: %d pieces folded, sleeve %d points", name, folded, #sleeve.points)
 end
 
-local function buildCoach(name: string, spec: CoachBodyConfig.Spec): Templates?
+local function buildCoach(name: string, spec: CoachBodyConfig.Spec, first: boolean?): Templates?
 	local lv = spec.levels
-	local base = MuscleBody.templatesFor(lv.X, lv.Y, lv.Z, spec.classKg, nil, spec.fat, true)
+	local base = MuscleBody.templatesFor(lv.X, lv.Y, lv.Z, spec.classKg, nil, spec.fat, true, first)
 	if base == nil then
 		return nil
 	end
@@ -5032,7 +5032,8 @@ local function buildCoach(name: string, spec: CoachBodyConfig.Spec): Templates?
 	return t
 end
 
-function MuscleBody.coachTemplates(name: string): Templates?
+-- `first`: not held up by the players' own (ClothesConfig.FirstAttribute).
+function MuscleBody.coachTemplates(name: string, first: boolean?): Templates?
 	local spec = CoachBodyConfig.Bodies[name]
 	if spec == nil or not CoachBodyConfig.Enabled then
 		return nil
@@ -5044,7 +5045,7 @@ function MuscleBody.coachTemplates(name: string): Templates?
 		return coachCache[name]
 	end
 	coachBuilding[name] = true
-	local ok, result = pcall(buildCoach, name, spec)
+	local ok, result = pcall(buildCoach, name, spec, first)
 	coachBuilding[name] = nil
 	if not ok or result == nil then
 		warn("[MuscleBody] no body for " .. name .. ": " .. tostring(result))

@@ -328,14 +328,12 @@ local function saveMeetResult(player: Player, visit: Visit, result: MeetTotal.Me
 	end
 	local scaleOutcomes: { [string]: ProfileOperations.ScaleRaiseOutcome } = {}
 	local scaleKgs: { [string]: number? } = {}
-	local scaleBefore: { [string]: number } = {}
 	local totalOutcome: ProfileOperations.ScaleRaiseOutcome = "Rejected"
 	PlayerDataService.update(player, function(data)
 		for _, lift in ipairs(MeetConfig.LiftOrder) do
 			-- A lift over the normal limit counts for the total, not for Scale (GAME_DESIGN §37.5).
 			local provenKg = AttemptChoice.bestWithinLimit(visit.competitionNumber[lift], visit.lifts[lift].history)
 			if provenKg then
-				scaleBefore[lift] = ProfileOperations.getCompetitionScale(data, lift, visit.classLabel) or 0
 				scaleOutcomes[lift], scaleKgs[lift] =
 					ProfileOperations.raiseCompetitionScale(data, visit.classLabel, lift, provenKg)
 			else
@@ -349,7 +347,7 @@ local function saveMeetResult(player: Player, visit: Visit, result: MeetTotal.Me
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		local scaleKg = scaleKgs[lift]
 		if scaleOutcomes[lift] == "Raised" and scaleKg then
-			table.insert(gains, GainNews.scale(lift, scaleKg - (scaleBefore[lift] or 0)))
+			table.insert(gains, GainNews.meetBest(lift, scaleKg))
 		end
 	end
 	GainNews.send(player, "MockMeet", gains)

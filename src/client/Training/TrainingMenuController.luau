@@ -50,6 +50,7 @@ local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local CoachLesson = require(UIFolder:WaitForChild("CoachLesson"))
+local WeightGoalPanel = require(script.Parent:WaitForChild("WeightGoalPanel"))
 local Gamepad = require(UIFolder:WaitForChild("Gamepad"))
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
@@ -205,6 +206,7 @@ local noticeLabel: TextLabel
 local startButton: TextButton
 local stopButton: TextButton
 local statusBar: TextLabel
+local weightPanel: WeightGoalPanel.Panel
 
 local remotes: TrainingRemotes.RemoteSet? = nil
 
@@ -260,7 +262,9 @@ local function buildGui(player: Player)
 		wrap.Parent = gui
 		room = wrap
 	end
-	local holder, body = UIStyle.panel(room, "Panel", UDim2.fromScale(0.5, 0.5),
+	local holder, body = UIStyle.panel(room, "Panel",
+		-- (a computer's leaves room for the BODYWEIGHT panel at its right)
+		if TOUCH then UDim2.fromScale(0.5, 0.5) else UDim2.new(0.5, -(WeightGoalPanel.Width + 26) / 2, 0.5, 0),
 		if TOUCH then UDim2.fromOffset(PHONE_WIDTH, PHONE_HEIGHT) else UDim2.fromOffset(PANEL_WIDTH, PANEL_HEIGHT))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
@@ -382,6 +386,8 @@ local function buildGui(player: Player)
 	closeButton.Activated:Connect(function()
 		send("Close")
 	end)
+
+	weightPanel = WeightGoalPanel.make(holder, TOUCH)
 
 	-- Small status strip shown while the player holds a rack with the menu closed.
 	statusBar = UIStyle.text(gui, "TrainingStatusBar", UDim2.new(0.5, 0, 0, 10),
@@ -529,6 +535,7 @@ refreshMenu = function()
 	todayLabel.Size = UDim2.new(1, 0, 0, 40)
 
 	if state then
+		weightPanel.show(state.bodyweightKg, state.bodyweightGoalKg)
 		titleLabel.Text = if state.stationId
 			then TrainingStationRules.rackTitle(state.stationId)
 			else "Training Rack"

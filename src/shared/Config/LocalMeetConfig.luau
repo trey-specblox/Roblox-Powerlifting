@@ -225,6 +225,11 @@ LocalMeetConfig.ChooseSeconds = MockMeetConfig.ChooseSeconds
 LocalMeetConfig.FirstMeetChooseSeconds = 300
 LocalMeetConfig.ReadySeconds = MockMeetConfig.ReadySeconds
 LocalMeetConfig.ResultSeconds = 6
+-- Alone with computer lifters nobody else has to see it (user 2026-12-28: "make it so they dont have to wait so long").
+LocalMeetConfig.SoloResultSeconds = 1.5
+LocalMeetConfig.SoloWeighInSeconds = 3
+-- (the computers walk out this soon after a round starts, so they are done before the player is)
+LocalMeetConfig.SoloComputerChalkSeconds = 1
 -- How long the final standings show before the lifters step off the platforms.
 LocalMeetConfig.DoneSeconds = 20
 

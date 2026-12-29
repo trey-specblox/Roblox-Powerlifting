@@ -277,8 +277,8 @@ local function hide(part: BasePart): BasePart
 end
 
 -- A copy of StateArena_01's `item` placed by `at` in the arena's `frame`, or nil when the asset did not load.
-local function placeIn(frame: CFrame, parent: Instance, item: string, at: CFrame, name: string?): Model?
-	local copy = RoomProps.propCopy(item, 1)
+local function placeIn(frame: CFrame, parent: Instance, item: string, at: CFrame, name: string?, colourway: number?): Model?
+	local copy = RoomProps.propCopy(item, colourway or 1)
 	if copy == nil then
 		return nil
 	end
@@ -404,6 +404,10 @@ function StateArenaVenue.build(): (Venue?, string?)
 	for k = 0, WEDGES - 1 do
 		local turn = CFrame.Angles(0, k * WEDGE, 0)
 		place(model, "StandWedge", turn, "Stand_" .. k)
+		-- THE CROWD (user 2026-12-28: "we need to add a crowd to state"): blocky fans in the seats of both tiers, one section a
+		-- slice, in turn in four sets of colours. They only sit there: no collision, no touch, no shadows.
+		placeIn(frame, model, if k % 2 == 0 then "StateCrowdLowerA" else "StateCrowdLowerB", turn, "CrowdLower_" .. k, k % 4 + 1)
+		placeIn(frame, model, "StateCrowdUpper", turn, "CrowdUpper_" .. k, (k + 2) % 4 + 1)
 		place(model, "DomeWedge", turn, "Dome_" .. k)
 		if BACK_WALL_SLICES[k] then
 			meetBarrier(solid("FloorWall_" .. k, Vector3.new(chord(FLOOR_WALL_R), StateArenaConfig.MeetBarrierHeightStuds,

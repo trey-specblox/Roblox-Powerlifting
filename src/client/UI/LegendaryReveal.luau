@@ -51,6 +51,8 @@ local SWING_DEGREES, SWING_SECONDS, AWAY = 45, 9, 1.75
 -- The card's design size, and the space it keeps from the screen's edge.
 local CARD_W, CARD_H, EDGE = 330, 364, 24
 
+local READY_SECONDS = 3
+
 local player = Players.LocalPlayer
 
 -- What was won: a piece of gear, a season crate's own thing (`design`), or both.
@@ -124,6 +126,11 @@ end
 local function scene(prize: Prize, started: () -> (), from: Color3?): (() -> ())?
 	local character = player.Character
 	local own = sceneOf(prize)
+	-- (just joined, its figures may still be on their way: a moment, never a long black screen. 14 s of it, Studio 2026-12-28)
+	local readyBy = os.clock() + READY_SECONDS
+	while own ~= nil and not own.ready() and os.clock() < readyBy do
+		task.wait(0.1)
+	end
 	if character == nil or own == nil or not own.ready() then
 		started()
 		return nil

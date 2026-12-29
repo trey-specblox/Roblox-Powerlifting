@@ -34,6 +34,7 @@ local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("Telep
 local ServerFolder = script.Parent.Parent
 local LocalMeetService = require(ServerFolder:WaitForChild("Meet"):WaitForChild("LocalMeetService"))
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
+local SafeArrival = require(script.Parent:WaitForChild("SafeArrival"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 
 local TeleportService = {}
@@ -41,9 +42,6 @@ local TeleportService = {}
 -- Marks other systems put on a character (the same ones the Local meet's doors check).
 local BUSY_ATTRIBUTES = { "CardioMachine", "StationPose" }
 local MOCK_MEET_ATTRIBUTE = "MockMeetSlot"
-local STREAM_TIMEOUT_SECONDS = 5
--- How far above the landing spot the floor search starts, and how far down it looks (studs).
-local FLOOR_SEARCH_UP, FLOOR_SEARCH_DOWN = 6, 20
 
 type Body = { character: Model, root: BasePart, humanoid: Humanoid }
 
@@ -59,15 +57,6 @@ local function bodyOf(player: Player): Body?
 		return nil
 	end
 	return { character = character, root = root, humanoid = humanoid }
-end
-
--- The floor under `position` (ignoring the player), or nil.
-local function floorUnder(position: Vector3, body: Body): Vector3?
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { body.character }
-	local hit = Workspace:Raycast(position + Vector3.new(0, FLOOR_SEARCH_UP, 0), Vector3.new(0, -FLOOR_SEARCH_DOWN, 0), params)
-	return if hit then hit.Position else nil
 end
 
 -- Where a gym place is: the spot on the floor and the way to face (nil when it cannot be found).
@@ -123,24 +112,16 @@ local function refusal(player: Player, body: Body?): string?
 	return nil
 end
 
-local function moveTo(player: Player, body: Body, destination: TeleportConfig.Destination): (boolean, string?)
+local function moveTo(player: Player, destination: TeleportConfig.Destination): (boolean, string?)
 	local spot, face = spotFor(destination)
 	if spot == nil then
 		return false, "That place isn't open right now."
 	end
-	pcall(function()
-		player:RequestStreamAroundAsync(spot, STREAM_TIMEOUT_SECONDS)
-	end)
-	local nowBody = bodyOf(player)
-	if player.Parent == nil or nowBody == nil or nowBody.character ~= body.character or nowBody.humanoid.Health <= 0 then
+	local look = if face and face.Magnitude > 0.01 then face.Unit else Vector3.zAxis
+	local at = spot + Vector3.new(0, 3, 0)
+	if not SafeArrival.move(player, CFrame.lookAt(at, at + look)) then
 		return false, nil
 	end
-	local floor = floorUnder(spot, body) or spot
-	local standing = body.humanoid.HipHeight + body.root.Size.Y / 2 + 0.1
-	local at = floor + Vector3.new(0, standing, 0)
-	local look = if face and face.Magnitude > 0.01 then face.Unit else Vector3.zAxis
-	body.root.AssemblyLinearVelocity = Vector3.zero
-	body.character:PivotTo(CFrame.lookAt(at, at + look))
 	return true, nil
 end
 
@@ -187,7 +168,7 @@ local function teleport(player: Player, destinationId: any, hallIndex: any): (bo
 		-- Out of the Local meet venue first (a lifter in the running meet stays).
 		ok, why = LocalMeetService.teleportOut(player)
 		if ok then
-			ok, why = moveTo(player, body, destination)
+			ok, why = moveTo(player, destination)
 		end
 	end
 	busy[player] = nil
@@ -212,6 +193,13 @@ function TeleportService.start()
 		end
 		return result, message
 	end
+	-- NOBODY IS LEFT IN THE SKY OR OUTSIDE A WALL (user 2026-12-28): SafeArrival looks after everyone; the lobby is where they go.
+	SafeArrival.start(function(player: Player)
+		local lobby = TeleportConfig.find("Lobby")
+		if lobby then
+			moveTo(player, lobby)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		lastTeleport[player] = nil
 		busy[player] = nil

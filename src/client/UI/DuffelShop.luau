@@ -140,7 +140,7 @@ end
 
 -- One booster's card.
 local function card(parent: Instance, index: number, spec: RareStrongmanConfig.Booster)
-	picks[spec.id] = { minutes = RareStrongmanConfig.Durations[2] or 20, qty = 1 }
+	picks[spec.id] = { minutes = RareStrongmanConfig.Durations[1], qty = 1 }
 	local frame = make("Frame", {
 		Name = spec.id, Position = UDim2.new((index - 1) / 3, 8, 0, 0), Size = UDim2.new(1 / 3, -16, 1, 0),
 		BackgroundColor3 = BLACK, BackgroundTransparency = 0.05, Parent = parent,
@@ -187,7 +187,7 @@ local function card(parent: Instance, index: number, spec: RareStrongmanConfig.B
 	for k, minutes in ipairs(RareStrongmanConfig.Durations) do
 		local chip = make("TextButton", {
 			Name = "Min" .. minutes, Position = UDim2.new((k - 1) / count, 3, 0, 0), Size = UDim2.new(1 / count, -6, 1, 0),
-			BackgroundColor3 = LINING, AutoButtonColor = false, Text = minutes .. " MIN", FontFace = UIFancy.TitleFont,
+			BackgroundColor3 = LINING, AutoButtonColor = false, Text = minutes // 60 .. " H", FontFace = UIFancy.TitleFont,
 			TextSize = 16, TextColor3 = Color3.new(1, 1, 1), Parent = lengths,
 		})
 		UIFancy.corner(chip, UDim.new(0, 8))
@@ -243,7 +243,7 @@ local function card(parent: Instance, index: number, spec: RareStrongmanConfig.B
 			chip.BackgroundColor3 = if on then YELLOW else LINING
 			chip.TextColor3 = if on then UIFancy.Ink else Color3.new(1, 1, 1)
 		end
-		qtyText.Text = string.format("%d  ×  %d MIN", p.qty, p.minutes)
+		qtyText.Text = string.format("%d  ×  %s", p.qty, RareStrongmanConfig.lengthText(p.minutes))
 		local total = priceOf(spec.id, p.minutes) * p.qty
 		label.Text = if stock < 1 then "SOLD OUT" else ("BUY  " .. coinText(total))
 		button.Active = stock >= 1

@@ -60,6 +60,8 @@ local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
 local ActedMoves = require(ClientFolder:WaitForChild("Meet"):WaitForChild("ActedMoves"))
 local SetTheme = require(ClientFolder:WaitForChild("Meet"):WaitForChild("SetTheme"))
 local SceneCamera = require(script.Parent:WaitForChild("SceneCamera"))
+local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
+local MuscleWearGate = require(script.Parent:WaitForChild("MuscleWearGate"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
 local StageClear = require(script.Parent:WaitForChild("StageClear"))
 local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
@@ -77,9 +79,11 @@ local PANEL = Vector2.new(600, 236)
 local SWEEP_SECONDS, WALK_STARTS = 8.5, 3.6
 -- The hero shots before each lift, from the lifter's spot (-Z in front of them, +X on the picture's left): them right of the
 -- middle, the Gym Owner behind their shoulder, the panel on the left. The bench's bar is at their chin: from over it.
-local HERO: { [string]: { eye: Vector3, look: Vector3, lens: number } } = {
+local HERO: { [string]: { eye: Vector3, look: Vector3, lens: number, drift: Vector3?, cut: boolean? } } = {
 	Squat = { eye = Vector3.new(-0.4, 1.8, -12), look = Vector3.new(2.3, 3.3, 0), lens = 48 },
-	Bench = { eye = Vector3.new(-0.8, 6.4, -12.5), look = Vector3.new(2.2, 3.3, 0), lens = 48 },
+	-- (from between the bench's spotter and the lifter: from behind the spotter his back was all there was to see, for as long as
+	-- they read, Studio 2026-12-28. A cut: the glide there went through him.)
+	Bench = { eye = Vector3.new(0.6, 3.6, -5.7), look = Vector3.new(1.9, 4.45, 0), lens = 74, drift = Vector3.new(0.3, 0, 0.3), cut = true },
 	Deadlift = { eye = Vector3.new(-0.4, 2.6, -13), look = Vector3.new(2.5, 3.2, 0), lens = 48 },
 }
 -- Photographers' flashes in the crowd, so many a second in each phase, and how many there are to go round.
@@ -93,8 +97,11 @@ local CHEER: { [string]: { eye: Vector3, look: Vector3, lens: number, drift: Vec
 local POWER = { eye = Vector3.new(-1.6, 1.7, -11), look = Vector3.new(0, 4.3, 0), lens = 50, drift = Vector3.new(1.2, 0.5, 3.4) }
 local GOLD = Color3.fromRGB(255, 196, 60)
 local WIN = { eye = Vector3.new(2.6, 4.6, -12.5), look = Vector3.new(-0.4, 4.4, 0), lens = 44 }
-local EYES_SECONDS = 5.2 -- in bed, looking up
-local BED_SECONDS = 4.95
+local EYES_SECONDS = 2.1 -- in bed, looking up (5.2 and more until 2026-12-28: "too long and akward shorten that")
+local EYES_MOST = 10 -- (a dream skipped at once: so long the eyes stay shut while who they really are is still being made)
+local VISIT_SECONDS = 0.45
+local FIGURE_DRAW_SECONDS = 1.0 -- (a figure's clothes are drawn a little after it comes: it waits behind the shut eyes)
+local BED_SECONDS = 5.6
 local GYM_SECONDS = 3.6
 
 local function smooth(t: number): number
@@ -447,7 +454,6 @@ function DreamScene.start()
 	local chant: Sound? = nil
 	local tracks: { AnimationTrack } = {}
 	local phase, phaseAt = "", 0
-	local awake = false -- (their own body is back)
 	local running = 0
 	local asked: string? = nil -- (the lift the panel is up for)
 	local liftView: (string) -> View
@@ -699,18 +705,72 @@ function DreamScene.start()
 			eyes[k], looks[k] = point.eye, point.look
 		end
 		local from = os.clock() + 1e6 -- (it waits at its first picture until the loading screen goes)
+		local owner = message.owner :: CFrame
+		-- Behind the loading screen: first on the Gym Owner, then on each of the platform's staff for a moment, from close in front.
+		-- Clothes are only drawn once somebody has looked at them, and the back spotter came round the rack with half of his missing.
+		-- (each as soon as they are dressed: waiting for the last one first cost a new player 5 seconds more, Studio 2026-12-28)
+		local visits: { CFrame } = {}
+		local seen: { [Model]: boolean } = {}
+		local now_, nowUntil = 0, 0
+		local function staffSeen(): boolean
+			local undressed = 0
+			do
+				-- (the staff of their own platform: whose folder stands beside the rack's)
+				local at: Instance? = message.rack
+				while at and at:FindFirstChild("Staff") == nil do
+					at = at.Parent
+				end
+				local staff = at and at:FindFirstChild("Staff")
+				for _, d in ipairs(if staff then staff:GetDescendants() else {}) do
+					local figure = d.Parent
+					if d:IsA("Humanoid") and figure and figure:IsA("Model") and not seen[figure] then
+						if SceneFigure.isDressed(figure) then
+							seen[figure] = true
+							table.insert(visits, figure:GetPivot())
+						else
+							undressed += 1
+						end
+					end
+				end
+				if staff == nil then
+					undressed = 1 -- (not here yet)
+				end
+			end
+			if os.clock() >= nowUntil and now_ < #visits then
+				now_ += 1
+				nowUntil = os.clock() + VISIT_SECONDS
+			end
+			return undressed == 0 and now_ >= #visits and os.clock() >= nowUntil
+		end
 		begin(function()
+			if os.clock() < from - 100 then
+				local at = if os.clock() < nowUntil then visits[now_] else nil
+				if at then
+					return (at * CFrame.new(0, 0.5, -7)).Position, at.Position, 60
+				end
+				return (owner * CFrame.new(1, 4, -9)).Position, owner.Position + Vector3.new(0, 3, 0), 60
+			end
 			local u = smooth((os.clock() - from) / SWEEP_SECONDS)
 			return through(eyes, u), through(looks, u), 62 - 6 * u
 		end)
 		task.spawn(photographers)
 		TutorialGuide.preload()
-		TutorialGuide.showCoachAt(message.owner)
+		TutorialGuide.showCoachAt(owner)
 		-- (the meets' own music, and the crowd's chant under it)
 		local music, mix = MusicConfig.Songs[D.Music], MeetSoundConfig.NationalsChant.Mixes[D.Song]
 		song = sound(music.id, 0, true)
 		chant = sound(mix.id, 0, true)
+		local asked_ = os.clock()
 		while player:GetAttribute("LoadingScreen") == true and running == mine do
+			-- (the loading screen goes once he is really there: first/LoadingScreen)
+			local staffDone = staffSeen()
+			if (TutorialGuide.coachDrawn() and staffDone) or os.clock() - asked_ > 20 then
+				if player:GetAttribute("DreamDrawn") ~= true then
+					print(string.format("[DreamScene] ready to be seen after %.1f s: coach %s, staff %s (%d looked at)", os.clock() - asked_,
+						tostring(TutorialGuide.coachDrawn()), tostring(staffDone), #visits))
+				end
+				player:SetAttribute("DreamDrawn", true)
+			end
 			task.wait()
 		end
 		if running ~= mine or screen == nil then
@@ -783,7 +843,8 @@ function DreamScene.start()
 		end
 		still()
 		clearRack(false)
-		hands.to(fromSpot(HERO[message.lift], Vector3.new(0.6, 0.1, 1.2)), if message.number == 1 and not message.again then 1.3 else 1)
+		local shot = HERO[message.lift]
+		hands.to(fromSpot(shot, shot.drift or Vector3.new(0.6, 0.1, 1.2)), if shot.cut then 0 elseif message.number == 1 and not message.again then 1.3 else 1)
 		screen.bars(true)
 		screen.skip(true)
 		-- at the first bar: a flex for the crowd while he yells
@@ -929,21 +990,29 @@ function DreamScene.start()
 			LightInfluence = 0, Brightness = 3, Rate = 20, Speed = NumberRange.new(9, 16), Lifetime = NumberRange.new(0.6, 1), EmissionDirection = Enum.NormalId.Top, ZOffset = -2,
 			Size = NumberSequence.new(0.55, 0.05), Squash = NumberSequence.new(1.6), Parent = feet })
 		local lamp = make("PointLight", { Color = GOLD, Range = 30, Brightness = 0, Parent = feet })
+		-- (the new gear is on him already, out of sight: the charge grows until every piece of it can be drawn, then the white)
+		local function here_(mark: string): boolean
+			local now = character:FindFirstChild(ClothesConfig.FolderName)
+			return now ~= nil and now ~= before and now:GetAttribute(mark) == true
+		end
 		local from = os.clock()
-		while running == mine and os.clock() - from < D.PowerCharge do
-			local u = (os.clock() - from) / D.PowerCharge
+		local charged, last = 0, from
+		while running == mine and charged < 1 do
+			local now = os.clock()
+			local ready = here_(MuscleWearGate.READY) or now - from > 9
+			charged = math.min(charged + (now - last) / D.PowerCharge, if ready then 1 else 0.86)
+			last = now
+			-- (shown in the white, not before: server TutorialDream)
+			character:SetAttribute(GearSkinConfig.NotBeforeAttribute, Workspace:GetServerTimeNow() + (if charged < 0.99 then 5 else 0))
+			local u = charged
 			streams.Rate = 20 + 220 * u * u
 			lamp.Brightness = 9 * u * u
 			SceneCamera.rumble(0.1 + 0.7 * u * u)
 			here.flash.BackgroundTransparency = 1 - between(u, 0.88, 1)
 			RunService.RenderStepped:Wait()
 		end
-		-- (white until the new gear is really drawn)
-		local function changed(): boolean
-			local now = character:FindFirstChild(ClothesConfig.FolderName)
-			return now ~= nil and now ~= before and now:GetAttribute("MuscleWearShown") == true
-		end
-		while running == mine and not changed() and os.clock() - from < D.PowerCharge + 5 do
+		character:SetAttribute(GearSkinConfig.NotBeforeAttribute, nil)
+		while running == mine and not here_("MuscleWearShown") and os.clock() - from < D.PowerCharge + 10 do
 			RunService.RenderStepped:Wait()
 		end
 		dark:Destroy()
@@ -1010,11 +1079,16 @@ function DreamScene.start()
 	end
 
 	function phases.Awake()
-		awake = true
+	end
+
+	-- Who they really are, made while they dreamed (server LifterBodyService.ownFigure), once it can be copied whole.
+	local function ownFigure(): Model?
+		local holder = player.PlayerGui:FindFirstChild(D.SelfName)
+		local figure = holder and holder:FindFirstChildWhichIsA("Model")
+		return if figure and figure:FindFirstChild(ClothesConfig.FolderName) and SceneFigure.isDressed(figure) then figure else nil
 	end
 
 	function phases.Wake()
-		awake = false
 		local mine = enter("Wake")
 		if screen == nil or hands == nil then
 			return
@@ -1032,7 +1106,7 @@ function DreamScene.start()
 		end
 		-- (the lobby's own music comes up while they wake: never quiet, client World/MusicPlayer)
 		here.gui:SetAttribute("WokenUp", true)
-		task.wait(0.6)
+		task.wait(0.45)
 		-- behind the white: the hall's dark lets go, the bedroom stands
 		if typeof(info.hall) == "Instance" then
 			CollectionService:RemoveTag(info.hall, NationalsConfig.HallTag)
@@ -1054,11 +1128,11 @@ function DreamScene.start()
 			return plan(-3 + 0.05 * math.sin(t * 0.9), 6.3, 3.2 + 0.04 * math.sin(t * 1.4)), plan(-3 + 0.12 * math.sin(t * 0.7), 3.75, 10.4), 64
 		end, 0)
 		here.lids(1)
-		task.wait(0.6)
-		TweenService:Create(here.flash, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		task.wait(0.25)
+		TweenService:Create(here.flash, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
 		local alarm = sound(D.Sounds.Alarm.id, 0, true)
-		TweenService:Create(alarm, TweenInfo.new(0.8), { Volume = D.Sounds.Alarm.volume }):Play()
-		task.wait(0.5)
+		TweenService:Create(alarm, TweenInfo.new(0.5), { Volume = D.Sounds.Alarm.volume }):Play()
+		task.wait(0.15)
 		say(D.Says.Wake)
 		here.skip(true)
 
@@ -1073,28 +1147,43 @@ function DreamScene.start()
 					* CFrame.Angles(0, math.sin(t * 53) * 0.05, if name == "BedClock" then math.sin(t * 71) * 0.07 else 0))
 			end
 		end
-		local character = player.Character
-		-- eyes: shut, a crack, shut, half, shut, open
-		while running == mine and phaseAt > 0 do
-			local t = os.clock() - from
-			local shut = 1 - 0.45 * between(t, 0.7, 1.1) + 0.45 * between(t, 1.3, 1.5) - 0.8 * between(t, 1.9, 2.4) + 0.8 * between(t, 2.7, 2.85) - between(t, 2.9, 3.35)
-			here.lids(math.clamp(shut, 0, 1))
-			blur.Size = 30 * (1 - between(t, 2.2, 4.2))
+		-- Behind the shut eyes their own body comes and is drawn, a few steps in front of the view; then it lies in the bed. Only a dream
+		-- skipped in its first seconds has to wait for it, and then with the eyes shut, the alarm and his voice going: never on the ceiling.
+		local figure: SceneFigure.Figure? = nil
+		local came = math.huge
+		while running == mine and phaseAt > 0 and os.clock() - came < FIGURE_DRAW_SECONDS and os.clock() - from < EYES_MOST do
+			local source = if figure == nil then ownFigure() else nil
+			if source then
+				figure = SceneFigure.copy(source, 1, room.folder)
+				came = os.clock()
+				;(figure :: SceneFigure.Figure).root.CFrame = CFrame.new(plan(-3, 3.8, 8))
+			end
 			rattle()
 			RunService.RenderStepped:Wait()
-			local ready = awake and character ~= nil and character == player.Character and SceneFigure.isDressed(character)
-			if (t > EYES_SECONDS and ready) or t > 14 then
+		end
+		local sole, hip = 3, 2
+		if figure then
+			sole, hip = SceneFigure.rootHeight(figure), SceneFigure.hipHeight(figure)
+			figure.root.CFrame = CFrame.new(plan(-3, 3.8, -30)) -- (his own head would stand in his view)
+		end
+		-- eyes: a crack, shut, open
+		local opened = os.clock()
+		while running == mine and phaseAt > 0 and figure do
+			local t = os.clock() - opened
+			here.lids(math.clamp(1 - 0.45 * between(t, 0, 0.3) + 0.45 * between(t, 0.4, 0.55) - between(t, 0.6, 0.95), 0, 1))
+			blur.Size = 30 * (1 - between(t, 0.5, 1.4))
+			rattle()
+			RunService.RenderStepped:Wait()
+			if t > EYES_SECONDS then
 				break
 			end
 		end
-		here.lids(0)
+		here.lids(if figure then 0 else 1)
 		blur:Destroy()
 
 		-- up!
-		if running == mine and phaseAt > 0 and character and awake then
-			local figure = SceneFigure.copy(character, 1, room.folder)
+		if running == mine and phaseAt > 0 and figure then
 			SceneFigure.show(figure.model)
-			local sole, hip = SceneFigure.rootHeight(figure), SceneFigure.hipHeight(figure)
 			local start = os.clock()
 			eyes.to(function()
 				local t = os.clock() - start
@@ -1140,6 +1229,12 @@ function DreamScene.start()
 		local root = character and character:WaitForChild("HumanoidRootPart", 5)
 		local until_ = os.clock() + 4
 		while root and root:IsA("BasePart") and (root.Position - D.GymFront).Magnitude > 25 and os.clock() < until_ do
+			task.wait()
+		end
+		-- (and in their own body and clothes: never an empty place in front of the gym)
+		local dressedBy = os.clock() + 8
+		while character and character.Parent and os.clock() < dressedBy
+			and (character:FindFirstChild(ClothesConfig.FolderName) == nil or not SceneFigure.isDressed(character)) do
 			task.wait()
 		end
 		local feet = if root and root:IsA("BasePart") then root.Position.Y - 3 else D.GymFront.Y - 3
@@ -1204,20 +1299,45 @@ function DreamScene.start()
 			SceneCamera.black(0)
 		end
 	end
-	player:GetAttributeChangedSignal(TutorialConfig.DreamAttribute):Connect(function()
-		coming()
-		-- (it ended some other way: a new character, no hall)
-		if player:GetAttribute(TutorialConfig.DreamAttribute) == nil then
-			task.delay(8, function()
-				if screen and phase ~= "Intro" and player:GetAttribute(TutorialConfig.DreamAttribute) == nil and os.clock() - phaseAt > 7 then
-					if hands then
-						hands.giveBack(0.1)
-					end
-					running += 1
-					finish()
-				end
-			end)
+	-- WHATEVER HAPPENS, the camera and the menus come back. A new character while the first shot was still on ended the dream
+	-- without its last scene: the camera stayed up at the hall, the hall was taken down, and the player saw blue sky with every
+	-- menu hidden, for good (user 2026-12-28: "he got teleported to a blue sky and coudnt do shit"; seen in Studio).
+	local function letGo()
+		if screen == nil and hands == nil then
+			return
 		end
+		running += 1
+		if hands then
+			hands.giveBack(0.1)
+		end
+		local ok, problem = pcall(finish)
+		if not ok then
+			warn("[DreamScene] " .. tostring(problem))
+			screen, hands = nil, nil
+			MenuKeys.setScene(SCENE, false)
+		end
+	end
+	task.spawn(function()
+		local since: number? = nil
+		while true do
+			task.wait(0.5)
+			if (screen or hands) and player:GetAttribute(TutorialConfig.DreamAttribute) == nil then
+				since = since or os.clock()
+				-- (the last scene, in front of the gym, comes with the end of the dream and lets go by itself)
+				if os.clock() - (since :: number) > (if phase == "Gym" then 24 else 5) then
+					since = nil
+					letGo()
+				end
+			else
+				since = nil
+			end
+		end
+	end)
+	player:GetAttributeChangedSignal(TutorialConfig.DreamAttribute):Connect(function()
+		if player:GetAttribute(TutorialConfig.DreamAttribute) == "Coming" then
+			letGo() -- (it begins again: a reset in the middle of it)
+		end
+		coming()
 	end)
 	remote.OnClientEvent:Connect(function(message)
 		local run = typeof(message) == "table" and phases[message.phase]

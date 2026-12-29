@@ -8,7 +8,7 @@
 	(user 2026-11-06: gear is unlocked through crates, never bought; GAME_DESIGN §35.12):
 
 		SHOP (tag)                                   [coin] 1,250 COINS
-		one button per crate (belt, wraps, singlet, sleeves, knee wraps), then the chosen
+		one button per crate (belt, wraps, singlet, sleeves), then the chosen
 		crate: its price, every rarity's odds and stats, the lifts it helps, BUY CRATE
 		(press again to CONFIRM)   |   the crate itself, in its colour
 		a status line                                            BACK

@@ -38,6 +38,7 @@ local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("Kitche
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 
 local ServerFolder = script.Parent.Parent
+local SafeArrival = require(ServerFolder:WaitForChild("World"):WaitForChild("SafeArrival"))
 local RoomProps = require(ServerFolder:WaitForChild("World"):WaitForChild("RoomProps"))
 local KitchenLights = require(script.Parent:WaitForChild("KitchenLights"))
 local KitchenBackRoom = require(script.Parent:WaitForChild("KitchenBackRoom"))
@@ -89,10 +90,7 @@ local function move(player: Player, to: CFrame)
 		return
 	end
 	lastMove[player] = now
-	local character = player.Character
-	if character and character:FindFirstChild("HumanoidRootPart") then
-		character:PivotTo(to)
-	end
+	SafeArrival.move(player, to)
 end
 
 local function prompt(parent: Instance, action: string, onTriggered: (Player) -> ())
@@ -145,6 +143,16 @@ function KitchenBuilding.start()
 		for _, part in ipairs(shell:GetDescendants()) do
 			if part:IsA("BasePart") then
 				part.CastShadow = false
+			end
+		end
+		-- The wooden floor stopped 2 studs short of the tiles in the opening beside the counter (the wall there is that thick):
+		-- a hole down to the sky (user 2026-12-28: "a big hole in the kitchen"). The wood runs on to the tiles.
+		local wood, tiles = shell:FindFirstChild("WChewsHall_FrontFloor", true), shell:FindFirstChild("WChewsHall_Floor", true)
+		if wood and tiles and wood:IsA("BasePart") and tiles:IsA("BasePart") then
+			local gap = (tiles.Position.Z - tiles.Size.Z / 2) - (wood.Position.Z + wood.Size.Z / 2)
+			if gap > 0 and gap < 6 then
+				wood.Size += Vector3.new(0, 0, gap)
+				wood.Position += Vector3.new(0, 0, gap / 2)
 			end
 		end
 		shell.Parent = hallFolder

@@ -183,7 +183,7 @@ end
 function SantaFactory.ready(): boolean
 	local santa = ReplicatedStorage:FindFirstChild(Config.SantaName)
 	return ReplicatedStorage:FindFirstChild(Config.ModelsName) ~= nil and santa ~= nil and santa:IsA("Model")
-		and santa:FindFirstChild("HumanoidRootPart") ~= nil and santa:FindFirstChild("MuscleBelt", true) ~= nil
+		and santa:FindFirstChild("HumanoidRootPart") ~= nil and santa:FindFirstChild("MuscleBelt", true) ~= nil and SceneFigure.isDressed(santa)
 end
 
 -- The crate's own two sound tracks for this scene.
@@ -448,6 +448,7 @@ function SantaFactory.play(character: Model, prize: Prize, dressed: () -> Model?
 		local moveWorld = SantaWorld.build({ folder = folder, place = place, models = models, piece = piece, prize = prizeModel })
 
 		-- You, and Santa.
+		SceneFigure.waitDressed({ character }, 4)
 		local hero = SceneFigure.copy(character, 1, folder)
 		SceneFigure.show(hero.model) -- (the real one may be hidden: the crate has just swallowed it)
 		if started then

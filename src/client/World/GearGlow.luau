@@ -19,6 +19,7 @@ local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForC
 
 local ChakraCloak = require(script.Parent:WaitForChild("ChakraCloak"))
 local QueenAura = require(script.Parent:WaitForChild("QueenAura"))
+local SetSceneFetch = require(script.Parent:WaitForChild("SetSceneFetch"))
 
 local GearGlow = {}
 
@@ -61,7 +62,10 @@ local function smokeOn(part: BasePart): ParticleEmitter
 	e.Speed = NumberRange.new(0.6, 1.5)
 	e.SpreadAngle = Vector2.new(8, 8)
 	e.Rotation, e.RotSpeed = NumberRange.new(-14, 14), NumberRange.new(-16, 16)
-	e.LockedToPart = true
+	-- (NOT fastened to the body: every flame stays where it was lit and goes up from there. Fastened, a jump or a swinging arm
+	-- dragged the whole aura about with it. User 2026-12-28: "it moves based on ur body movement and not just a aura that stays place")
+	e.LockedToPart = false
+	e.VelocityInheritance = 0
 	e.Acceleration = Vector3.new(0, 1.6, 0)
 	e.EmissionDirection = Enum.NormalId.Top
 	e.Rate = 0
@@ -281,6 +285,15 @@ function GearGlow.start()
 							if breaths < BREATHS_A_STEP and math.abs(look.EmissiveStrength - strength) > 0.004 then
 								look.EmissiveStrength = strength
 								breaths += 1
+							end
+						end
+						if skin and near and part.Name == "MuscleSinglet" then
+							local figure = part:FindFirstAncestorOfClass("Model")
+							while figure and figure:FindFirstChild("UpperTorso") == nil do
+								figure = figure:FindFirstAncestorOfClass("Model")
+							end
+							if figure then
+								SetSceneFetch.near(part:GetAttribute(GearSkinConfig.SkinAttribute), figure)
 							end
 						end
 						if skin and near and (skin.gale or skin.surge or skin.smoke) then

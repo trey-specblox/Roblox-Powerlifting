@@ -208,6 +208,9 @@ local function build(folder: Folder, rooms: Instance, person: GymPeopleConfig.Pe
 			-- so its moves can find it: GymPeopleMoves tips a post, slides a cut top off)
 			local group = Instance.new("Model")
 			group.Name = person.id .. "_" .. lays.item
+			if outside then
+				group.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- (as the figure that works with it)
+			end
 			for _, part in pairs(WornProps.make(lays.item, lays.scale, own, own.CFrame:ToObjectSpace(stood), group)) do
 				part:SetAttribute("Tuck", nil)
 				part.CastShadow = part.Size.Magnitude > 3

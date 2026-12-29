@@ -247,6 +247,9 @@ function SceneFigure.isDressed(figure: Model): boolean
 	if figure:GetAttribute(ClothesConfig.BareAttribute) == true then
 		return false
 	end
+	if figure:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true and figure:FindFirstChild(ClothesConfig.FolderName) == nil then
+		return false -- (nothing on at all)
+	end
 	local old = figure:FindFirstChild(ClothesConfig.OldFolderName)
 	for _, piece in ipairs(figure:GetDescendants()) do
 		if piece:GetAttribute(ClothesConfig.HiddenWasAttribute) ~= nil and not (old and piece:IsDescendantOf(old)) then
@@ -254,6 +257,16 @@ function SceneFigure.isDressed(figure: Model): boolean
 		end
 	end
 	return true
+end
+
+-- Waits until all of `figures` are dressed, `seconds` at most: a scene never copies somebody who is between two outfits. Yields.
+function SceneFigure.waitDressed(figures: { Model }, seconds: number)
+	local stopAt = os.clock() + seconds
+	for _, figure in ipairs(figures) do
+		while not SceneFigure.isDressed(figure) and os.clock() < stopAt do
+			task.wait(0.1)
+		end
+	end
 end
 
 -- Hides a real character on this screen (its copy is playing); call it every frame while it is hidden.

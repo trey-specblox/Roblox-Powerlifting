@@ -9,8 +9,9 @@
 
 	WHAT IT COVERS. On a fresh server the player's lifter takes 12 to 13 seconds to be built and dressed (measured in
 	Studio, 2026-12-23) and stays out of sight until then. The screen goes when the game has arrived AND the lifter is
-	dressed and showing (MuscleWearGate's mark on the outfit), after at least LeastSeconds. PLAY NOW comes up on a slow join, and
-	MostSeconds ends it whatever is missing.
+	dressed and showing (MuscleWearGate's mark on the outfit) AND so is everybody near them (its mark WorldDressed; user 2026-12-28:
+	"i dont want players looking at bugs while they are first joining"), after at least LeastSeconds. PLAY NOW comes up on a very
+	slow join, and MostSeconds ends it whatever is missing.
 
 	While it is up the player carries the attribute LoadingScreen = true: screens that open by themselves (Daily Rewards)
 	and the menus' keys wait for it (UI/MenuKeys). Roblox's own chat and player list are away, and keys do nothing.
@@ -316,17 +317,20 @@ skip.Activated:Connect(function()
 	skipped = true
 end)
 -- A brand-new player's game opens on their dream (server World/TutorialDream): the screen stays until its hall and their future
--- self stand there, and has no way past it meanwhile (behind it is only a half-made lifter in an empty hall).
+-- self stand there and the Gym Owner is drawn (client World/DreamScene's mark DreamDrawn), and has no way past it meanwhile (behind it is only a half-made lifter in an empty hall).
 local function dreamComing(): boolean
-	return player:GetAttribute("TutorialDream") == "Coming" and os.clock() - startedAt < Config.DreamMostSeconds
+	local dream = player:GetAttribute("TutorialDream")
+	return (dream == "Coming" or (dream == "Ready" and player:GetAttribute("DreamDrawn") ~= true)) and os.clock() - startedAt < Config.DreamMostSeconds
 end
 while true do
 	local waited = os.clock() - startedAt
 	local loaded = game:IsLoaded()
-	if ((loaded and lifterReady() and waited >= Config.LeastSeconds) or skipped or leftOut() or waited > Config.MostSeconds) and not held() and not dreamComing() then
+	local lifter = loaded and lifterReady()
+	local world = player:GetAttribute("WorldDressed") == true or waited > Config.WorldMostSeconds
+	if ((lifter and world and waited >= Config.LeastSeconds) or skipped or leftOut() or waited > Config.MostSeconds) and not held() and not dreamComing() then
 		break
 	end
-	status.Text = if loaded then Words.Lifter else Words.Download
+	status.Text = if lifter then Words.World elseif loaded then Words.Lifter else Words.Download
 	skip.Visible = waited > Config.SkipAfter and not dreamComing()
 	task.wait(0.1)
 end

@@ -204,8 +204,11 @@ local LAMP_WHITE = Color3.fromRGB(255, 252, 245)
 local LAMP_RED = Color3.fromRGB(230, 36, 40)
 local SIGN_FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
 
+export type OwnPlace = { waitSpot: CFrame, coachSpot: Vector3, leave: CFrame? }
 export type Platform = {
 	index: number,
+	-- The waiting place as built, before LocalMeetVenue.gather moved it (Local halls only).
+	ownPlace: OwnPlace?,
 	-- Where the lifter stands up straight before and after a lift: on the platform at the rack's open side (it
 	-- faces the entrance), facing the rack. The lift itself starts at MeetLiftAnimation.approachFor.
 	liftSpot: CFrame,
@@ -1380,6 +1383,45 @@ function LocalMeetVenue.showAwards(v: Venue, on: boolean)
 		end
 	end
 	v.awards.Parent = if on then v.model else nil
+end
+
+--[[
+	PLAYERS WHO LIFT TOGETHER WAIT TOGETHER (user 2026-12-28: "im playing with 2 people in a local meet and they are placed farther
+	from me"). The platforms are 24 studs apart, and so were the places in the warm-up room behind them. With more than one real
+	lifter their places move toward the second one's, 12 apart, chalk stand, coach and LEAVE prompt with them; the first faces the
+	others. Nobody walks more than 18 studs further to their own doorway. Before the platforms are staffed; `count` = the real
+	lifters (on platforms 1 to `count`), 1 or 0 puts every place back.
+]]
+local GATHER = { 12, 0, -12, -18, -18, -18, -18, 0 }
+function LocalMeetVenue.gather(v: Venue, count: number)
+	local chalk = LocalMeetConfig.Chalk
+	for index, platform in ipairs(v.platforms) do
+		local own = platform.ownPlace
+		if own == nil then
+			own = { waitSpot = platform.waitSpot, coachSpot = platform.coachSpot, leave = platform.leavePoint and platform.leavePoint.CFrame }
+			platform.ownPlace = own
+		end
+		local place = own :: OwnPlace
+		local shift = if count > 1 and index <= count then GATHER[index] or 0 else 0
+		-- the way they face: as built, or toward the others for one who moved to the right
+		local facing = if shift > 0 then Vector3.xAxis else place.waitSpot.LookVector
+		local at = place.waitSpot.Position + Vector3.xAxis * shift
+		platform.waitSpot = CFrame.lookAt(at, at + facing)
+		-- (behind them, and further into the room than the next lifter's coach stands in front of his)
+		platform.coachSpot = if shift == 0 then place.coachSpot else at - facing * (COACH_FROM_DOORWAY + 1) + Vector3.zAxis * 3.5
+		platform.coachFrontVia = at + Vector3.new(0, 0, COACH_ROUND_LIFTER)
+		platform.coachBackSpot = CFrame.lookAt(at - facing * chalk.CoachBehindStuds, at)
+		platform.coachFrontSpot = CFrame.lookAt(at + facing * chalk.CoachFrontAheadStuds - Vector3.zAxis * chalk.CoachFrontSideStuds, at)
+		local stand = at + facing * chalk.StandAheadStuds
+		platform.chalkStandSpot = CFrame.lookAt(stand, stand + Vector3.zAxis)
+		platform.chalkCentre = at + facing * 0.2 + Vector3.new(0, 2.8, 0)
+		if platform.leavePoint and place.leave then
+			-- (the LEAVE board on the wall nearest to where they wait now: the next platform's, for the first lifter)
+			local nextOne = v.platforms[index + 1]
+			local theirs = nextOne and (if nextOne.ownPlace then nextOne.ownPlace.leave else nextOne.leavePoint and nextOne.leavePoint.CFrame)
+			platform.leavePoint.CFrame = if shift > 0 and theirs then theirs else place.leave
+		end
+	end
 end
 
 -- Seats three referees on the platform's chairs and puts the lifter's coach at its front left corner.

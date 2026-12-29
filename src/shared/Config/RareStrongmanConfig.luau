@@ -52,24 +52,28 @@ RareStrongmanConfig.Boosters = {
 	{
 		id = "Small", name = "EXPERIMENT 861", sizeName = "SMALL TEST TUBE", percent = 15, colour = Color3.fromRGB(110, 220, 90),
 		icon = "rbxassetid://100953944985550", -- (2026-12-19: the ElevenLabs game-icon set, art/ui/rewards/reward_icons.json; the Blender pictures were art/scripts/build_duffel_shop_01.py, rbxassetid://97540157768861)
-		prices = { [10] = 7500, [20] = 15000, [30] = 22500, [60] = 45000 },
+		prices = { [120] = 7500, [240] = 15000, [360] = 22500, [720] = 45000 },
 	},
 	{
 		id = "Big", name = "EXPERIMENT 862", sizeName = "MEDIUM FLASK", percent = 30, colour = Color3.fromRGB(70, 150, 255),
 		icon = "rbxassetid://80263436577050", -- (was rbxassetid://133031927702644)
-		prices = { [10] = 13500, [20] = 27000, [30] = 40000, [60] = 80000 },
+		prices = { [120] = 13500, [240] = 27000, [360] = 40000, [720] = 80000 },
 	},
 	{
 		id = "Huge", name = "EXPERIMENT 863", sizeName = "LARGE FLASK", percent = 50, colour = Color3.fromRGB(255, 186, 40),
 		icon = "rbxassetid://124821489335562", -- (was rbxassetid://101213177813676)
-		prices = { [10] = 30000, [20] = 60000, [30] = 90000, [60] = 180000 },
+		prices = { [120] = 30000, [240] = 60000, [360] = 90000, [720] = 180000 },
 	},
 } :: { Booster }
 
 -- How long a booster can last (minutes): the player picks one (user: "pick how long they want the boost to last").
-RareStrongmanConfig.Durations = { 10, 20, 30, 60 }
+-- HOURS, NOT MINUTES (user 2026-12-28: "these stat buffs will be useess ... for hours. a local meet goes over 10 minutes"): each
+-- length is twelve times what it was (10, 20, 30 and 60 minutes), at the same price.
+RareStrongmanConfig.Durations = { 120, 240, 360, 720 }
+-- What a flask from before that day lasts now (players may still hold some: { type = "Booster", minutes = 10 }).
+local OLD_LENGTHS: { [number]: number } = { [10] = 120, [20] = 240, [30] = 360, [60] = 720 }
 -- One booster runs at a time; the same size adds its time, but never past this many minutes from now.
-RareStrongmanConfig.MaxStackMinutes = 24 * 60
+RareStrongmanConfig.MaxStackMinutes = 72 * 60
 -- The most a booster raises gains (the biggest is +50%), so bulk buying cannot run away (user: "One active").
 RareStrongmanConfig.CapPercent = 50
 -- The most of one kind bought in one go (the stock is the real limit).
@@ -86,6 +90,20 @@ end
 
 function RareStrongmanConfig.isDuration(minutes: any): boolean
 	return typeof(minutes) == "number" and table.find(RareStrongmanConfig.Durations, minutes) ~= nil
+end
+
+-- The minutes a flask lasts, from what its saved item says (an old one lasts as long as a new one of its kind).
+function RareStrongmanConfig.minutesOf(saved: any): number
+	if typeof(saved) ~= "number" then
+		return 0
+	end
+	return OLD_LENGTHS[saved] or saved
+end
+
+-- "2 HOURS".
+function RareStrongmanConfig.lengthText(saved: any): string
+	local hours = RareStrongmanConfig.minutesOf(saved) / 60
+	return string.format("%g HOUR%s", hours, if hours == 1 then "" else "S")
 end
 
 function RareStrongmanConfig.price(id: any, minutes: any): number?

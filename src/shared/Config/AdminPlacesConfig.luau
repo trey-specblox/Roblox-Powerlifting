@@ -85,6 +85,6 @@ AdminPlacesConfig.SlotOfCategory = {
 	BELTS = "Belt", ["KNEE SLEEVES"] = "KneeSleeves", ["WRIST WRAPS"] = "WristWraps", SINGLETS = "Singlet",
 	["KNEE WRAPS"] = "KneeWraps", ACCESSORIES = "Accessory", OUTFITS = "Outfit",
 } :: { [string]: string }
-AdminPlacesConfig.LookOrder = { "SINGLETS", "BELTS", "KNEE SLEEVES", "KNEE WRAPS", "WRIST WRAPS", "ACCESSORIES", "OUTFITS" }
+AdminPlacesConfig.LookOrder = { "SINGLETS", "BELTS", "KNEE SLEEVES", "WRIST WRAPS", "ACCESSORIES", "OUTFITS" }
 
 return AdminPlacesConfig

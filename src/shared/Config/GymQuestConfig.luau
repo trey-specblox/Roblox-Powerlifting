@@ -31,7 +31,8 @@
 	line only opens to a player who owns all of them. A step already taken before this rule stays taken.
 
 	A job never pays Competition Number, technique or anything else a lifter has to earn: coins, luck spins, a coin boost,
-	a Stat Gain Booster (better training gains for a while), or a cook skip. The coaches' daily quests (QuestConfig) are
+	a Stat Gain Booster (better training gains for a while). NEVER a cook skip (user 2026-12-28: "cook skip might be too much for
+	this daily quest. players can just forever get a 24hour buff"): those come from the battle pass only. The coaches' daily quests (QuestConfig) are
 	apart from these and stay the only ones that pay strength.
 
 	[PROVISIONAL] amounts and times. A finished meet pays 5,000 to 10,000 coins and the smallest booster costs 7,500, so the
@@ -86,8 +87,7 @@ end
 local function spins(count: number): Grant
 	return { kind = "Spins", count = count }
 end
-local BOOSTER: Grant = { kind = "Booster", size = "Small", minutes = 10 }
-local COOK_SKIP: Grant = { kind = "CookSkip", count = 1 }
+local BOOSTER: Grant = { kind = "Booster", size = "Small", minutes = 120 } -- (10 minutes until 2026-12-28: shorter than one meet)
 local COIN_BOOST: Grant = { kind = "CoinBoost", factor = 1.25, meets = 1 }
 
 GymQuestConfig.Jobs = {
@@ -108,12 +108,12 @@ GymQuestConfig.Jobs = {
 			received = "Is that my coffee? You just saved my whole morning.", pays = { coins(1500) } },
 		{ kind = "Cook", need = 1, task = "Start a cook with the chef at W Chews",
 			ask = "The chef at W Chews says nobody cooks before training. Go put something on the pan and prove him wrong?",
-			done = "Ha! He took it well. He gave me this for you: it gets your food off the pan right away.",
-			pays = { COOK_SKIP } },
+			done = "Ha! He took it well. He gave me this for you: buy yourself something good for that pan.",
+			pays = { coins(2500) } },
 		{ kind = "Train", need = 240, task = "Train anything for 4 minutes",
 			ask = "I'm testing a new roast. Drink this, train for 4 minutes, and tell me how it was.",
-			done = "No shaking hands? Perfect. Take this, the chef owes me one: your next cook is done on the spot.",
-			pays = { COOK_SKIP } },
+			done = "No shaking hands? Perfect. That one goes on the menu. Here's your share.",
+			pays = { coins(2500) } },
 	},
 	CafeGuest = {
 		{ kind = "Deliver", need = 1, to = "Curler", task = "Take Dez's old lifting straps to Big Otis",
@@ -560,7 +560,7 @@ function GymQuestConfig.payText(pays: { Grant }): string
 		elseif grant.kind == "Spins" then
 			table.insert(parts, if grant.count == 1 then "1 luck spin" else string.format("%d luck spins", grant.count or 0))
 		elseif grant.kind == "Booster" then
-			table.insert(parts, string.format("a flask that gives you more stats for %d minutes", grant.minutes or 0))
+			table.insert(parts, string.format("a flask that gives you more stats from meets and racks for %d hours", (grant.minutes or 0) // 60))
 		elseif grant.kind == "CookSkip" then
 			table.insert(parts, "a cook skip")
 		elseif grant.kind == "CoinBoost" then

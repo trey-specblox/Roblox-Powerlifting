@@ -1459,7 +1459,7 @@ function ProfileOperations.getWorn(data: ProfileData): { [string]: string }
 		for slot, pieceId in pairs(wearingPieces) do
 			local piece = pieces[pieceId]
 			if typeof(piece) == "table" and piece.slot == slot and typeof(piece.look) == "string" then
-				copy[slot] = piece.look
+				copy[slot] = GearStats.shownLook(piece.look)
 			end
 		end
 	end
@@ -1531,7 +1531,7 @@ function ProfileOperations.getPieces(data: ProfileData): { [string]: PlayerProfi
 	local _, pieces = piecesOf(data)
 	for id, piece in pairs(pieces or {}) do
 		if typeof(id) == "string" and typeof(piece) == "table" then
-			copy[id] = { slot = piece.slot, rarity = piece.rarity, look = piece.look }
+			copy[id] = { slot = piece.slot, rarity = piece.rarity, look = GearStats.shownLook(piece.look) }
 		end
 	end
 	return copy
@@ -2394,7 +2394,7 @@ end
 	Reaching the goal makes it MAINTAIN by itself: the target then IS the
 	weight they have (user 2026-11-19). `bodyweight.currentKg` moves toward it
 	only through applyBodyweightChange, which only PlayerDataService's training
-	award calls, with the EV the training allowance itself granted. The class
+	awards call, with the time the server saw them train. The class
 	is never stored (it is the class of currentKg, derived on every read);
 	each class entered gets its build through PlayerProfileSchema.ensureBuild
 	(§29.11: first entry copies the closest lighter build, a return restores).
@@ -2471,14 +2471,14 @@ export type BodyweightChange = {
 }
 
 --[[
-	Moves the bodyweight toward the goal for `earnedEV` of Competition Number training (BodyweightConfig.KgPerEV per EV,
-	times `speed`, 1 outside a Studio test), never past the goal. Returns what changed, or nil when nothing did (no EV,
+	Moves the bodyweight toward the goal for `trainedSeconds` at a rack (BodyweightConfig.KgPerHour,
+	times `speed`, 1 outside a Studio test), never past the goal. Returns what changed, or nil when nothing did (no time,
 	at the goal already, or no usable bodyweight). SERVER-ONLY: the only caller is PlayerDataService's training award,
-	with the EV the allowance granted.
+	with the time the server itself saw them train.
 ]]
-function ProfileOperations.applyBodyweightChange(data: ProfileData, earnedEV: number, speed: number?): BodyweightChange?
+function ProfileOperations.applyBodyweightChange(data: ProfileData, trainedSeconds: number, speed: number?): BodyweightChange?
 	local bodyweight = usableBodyweight(data)
-	if bodyweight == nil or not isFiniteNumber(earnedEV) or earnedEV <= 0 then
+	if bodyweight == nil or not isFiniteNumber(trainedSeconds) or trainedSeconds <= 0 then
 		return nil
 	end
 	local current = bodyweight.currentKg
@@ -2492,7 +2492,7 @@ function ProfileOperations.applyBodyweightChange(data: ProfileData, earnedEV: nu
 	if current == target then
 		return nil
 	end
-	local step = earnedEV * BodyweightConfig.KgPerEV * (if isFiniteNumber(speed) and (speed :: number) > 0 then speed :: number else 1)
+	local step = trainedSeconds / 3600 * BodyweightConfig.KgPerHour * (if isFiniteNumber(speed) and (speed :: number) > 0 then speed :: number else 1)
 	local bulking = target > current
 	local after = if bulking then math.min(target, current + step) else math.max(target, current - step)
 	-- Never on the hair between a class limit and limit + 0.01 (e.g. 74.004): it would show as "74.00 kg" for an 83 kg
@@ -4132,7 +4132,7 @@ function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: numbe
 		return "Missing", nil, nil
 	end
 	if item.type == "Booster" then
-		local outcome, percent = applyBooster(boosts, item.booster, item.minutes, nowUnix)
+		local outcome, percent = applyBooster(boosts, item.booster, RareStrongmanConfig.minutesOf(item.minutes), nowUnix)
 		if outcome == nil then
 			return "Rejected", nil, nil
 		elseif outcome == "BiggerRunning" then

@@ -41,6 +41,7 @@ local LifterBodyService = require(script.Parent:WaitForChild("LifterBodyService"
 local BodyRefreshService = {}
 
 local CHECK_SECONDS = 1
+local SETTLE_TRIES, SETTLE_SECONDS = 20, 2
 local MIN_SECONDS_BETWEEN = 8 -- (was 20 with a full respawn; growing in place is light)
 -- Character attributes that mean "busy with a machine, a rack or a meet lift" (TeleportService uses the first two).
 -- Not "StationBarKg": that one only picks the rep sound and is never cleared, so it would block forever.
@@ -155,6 +156,32 @@ function BodyRefreshService.refreshNow(player: Player)
 	lastTried[player] = nil
 	lastRemade[player] = nil
 	recheck(player)
+end
+
+--[[
+	Until `player` really stands in the body their own numbers call for. For the end of the tutorial's dream (World/TutorialService):
+	its future self is the biggest body there is, and a swap that failed once (a new character that moment, a server with
+	everything being made at once) was never tried again, so a beginner went on as a 105 kg champion (user 2026-12-28, on the
+	lava scene: "he was naked and buff. when hes just a beginner"). Returns whether they do. Yields.
+]]
+function BodyRefreshService.settle(player: Player): boolean
+	for try = 1, SETTLE_TRIES do
+		if player.Parent == nil then
+			return false
+		end
+		local character = player.Character
+		if LifterBodyService.hasBody(character) then
+			if LifterBodyService.wornLook(character) == LifterBodyService.wantedLook(player) then
+				return true
+			end
+			if not LifterBodyService.regrow(player) and try % 3 == 0 and isFree(player) then
+				remake(player)
+			end
+		end
+		task.wait(SETTLE_SECONDS)
+	end
+	warn("[BodyRefreshService] " .. player.Name .. " is still not in their own body")
+	return false
 end
 
 function BodyRefreshService.start()

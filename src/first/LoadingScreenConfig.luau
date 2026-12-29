@@ -51,12 +51,14 @@ LoadingScreenConfig.Tips = {
 	"Squat: keep the marker inside your white bar until the meter is full.",
 	"Bench: when it says HOLD, press and keep holding.",
 	"Deadlift: keep typing. The bar sinks when you stop.",
-	"Meets are the best way to get strong.",
-	"A miss never makes you weaker. Try again.",
+	"Meets raise your Squat, Bench and Deadlift Number the most.",
+	"A miss never lowers your numbers. Try again.",
 	"Squats grow your legs. Bench grows your chest. Deadlifts grow your back.",
 	"Your first meet total gives you a rank, and every rank gives a free gear crate.",
 	"The Boss at W Chews gives you one free spin every day.",
 	"Never been to a meet? Try a Mock Meet first. It's only practice.",
+	"Press COACH on your stats page to see what a coach gives you.",
+	"Pick a weight class at a rack. Your weight moves there while you train.",
 }
 
 LoadingScreenConfig.Words = {
@@ -64,13 +66,15 @@ LoadingScreenConfig.Words = {
 	Subtitle = "ROAD TO ELITE",
 	Download = "OPENING THE GYM",
 	Lifter = "GETTING YOUR LIFTER READY",
+	World = "GETTING EVERYBODY READY",
 	Skip = "PLAY NOW",
 }
 
 LoadingScreenConfig.PictureSeconds = 6
 LoadingScreenConfig.LeastSeconds = 3.5 -- on a quick join the screen still stays this long: one picture, one tip
-LoadingScreenConfig.SkipAfter = 15 -- a slow join: PLAY NOW appears
+LoadingScreenConfig.SkipAfter = 50 -- a very slow join: PLAY NOW appears (15 until 2026-12-28: it let people in to half-made bodies)
+LoadingScreenConfig.WorldMostSeconds = 45 -- so long everybody else near them is waited for (client World/MuscleWearGate)
 LoadingScreenConfig.DreamMostSeconds = 90 -- while a new player's dream is being set up (server World/TutorialDream)
-LoadingScreenConfig.MostSeconds = 45 -- never longer, whatever is missing
+LoadingScreenConfig.MostSeconds = 90 -- never longer, whatever is missing
 
 return LoadingScreenConfig

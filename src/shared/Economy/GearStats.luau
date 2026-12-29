@@ -83,8 +83,14 @@ local function numbersOf(rarity: GearStatsConfig.Rarity, look: string?): { techn
 	return if set and set.questGear then GearStatsConfig.QuestGear else rarity
 end
 
+-- The look a saved piece shows: its own, or what stands in for one taken out of the game (GearStatsConfig.RetiredLooks).
+function GearStats.shownLook(look: any): any
+	return if typeof(look) == "string" then GearStatsConfig.RetiredLooks[look] or look else look
+end
+
 -- The crate with this id, or nil. Safe with anything a client sends.
 function GearStats.crate(id: any): GearStatsConfig.Crate?
+	id = if typeof(id) == "string" then GearStatsConfig.RetiredCrates[id] or id else id
 	for _, crate in ipairs(GearStatsConfig.Crates) do
 		if crate.id == id then
 			return crate
@@ -207,7 +213,7 @@ end
 function GearStats.wornLooks(inventory: any): { [string]: string }
 	local looks: { [string]: string } = {}
 	for slot in pairs(GearStats.wornRarities(inventory)) do
-		local look = inventory.pieces[inventory.wearingPieces[slot]].look
+		local look = GearStats.shownLook(inventory.pieces[inventory.wearingPieces[slot]].look)
 		if typeof(look) == "string" then
 			looks[slot] = look
 		end

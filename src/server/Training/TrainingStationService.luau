@@ -327,6 +327,8 @@ local function sendState(player: Player, notice: string?, burntOut: boolean?)
 		end
 	end
 
+	local bodyweight = if data ~= nil then (data :: any).bodyweight else nil
+
 	local state: TrainingRemotes.MenuState = {
 		open = session ~= nil and session.menuOpen,
 		occupying = session ~= nil,
@@ -348,6 +350,8 @@ local function sendState(player: Player, notice: string?, burntOut: boolean?)
 				GearStats.wornLooks((data :: any).inventory)) else 0)),
 		techniquePrimaryShare = ProgressionConfig.DailyTraining.TechniquePrimaryShare,
 		techniqueStats = techniqueStats,
+		bodyweightKg = if typeof(bodyweight) == "table" then bodyweight.currentKg else nil,
+		bodyweightGoalKg = if typeof(bodyweight) == "table" then bodyweight.targetKg else nil,
 		sessionGains = if session then table.clone(session.techniqueGains) else {},
 	}
 

@@ -46,6 +46,8 @@ local ServerFolder = script.Parent.Parent
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local LocalMeetVenue = require(script.Parent:WaitForChild("LocalMeetVenue"))
+local CelebrationService = require(script.Parent:WaitForChild("CelebrationService"))
+local MeetEntrance = require(script.Parent:WaitForChild("MeetEntrance"))
 local MeetLiftAnimation = require(script.Parent:WaitForChild("MeetLiftAnimation"))
 local StationVisuals = require(ServerFolder:WaitForChild("Training"):WaitForChild("StationVisuals"))
 
@@ -70,6 +72,10 @@ export type Hooks = {
 	pressAllowed: (player: Player) -> boolean,
 	-- Told when a player has come off a rack, whatever the reason.
 	onLeft: ((player: Player) -> ())?,
+	-- Whether a lift here ends like one at a meet: the lifter's own celebration, or their walk-off reaction after a miss, and their
+	-- gear set's theme playing softly (user 2026-12-28: "make sure other plays can see your workout, specially if your doing
+	-- something cool ... hear your thing a little like a yell or a faint music from your theme").
+	showsOff: boolean?,
 	-- The card's title; the client's own (WARM-UP) when nil.
 	cardTitle: string?,
 }
@@ -165,6 +171,10 @@ function LocalMeetWarmUp.new(racks: { LocalMeetVenue.WarmUpRack }, remotes: Loca
 		if use.lifting then
 			LiftAttemptService.abandon(player)
 		end
+		if hooks.showsOff then
+			CelebrationService.stop(player.Character)
+			MeetEntrance.endTheme(player.Character)
+		end
 		MeetLiftAnimation.stop(use.anim)
 		use.anim = nil
 		if use.rack.rack then
@@ -240,6 +250,9 @@ function LocalMeetWarmUp.new(racks: { LocalMeetVenue.WarmUpRack }, remotes: Loca
 		sendState(player)
 		local rack = use.rack.rack
 		local character = player.Character
+		if hooks.showsOff then
+			MeetEntrance.gymTheme(character, PlayerDataService.getCelebration(player), PlayerDataService.getEntrance(player))
+		end
 		if rack and character then
 			StationVisuals.show(rack, lift, nil, character)
 			StationVisuals.loadBar(rack, kg)
@@ -255,14 +268,30 @@ function LocalMeetWarmUp.new(racks: { LocalMeetVenue.WarmUpRack }, remotes: Loca
 				remotes.sound:FireAllClients(cue, rack:GetPivot().Position)
 			end
 		end
-		-- Off the bar and back at the rack's spot, ready for the next lift.
-		local function backAtSpot()
-			if stillHere() then
-				MeetLiftAnimation.stop(use.anim)
-				use.anim = nil
+		-- Off the bar and back at the rack's spot, ready for the next lift. `move`: what the lifter does there first (their
+		-- celebration, or a reaction to the miss), facing the hall and their own camera as in the lift.
+		local function backAtSpot(move: string?)
+			if not stillHere() then
+				return
+			end
+			MeetLiftAnimation.stop(use.anim)
+			use.anim = nil
+			local seconds = 0
+			if move and hooks.showsOff then
 				hooks.standAt(player, use.rack.liftSpot, true)
-				use.lifting = false
-				sendState(player)
+				seconds = CelebrationService.play(player.Character, move, player, false)
+			end
+			local function ready()
+				if stillHere() then
+					hooks.standAt(player, use.rack.liftSpot, true)
+					use.lifting = false
+					sendState(player)
+				end
+			end
+			if seconds > 0 then
+				task.delay(seconds, ready)
+			else
+				ready()
 			end
 		end
 		local function onVerdict(failedPart: number, verdict: string)
@@ -274,17 +303,25 @@ function LocalMeetWarmUp.new(racks: { LocalMeetVenue.WarmUpRack }, remotes: Loca
 			use.last = { lift = lift, weightKg = kg, good = good }
 			-- (Their own fail style, as on the platform.)
 			local fail = if good then nil else StationAnimationConfig.failFor(lift, failedPart, PlayerDataService.getFailStyle(player))
+			local move: string? = if good then CelebrationService.forPlayer(player) else CelebrationService.missReaction()
+			-- (a set's miss is a scene of its own and needs no other)
+			if fail and StationAnimationConfig.crushOf(fail) then
+				move = nil
+				if character then
+					character:SetAttribute("ActedOut", use.rack.liftSpot)
+				end
+			end
 			local seconds = MeetLiftAnimation.finish(use.anim, good, fail)
 			local barCue = MeetSoundConfig.endOfLiftCue(lift, good, failedPart, kg)
 			if fail then
 				task.delay(fail.release + MeetSoundConfig.fallSeconds(lift, failedPart), barSound, barCue)
-				task.delay(seconds, backAtSpot)
+				task.delay(seconds, backAtSpot, move)
 			elseif good and lift == "Deadlift" then
 				task.delay(seconds, barSound, barCue)
-				task.delay(seconds + LEAVE_AFTER_FINISH_SECONDS, backAtSpot)
+				task.delay(seconds + LEAVE_AFTER_FINISH_SECONDS, backAtSpot, move)
 			elseif good then
 				-- A good squat or bench: the bar goes back into the J-cups as the lifter comes off it.
-				task.delay(seconds + LEAVE_AFTER_FINISH_SECONDS, backAtSpot)
+				task.delay(seconds + LEAVE_AFTER_FINISH_SECONDS, backAtSpot, move)
 				task.delay(seconds + LEAVE_AFTER_FINISH_SECONDS + MeetSoundConfig.RackGlideSeconds, barSound, barCue)
 			else
 				backAtSpot()

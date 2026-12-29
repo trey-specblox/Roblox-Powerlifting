@@ -20,7 +20,7 @@
 	A reward is a list of one or two grants:
 		{ kind = "Coins", amount = n }
 		{ kind = "Spins", count = n }                       luck wheel spins (never lost to the banked-spin cap)
-		{ kind = "Booster", size = "Small"|"Big"|"Huge", minutes = 10|20|30|60 }   a Stat Gain Booster into the Inventory
+		{ kind = "Booster", size = "Small"|"Big"|"Huge", minutes = 120|240|360|720 }   a Stat Gain Booster into the Inventory
 		{ kind = "Crate", crate = <GearStatsConfig crate id> | "Random" }        an unopened gear crate into the Inventory
 		{ kind = "CoinBoost", factor = 1.25|1.5|2, meets = n }   more coins from your next n meets (user 2026-12-19:
 		                                                        "playtime just be a money multiplier ... by meets")
@@ -83,14 +83,14 @@ DailyRewardConfig.MysteryPools = {
 		{ weight = 40, grant = { kind = "Coins", amount = 750, max = 1500 } },
 		{ weight = 25, grant = spins(1) },
 		{ weight = 20, grant = luckBoost(15) },
-		{ weight = 15, grant = booster("Small", 10) },
+		{ weight = 15, grant = booster("Small", 120) },
 	},
 	Big = {
 		{ weight = 30, grant = { kind = "Coins", amount = 3000, max = 6000 } },
 		{ weight = 20, grant = spins(2) },
 		{ weight = 20, grant = luckBoost(30) },
 		{ weight = 20, grant = crate("Random") },
-		{ weight = 10, grant = booster("Big", 10) },
+		{ weight = 10, grant = booster("Big", 120) },
 	},
 } :: { [string]: { { weight: number, grant: any } } }
 
@@ -116,35 +116,35 @@ DailyRewardConfig.Season = "LAUNCH MONTH"
 DailyRewardConfig.Calendar = {
 	{ grants = { coins(1500) } },
 	{ grants = { spins(1) } },
-	{ grants = { coins(2500), booster("Small", 10) } },
+	{ grants = { coins(2500), booster("Small", 120) } },
 	{ grants = { crate("Belt") } },
 	{ grants = { coins(4000) } },
-	{ grants = { booster("Big", 10), spins(1) } },
+	{ grants = { booster("Big", 120), spins(1) } },
 	-- Day 7: the release singlet, TTT (see ReleaseSinglet), and coins.
 	{ grants = { item("ttt_singlet"), coins(5000) }, big = true },
 	{ grants = { coins(3000) } },
 	{ grants = { spins(1) } },
 	{ grants = { crate("WristWraps") } },
 	{ grants = { coins(4500) } },
-	{ grants = { booster("Small", 20) } },
+	{ grants = { booster("Small", 240) } },
 	{ grants = { spins(2) } },
 	{ grants = { crate("KneeSleeves"), coins(6000) }, big = true },
 	{ grants = { coins(5000) } },
-	{ grants = { booster("Big", 20) } },
+	{ grants = { booster("Big", 240) } },
 	{ grants = { spins(2) } },
-	{ grants = { crate("KneeWraps") } },
+	{ grants = { crate("Random") } },
 	{ grants = { coins(7000) } },
-	{ grants = { booster("Huge", 10) } },
+	{ grants = { booster("Huge", 120) } },
 	{ grants = { crate("Singlet"), spins(2) }, big = true },
 	{ grants = { coins(8000) } },
 	{ grants = { spins(2) } },
 	{ grants = { crate("Belt") } },
-	{ grants = { booster("Big", 30) } },
+	{ grants = { booster("Big", 360) } },
 	{ grants = { coins(10000) } },
 	{ grants = { spins(3) } },
 	{ grants = { crate("WristWraps"), coins(10000) }, big = true },
-	{ grants = { booster("Huge", 20) } },
-	{ grants = { booster("Huge", 30), coins(20000) }, big = true },
+	{ grants = { booster("Huge", 240) } },
+	{ grants = { booster("Huge", 360), coins(20000) }, big = true },
 } :: { Day }
 
 DailyRewardConfig.Days = #DailyRewardConfig.Calendar

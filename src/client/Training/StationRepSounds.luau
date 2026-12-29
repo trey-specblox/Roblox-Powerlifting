@@ -29,6 +29,7 @@ local BAR_KG_ATTRIBUTE = "StationBarKg"
 
 -- Where each lifter's rep animation was last frame. Weak keys: a character's entry goes when the character does.
 local lastTimes: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+local repsDone: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
 local started = false
 
 local function repTrack(character: Model, lift: string): AnimationTrack?
@@ -70,6 +71,11 @@ local function update()
 					local kg = character:GetAttribute(BAR_KG_ATTRIBUTE)
 					MeetSoundController.playRep(MeetSoundConfig.repCue(lift, if typeof(kg) == "number" then kg else 0),
 						character:GetPivot().Position, player == Players.LocalPlayer)
+					local reps = (repsDone[character] or 0) + 1
+					repsDone[character] = reps
+					if reps % MeetSoundConfig.TrainingReps.yellEveryReps == 0 then
+						MeetSoundController.playYell("RepYell", character:GetPivot().Position, player == Players.LocalPlayer)
+					end
 				end
 			end
 		elseif character then

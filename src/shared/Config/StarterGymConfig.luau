@@ -727,6 +727,8 @@ StarterGymConfig.PropAssets = {
 	{ id = 120696869428785 }, -- StateArena_01: the State arena's bowl and dome slices, floor, centre cube, rack gantries,
 	-- judges' tables, camera tripods, banners, flag, name signs, gantry banners and its entrance building (all placed by
 	-- StateArenaVenue)
+	{ id = 131904337029901 }, -- StateCrowd_01: the crowd in the State arena's stands (StateCrowdLowerA / LowerB / Upper, one a
+	-- slice, placed by StateArenaVenue; art/scripts/build_state_crowd_01.py, CHECK PASSED)
 	{ id = 73272782464755 }, -- Crowd_01: the fake spectators in the Local meet's stands (placed by LocalMeetVenue)
 	{ id = 106669210036999 }, -- WeighBooth_01: the State arena's weigh-in booth by the sign-up desk (placed by StateArenaVenue)
 	{ id = 76335862835551 }, -- MeetHall_03: the Local meet's bigger entrance building (item MeetHallBig, placed by
@@ -1582,6 +1584,10 @@ StarterGymConfig.PropColourways = {
 		Concrete = "Concrete", SeatsLower = "ArenaSeat", SeatsUpper = "ArenaSeat", Board = "Navy", BoardTrim = "Yellow",
 		BoardLogo = "White", Ribbon = "RedGlow", Suites = "SuiteDark", Glass = "TintedGlass", Rails = "Silver",
 	} },
+	-- (its crowd: StateCrowd_01, art/scripts/build_state_crowd_01.py)
+	StateCrowdLowerA = CROWD_COLOURWAYS,
+	StateCrowdLowerB = CROWD_COLOURWAYS,
+	StateCrowdUpper = CROWD_COLOURWAYS,
 	DomeWedge = { { Shell = "DomeNavy", Lattice = "Silver", Lights = "GlowWhite" } },
 	ArenaFloor = { { Base = "Oak", Mat = "MatGrey", Aisle = "Charcoal" } },
 	CentreCube = { { Frame = "Black", Screens = "Black", Ring = "RedGlow", Speakers = "Black", Logo = "White" } },

@@ -87,10 +87,10 @@ local BELT_CLEAR_BARE, BELT_CLEAR_CLOTH = 0.02, 0.045 -- the belt's inner face o
 -- speckled; the game's own Suit_RoughCanvas weave reads clearly as cloth but is a little darker and a bolder look.
 local COTTON = Enum.Material.Plastic
 local SERIAL = "MuscleWearSerial" -- on the character: the latest request wins
-local OLD_KEEP = 8 -- (3 until 2026-12-24, MuscleWearGate READY_MAX_OVER_OLD) seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
+local OLD_KEEP = 20 -- (3 until 2026-12-24, MuscleWearGate READY_MAX_OVER_OLD + PICTURES_MAX; 8 until 2026-12-28: on a slow connection a themed set's pictures took longer, and the lifter was gone from sight) seconds the replaced outfit stays on the body (out of sight on a screen once the new one is drawn)
 -- (a piece lost on the way is made again and the outfit put on again, MuscleWear.again: the one still on show meanwhile was
 --  gone after 8 seconds and the lifter with it for two, Studio 2026-12-26. So each new outfit gives those before it their time again)
-local OLD_KEEP_MOST = 24
+local OLD_KEEP_MOST = 36
 local TINT_AFTER = 0.6 -- seconds after the swap before legs or arms take their new cloth's colour (see dress)
 local CLEAR_NOTICE = 0.15 -- seconds between the news that a body's clothes are coming off and their going
 local BARE_MAX = 12 -- seconds a body cleared of its clothes (regrow) is marked bare at most, should no dress follow
@@ -923,10 +923,13 @@ function MuscleWear.aheadAgain(character: Model, names: { string })
 	for _, name in ipairs(names) do
 		local piece = have.folder:FindFirstChild(name)
 		local made = piece and piece:GetAttribute(MADE)
-		local key = if typeof(made) == "number" then madeKeys[made] else nil
-		if key then
+		if typeof(made) == "number" then
 			any = true
-			built.forget(key)
+			-- (no key any more: made so long ago that it is out of the store, and it is built anew anyway)
+			local key = madeKeys[made]
+			if key then
+				built.forget(key)
+			end
 		end
 	end
 	if any then
@@ -957,10 +960,13 @@ function MuscleWear.again(character: Model, names: { string }): boolean
 	for _, name in ipairs(names) do
 		local piece = folder:FindFirstChild(name)
 		local made = piece and piece:GetAttribute(MADE)
-		local key = if typeof(made) == "number" then madeKeys[made] else nil
-		if key then
+		if typeof(made) == "number" then
 			any = true
-			built.forget(key)
+			-- (no key any more: made so long ago that it is out of the store, and it is built anew anyway)
+			local key = madeKeys[made]
+			if key then
+				built.forget(key)
+			end
 		end
 	end
 	if not any then
@@ -1031,8 +1037,8 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 		else MuscleBody.templatesFor(levels.X, levels.Y, levels.Z, classKg)
 	local folder: Folder?, legs: Color3?, arms: Color3? = nil, nil, nil
 	if t then
-		-- (a player's own clothes before the coaches' and computer lifters': MuscleBody.rush)
-		if Players:GetPlayerFromCharacter(character) then
+		-- (a player's own clothes, and those of the people a new player sees first, before everybody else's: MuscleBody.rush)
+		if Players:GetPlayerFromCharacter(character) or character:GetAttribute(ClothesConfig.FirstAttribute) == true then
 			MuscleBody.rush()
 			local ok, a, b, c = pcall(make, character, t, coach, classKg, want, alive)
 			MuscleBody.rushDone()
@@ -1046,8 +1052,9 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 		end
 	end
 	if folder == nil then
-		-- (not dressed: the body shows as it is, unless a later request has taken over)
-		if character:GetAttribute(SERIAL) == serial then
+		-- (not dressed: the body shows as it is, unless a later request has taken over. A figure of the game's stays out of sight
+		-- until its caller's next try: the Gym Owner stood bare for seconds on a fresh server, user 2026-12-28)
+		if character:GetAttribute(SERIAL) == serial and Players:GetPlayerFromCharacter(character) then
 			character:SetAttribute(ClothesConfig.BareAttribute, nil)
 		end
 		return false

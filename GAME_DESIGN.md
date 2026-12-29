@@ -5983,7 +5983,8 @@ smaller singlet, but that left bench with 2 pieces and no lift reaching +12, so 
   it) and a dark back and sides; its item picture shows the arms held forward. The **knee wraps** are a thick strap wound
   in overlapping turns, each turn's edge standing out, a bold stripe along it. All of it in the rough canvas, with raised
   stitching and hems and compression creases.
-- **Knee wraps are a new item of their own (user, 2026-11-06),** not part of the suits: a striped strap wound round the knee.
+- **KNEE WRAPS ARE OUT OF THE GAME FOR NOW (user, 2026-12-28:** "make sure players cant just unlock a knee wrap ... knee wraps are going to a completly different thing, like a whole new crate, when i say to make em. so remove them from the shop"**).** No crate, reward or text gives them; the shop sells four gear crates. They come back only when the user says so, in a new crate of their own. A pair a player already has stays theirs.
+- *Before that:* **Knee wraps are a new item of their own (user, 2026-11-06),** not part of the suits: a striped strap wound round the knee.
   They have **their own crate, the fifth** (500 coins, the same odds), and are worn **in place of the sleeves**, helping squat as sleeves do
   (Claude's suggestion, accepted when the user approved the upload).
 - **Built with Claude's choices, open to change:** a suit gives **no training speed** and scraps for **5,000 coins**. Suits drop
@@ -7304,7 +7305,7 @@ other bonuses"; numbers picked by the user from options):**
 | Rule | Decision |
 |---|---|
 | The normal limit | **125% of CN**, unchanged. Up to here a good lift can raise CN as in §33.3b |
-| How heavy | A real lifter at a meet may go on up to **150% of CN**, so nobody has to pass at 125%. An attempt is only passed once they have made 150%. There is a top limit because difficulty hardly rises past 120% (98 at 120%, about 99 at 130%): with none, a skilled player could type any weight and win |
+| How heavy | A real lifter at a meet may go on up to **150% of CN**, so nobody has to pass at 125%. **[CHANGED BY THE USER, 2026-12-28: "my friend didnt get his second attempt that is not how shit works"] An attempt is never passed for a real lifter: once they have made 150% the next step up is still theirs to try, so everybody gets all three.** There is a top limit because difficulty hardly rises past 120% (98 at 120%, about 99 at 130%): with none, a skilled player could type any weight and win |
 | What a good lift over the limit counts for | **The total and the place only.** No CN raise, no Competition Scale, no official best, no gym record, no record attempt sign |
 | A miss over the limit | Costs **no meet allowance** (it could not have raised CN), but it still counts as a miss |
 | The performance bonus | **50 coins, plus 25 for every full 5% of CN past 125%**: 130% pays 75, 140% pays 125, 150% pays 175. **Every** such good lift pays, on top of all other bonuses. Paid at the end of the meet, only with a total. [PROVISIONAL] numbers, `CoinConfig.LocalMeet` |
@@ -7571,7 +7572,7 @@ Claude's four suggestions accepted (user: "I agree with one ... two as well ... 
 |---|---|
 | **How the lifter chooses** | **Pick a goal class** (Claude's recommendation, picked): on the STATS screen, MAINTAIN or a goal weight class. ~~The body moves to just under that class's limit (the limit minus 0.5 kg; 125 kg for 120+).~~ **Changed by the user, 2026-11-19:** the bulk or cut keeps going **until the lifter reaches the class limit exactly** (a lifter may weigh exactly 74.00 kg and be a 74 kg lifter, just never over it), and **then the goal switches to MAINTAIN by itself** until the lifter picks again (user: "if a player wanted to bulk from 59-66kg once they get 66kg then it automatically switches to maintain"). So nobody over-bulks or over-cuts. **The 120+ class is unlimited** (user): there is no 125 kg stop; a bulk into 120+ keeps going until the lifter picks MAINTAIN (confirmed by the user, 2026-11-19: "Yes, keep it"), with only a 200 kg safety stop for a bulk left running. Choosing the class you are in fills you out to its top. MAINTAIN holds the weight you have. Stored in the save's existing `bodyweight.targetKg` (no new player data) |
 | **The class lines** | The user's table (2026-11-19), unchanged in the code: up to 59.00, 59.01-66.00, 66.01-74.00, 74.01-83.00, 83.01-93.00, 93.01-105.00, 105.01-120.00, 120.01+. **Bodyweight is shown with two decimals** (74.01 kg). The weight never rests on the hair between a limit and limit + 0.01 (e.g. 74.004 kg, which showed as "74 kg ... an 83 kg lifter" in the user's live test): a bulk steps on to 74.01, a cut back to 74.00 |
-| **How fast** | **Fast: 2 kg per full day of training** (user's pick over Claude's 1 kg; Claude warned it makes changing class cheap). Tied to **Competition Number training at the racks**: the weight moves 0.5 kg for each EV earned, and a full day is the daily cap of 4.00 EV (about 4 hours over the lifts), so the daily cap is also the weight cap. The same speed up and down. **Meets, technique training and practice lifts never change weight** (technique has no daily cap, so it can't carry a "per day" speed). One class (7-15 kg apart) is about 4-8 full training days |
+| **How fast** | **CHANGED BY THE USER, 2026-12-28** ("Were gonna add a panel. and when players are training at a rack, and they pick weight gain to a weight class. they will afk at a rack, and the gains will slowly increase or decrease. so like the longer they are, the more they gain and lose"): the weight moves **0.5 kg an hour the whole time the lifter trains at a rack**, Competition Number or technique, with **no daily limit** (the same speed as before while training strength; practice lifts and meets still never change it). The rack's menu has its own **BODYWEIGHT panel**: weight now, a button for each class, STAY, and how long it takes. STATS keeps its GOAL button. *Before that:* **Fast: 2 kg per full day of training** (user's pick over Claude's 1 kg; Claude warned it makes changing class cheap). Tied to **Competition Number training at the racks**: the weight moves 0.5 kg for each EV earned, and a full day is the daily cap of 4.00 EV (about 4 hours over the lifts), so the daily cap is also the weight cap. The same speed up and down. **Meets, technique training and practice lifts never change weight** (technique has no daily cap, so it can't carry a "per day" speed). One class (7-15 kg apart) is about 4-8 full training days |
 | **A spot in the class you leave** | **Stays in its class** (Claude's recommendation, picked): Nationals and Worlds spots, ladder points and State qualifications are kept per class (as saved since versions 17, 27, 28) and wait there. To use a spot, weigh in for that class (§32.7's weigh-in snapshot). **Before a goal would take you out of a class where you hold a Nationals or Worlds spot, the game warns you and asks you to confirm** |
 | **Records and bests** | Unchanged: gym records and each class's best Total stay in the class they were set in (§29.11, §31.6) |
 | **Strength** | Unchanged: §29.11's builds (moving up keeps your kilos, coming back restores that class exactly, every class you pass through gets a build). Weight never adds strength at once (above) |
@@ -9330,7 +9331,8 @@ extremely out of place." Choices the user picked:
 - Names (user: "Lets name it Experiment 861", then "make it where its expierement 861, 862, 863"): **Experiment 861**
   (small, a long glowing green science test tube, +15%), **Experiment 862** (medium glowing blue lab flask, +30%),
   **Experiment 863** (large glowing gold flask with a crown, +50%). Each raises **every stat gain** (training and meets).
-- **The player picks how long** each lasts: 10 / 20 / 30 / 60 minutes, longer costs more (first prices, to tune:
+- **CHANGED BY THE USER, 2026-12-28** ("these stat buffs will be useess, it should be 15% stat boost at meets, or 15% statboost for rack training for hours. a local meet goes over 10 minutes"): each lasts **2, 4, 6 or 12 hours** at the same prices, for meets and racks; flasks players already had grew the same way.
+- *Before that:* **The player picks how long** each lasts: 10 / 20 / 30 / 60 minutes, longer costs more (first prices, to tune:
   861 750 / 1,500 / 2,250 / 4,500; 862 1,350 / 2,700 / 4,000 / 8,000; 863 3,000 / 6,000 / 9,000 / 18,000 coins).
 - **Bulk buying** (user: "Players can buy as much as they want ... bulk buy and resell them"): any number up to his
   stock; they go into the inventory unused (INVENTORY > BOOSTS, DRINK). **Reselling waits for trading** (the Trading
@@ -9447,16 +9449,17 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 | Ryo (Ichigo) | THE DOJO (the old Spare Room) | Cuts a straw roll with his great blade | His own set look |
 | Haruki (Naruto) and two copies | Warm-up room | Punch rope-bound posts | His own set look |
 | Sun Wukong | W Chews, by the red carpet | Eats on his cloud, three towers of bowls | His own set look |
-| Brunhild | The brick plaza outside | Presses her stone on one palm | Rose training dress |
+| Brunhild | The strongman beach (user, 2026-12-28: "place her in the strongmen section like i said make her doing something") | Lifts her stone off the sand and holds it over her head on one hand, bored | Rose training dress |
 
 **Spread out and busy (user, 2026-12-26; BUILT, the user has not tested it):** "You can keep NPCS inside the gym, just dont have them overlapping ... Where there are multiple rooms without any npcs, you can also start filling in rooms with stuff that the npcs can be doing, like how sun wukong is eating at the cafe, i like that he looks interactive, do that with the other npcs." And: "i dont want our main gym to be loaded with npcs"; they may be in rooms, the Kitchen, W Chews and the plaza; Sun Wukong belongs in W Chews. So: one person or one group per spot, never crowded, each doing something that fits the place.
 
 - **Talking:** "Talk" (E) opens the coaches' dialogue: a greeting, then work first when there is some, their questions, "Bye." (three answers at most).
 - **JOBS (user, 2026-12-23: "give them random quest for the lifter that improves their gains or gives them coins, or gives them stuff like a cooking cooldown skip"):** everyone who talks has three jobs of their own; each UTC day a player gets one of the three from each person, at random. "Need a hand?" shows the job and what it pays, "I'm on it!" takes it. A yellow **!** over a person: they have a job. A green **?**: go there to be paid. The job is on the quest list with how far it is.
   - Kinds: train for a few minutes, a cardio machine, spend a minute in a room, bring something to another person (who pays), good lifts in meets, start a cook.
-  - Pays [PROVISIONAL]: 100 to 200 coins, luck spins, a small 10-minute Stat Gain Booster, one meet of x1.25 coins, or (Marlo) a **cook skip**.
+  - Pays [PROVISIONAL]: 1,000 to 2,500 coins, luck spins, a small Stat Gain Booster (15% more from meets and racks, **2 hours** since 2026-12-28; 10 minutes was shorter than one meet), or one meet of x1.25 coins. **Never a cook skip** (user, 2026-12-28: "cook skip might be too much for this daily quest. players can just forever get a 24hour buff if they keep doing the quest reset"): Marlo pays 2,500 coins instead, and cook skips come only from the battle pass.
   - Limits [PROVISIONAL]: 2 at a time, 4 paid a day. A job taken stays until it is done, also over the day change.
   - They never pay strength: that stays with training, meets and the coaches' daily job (§ quests).
+  - **What a good lift or miss at a gym rack looks like (user, 2026-12-28):** a practice lift ends with the lifter's own celebration, or their set's own miss, and their set's theme plays quietly for the people near them, so others see and hear the workout. A yell every few reps while training.
   - **Cook skip:** finishes the food that is cooking now. Tell the Chef to skip the wait. The boost still lasts the full cook's hours.
 - **Clothes** are garments, not paint, one mesh per outfit. They could become clothes for players later (not decided).
 - **The Index:** the Gym Owner's "Ask about the Index" in his office. "Show me the Index." opens it, "Where do I start?" opens its first page. Ten pages (START HERE, the lifts, strength, meets, ranks, gear, coaches, food and luck, inside the gym, outside the gym); each entry says what a thing is, its numbers and where to find it. **Only things that are live are in it**, and the numbers come from the game's own settings. When a feature goes live or changes, `IndexConfig` changes with it. It opens only from the Gym Owner: no button of its own on the screen.
@@ -9573,7 +9576,7 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 - **The steak page** shows what 0, 25 and 250 steaks do to training, as three bars.
 - **Walking is faster:** 22 studs a second (it was 16; MovementConfig) [PROVISIONAL number].
 - **The Gym Owner is in his office** on the main hall's left side. "Can you tell me more?" opens the Index, which "needs to have EVERYTHING USEFUL"; also "How do I get to Nationals?". New Index pages: ROAD TO NATIONALS and STUCK? READ THIS. The first day's last step is visiting him (1,000 coins).
-- **Brunhild stands inside the plaza** (the Community Center building), not outside.
+- **Brunhild lifts at the strongman beach** (user, 2026-12-28; before that inside the Community Center).
 - **The coach says the teaching pages out loud** ("tutorial has a lot of reading, so add a voice from the coach"): every page is spoken in the Gym Owner's voice, hyped and friendly, with the music quieter under him.
 
 **Third test (user, 2026-12-26), decided and built 2026-12-27:**
@@ -9649,6 +9652,17 @@ is only the list; each idea's own section holds the details.
 15. **The Titan Pass** (§45.4): +50% gains for good, a Robux game pass the user has to make.
 16. **Robux: SPIN NOW, the extra kitchen pans, a paid daily reset, buying a season crate directly.** Prices are open.
 
+**Added by the user on 2026-12-28 (nothing built; the numbers are Claude's PROPOSAL, not approved)**
+17. **More Legendary sets that are not equally good**, each with its own cutscene: "maby some legendaries are worst then other
+    legendaries because i dont want players to get one legendary and want to stop rolling". Proposal, a full set's technique on a
+    lift (Lava today: +14 on every lift): a coin set (+11 and more coins from meets), one set for each lift (+18 on its own lift,
+    +9 on the other two), and one best set (+18 on every lift, several times rarer). The numbers stand on the card, never hidden.
+18. **Crates only from meets** ("exclusive crates that you get from state, nationals, Worlds"): a State Crate, a Nationals Crate and,
+    with Worlds, a Worlds Crate, each with a set of its own that is in no other crate. Proposal: winning the class always gives one,
+    anybody else who finishes has a chance; never sold for Robux.
+19. **Clothes and pants** ("we also need to add cloths and pants"): after the free basics (§38.8): hoodie, sweatpants, cargo pants,
+    jeans, bought with coins, looks only. They need fitting to every body size, like the shirts did.
+
 **Claude's suggested order** (a suggestion, not decided): 1 with 14 first (small, uses crates people already have, no map move),
 then 6 one at a time, then 2 + 3 + 4 together as the second, big update, because moving the map, trading and new venues are the
 risky ones and the map should move only once.
@@ -9670,3 +9684,21 @@ User: "for the squat you use a button, for bench you use button, or we can do tw
 - In the weight panel LB and RB change the weight.
 - On a TV the screens and the floating button tiles are up to 1.3x bigger. Computers and phones keep their sizes.
 - Every new screen with its own close button must tell `Gamepad.onBack` what B does.
+
+## 56. What friends found in their first games (user, 2026-12-28) [LIVE since version 2894]
+
+- **The tutorial.** It never disappears and never skips a step by itself: only pressing SKIP skips. Leaving a meet, rejoining or teleporting leaves the step where it was. The free steaks and meet meals wait until they are really taken. Nobody goes in before their own body, the Gym Owner and the clothes are loaded. The wake-up is short, and the lifter is seen getting up and running out of the door.
+- **People in the gym.** A tap or click finishes a line and goes to the next; the talk closes after the last one. Nobody moves from place to place in view.
+- **Never stuck, never bare.** Every teleport waits for the floor to load and puts the player back on it if they fall; clothes that go missing are put back at once.
+- **Others see and hear your training.** A yell every few reps; a practice lift ends with the lifter's own celebration or their set's miss; the set's theme plays quietly for people near by.
+- **Heavier is harder** ("the more experience a player is the higher the skill ceiling is ... Which makes them NEED gear"): from 25% of the class record a lift's games get harder, evenly up to +18 points of 100 at the record, and up to 20 less of the lifter's effective technique, about what a whole set of gear gives back (`HeavyBar`; a 100% attempt is 65). The choice screen's hardness bars show it. [PROVISIONAL numbers]
+- **Going over your number is a real gamble** ("everyone is maxxing out their numbers like doing 150% easy"): a new lifter's help is whole only up to 100% of their number and gone at 140% (`NewLifterHelp`), and past 125% everybody's technique counts for less and less, down to 40% of it at 150% (`HeavyBar`). The timing game's window for a new lifter: 323 ms at 100%, 178 at 110%, 113 at 125%, 61 at 150% (was 214 at 150%). [PROVISIONAL numbers]
+- **Everybody gets all three attempts, lightest bar first in every round** ("lighter weight heavier weight, 2nd attempt lighter weight heavier weight, 3rd ..."): see §37.5 for the weights; a lift that breaks off or cannot start is given back and lifted again, and one lifter's trouble never ends the round for the others.
+- **State has a crowd** ("we need to add a crowd to state"): blocky fans in both tiers all round the bowl, two thirds full near the floor, thinner higher up.
+- **Friends lift side by side**: real players in one meet get neighbouring places.
+- **A meet with only computer lifters doesn't wait**: shorter weigh-in and result, and the computers lift while the player gets ready.
+- **MEET BEST** goes up only from a lift at a meet and is shown as the weight, never as a rack gain.
+- **Scenes show the player's own body**, dressed (the lava and Santa drops).
+- **Auras stay in the air**: flames stream up where they were made and are not dragged along by a jump or a run.
+- **The stats card has a COACH tab** ("so players can know that they need a coach"): the Gym Owner and the three lift coaches with their face, room, price or trial, and what their bond gives now and at the top. A red "!" stays on it until a lift coach is hired.
+- **Weight class at the rack**: §38.3.

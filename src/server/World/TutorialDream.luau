@@ -36,6 +36,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ClothesConfig = require(ConfigFolder:WaitForChild("ClothesConfig"))
 local CoachingConfig = require(ConfigFolder:WaitForChild("CoachingConfig"))
+local GearSkinConfig = require(ConfigFolder:WaitForChild("GearSkinConfig"))
 local LiftAttemptConfig = require(ConfigFolder:WaitForChild("LiftAttemptConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetSoundConfig = require(ConfigFolder:WaitForChild("MeetSoundConfig"))
@@ -139,6 +140,12 @@ function TutorialDream.skip(player: Player)
 	end
 end
 
+-- (the dream broke off with an error: nothing of it is left behind)
+function TutorialDream.forget(player: Player)
+	dreams[player] = nil
+	LiftAttemptService.setFreeAttemptsBlocked(player, false)
+end
+
 function TutorialDream.isDreaming(player: Player): boolean
 	return dreams[player] ~= nil
 end
@@ -147,7 +154,8 @@ end
 	The whole dream, from the hall to the gym's front. Yields. `heard(name)`: how far they got (the funnel). Returns whether
 	they woke up; false: they left, or there was no hall (then nothing was shown, and they are in their own body).
 ]]
-function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
+-- Second result: true when it broke off because they have a new character (a reset): it can begin again.
+function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boolean?)
 	if dreams[player] or remote == nil then
 		return false
 	end
@@ -175,6 +183,10 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 	end
 	local dream: Dream = { character = character, next = false, skipped = false, handle = nil }
 	dreams[player] = dream
+	-- (who they really are, made while they dream; only this player's game gets it)
+	local selfHolder = Instance.new("Folder")
+	selfHolder.Name = D.SelfName
+	selfHolder.Parent = player:FindFirstChildOfClass("PlayerGui")
 
 	local function still(): boolean
 		return dreams[player] == dream and player.Parent ~= nil and player.Character == character
@@ -239,13 +251,15 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 		wait_(CelebrationService.play(character, entry.celebration, player, false) + 0.3)
 	end
 
-	-- The Golden King's gear, put on in the white of their screen; then his song is theirs until they wake up.
+	-- The Golden King's gear, put on at once but kept out of sight until the white of their screen (client DreamScene moves that
+	-- moment along until every piece is there: no waiting in the white, user 2026-12-28); then his song is theirs until they wake up.
 	local function power()
 		dream.next = false
+		character:SetAttribute(GearSkinConfig.NotBeforeAttribute, Workspace:GetServerTimeNow() + 5.5)
+		DreamBody.power(player)
+		GearService.redress(player)
 		tell(player, "Power")
 		if wait_(D.PowerCharge) then
-			DreamBody.power(player)
-			GearService.redress(player)
 			if wait_(D.PowerSeconds, answered) then
 				character:SetAttribute("SetThemeSince", Workspace:GetServerTimeNow())
 				character:SetAttribute("SetTheme", D.PowerTheme)
@@ -255,6 +269,7 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 
 	-- Whatever scene still runs on them is over: the dream is.
 	local function calm()
+		character:SetAttribute(GearSkinConfig.NotBeforeAttribute, nil)
 		CelebrationService.stop(character)
 		for _, name in ipairs({ "ActedMove", "ActedRise", "ActedArrived", "ActedSteps", "MeetQuickSetup" }) do
 			character:SetAttribute(name, nil)
@@ -379,8 +394,16 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 	player:SetAttribute(TutorialConfig.DreamAttribute, "Ready")
 	heard("The dream")
 
-	-- (the last lift's gear is made while they lift the others)
-	task.spawn(LifterBodyService.makeAhead, player, D.PowerWorn)
+	-- (their own body and clothes first: they may skip at any time. Then the last lift's gear, while they lift the others)
+	task.spawn(function()
+		local from = os.clock()
+		if LifterBodyService.ownFigure(player, selfHolder) then
+			print(string.format("[TutorialDream] %s's own body stands ready after %.1f s", player.Name, os.clock() - from))
+		end
+		if not awakeNow() then
+			LifterBodyService.makeAhead(player, D.PowerWorn)
+		end
+	end)
 
 	if wait_(D.IntroSeconds, answered) then
 		standAt(character, platform.liftSpot, true)
@@ -438,15 +461,13 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 			MeetLiftAnimation.stop(dream.handle)
 		end
 		dreams[player] = nil
+		selfHolder:Destroy()
 		LocalMeetVenue.showLifter(platform, nil)
 		DreamHall.give(place)
 		if player.Parent then
 			LiftAttemptService.setFreeAttemptsBlocked(player, false)
-			-- (a new character mid-dream: their own body, and awake)
-			DreamBody.wake(player)
-			player:SetAttribute(TutorialConfig.DreamAttribute, nil)
 		end
-		return false
+		return false, player.Parent ~= nil and not dream.skipped
 	end
 	dream.next, dream.skipped = false, false
 	tell(player, "Wake")
@@ -458,7 +479,7 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 	standAt(character, platform.liftSpot, true)
 	local from = os.clock()
 	DreamBody.wake(player)
-	if not LifterBodyService.regrow(player) then
+	if not LifterBodyService.regrow(player, true) then
 		warn("[TutorialDream] " .. player.Name .. " could not get their own body back in place")
 	end
 	while still() and not dressed(player, character) and os.clock() - from < 12 do
@@ -477,8 +498,25 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): boolean
 		player:RequestStreamAroundAsync(spot, STREAM_SECONDS)
 	end)
 	wait_(D.WakeSeconds, answered)
-	if still() then
-		standAt(character, CFrame.lookAt(spot, Vector3.new(D.GymFrontLooks.X, spot.Y, D.GymFrontLooks.Z)), false)
+	selfHolder:Destroy()
+	-- (whoever has a new character by now too: they wake up in front of the gym all the same)
+	local home = CFrame.lookAt(spot, Vector3.new(D.GymFrontLooks.X, spot.Y, D.GymFrontLooks.Z))
+	local now = player.Character
+	if now then
+		standAt(now, home, false)
+		-- (and they are really there: a slow device can still send where they were a moment ago)
+		task.spawn(function()
+			for _ = 1, 4 do
+				task.wait(0.75)
+				local root = if player.Character == now then rootOf(now) else nil
+				if root == nil then
+					return
+				elseif (root.Position - spot).Magnitude > 400 then
+					warn("[TutorialDream] " .. player.Name .. " was not in front of the gym: brought there again")
+					standAt(now, home, false)
+				end
+			end
+		end)
 	end
 	LocalMeetVenue.showLifter(platform, nil)
 	DreamHall.give(place)

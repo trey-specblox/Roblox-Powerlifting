@@ -51,6 +51,17 @@ function AttemptChoice.meetBounds(competitionNumberKg: number, stepKg: number): 
 	return lightest(competitionNumberKg, stepKg, maxKg), maxKg
 end
 
+--[[
+	The heaviest a REAL lifter may declare for their next attempt at a meet: the meet's ceiling, or the lightest weight the
+	rules still allow them when that is heavier. So nobody ever loses an attempt for having made the heaviest one already
+	(user 2026-12-28: "my friend didnt get his second attempt that is not how shit works fix that").
+]]
+function AttemptChoice.meetTop(competitionNumberKg: number, history: AttemptRules.AttemptHistory, stepKg: number): number
+	local _, maxKg = AttemptChoice.meetBounds(competitionNumberKg, stepKg)
+	local lowest = AttemptRules.lowestLegalNextWeight(history)
+	return if lowest then math.max(maxKg, roundUp(lowest, stepKg)) else maxKg
+end
+
 -- True for a weight past the normal limit (LiftAttemptConfig.MeetCeilingPercent): it can't raise CN or set a record.
 function AttemptChoice.isOverLimit(competitionNumberKg: number, kg: number): boolean
 	return kg > competitionNumberKg * LiftAttemptConfig.MaximumAttemptPercent + 1e-6
@@ -80,7 +91,7 @@ function AttemptChoice.nextWeights(competitionNumberKg: number, history: Attempt
 	openerPercent: number, overLimit: boolean?): (number?, number?)
 	local minKg, maxKg = AttemptChoice.bounds(competitionNumberKg, stepKg)
 	if overLimit then
-		_, maxKg = AttemptChoice.meetBounds(competitionNumberKg, stepKg)
+		maxKg = AttemptChoice.meetTop(competitionNumberKg, history, stepKg)
 	end
 	local lowest = AttemptRules.lowestLegalNextWeight(history)
 	if lowest == nil then
@@ -149,7 +160,7 @@ function AttemptChoice.check(competitionNumberKg: number, history: AttemptRules.
 	end
 	local minKg, maxKg = AttemptChoice.bounds(competitionNumberKg, stepKg)
 	if overLimit then
-		_, maxKg = AttemptChoice.meetBounds(competitionNumberKg, stepKg)
+		maxKg = AttemptChoice.meetTop(competitionNumberKg, history, stepKg)
 	end
 	if kg < minKg - 1e-6 or kg > maxKg + 1e-6 then
 		return nil, string.format("Choose between %.1f and %.1f kg.", minKg, maxKg)

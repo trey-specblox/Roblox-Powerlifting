@@ -85,6 +85,9 @@ export type MenuState = {
 	techniquePrimaryShare: number,
 	-- Every trainable stat's current raw and effective value.
 	techniqueStats: { [string]: TechniqueStatView },
+	-- What they weigh and are heading for, in kg (the rack's BODYWEIGHT panel, GAME_DESIGN §38.3).
+	bodyweightKg: number?,
+	bodyweightGoalKg: number?,
 	-- Raw points earned per stat during THIS rack session. Never saved.
 	sessionGains: { [string]: number },
 }

@@ -90,8 +90,11 @@ end
 	no total: nothing counts), `lines` the result screen's lines (one is added per trial judged).
 ]]
 function CoachingService.meetFinished(player: Player, current: any, lifter: any, totalKg: number?, lines: { string })
-	-- (a new player's first day waits for their first meet, with a total or without: TutorialConfig)
-	PlayerDataService.did(player, "Meet")
+	-- (a new player's first day waits for their first meet, with a total or without: TutorialConfig. Walking out of it is not
+	-- finishing it: user 2026-12-28, "i just exited a meet and it skipped pass important steps")
+	if not lifter.withdrawn then
+		PlayerDataService.did(player, "Meet")
+	end
 	if totalKg == nil or typeof(current) ~= "table" or typeof(lifter) ~= "table" then
 		return
 	end
@@ -337,10 +340,11 @@ function CoachingService.start()
 		-- player's dream needs him dressed (World/TutorialDream).
 		local owner = CoachingConfig.Owner
 		local _, ownerFigure = MeetFigures.build(folder, "Coach", Vector3.zero, Vector3.new(0, 0, -5), nil,
-			{ tag = owner.title, build = owner.body })
+			{ tag = owner.title, build = owner.body, first = true })
 		if ownerFigure then
 			ownerFigure.Name = CoachingConfig.OwnerId
 		end
+		folder.Parent = ReplicatedStorage -- (he is wanted at once; the lift coaches join him as they are made)
 		for _, lift in ipairs(CoachingConfig.Lifts) do
 			local coach = QuestConfig.Coaches[lift]
 			if coach then
@@ -351,7 +355,6 @@ function CoachingService.start()
 				end
 			end
 		end
-		folder.Parent = ReplicatedStorage
 	end)
 end
 

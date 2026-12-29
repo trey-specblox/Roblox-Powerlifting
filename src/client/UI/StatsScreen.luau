@@ -48,6 +48,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
+local CoachPage = require(script.Parent:WaitForChild("CoachPage"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -57,6 +58,7 @@ local OPEN_KEY = Enum.KeyCode.C
 local PANEL_WIDTH, PANEL_HEIGHT = 940, 520
 -- (118 before 2026-12-21: LOCKOUT stood against the lift numbers beside it, and DEPTH AWARENESS lay on the radar's corner)
 local RADAR_RADIUS = 92
+local RADAR_X = 620
 local started = false
 
 local function kgText(kg: number): string
@@ -309,8 +311,8 @@ function StatsScreen.start()
 	local goalNote = UIStyle.text(goalList, "Note", UDim2.fromOffset(12, 332), UDim2.new(1, -24, 0, 92), SIZES.small - 1, C.muted)
 	goalNote.ZIndex = 21
 	goalNote.TextWrapped = true
-	local GOAL_HINT = string.format("About %d kg per full day of rack training. Stops at the class limit, then MAINTAIN. "
-		.. "120+ has no limit.", BodyweightConfig.KgPerFullTrainingDay)
+	local GOAL_HINT = string.format("%g kg an hour while you train at a rack. Stops at the class limit, then MAINTAIN. "
+		.. "120+ has no limit.", BodyweightConfig.KgPerHour)
 	local pendingGoal: string? = nil
 	local confirmButton: TextButton
 	local sending = false
@@ -459,14 +461,14 @@ function StatsScreen.start()
 		SIZES.body, C.yellow, UIStyle.heading(), Enum.TextXAlignment.Right)
 	local hint = UIStyle.text(body, "Hint", UDim2.fromOffset(middleX, bestY + 38), UDim2.fromOffset(300, 50), SIZES.small,
 		C.muted)
-	hint.Text = "Competition Number is what training built. A lift is proven when you make it in a meet in this class."
+	hint.Text = "Your Competition Number is 100% at a meet. Proven is the heaviest you've made at one, up to 125%."
 
 	-- Right: the technique radar.
 	UIStyle.sectionHead(body, "TechHead", "TECHNIQUE", UDim2.fromOffset(640, 40), 118, 270, "corner")
 	local radar = Instance.new("Frame")
 	radar.Name = "Radar"
 	radar.BackgroundTransparency = 1
-	radar.Position = UDim2.fromOffset(620, 70)
+	radar.Position = UDim2.fromOffset(RADAR_X, 70)
 	radar.Size = UDim2.fromOffset(300, 300)
 	radar.Parent = body
 	local radarValues = Instance.new("Frame")
@@ -503,6 +505,30 @@ function StatsScreen.start()
 	local nationalsHint = UIStyle.text(body, "NationalsHint", UDim2.fromOffset(640, nationalsY + 40), UDim2.fromOffset(270, 18),
 		SIZES.small, C.muted)
 
+	-- The COACH page (user 2026-12-28), in the place of the numbers and the technique; its tab carries a mark until they have
+	-- hired a lift coach.
+	local shownCoins = 0
+	local coachMark: Frame? = nil
+	local coachBox = UIPhone.box(nil, "CoachBox", if phone then 370 else 290, if phone then 104 else 40,
+		if phone then Vector2.new(1160, 470) else Vector2.new(630, 470), 1)
+	coachBox.Visible = false
+	local coachPage = CoachPage.make(coachBox, phone, function(view)
+		if coachMark then
+			coachMark.Visible = not CoachPage.hasLiftCoach(view)
+		end
+	end)
+	local function addMark(button: GuiObject)
+		local made = UIStyle.frame(button, "New", UDim2.new(1, -8, 0, -8), UDim2.fromOffset(if phone then 38 else 26, if phone then 38 else 26), C.red)
+		made.AnchorPoint = Vector2.new(0.5, 0)
+		made.Visible = false
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = made
+		UIStyle.text(made, "Text", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), if phone then 26 else SIZES.body, C.white, UIStyle.heading(),
+			Enum.TextXAlignment.Center).Text = "!"
+		coachMark = made
+	end
+
 	if phone then
 		loading.Position, loading.Size, loading.TextSize = UDim2.fromOffset(370, 540), UDim2.fromOffset(1150, 34), 28
 		hint.Position, hint.Size, hint.TextSize = UDim2.fromOffset(0, 420), UDim2.fromOffset(1150, 36), UIPhone.TEXT
@@ -521,13 +547,32 @@ function StatsScreen.start()
 		UIPhone.sides(gui, holder)
 		local mark: (string) -> ()
 		local function pick(id: string)
-			numbers.Visible, technique.Visible = id == "Numbers", id == "Technique"
+			numbers.Visible, technique.Visible, coachBox.Visible = id == "Numbers", id == "Technique", id == "Coach"
 			mark(id)
 		end
-		local _, marked = UIPhone.tabs(body, 370, 34, Vector2.new(330, 62), { { id = "Numbers", text = "NUMBERS" },
-			{ id = "Technique", text = "TECHNIQUE" } }, pick)
+		coachBox.Parent = body
+		local tabs, marked = UIPhone.tabs(body, 370, 34, Vector2.new(330, 62), { { id = "Numbers", text = "NUMBERS" },
+			{ id = "Technique", text = "TECHNIQUE" }, { id = "Coach", text = "COACH" } }, pick)
+		addMark(tabs.Coach)
 		mark = marked
 		pick("Numbers")
+	else
+		-- A computer: the two pages' tabs hang under the card at its left, level with BACK.
+		local page = UIPhone.take(body, "StatsPage", Vector2.new(278, 0), Vector2.new(PANEL_WIDTH, PANEL_HEIGHT), 278, 0, 1)
+		coachBox.Parent = body
+		local mark: (string) -> ()
+		local function pick(id: string)
+			page.Visible, coachBox.Visible = id == "Stats", id == "Coach"
+			mark(id)
+		end
+		local tabs, marked = UIPhone.tabs(holder, 24, PANEL_HEIGHT + 20, Vector2.new(170, 46), { { id = "Stats", text = "STATS" },
+			{ id = "Coach", text = "COACH" } }, pick)
+		for _, button in pairs(tabs) do
+			button.TextSize = SIZES.heading
+		end
+		addMark(tabs.Coach)
+		mark = marked
+		pick("Stats")
 	end
 
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
@@ -654,7 +699,7 @@ function StatsScreen.start()
 			label:SetAttribute("KeepSmall", true)
 			-- (a label that would run past the card's right edge is set right-aligned against that edge instead: DEPTH
 			-- AWARENESS stuck out of the card, the UI overhaul 2026-11-29), and raised, where the radar is narrower
-			local rightLimit = if phone then 1000 else PANEL_WIDTH - 16 - radar.Position.X.Offset
+			local rightLimit = if phone then 1000 else PANEL_WIDTH - 16 - RADAR_X
 			if labelAt.X + 75 > rightLimit then
 				label.AnchorPoint = Vector2.new(1, 0.5)
 				label.Position = UDim2.fromOffset(rightLimit, labelAt.Y - 20)
@@ -693,6 +738,8 @@ function StatsScreen.start()
 		asking = false
 		if ok and snapshot then
 			draw(snapshot :: StatsRemotes.StatsSnapshot)
+			shownCoins = (snapshot :: StatsRemotes.StatsSnapshot).coins or 0
+			coachPage.refresh(shownCoins)
 		else
 			loading.Text = "Stats are still loading. Try again in a moment."
 		end

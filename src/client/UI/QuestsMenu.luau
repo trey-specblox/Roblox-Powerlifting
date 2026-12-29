@@ -28,7 +28,6 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
 local CelebrationConfig = require(Config:WaitForChild("CelebrationConfig"))
-local ClothesConfig = require(Config:WaitForChild("ClothesConfig"))
 local DailyRewardConfig = require(Config:WaitForChild("DailyRewardConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local GymPeopleConfig = require(Config:WaitForChild("GymPeopleConfig"))
@@ -46,6 +45,7 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
+local PersonFace = require(script.Parent:WaitForChild("PersonFace"))
 local UIScreen = require(script.Parent:WaitForChild("UIScreen"))
 local C = UIStyle.Colours
 local make = UIFancy.make
@@ -169,7 +169,8 @@ local function paysOf(job: GymQuestConfig.Job, earned: boolean?): { Pay }
 				text = if grant.count == 1 then "1 LUCK SPIN" else string.format("%d LUCK SPINS", grant.count or 0) })
 		elseif grant.kind == "Booster" then
 			local spec = RareStrongmanConfig.booster(grant.size or "")
-			table.insert(out, { icon = spec and spec.icon, text = string.format("%d%% MORE STATS FOR %d MIN", if spec then spec.percent else 0, grant.minutes or 0) })
+			table.insert(out, { icon = spec and spec.icon, text = string.format("%d%% MORE FROM MEETS AND RACKS, %s", if spec then spec.percent else 0,
+				RareStrongmanConfig.lengthText(grant.minutes)) })
 		elseif grant.kind == "CookSkip" then
 			table.insert(out, { icon = BattlePassConfig.Icons.CookSkip, text = "COOK SKIP" })
 		elseif grant.kind == "CoinBoost" then
@@ -185,137 +186,8 @@ end
 
 -- ------------------------------------------------------------------------------------------------------------- faces
 
-local faces: { [string]: ViewportFrame } = {}
+local figureOf, faceOf = PersonFace.figureOf, PersonFace.of
 local noFace: { [string]: boolean } = {} -- (on the page now with only their initial: drawn again once they are dressed)
-
--- Where a person stands in the world, or nil when they are too far away to be loaded here.
-local function figureOf(key: string): Instance?
-	local gym = Workspace:FindFirstChild("StarterGym")
-	local lift = string.match(key, "^Coach_(%w+)$")
-	local group = if lift then Workspace:FindFirstChild("QuestCoaches") else gym and gym:FindFirstChild("GymPeople")
-	return group and group:FindFirstChild(if lift then "QuestCoach_" .. lift else key)
-end
-
--- Where every piece of a figure is when it stands straight, not doing anything: the clothes are made round that pose, and
--- a still picture doesn't bend them.
-local function standing(figure: Instance): { [BasePart]: CFrame }
-	local rest: { [BasePart]: CFrame } = {}
-	local root = figure:FindFirstChild("HumanoidRootPart")
-	if root == nil or not root:IsA("BasePart") then
-		return rest
-	end
-	rest[root] = CFrame.identity
-	-- { one piece, the other, the second's place from the first (nil: as they are now, a stiff joint) }
-	local links: { { any } } = {}
-	for _, joint in ipairs(figure:GetDescendants()) do
-		if joint:IsA("Motor6D") then
-			table.insert(links, { joint.Part0, joint.Part1, joint.C0 * joint.C1:Inverse() })
-		elseif joint:IsA("AnimationConstraint") or joint:IsA("RigidConstraint") then
-			-- (bodies' joints; hair and hats)
-			local from, to = joint.Attachment0, joint.Attachment1
-			if from and to then
-				table.insert(links, { from.Parent, to.Parent, from.CFrame * to.CFrame:Inverse() })
-			end
-		elseif joint:IsA("WeldConstraint") or joint:IsA("Weld") then
-			table.insert(links, { joint.Part0, joint.Part1 })
-		end
-	end
-	for _ = 1, 12 do
-		local moved = false
-		for _, link in ipairs(links) do
-			local one, other = link[1], link[2]
-			if one and other and (rest[one] == nil) ~= (rest[other] == nil) then
-				local step = link[3] or one.CFrame:ToObjectSpace(other.CFrame)
-				if rest[one] then
-					rest[other] = rest[one] * step
-				else
-					rest[one] = rest[other] * step:Inverse()
-				end
-				moved = true
-			end
-		end
-		if not moved then
-			break
-		end
-	end
-	-- A one-piece outfit's own box stands well above where the body bends it to: its collar goes to the top of the chest.
-	local chest, head = figure:FindFirstChild("UpperTorso"), figure:FindFirstChild("Head")
-	if chest and head and chest:IsA("BasePart") and head:IsA("BasePart") and rest[chest] and rest[head] then
-		local collar = rest[chest].Position.Y + chest.Size.Y * 0.43
-		for part, at in pairs(rest) do
-			if part.Name ~= "Handle" and part.Size.Y > 4 and at.Position.Y + part.Size.Y / 2 > rest[head].Position.Y + head.Size.Y then
-				rest[part] = at + Vector3.new(0, collar - part.Size.Y / 2 - at.Position.Y, 0)
-			end
-		end
-	end
-	return rest
-end
-
--- A still of the person's head and shoulders; nil when they aren't loaded.
-local function faceOf(key: string): ViewportFrame?
-	local known = faces[key]
-	if known then
-		return known
-	end
-	local figure = figureOf(key)
-	local head = figure and figure:FindFirstChild("Head")
-	-- (only once they are dressed)
-	if figure == nil or head == nil or not head:IsA("BasePart") or figure:FindFirstChild("Outfit") == nil
-		or figure:FindFirstChild("OutfitOld") then
-		return nil
-	end
-	local view = Instance.new("ViewportFrame")
-	view.Name = "Face"
-	view.BackgroundTransparency = 1
-	view.Size = UDim2.fromScale(1, 1)
-	view.Ambient = Color3.fromRGB(190, 190, 196)
-	view.LightColor = Color3.fromRGB(255, 250, 240)
-	view.LightDirection = Vector3.new(-0.4, -0.7, -0.6)
-	local rest = standing(figure)
-	local base = rest[head]
-	if base == nil then
-		view:Destroy()
-		return nil
-	end
-	-- (dressed on the server, but still kept out of sight on this screen until the clothes have loaded: MuscleWearGate. A
-	-- picture made now would be an empty one, and kept)
-	for part in pairs(rest) do
-		if part:GetAttribute(ClothesConfig.HiddenWasAttribute) ~= nil then
-			view:Destroy()
-			return nil
-		end
-	end
-	for part, at in pairs(rest) do
-		-- (what is near the head: hair, hat, glasses, the shoulders and the top)
-		local near = base:PointToObjectSpace(at.Position)
-		local half = part.Size / 2
-		local reach = Vector3.new(math.max(0, math.abs(near.X) - half.X), math.max(0, math.abs(near.Y) - half.Y), math.max(0, math.abs(near.Z) - half.Z))
-		if part.Transparency < 1 and part.Name ~= "HumanoidRootPart" and reach.Magnitude <= head.Size.Y * 1.2 then
-			local archivable = part.Archivable -- (some pieces are kept out of copies)
-			part.Archivable = true
-			local copy = part:Clone()
-			part.Archivable = archivable
-			if copy then
-				for _, inside in ipairs(copy:GetDescendants()) do
-					if inside.Parent and not (inside:IsA("DataModelMesh") or inside:IsA("Decal") or inside:IsA("SurfaceAppearance")) then
-						inside:Destroy()
-					end
-				end
-				copy.Anchored = true
-				copy.CFrame = base:ToObjectSpace(at)
-				copy.Parent = view
-			end
-		end
-	end
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 24
-	local far = head.Size.Y * 4.7
-	camera.CFrame = CFrame.lookAt(Vector3.new(-far * 0.28, head.Size.Y * 0.12, -far), Vector3.new(0, head.Size.Y * 0.02, 0))
-	camera.Parent = view
-	view.CurrentCamera = camera
-	faces[key] = view
-	return view
-end
 
 local FACE_COLOURS = { Color3.fromRGB(94, 160, 240), Color3.fromRGB(240, 150, 70), Color3.fromRGB(110, 190, 120), Color3.fromRGB(190, 130, 230),
 	Color3.fromRGB(236, 110, 120), Color3.fromRGB(90, 190, 200) }

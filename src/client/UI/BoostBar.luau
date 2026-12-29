@@ -322,7 +322,7 @@ function BoostBar.start()
 		if current and typeof(current.boosterPercent) == "number" and current.boosterPercent > 0 and boosterLeft > 0 then
 			boosterGain.Text = KitchenConfig.percentText(current.boosterPercent)
 			boosterClock.Text = KitchenConfig.clockText(boosterLeft)
-			boosterDrain.Size = UDim2.fromScale(math.clamp(boosterLeft / 3600, 0.02, 1), 1)
+			boosterDrain.Size = UDim2.fromScale(math.clamp(boosterLeft / 7200, 0.02, 1), 1)
 			boosterChip.Visible = true
 		else
 			boosterChip.Visible = false

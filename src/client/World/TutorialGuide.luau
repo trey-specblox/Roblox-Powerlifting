@@ -7,7 +7,8 @@
 
 	  - golden arrows along the floor from their feet to the place;
 	  - a gold arrow bouncing over a button (never over a place: that is the path's job);
-	  - the Gym Owner, everyone's first coach, standing beside that rack. He says his own recorded lines (Meet/CoachVoice).
+	  - the Gym Owner, everyone's first coach, standing beside that rack; he runs there ahead of them, and to another rack when
+	    theirs changes (user 2026-12-28: "i just saw the coach just magically teleport"). He says his own recorded lines (Meet/CoachVoice).
 
 	PERFORMANCE: at most 70 small beams lit, one picture, one extra figure; a way is worked out only when the place changes or
 	they stray from it. All gone when the tutorial is.
@@ -37,6 +38,9 @@ local make = UIFancy.make
 local HALL_END_Z = 60
 local FLOOR_GAP = 0.2 -- (the paving in front of the gym stands a little over what is walked on)
 local CLOTHES_DRAW_SECONDS = 1.5
+local COACH_RUN = { id = "rbxassetid://507767714", speed = 19, pace = 1.05, turn = 9 } -- (they run 22: he stays about level with them)
+local COACH_RADII = { 2.5, 2, 1.5, 1 }
+local COACH_TRIES_SECONDS = 8
 local FIGURE_WAIT = 60
 
 -- ------------------------------------------------------------------------------------------------------- the path on the floor
@@ -283,11 +287,15 @@ local talk: AnimationTrack? = nil
 local cheer: AnimationTrack? = nil
 local calling = 0
 local drawnBefore = false
+local drawn = false -- (he stands there and is seen)
+local run: AnimationTrack? = nil
+local moving = 0
 
 -- HE IS NEVER IN THE WAY (2026-12-28): he is a big man right beside the player, and with the camera behind him he filled a
 -- phone's screen; in the crate's film his arms were all there was to see. Near the camera, or between it and the player, he
 -- fades; in a film of another screen he is not there at all.
 local filming = false
+local gone = false -- (between two places with no way over the floor)
 local faded = 0
 local fading: RBXScriptConnection? = nil
 local FADE_NEAR_STUDS, FADE_BETWEEN_STUDS, FADED = 7, 3, 0.85
@@ -297,7 +305,7 @@ function TutorialGuide.film(on: boolean)
 end
 
 local function wantsFade(model: Model): number
-	if filming then
+	if filming or gone then
 		return 1
 	end
 	local camera = Workspace.CurrentCamera
@@ -333,7 +341,7 @@ local function watchFade(model: Model)
 	faded = 0
 	fading = RunService.RenderStepped:Connect(function(dt: number)
 		local want = wantsFade(model)
-		if want == 1 then
+		if want == 1 and filming then
 			-- (said again every frame: once in the crate's film he stood there all the same, right before the camera, 2026-12-28)
 			faded = 1
 			drawAt(model, 1)
@@ -349,6 +357,8 @@ end
 
 function TutorialGuide.hideCoach()
 	calling += 1
+	moving += 1
+	drawn, run = false, nil
 	coachSpot = nil
 	if fading then
 		fading:Disconnect()
@@ -368,10 +378,108 @@ local function place(model: Model, spot: CFrame)
 	end
 end
 
--- The Gym Owner beside the rack at `rack` (he moves along if the free rack changes).
+-- He runs to `spot` over the floor, round the walls. With no way there he fades out and comes back there: never a jump in sight.
+local function runTo(model: Model, spot: CFrame)
+	moving += 1
+	local mine = moving
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if root == nil or not root:IsA("BasePart") or humanoid == nil then
+		return
+	end
+	local lift = Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
+	local feet = root.Position - lift
+	local function on(): boolean
+		return mine == moving and model.Parent ~= nil
+	end
+	task.spawn(function()
+		local corners: { Vector3 }? = nil
+		-- (his spot beside the rack is a tight one: as wide as the arrows' own way there was none to it, and he was gone from the
+		-- doors and stood at the rack, Studio 2026-12-28)
+		-- (and in the first moments after they come to the gym the floor's map is not made yet: he stands there and tries again)
+		local tries, tryUntil = 0, os.clock() + COACH_TRIES_SECONDS
+		while corners == nil and on() and os.clock() < tryUntil do
+			if tries > 0 and tries % #COACH_RADII == 0 then
+				task.wait(0.4)
+			end
+			tries += 1
+			local radius = COACH_RADII[(tries - 1) % #COACH_RADII + 1]
+			pcall(function()
+				local agent = table.clone(AGENT)
+				agent.AgentRadius = radius
+				agent.AgentHeight = 5
+				local found = PathfindingService:CreatePath(agent)
+				found:ComputeAsync(feet + Vector3.new(0, 1, 0), spot.Position + Vector3.new(0, 1, 0))
+				if found.Status == Enum.PathStatus.Success then
+					local way = {}
+					for _, waypoint in ipairs(found:GetWaypoints()) do
+						table.insert(way, waypoint.Position)
+					end
+					corners = if #way >= 2 then way else nil
+				end
+			end)
+		end
+		if not on() then
+			return
+		end
+		if corners == nil and (spot.Position - feet).Magnitude < 14 then
+			corners = { feet, spot.Position }
+		end
+		if corners == nil then
+			warn("[TutorialGuide] no way over the floor for the Gym Owner")
+			gone = true
+			task.wait(0.35)
+			if on() then
+				place(model, spot)
+			end
+			gone = false
+			return
+		end
+		local points = pointsOf(corners)
+		if #points < 2 then
+			place(model, spot)
+			return
+		end
+		local whole = (#points - 1) * TILE
+		if run then
+			run:Play(0.2, 1, COACH_RUN.pace)
+		end
+		local studs, last = 0, feet
+		while on() and studs < whole do
+			local dt = RunService.RenderStepped:Wait()
+			studs = math.min(whole, studs + COACH_RUN.speed * dt)
+			-- (the way begins on a whole tile, a little off his feet: he eases onto it, and off it onto his spot)
+			local at = along(points, studs) - Vector3.new(0, FLOOR_GAP, 0)
+			at = feet:Lerp(at, math.clamp(studs / (TILE * 2), 0, 1))
+			at = at:Lerp(spot.Position, math.clamp(1 - (whole - studs) / (TILE * 2), 0, 1))
+			local way = (at - last) * Vector3.new(1, 0, 1)
+			local turn = root.CFrame.Rotation
+			if way.Magnitude > 0.01 then
+				turn = turn:Lerp(CFrame.lookAt(Vector3.zero, way).Rotation, 1 - math.exp(-COACH_RUN.turn * dt))
+			end
+			last = at
+			model:PivotTo(CFrame.new(at + lift) * turn)
+		end
+		if run then
+			run:Stop(0.25)
+		end
+		local from, turned = root.CFrame.Rotation, 0
+		while on() and turned < 1 do
+			turned = math.min(1, turned + RunService.RenderStepped:Wait() / 0.35)
+			model:PivotTo(CFrame.new(spot.Position + lift) * from:Lerp(spot.Rotation, turned * turned * (3 - 2 * turned)))
+		end
+	end)
+end
+
+-- The Gym Owner beside the rack at `rack` (he runs there, and on if the free rack changes).
 function TutorialGuide.showCoach(rack: CFrame)
 	local spot, look = rack * TutorialConfig.CoachSpot, rack * TutorialConfig.CoachLooksAt
-	TutorialGuide.showCoachAt(CFrame.lookAt(spot, Vector3.new(look.X, spot.Y, look.Z)))
+	TutorialGuide.showCoachAt(CFrame.lookAt(spot, Vector3.new(look.X, spot.Y, look.Z)), true)
+end
+
+-- Whether he stands there, dressed and to be seen.
+function TutorialGuide.coachDrawn(): boolean
+	return drawn
 end
 
 -- His figure, while he is out.
@@ -403,14 +511,23 @@ function TutorialGuide.isDressed(source: Instance): boolean
 	return source:FindFirstChild(ClothesConfig.FolderName) ~= nil and SceneFigure.isDressed(source :: Model)
 end
 
--- The Gym Owner standing at `spot` (on the floor, facing its way), on this screen. He comes once he is dressed.
-function TutorialGuide.showCoachAt(spot: CFrame)
+-- The Gym Owner standing at `spot` (on the floor, facing its way), on this screen. He comes once he is dressed. `runs`: he runs
+-- there from where he stands; without it he is simply put there (a scene that begins, a place they cannot see).
+function TutorialGuide.showCoachAt(spot: CFrame, runs: boolean?)
 	if coachSpot and (coachSpot.Position - spot.Position).Magnitude < 0.1 then
 		return
 	end
 	coachSpot = spot
 	if coach then
-		place(coach, spot)
+		if runs and drawn then
+			runTo(coach, spot)
+		else
+			moving += 1
+			if run then
+				run:Stop(0)
+			end
+			place(coach, spot)
+		end
 		return
 	end
 	calling += 1
@@ -454,19 +571,30 @@ function TutorialGuide.showCoachAt(spot: CFrame)
 				;(d :: any).LocalTransparencyModifier = 0.985
 			end
 		end
+		-- (in the world before the part below starts: the second time he comes it does not wait, found him in no world yet, and he
+		-- never counted as seen, so he was put at the rack instead of running there, Studio 2026-12-28)
+		model.Parent = Workspace
+		coach = model
 		task.spawn(function()
 			while os.clock() < shownAt do
 				task.wait()
 			end
+			-- (he fades in: he never pops up)
+			local from = os.clock()
+			while model.Parent and os.clock() - from < 0.35 do
+				for _, piece in ipairs(pieces) do
+					piece.LocalTransparencyModifier = 0.985 * (1 - (os.clock() - from) / 0.35)
+				end
+				RunService.RenderStepped:Wait()
+			end
 			for _, piece in ipairs(pieces) do
 				piece.LocalTransparencyModifier = 0
 			end
-			if model.Parent then
+			if model.Parent and coach == model then
+				drawn = true
 				watchFade(model)
 			end
 		end)
-		model.Parent = Workspace
-		coach = model
 		local animator = humanoid:FindFirstChildOfClass("Animator") or make("Animator", { Parent = humanoid })
 		local function track(id: string): AnimationTrack?
 			local animation = make("Animation", { AnimationId = id })
@@ -477,6 +605,10 @@ function TutorialGuide.showCoachAt(spot: CFrame)
 		if idle then
 			idle.Priority, idle.Looped = Enum.AnimationPriority.Idle, true
 			idle:Play(0)
+		end
+		run = track(COACH_RUN.id)
+		if run then
+			run.Priority, run.Looped = Enum.AnimationPriority.Movement, true
 		end
 		talk = track(LocalMeetConfig.Chalk.CoachTalkAnimationId)
 		if talk then

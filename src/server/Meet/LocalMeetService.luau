@@ -1059,11 +1059,10 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 					then AttemptChoice.bestWithinLimit(lifter.competitionNumber[lift], lifter.lifts[lift].history)
 					else nil
 				if kg then
-					local scaleBefore = ProfileOperations.getCompetitionScale(data, lift, lifter.classLabel) or 0
 					local scaleOutcome, scaleNow = ProfileOperations.raiseCompetitionScale(data, lifter.classLabel, lift, kg)
 					scaleOutcomes[lift] = scaleOutcome
 					if scaleOutcome == "Raised" and scaleNow then
-						scaleGained[lift] = scaleNow - scaleBefore
+						scaleGained[lift] = scaleNow -- (the new meet best itself)
 					end
 				end
 			end
@@ -1148,7 +1147,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	end
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		if scaleGained[lift] then
-			table.insert(gains, GainNews.scale(lift, scaleGained[lift]))
+			table.insert(gains, GainNews.meetBest(lift, scaleGained[lift]))
 		end
 	end
 	GainNews.send(player, "Meet", gains)
@@ -2737,9 +2736,21 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 				end
 			end
 		end
-		local ok, problem = LiftAttemptService.startServerAttempt(player, lift, weightKg, function(result)
-			verdict = result
-		end, onPhase)
+		-- (NEVER A MISS NOBODY LIFTED, user 2026-12-28: a lift that cannot start, because something of theirs is still ending,
+		-- is cleared and tried again; one that never starts gives the turn back, and liftGroup runs it once more.)
+		local ok, problem = false, nil :: string?
+		for try = 1, 4 do
+			ok, problem = LiftAttemptService.startServerAttempt(player, lift, weightKg, function(result)
+				verdict = result
+			end, onPhase)
+			if ok or not stillLifting(lifter) then
+				break
+			end
+			warn(string.format("[LocalMeetService] %s's %s attempt could not start (try %d): %s", player.Name, lift, try,
+				tostring(problem)))
+			LiftAttemptService.abandon(player)
+			task.wait(0.5)
+		end
 		if ok then
 			lifter.liftsStarted += 1
 			sendState(lifter, "Lifting", { lift = lift, attemptNumber = attemptNumber, declaredKg = weightKg })
@@ -2750,7 +2761,8 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 				return
 			end
 		else
-			warn(string.format("[LocalMeetService] %s's %s attempt could not start: %s", player.Name, lift, tostring(problem)))
+			(lifter :: any).turnLost = true
+			return
 		end
 	end
 	crowdBehind(lifter, nil)
@@ -3296,10 +3308,35 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				startChalk(lifter, lift)
 			end
 			if lifter.player then
-				local _, maxKg = AttemptChoice.meetBounds(cn, LocalMeetConfig.WeightStepKg)
+				local maxKg = AttemptChoice.meetTop(cn, lifter.lifts[lift].history, LocalMeetConfig.WeightStepKg)
 				offerChoice(lifter, minKg, maxKg, default)
 			end
 			boardFor(lifter, { string.format("%s  ·  ATTEMPT %d", string.upper(lift), attemptNumber), "CHOOSING A WEIGHT" })
+		end
+	end
+	-- Lifts a group and waits for it; defined below, asked for early by the computer lifters.
+	local liftGroup: (group: { Lifter }, secondTry: boolean?) -> ()
+	-- COMPUTER LIFTERS DON'T WAIT FOR THE PLAYERS (user 2026-12-28: "if someone is doing a solo meet with bots, make it so they
+	-- dont have to wait so long"): where everyone has a platform of their own they go as soon as they have chalked up, while the
+	-- players still choose, so they are done and back by the time a player is.
+	local computersOut = false
+	if not turns then
+		local computers: { Lifter } = {}
+		for _, lifter in ipairs(choosing) do
+			if lifter.player == nil then
+				table.insert(computers, lifter)
+			end
+		end
+		if #computers > 0 then
+			computersOut = true
+			task.spawn(function()
+				task.wait(if current.solo then LocalMeetConfig.SoloComputerChalkSeconds else LocalMeetConfig.Chalk.MinSeconds)
+				local ok, problem = pcall(liftGroup, computers)
+				if not ok then
+					warn("[LocalMeetService] the computer lifters' round failed: " .. tostring(problem))
+				end
+				computersOut = false
+			end)
 		end
 	end
 	-- A player's declared weight changes the race for anyone still choosing.
@@ -3310,7 +3347,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				local minKg, default = AttemptChoice.nextWeights(cn, lifter.lifts[lift].history, LocalMeetConfig.WeightStepKg,
 					LocalMeetConfig.OpenerSuggestionPercent, true)
 				if minKg and default then
-					local _, maxKg = AttemptChoice.meetBounds(cn, LocalMeetConfig.WeightStepKg)
+					local maxKg = AttemptChoice.meetTop(cn, lifter.lifts[lift].history, LocalMeetConfig.WeightStepKg)
 					offerChoice(lifter, minKg, maxKg, default)
 				end
 			end
@@ -3357,7 +3394,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 	end
 
 	-- Lift: this group on their own platforms at once; each walks out, sets up and lifts on the referee's command.
-	local function liftGroup(group: { Lifter })
+	function liftGroup(group: { Lifter }, secondTry: boolean?)
 		local lifting: { Lifter } = {}
 		for _, lifter in ipairs(group) do
 			if stillLifting(lifter) then
@@ -3508,24 +3545,63 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 				sendState(lifter, "Ready", { lift = lift, attemptNumber = attemptNumber, declaredKg = weightKg,
 					autoLift = true, stakes = stakes, stakesLevel = lifter.stakesLevel, walkOutShot = turns })
 				table.insert(lifting, lifter)
-				task.spawn(liftOne, current, lifter, lift, attemptNumber, weightKg)
+				;(lifter :: any).turnLost = nil
+				local attemptsBefore = #lifter.lifts[lift].history
+				task.spawn(function()
+					local ok, problem = pcall(liftOne, current, lifter, lift, attemptNumber, weightKg)
+					if not ok then
+						warn(string.format("[LocalMeetService] %s's %s attempt %d broke off: %s", lifter.name, lift, attemptNumber,
+							tostring(problem)))
+						if #lifter.lifts[lift].history > attemptsBefore then
+							lifter.roundDone = true -- lifted and written down: only what comes after it failed
+						else
+							(lifter :: any).turnLost = true
+						end
+					end
+				end)
 			end
 		end
 		local walkOutSeconds = WALK_OUT_TIMEOUT_SECONDS
 		for _, lifter in ipairs(lifting) do
 			walkOutSeconds = math.max(walkOutSeconds, lifter.walkOutSeconds or 0)
 		end
-		waitUntil(walkOutSeconds + UNRACK_ALLOWANCE_SECONDS + LIFT_TIMEOUT_SECONDS + 2, function()
+		waitUntil(walkOutSeconds + UNRACK_ALLOWANCE_SECONDS + LIFT_TIMEOUT_SECONDS + 15, function()
 			for _, lifter in ipairs(lifting) do
-				if stillLifting(lifter) and not lifter.roundDone then
+				if stillLifting(lifter) and not lifter.roundDone and not (lifter :: any).turnLost then
 					return false
 				end
 			end
 			return true
 		end)
+		-- NOBODY LOSES A TURN (user 2026-12-28: "my friend didnt get his second attempt"): whoever is still in the meet with no
+		-- verdict, whatever went wrong, starts this attempt again from the chalk stand, once.
+		if not secondTry then
+			local again: { Lifter } = {}
+			for _, lifter in ipairs(lifting) do
+				if stillLifting(lifter) and not lifter.roundDone then
+					warn(string.format("[LocalMeetService] %s has no result for %s attempt %d: they lift it again", lifter.name, lift,
+						attemptNumber))
+					if lifter.player then
+						LiftAttemptService.abandon(lifter.player)
+					end
+					endLift(lifter)
+					lifter.walkToken = (lifter.walkToken or 0) + 1
+					lifter.walking, lifter.outOnPlatform = false, false
+					if lifter.player then
+						standAt(lifter.player, lifter.platform.waitSpot, true)
+					else
+						ComputerLifters.moveBody(lifter.body, lifter.platform.waitSpot)
+					end
+					table.insert(again, lifter)
+				end
+			end
+			if #again > 0 then
+				liftGroup(again, true)
+			end
+		end
 
 		-- The last verdict stays up for a moment before the next round.
-		task.wait(LocalMeetConfig.ResultSeconds)
+		task.wait(if current.solo then LocalMeetConfig.SoloResultSeconds else LocalMeetConfig.ResultSeconds)
 		-- Everyone is back in the warm-up room before anyone chooses their next attempt (user 2026-11-04).
 		waitUntil(WALK_BACK_TIMEOUT_SECONDS, function()
 			for _, lifter in ipairs(lifting) do
@@ -3541,7 +3617,16 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 	end
 
 	if not turns then
-		liftGroup(choosing)
+		local players: { Lifter } = {}
+		for _, lifter in ipairs(choosing) do
+			if lifter.player then
+				table.insert(players, lifter)
+			end
+		end
+		liftGroup(players)
+		waitUntil(LIFT_TIMEOUT_SECONDS, function()
+			return not computersOut
+		end)
 		return
 	end
 	-- One at a time on this rack, lightest bar first (GAME_DESIGN §36.4), ties in the order they lift in.
@@ -3550,7 +3635,7 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 		local aKg, bKg = a.chosenKg or 0, b.chosenKg or 0
 		return if aKg ~= bKg then aKg < bKg else a.order < b.order
 	end)
-	for position, lifter in ipairs(order) do
+	local function takeTurn(position: number, lifter: Lifter)
 		if stillLifting(lifter) then
 			local weightKg = lifter.chosenKg or 0
 			-- The caller: who is up, on deck and in the hole. The next lifters still with us, in order.
@@ -3672,6 +3757,15 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 			if not current.hall.nationals then
 				StateArenaShow.rackActive(platform.index, false)
 			end
+		end
+	end
+	for position, lifter in ipairs(order) do
+		-- (One lifter's trouble never takes the others' turns: it used to end the whole round.)
+		local ok, problem = pcall(takeTurn, position, lifter)
+		if not ok then
+			warn(string.format("[LocalMeetService] %s's turn (%s round %d) broke off: %s", lifter.name, lift, attemptNumber,
+				tostring(problem)))
+			lifter.onTurn = false
 		end
 	end
 end
@@ -3881,8 +3975,10 @@ local function liftOffAttempt(current: Meet, lifter: Lifter, lift: string, weigh
 	end)
 	sendState(lifter, "Ready", { lift = lift, attemptNumber = MeetConfig.AttemptsPerLift, declaredKg = weightKg,
 		autoLift = true, stakes = stakes, stakesLevel = lifter.stakesLevel, walkOutShot = true })
+	;(lifter :: any).turnLost = nil
 	liftOne(current, lifter, lift, MeetConfig.AttemptsPerLift, weightKg)
-	local good = lifter.lastResult == "GoodLift"
+	-- (a lift that never got going, turnLost, is no good lift: lastResult is then still an earlier one's)
+	local good = lifter.lastResult == "GoodLift" and not (lifter :: any).turnLost
 	task.wait(LocalMeetConfig.ResultSeconds)
 	waitUntil(WALK_BACK_TIMEOUT_SECONDS, function()
 		return not lifter.outOnPlatform or not stillLifting(lifter)
@@ -4768,6 +4864,7 @@ end
 local function runMeet(current: Meet)
 	local hall = current.hall
 	local staffed: { [LocalMeetVenue.Platform]: boolean } = {}
+	local weighInFrom = os.clock()
 	for _, lifter in ipairs(current.lifters) do
 		local player = lifter.player
 		local plan = lifter.cpu
@@ -4816,14 +4913,16 @@ local function runMeet(current: Meet)
 			end
 		end
 		boardFor(lifter, { "WEIGH-IN", string.format("%s CLASS  ·  %.1f KG", lifter.classLabel, lifter.bodyweightKg) })
-		sendState(lifter, "WeighIn", { secondsLeft = LocalMeetConfig.WeighInSeconds })
+		sendState(lifter, "WeighIn", { secondsLeft = if current.solo then LocalMeetConfig.SoloWeighInSeconds else LocalMeetConfig.WeighInSeconds })
 	end
 	current.heading = "WEIGH-IN"
 	updateStandings(current)
 	broadcastLobby()
 	-- (an admin TEST SKIP asked for before the meet began, MeetTestSkip: it happens now, and the weigh-in ends at once)
 	local testSkip = require(script.Parent:WaitForChild("MeetTestSkip"))
-	waitUntil(LocalMeetConfig.WeighInSeconds, function()
+	-- (against computer lifters only, placing them and the staff already counts as the weigh-in)
+	log("meet %d: everybody was placed in %.1f s", hall.index, os.clock() - weighInFrom)
+	waitUntil(if current.solo then math.max(0.5, LocalMeetConfig.SoloWeighInSeconds - (os.clock() - weighInFrom)) else LocalMeetConfig.WeighInSeconds, function()
 		for _, lifter in ipairs(current.lifters) do
 			local player = lifter.player
 			if player and not (current :: any).testSkipped and testSkip.hasPending(player) then
@@ -5205,7 +5304,14 @@ local function tryStartMeet(hall: Hall)
 	current.solo = not current.rewards
 	-- Computer lifters fill the empty spots (§37.2).
 	local fillTo = math.min(LocalMeetConfig.FillToLifters, LocalMeetConfig.MaxLifters, #v.platforms)
-	if realCount < fillTo and not hall.state and not current.first then
+	-- (STUDIO TEST ONLY: the workspace attribute "StudioStateRivals" puts that many computer lifters on the State rack, to
+	-- watch the lifting order with one player.)
+	local studioRivals = if hall.state and RunService:IsStudio() then Workspace:GetAttribute("StudioStateRivals") else nil
+	local testRivals = if typeof(studioRivals) == "number" then studioRivals else 0
+	if testRivals > 0 then
+		fillTo = realCount + testRivals
+	end
+	if (realCount < fillTo and not hall.state and not current.first) or testRivals > 0 then
 		local templates: { ComputerLifters.Template } = {}
 		for _, real in ipairs(current.lifters) do
 			table.insert(templates, { classLabel = real.classLabel, bodyweightKg = real.bodyweightKg,
@@ -5226,7 +5332,7 @@ local function tryStartMeet(hall: Hall)
 				cpu = plan,
 				body = nil,
 				name = plan.name,
-				platform = v.platforms[index],
+				platform = v.platforms[if testRivals > 0 then 1 else index],
 				order = index,
 				bodyweightKg = plan.bodyweightKg,
 				classLabel = plan.classLabel,
@@ -5255,6 +5361,10 @@ local function tryStartMeet(hall: Hall)
 				coinsEarned = 0,
 			})
 		end
+	end
+	-- (real lifters wait near each other in the warm-up room)
+	if not hall.state then
+		LocalMeetVenue.gather(v, realCount)
 	end
 	hall.meet = current
 	log("meet %d, a %s, starts: %d lifters, %d real (rewards: %s, solo: %s)", hall.index,

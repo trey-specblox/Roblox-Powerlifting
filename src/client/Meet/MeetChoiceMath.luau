@@ -23,6 +23,7 @@ local AttemptChoice = require(MeetFolder:WaitForChild("AttemptChoice"))
 local MeetPlacing = require(MeetFolder:WaitForChild("MeetPlacing"))
 local MockMeetRemotes = require(MeetFolder:WaitForChild("MockMeetRemotes"))
 local LocalMeetRemotes = require(MeetFolder:WaitForChild("LocalMeetRemotes"))
+local HeavyBar = require(Shared:WaitForChild("Progression"):WaitForChild("HeavyBar"))
 local IntensityCurve = require(Shared:WaitForChild("Difficulty"):WaitForChild("IntensityCurve"))
 
 local Parts = require(script.Parent:WaitForChild("MeetPanelParts"))
@@ -55,11 +56,12 @@ end
 
 -- How hard a weight is for the lifter: 1 to 5 bars and a word, from the same curve as the lift's own difficulty.
 local HARD = { { 35, 1, "EASY" }, { 50, 2, "OK" }, { 70, 3, "HARD" }, { 96, 4, "VERY HARD" } } :: { { any } }
-function MeetChoiceMath.hardness(kg: number, cn: number): (number, string)
+-- (with `lift` and `classLabel`: what a heavy bar adds too, HeavyBar)
+function MeetChoiceMath.hardness(kg: number, cn: number, lift: string?, classLabel: string?): (number, string)
 	if cn <= 0 then
 		return 0, ""
 	end
-	local difficulty = IntensityCurve.toBaseDifficulty(kg / cn)
+	local difficulty = IntensityCurve.toBaseDifficulty(kg / cn) + HeavyBar.pointsFor(lift, classLabel, cn)
 	for _, band in ipairs(HARD) do
 		if difficulty <= band[1] then
 			return band[2], band[3]

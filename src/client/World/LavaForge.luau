@@ -206,7 +206,7 @@ end
 function LavaForge.ready(): boolean
 	local giant = ReplicatedStorage:FindFirstChild(LavaForgeConfig.GiantName)
 	return ReplicatedStorage:FindFirstChild(LavaForgeConfig.ModelsName) ~= nil and giant ~= nil and giant:IsA("Model")
-		and giant:FindFirstChild("HumanoidRootPart") ~= nil and giant:FindFirstChild("MuscleBelt", true) ~= nil
+		and giant:FindFirstChild("HumanoidRootPart") ~= nil and giant:FindFirstChild("MuscleBelt", true) ~= nil and SceneFigure.isDressed(giant)
 end
 
 -- Fetches the sounds, the models and the lava's picture, so the scene never sits in the dark waiting for them (a first
@@ -517,10 +517,7 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 		-- The two figures.
 		-- (just spawned or just changed, a lifter is out of sight for a moment: never copied half dressed)
 		local giantFrom = ReplicatedStorage:FindFirstChild(LavaForgeConfig.GiantName) :: Model
-		local dressedBy = os.clock() + 8
-		while os.clock() < dressedBy and not (SceneFigure.isDressed(character) and SceneFigure.isDressed(giantFrom)) do
-			task.wait(0.1)
-		end
+		SceneFigure.waitDressed({ character }, 4)
 		local hero = SceneFigure.copy(character, 1, folder)
 		SceneFigure.show(hero.model) -- (the real one may be hidden: the crate has just swallowed it)
 		if started then

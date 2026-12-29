@@ -57,12 +57,13 @@ function ChefIntro.ready()
 end
 
 -- Plays it; `done` once the last page is read.
-function ChefIntro.play(done: () -> ())
+-- Returns whether it began; `cut`: it broke off before its last page.
+function ChefIntro.play(done: () -> (), cut: () -> ()): boolean
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if playing or character == nil or root == nil or not root:IsA("BasePart") or humanoid == nil then
-		return
+		return false
 	end
 	playing = true
 	MenuKeys.setScene(SCENE, true)
@@ -114,11 +115,12 @@ function ChefIntro.play(done: () -> ())
 		if read then
 			TutorialGuide.cheer()
 			done()
+		else
+			cut()
 		end
 	end
 	gone = humanoid.Died:Connect(function()
 		CoachLesson.close()
-		finish(false)
 	end)
 	CoachLesson.play(TutorialConfig.Lessons.Chef, function()
 		finish(true)
@@ -129,7 +131,10 @@ function ChefIntro.play(done: () -> ())
 			from, to, since = { eye, look, lens }, shot, os.clock()
 		end
 		TutorialGuide.talk(TALK_SECONDS)
+	end, function()
+		finish(false)
 	end)
+	return true
 end
 
 return ChefIntro

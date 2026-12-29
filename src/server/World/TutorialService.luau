@@ -22,13 +22,16 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 
 local ServerFolder = script.Parent.Parent
+local BodyRefreshService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
 local DreamBody = require(ServerFolder:WaitForChild("Economy"):WaitForChild("DreamBody"))
 local LifterBodyService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local InventoryService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("InventoryService"))
+local ProfileOperations = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("ProfileOperations"))
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 local TutorialDream = require(script.Parent:WaitForChild("TutorialDream"))
@@ -55,6 +58,8 @@ local function funnel(player: Player, number: number, name: string)
 		AnalyticsService:LogOnboardingFunnelStepEvent(player, number, name)
 	end)
 end
+
+local complete: (Player, string) -> ()
 
 -- Where they should go: the free rack nearest the door, until they hold one.
 local function pointAtRack(player: Player)
@@ -92,8 +97,58 @@ local function give(player: Player, gift: TutorialConfig.Gift)
 	end
 end
 
+-- The job step: to somebody with a job, then to whoever it is for or who pays for it. Told as a place, for people too far away
+-- are not on the player's screen yet.
+local function pointAtJob(player: Player)
+	local data = PlayerDataService.getData(player)
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local gym = Workspace:FindFirstChild("StarterGym")
+	local people = gym and gym:FindFirstChild("GymPeople")
+	if data == nil or people == nil or root == nil or not root:IsA("BasePart") then
+		return
+	end
+	local function spotOf(personId: string): Vector3?
+		if personId == "FrontDesk" then
+			return TutorialConfig.FrontDeskAt
+		end
+		local figure = people:FindFirstChild(personId)
+		local stands = figure and figure:FindFirstChild("HumanoidRootPart")
+		return if stands and stands:IsA("BasePart") then stands.CFrame:PointToWorldSpace(Vector3.new(0, 0, -6)) else nil
+	end
+	local jobs, active, paid = ProfileOperations.getGymJobs(data, os.time())
+	if active == 0 and paid >= GymQuestConfig.MaxPaidPerDay then
+		complete(player, "Quest") -- (a whole day of jobs done before the tutorial came to them: none is left)
+		return
+	end
+	local goal: Vector3? = nil
+	local least = math.huge
+	for id, entry in pairs(jobs) do
+		local job = if entry.state == "Ready" then GymQuestConfig.job(id, entry.job) else nil
+		if job then
+			goal = spotOf(job.to or id)
+		end
+	end
+	if goal == nil and active == 0 then
+		if jobs.FrontDesk == nil then
+			goal = spotOf("FrontDesk")
+		else
+			for id in pairs(GymQuestConfig.Jobs) do
+				local spot = if jobs[id] == nil then spotOf(id) else nil
+				if spot then
+					local apart = spot - root.Position
+					local far = Vector2.new(apart.X, apart.Z).Magnitude + math.abs(apart.Y) * 6 -- (another floor is a long way)
+					if far < least then
+						goal, least = spot, far
+					end
+				end
+			end
+		end
+	end
+	player:SetAttribute(TutorialConfig.JobAttribute, goal)
+end
+
 -- The step is done: saved, its gift given, and on to the next. `expected` guards against a late answer for an earlier step.
-local function complete(player: Player, expected: string)
+function complete(player: Player, expected: string)
 	local index = stepOf[player]
 	local step = TutorialConfig.Steps[index or 0]
 	if index == nil or step == nil or step.id ~= expected then
@@ -163,15 +218,34 @@ local function onRequest(player: Player, request: unknown)
 	end
 end
 
+local DREAM_TRIES = 4
+
 -- The dream, if that is where they are; then the first day. (No hall: the first day at once, in their own body.)
 local function dreamThenDay(player: Player)
 	if stepOf[player] ~= 1 then
 		return
 	end
-	player:SetAttribute(TutorialConfig.DreamAttribute, "Coming")
-	local woke = TutorialDream.run(player, function(how: string)
-		funnel(player, DREAM_FUNNEL[how] or 1, how)
-	end)
+	-- (whatever goes wrong in the dream, the first day still comes: user 2026-12-28, "sometimes they dont get the tutorial")
+	local ran, woke, again
+	for _ = 1, DREAM_TRIES do
+		player:SetAttribute(TutorialConfig.DreamAttribute, "Coming")
+		ran, woke, again = pcall(TutorialDream.run, player, function(how: string)
+			funnel(player, DREAM_FUNNEL[how] or 1, how)
+		end)
+		-- (a reset in the middle of it: it begins again, for only SKIP skips anything. User 2026-12-28)
+		if not (ran and not woke and again) then
+			break
+		end
+		log("%s has a new character: the dream begins again", player.Name)
+		DreamBody.wake(player, true)
+		player:SetAttribute(TutorialConfig.DreamAttribute, nil)
+		task.wait(0.2)
+	end
+	if not ran then
+		warn("[TutorialService] the dream broke off: " .. tostring(woke))
+		TutorialDream.forget(player)
+		woke = false
+	end
 	if player.Parent == nil then
 		return
 	end
@@ -180,12 +254,17 @@ local function dreamThenDay(player: Player)
 	if not woke then
 		LifterBodyService.regrow(player)
 	end
+	-- (and they really are in it: nobody walks out of the dream in the champion's body)
+	task.spawn(BodyRefreshService.settle, player)
 	complete(player, "Dream")
 end
 
 local function begin(player: Player)
-	if PlayerDataService.waitForData(player, 60) == nil then
-		return
+	-- (however long their save takes: given up on after a minute, a slow join had no tutorial at all)
+	while PlayerDataService.waitForData(player, 60) == nil do
+		if player.Parent == nil then
+			return
+		end
 	end
 	-- STUDIO TEST ONLY: with workspace ForceTutorial = true everyone who joins is new; a number: on that step.
 	local force = if RunService:IsStudio() then Workspace:GetAttribute("ForceTutorial") else nil
@@ -202,12 +281,15 @@ local function begin(player: Player)
 	-- (Studio has no saves: there everyone would be new at every Play. The admin panel's REPLAY TUTORIAL plays it there.)
 	if RunService:IsStudio() and force == nil then
 		PlayerDataService.setTutorialStep(player, step, true)
+		task.spawn(BodyRefreshService.settle, player) -- (they came in as the dream's future self a moment ago)
 		return
 	end
 	stepOf[player] = math.clamp(step, 1, #TutorialConfig.Steps)
 	-- (saved at this step before the steps changed order on 2026-12-28, so never given its meals; or a Studio test)
 	local now = TutorialConfig.Steps[stepOf[player]]
 	if now.id == "Meal" and now.gift and not PlayerDataService.hasFood(player, "Meal") then
+		give(player, now.gift)
+	elseif now.id == "Crate" and now.gift and not PlayerDataService.hasCrateItem(player) then
 		give(player, now.gift)
 	end
 	pointAtRack(player)
@@ -271,8 +353,13 @@ function TutorialService.start()
 			task.wait(CHECK_SECONDS)
 			for player, index in pairs(stepOf) do
 				local id = TutorialConfig.Steps[index].id
+				if player:GetAttribute(TutorialConfig.StepAttribute) ~= id then
+					show(player)
+				end
 				if id == "Train" then
 					pointAtRack(player)
+				elseif id == "Quest" then
+					pointAtJob(player)
 				end
 			end
 		end

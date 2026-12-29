@@ -65,6 +65,8 @@ local DifficultyResolver = require(DifficultyFolder:WaitForChild("DifficultyReso
 local ModifierRegistry = require(ModifiersFolder:WaitForChild("ModifierRegistry"))
 local ModifierSet = require(ModifiersFolder:WaitForChild("ModifierSet"))
 local ModifierChannel = require(ModifiersFolder:WaitForChild("ModifierChannel"))
+local WeightClass = require(Shared:WaitForChild("Progression"):WaitForChild("WeightClass"))
+local HeavyBar = require(Shared:WaitForChild("Progression"):WaitForChild("HeavyBar"))
 local NewLifterHelp = require(Shared:WaitForChild("Progression"):WaitForChild("NewLifterHelp"))
 local ScaleChallenge = require(Shared:WaitForChild("Progression"):WaitForChild("ScaleChallenge"))
 local GearStats = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("GearStats"))
@@ -615,8 +617,9 @@ function createAttempt(player: Player, liftName: string, requestedPercent: numbe
 	if weightKg ~= nil then
 		percent = weightKg / forecastedMax
 		local e = 1e-6
-		-- A meet may go past the normal limit (the meet's own AttemptChoice check says who may).
-		local ceiling = if isCompetition then LiftAttemptConfig.MeetCeilingPercent else LiftAttemptConfig.MaximumAttemptPercent
+		-- A meet has checked the weight itself, with the lifter's own attempts so far (AttemptChoice.check): it may go past the
+		-- normal limit, and one step past the meet's ceiling for each heaviest lift already made (meetTop).
+		local ceiling = if isCompetition then math.huge else LiftAttemptConfig.MaximumAttemptPercent
 		if percent < LiftAttemptConfig.MinimumAttemptPercent - e or percent > ceiling + e then
 			return false, string.format("%.1f kg is outside the allowed range of the Competition Number", weightKg)
 		end
@@ -650,6 +653,8 @@ function createAttempt(player: Player, liftName: string, requestedPercent: numbe
 		attemptWeightKg = attemptWeightKg,
 		competitionScaleKg = competitionScale,
 		competitionNumberKg = forecastedMax,
+		classLabel = if data.bodyweight and typeof(data.bodyweight.currentKg) == "number" and data.bodyweight.currentKg > 0
+			then WeightClass.resolve(data.bodyweight.currentKg).label else nil,
 	})
 	if help then
 		ModifierSet.merge(modifierSnapshot, help)
@@ -847,6 +852,8 @@ function LiftAttemptService.start()
 	ModifierRegistry.register(GearStats.SourceName, GearStats.producer)
 	-- A new lifter's lifts are easier (user 2026-12-27).
 	ModifierRegistry.register(NewLifterHelp.SourceName, NewLifterHelp.producer)
+	-- (and the heavier their numbers, the harder: user 2026-12-28)
+	ModifierRegistry.register(HeavyBar.SourceName, HeavyBar.producer)
 
 	set.requestLiftAttempt.OnServerEvent:Connect(onRequestLiftAttempt)
 	set.reportPhaseInput.OnServerEvent:Connect(onReportPhaseInput)

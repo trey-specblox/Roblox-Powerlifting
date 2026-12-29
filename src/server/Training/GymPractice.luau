@@ -149,6 +149,7 @@ function GymPractice.start(hooks: Hooks)
 		end,
 		onLeft = hooks.onLeft,
 		cardTitle = CARD_TITLE,
+		showsOff = true,
 	})
 	-- The running minigame's progress moves the character's lift (MeetLiftProgress). Visual only.
 	set.liftProgress.OnServerEvent:Connect(function(player: Player, fraction: unknown)

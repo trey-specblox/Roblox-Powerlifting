@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
+local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local GymQuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("GymQuestRemotes"))
 
 local ServerFolder = script.Parent.Parent
@@ -46,6 +47,15 @@ local lastAsked: { [Player]: number } = {}
 local lastNews: { [Player]: number } = {}
 local lastSeen: { [Player]: string } = {} -- the last states sent, to notice what other systems counted
 
+-- Which of their jobs a person offers a player today. A new player's from Riley is always the key cards: a walk across the gym,
+-- done in a minute.
+local function offerTo(player: Player, personId: string, now: number): number
+	if personId == "FrontDesk" and player:GetAttribute(TutorialConfig.StepAttribute) ~= nil then
+		return 1
+	end
+	return GymQuestConfig.offer(personId, player.UserId, now // DAY)
+end
+
 local function viewOf(player: Player): GymQuestRemotes.View?
 	local data = PlayerDataService.getData(player)
 	if data == nil then
@@ -55,7 +65,7 @@ local function viewOf(player: Player): GymQuestRemotes.View?
 	local jobs, active, paid = ProfileOperations.getGymJobs(data, now)
 	for id in pairs(GymQuestConfig.Jobs) do
 		if jobs[id] == nil then
-			jobs[id] = { job = GymQuestConfig.offer(id, player.UserId, now // DAY), progress = 0, state = "Offer" }
+			jobs[id] = { job = offerTo(player, id, now), progress = 0, state = "Offer" }
 		end
 	end
 	-- (the set quests stand among them; they do not count against the day)
@@ -221,11 +231,8 @@ function GymQuestService.start()
 				outcome = ProfileOperations.takeSetQuest(data, personId)
 				return
 			end
-			outcome = ProfileOperations.takeGymJob(data, personId, GymQuestConfig.offer(personId, player.UserId, now // DAY), now)
+			outcome = ProfileOperations.takeGymJob(data, personId, offerTo(player, personId, now), now)
 		end)
-		if outcome == "Taken" then
-			PlayerDataService.did(player, "Quest") -- (a new player's last step, TutorialService)
-		end
 		local view = viewOf(player)
 		tell(player, view)
 		return { outcome = outcome, view = view }
@@ -260,6 +267,7 @@ function GymQuestService.start()
 		end
 		local outcome, grants = PlayerDataService.payGymJob(player, personId)
 		if outcome == "Paid" then
+			PlayerDataService.did(player, "Quest") -- (a new player's step is a job done, not one taken: user 2026-12-28, TutorialService)
 			BattlePassService.earn(player, { GymJob = 1 })
 			for _, grant in ipairs(grants or {}) do
 				if grant.kind == "Booster" then

@@ -28,6 +28,10 @@ SetThemeConfig.Themes = {
 SetThemeConfig.Volume = 0.5
 SetThemeConfig.OthersShare = 0.55
 SetThemeConfig.LiftShare = 0.9
+-- At a gym rack: fainter, and gone a few racks away, so nobody else's workout is drowned in it.
+SetThemeConfig.InGymShare = 0.55
+SetThemeConfig.InGymOthersShare = 0.3
+SetThemeConfig.InGymNear, SetThemeConfig.InGymFar = 14, 55
 SetThemeConfig.ChangeSeconds = 1.2
 SetThemeConfig.FadeOutSeconds = 1.4
 
