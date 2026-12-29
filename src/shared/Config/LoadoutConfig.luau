@@ -171,6 +171,22 @@ for _, person in ipairs(GymPeopleConfig.People) do
 	end
 end
 
+-- The moves of a character who is out of the game for now (GymPeopleConfig `away`, user 2026-12-28): nobody can win them, so
+-- the menus show them only to a player who owns them already.
+local awayMoves: { [string]: { [string]: boolean } } = { Entrance = {}, Celebration = {}, Fail = {} }
+for _, person in ipairs(GymPeopleConfig.People) do
+	local line = GymQuestConfig.Lines[person.id]
+	if line and person.away then
+		for _, move in ipairs(line.rolls) do
+			awayMoves[move.kind][move.id] = true
+		end
+	end
+end
+
+function LoadoutConfig.isAway(kind: string, id: string): boolean
+	return awayMoves[kind] ~= nil and awayMoves[kind][id] == true
+end
+
 local spinPools: { [string]: { SpinItem } } = {}
 function LoadoutConfig.spinPool(kind: string): { SpinItem }
 	local known = spinPools[kind]

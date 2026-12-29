@@ -1,0 +1,17 @@
+{
+ "about": "The STORE's drawn pictures (src/shared/Config/StoreConfig.luau): Titan Fuel's flask and the strongman alert's bell. ElevenLabs, 2026-12-28, in the same glossy style as art/ui/rewards. Upload: python art/scripts/upload_group_images.py art/ui/store/store_icons.json",
+ "images": {
+  "StoreTitanFuel": {
+   "file": "art/ui/store/StoreTitanFuel.png",
+   "ids": {
+    "image": "rbxassetid://92507390126091"
+   }
+  },
+  "StoreStrongmanAlert": {
+   "file": "art/ui/store/StoreStrongmanAlert.png",
+   "ids": {
+    "image": "rbxassetid://129447860715035"
+   }
+  }
+ }
+}

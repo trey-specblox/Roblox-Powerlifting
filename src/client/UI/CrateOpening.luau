@@ -24,7 +24,8 @@
 	the gold "???". The first of each of those plays the season's own scene (LegendaryReveal); one they have had before
 	stops on the reel: gear is a second piece, plates or a bar pay coins.
 
-	No free skip: the decision is that skipping the basic opening comes only with the skip pass (§40.3, not built yet).
+	SKIP SPIN (StoreConfig, §40.3): its owner goes straight to the result. A Legendary's cutscene still plays, until they have
+	that piece already (`had`), and a player's first crate always plays. Nobody else can skip.
 	While it plays the player stands still and the other screens step aside (MenuKeys.setTalking), and the camera is the
 	opening's own; all of it is put back afterwards.
 ]]
@@ -57,6 +58,7 @@ local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local StoreConfig = require(ConfigFolder:WaitForChild("StoreConfig"))
 local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local CrateBurst = require(script.Parent:WaitForChild("CrateBurst"))
 local SceneFigure = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SceneFigure"))
@@ -1160,6 +1162,18 @@ local function showLegendary(s: Screen, prize: LegendaryReveal.Prize, kept: Crat
 	end
 end
 
+-- The SKIP SPIN pass (looks only: the server has rolled and saved the prize already).
+local function skips(): boolean
+	return player:GetAttribute(StoreConfig.attribute("SkipSpin")) == true
+end
+
+-- No crate and no reel: the panel, for the result to show on.
+local function straightTo(s: Screen)
+	s.flash.Visible = false
+	s.shade.BackgroundTransparency = 0.35
+	s.panel.Visible = true
+end
+
 -- The reel's panel comes up behind the light, which then fades off it.
 local function panelUp(s: Screen)
 	s.shade.BackgroundTransparency = 0.35
@@ -1169,11 +1183,17 @@ end
 
 --[[
 	Plays the whole opening of `crate`, landing on `piece` (already saved by the server as `pieceId`). Yields until the
-	player closes the result. Does nothing while another opening is playing. `first`: the player's first crate ever.
+	player closes the result. Does nothing while another opening is playing. `first`: the player's first crate ever. `had`: they
+	had a piece like this one already.
 ]]
-function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece, first: boolean?)
+function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece, first: boolean?, had: boolean?)
 	staged(function(s: Screen)
 		local prize: LegendaryReveal.Prize? = if LegendaryReveal.isFor(piece) then { pieceId = pieceId, piece = piece } else nil
+		if skips() and not first and (prize == nil or had) then
+			straightTo(s)
+			showResult(s, pieceId, piece)
+			return
+		end
 		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else FLASH_COLOUR
 		local kept = openInWorld(s, crate, prize)
 		if prize then
@@ -1191,7 +1211,7 @@ end
 	Opens a season crate onto `prize` (already saved by the server). The reel's other cards are rolled on the crate's own
 	chances, every Legendary and every one of its own things a "???". Yields until the player closes the result.
 ]]
-function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPrize)
+function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPrize, had: boolean?)
 	staged(function(s: Screen)
 		local design = PlateDesignConfig.find(won.design)
 		local prize: LegendaryReveal.Prize? = nil
@@ -1199,6 +1219,15 @@ function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPriz
 			prize = { pieceId = won.pieceId, piece = won.piece, design = design }
 		elseif design == nil and won.piece and LegendaryReveal.isFor(won.piece) then
 			prize = { pieceId = won.pieceId, piece = won.piece }
+		end
+		if skips() and (prize == nil or (had and design == nil)) then
+			straightTo(s)
+			if design and won.coins then
+				showRepeat(s, crate, design)
+			elseif won.pieceId and won.piece then
+				showResult(s, won.pieceId, won.piece, if won.again then "YOU GOT ANOTHER" else nil)
+			end
+			return
 		end
 		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else crate.colour:Lerp(Color3.new(1, 1, 1), 0.6)
 		local kept = openInWorld(s, crate, prize)

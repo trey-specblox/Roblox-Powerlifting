@@ -14,6 +14,8 @@
 		                         the stock), the price for all of them, and BUY
 		a line                   what just happened ("3 in your inventory", "Not enough coins")
 		CLOSE
+		TITAN FUEL               a golden tile under the coins (StoreConfig, user 2026-12-28: "only accessable when you talk to
+		                         the strongman"): +50% to all stat gains for good, for Robux; it opens its own card (StoreOffer)
 
 	Display only: the server checks he is here, that you stand by him, the stock, every price and your coins
 	(RareStrongman.luau); this screen only asks.
@@ -28,12 +30,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RareStrongmanConfig = require(Shared:WaitForChild("Config"):WaitForChild("RareStrongmanConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
+local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
+local StoreRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("StoreRemotes"))
 local RareStrongmanRemotes = require(Shared:WaitForChild("World"):WaitForChild("RareStrongmanRemotes"))
 
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local StoreOffer = require(script.Parent:WaitForChild("StoreOffer"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 
 local DuffelShop = {}
@@ -59,6 +64,16 @@ local messageText: TextLabel
 
 type Pick = { minutes: number, qty: number }
 local picks: { [string]: Pick } = {}
+
+-- TITAN FUEL's tile: its state for this player (StoreRemotes.View), asked for each time the bag opens.
+local titanState = "Checking"
+local drawTitan: () -> () = function() end
+local function takeStore(states: any)
+	if typeof(states) == "table" and typeof(states.TitanFuel) == "string" then
+		titanState = states.TitanFuel
+		drawTitan()
+	end
+end
 
 local function play(name: string)
 	local sound = sounds[name]
@@ -107,6 +122,7 @@ local function close()
 		return
 	end
 	screen.Enabled = false
+	StoreOffer.close()
 	MenuKeys.setTalking(false)
 	PromptController.hide("DuffelShop", false)
 end
@@ -178,6 +194,9 @@ local function card(parent: Instance, index: number, spec: RareStrongmanConfig.B
 	end
 	local gain = UIFancy.words(frame, "Gain", UDim2.new(0, 0, 0, 168), UDim2.new(1, 0, 0, 26), 22, 2, spec.colour)
 	gain.Text = string.format("+%d%% STATS, RACKS AND MEETS", spec.percent)
+	-- (never cut on a small screen)
+	gain.TextWrapped, gain.TextScaled = false, true
+	make("UITextSizeConstraint", { MaxTextSize = 22, Parent = gain })
 
 	-- How long: a chip per length.
 	local lengths = make("Frame", { Name = "Lengths", Position = UDim2.new(0, 14, 0, 202), Size = UDim2.new(1, -28, 0, 34),
@@ -291,11 +310,11 @@ local function build(): ScreenGui
 	local L = if hasRender then {
 		patch = { 0.098, 0.245, 0.124, 0.13 }, stock = { 0.098, 0.395, 0.124, 0.04 }, leaves = { 0.098, 0.44, 0.124, 0.035 },
 		coins = { 0.098, 0.5, 0.124, 0.065 }, cards = { 0.235, 0.245, 0.66, 0.47 }, message = { 0.235, 0.735, 0.5, 0.04 },
-		close = { 0.765, 0.728, 0.13, 0.055 },
+		close = { 0.765, 0.728, 0.13, 0.055 }, titan = { 0.098, 0.58, 0.124, 0.2 },
 	} else {
 		patch = { 0.25, 0.07, 0.5, 0.12 }, stock = { 0.08, 0.08, 0.16, 0.05 }, leaves = { 0.08, 0.135, 0.16, 0.04 },
 		coins = { 0.77, 0.08, 0.15, 0.07 }, cards = { 0.1, 0.23, 0.8, 0.6 }, message = { 0.1, 0.84, 0.8, 0.05 },
-		close = { 0.42, 0.9, 0.16, 0.06 },
+		close = { 0.42, 0.9, 0.16, 0.06 }, titan = { 0.77, 0.165, 0.15, 0.05 },
 	}
 	local function at(r: { number }): (UDim2, UDim2)
 		return UDim2.fromScale(r[1], r[2]), UDim2.fromScale(r[3], r[4])
@@ -311,7 +330,7 @@ local function build(): ScreenGui
 	title.Text = if hasRender then "THE STRONGMAN'S\nBAG" else "THE STRONGMAN'S BAG"
 	local sub = UIFancy.words(patch, "Sub", UDim2.fromScale(0.05, 0.64), UDim2.fromScale(0.9, 0.28), 16, 2, GREY, UIFancy.BodyFont)
 	sub.TextScaled = true
-	sub.Text = "EXPERIMENTS  ·  COINS ONLY"
+	sub.Text = "FLASKS FOR COINS"
 
 	local sPos, sSize = at(L.stock)
 	stockText = UIFancy.words(bag, "Stock", sPos, sSize, 20, 2, YELLOW)
@@ -327,6 +346,34 @@ local function build(): ScreenGui
 	UIFancy.outline(coinPill, 3, YELLOW)
 	coinsText = UIFancy.words(coinPill, "Text", UDim2.fromScale(0.08, 0.1), UDim2.fromScale(0.84, 0.8), 24, 2, YELLOW)
 	coinsText.TextScaled = true
+
+	-- TITAN FUEL: its picture, its name, what it gives and its price (or that they have it).
+	local tPos, tSize = at(L.titan)
+	local fuel = StoreConfig.find("TitanFuel") :: StoreConfig.Item
+	local titan = make("TextButton", { Name = "TitanFuel", Position = tPos, Size = tSize, BackgroundColor3 = Color3.new(1, 1, 1), Text = "",
+		AutoButtonColor = false, BorderSizePixel = 0, Parent = bag })
+	UIFancy.corner(titan, UDim.new(0, 14))
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(fuel.colour, fuel.deep), Parent = titan })
+	make("UIStroke", { Color = YELLOW, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = titan })
+	local titanName = UIFancy.words(titan, "Name", UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.9, 0.24), 28, 3)
+	titanName.TextScaled, titanName.Text = true, fuel.name
+	local titanGain = UIFancy.words(titan, "Gain", UDim2.fromScale(0.05, 0.29), UDim2.fromScale(0.9, 0.38), 18, 2)
+	titanGain.TextScaled, titanGain.Text = true, "+50% STATS\nFOREVER"
+	local titanPrice = UIFancy.words(titan, "Price", UDim2.fromScale(0.05, 0.71), UDim2.fromScale(0.9, 0.24), 24, 3, GREEN)
+	titanPrice.TextScaled = true
+	titan.Activated:Connect(function()
+		play("Tick")
+		StoreOffer.open(fuel, titanState)
+	end)
+	drawTitan = function()
+		titanPrice.Text = StoreOffer.States[titanState] or "..."
+		if titanState == "Open" then
+			StoreOffer.price(fuel, function(text)
+				titanPrice.Text = if titanState == "Open" then text or "..." else titanPrice.Text
+			end)
+		end
+	end
+	drawTitan()
 
 	-- The three cards.
 	local kPos, kSize = at(L.cards)
@@ -369,7 +416,13 @@ function DuffelShop.open(): boolean
 	view = answer
 	local screen = gui or build()
 	gui = screen
-	say("Pick a flask, how long it lasts and how many. Longer costs more.")
+	say(if answer.stock < 1 then "The flasks are sold out." else "Pick a flask, how long it lasts and how many. Longer costs more.")
+	task.spawn(function()
+		local ok, states = pcall(function()
+			return StoreRemotes.waitForClient(ReplicatedStorage).get:InvokeServer()
+		end)
+		takeStore(if ok then states else nil)
+	end)
 	refreshAll()
 	screen.Enabled = true
 	MenuKeys.setTalking(true)
@@ -391,6 +444,9 @@ DuffelShop.close = close
 function DuffelShop.start()
 	local set = RareStrongmanRemotes.waitOnClient(ReplicatedStorage)
 	remotes = set
+	task.spawn(function()
+		StoreRemotes.waitForClient(ReplicatedStorage).changed.OnClientEvent:Connect(takeStore)
+	end)
 	set.stock.OnClientEvent:Connect(function(stock: any)
 		if typeof(stock) == "number" and view then
 			(view :: any).stock = stock

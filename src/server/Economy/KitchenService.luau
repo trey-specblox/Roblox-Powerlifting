@@ -27,6 +27,7 @@ local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("
 
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local InventoryService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("InventoryService"))
+local PassService = require(script.Parent:WaitForChild("PassService"))
 local KitchenPans = require(script.Parent:WaitForChild("KitchenPans"))
 
 local KitchenService = {}
@@ -102,7 +103,10 @@ function KitchenService.start()
 		if not KitchenConfig.isSteakCount(steaks) or not KitchenConfig.isKind(cooking) or not KitchenConfig.isCookHours(length) then
 			return { outcome = "Rejected" }
 		end
-		local outcome, balance = PlayerDataService.startCook(player, steaks, cooking, length)
+		-- (the second pan is asked about only when the first is busy: it asks Roblox)
+		local view = PlayerDataService.getKitchen(player)
+		local twoPans = view ~= nil and view.steaks >= 1 and PassService.owns(player, "ExtraPan")
+		local outcome, balance = PlayerDataService.startCook(player, steaks, cooking, length, twoPans)
 		-- The steak appears in the player's pan and the clock starts.
 		KitchenPans.refresh(player)
 		return { outcome = outcome or "Rejected", balance = balance, view = PlayerDataService.getKitchen(player) }
@@ -122,11 +126,12 @@ function KitchenService.start()
 	end
 
 	-- A cook skip won from the gym people (GymQuestConfig, user 2026-12-23): what is cooking is ready now.
-	set.skip.OnServerInvoke = function(player: Player): any
+	-- `which`: 2 for the second pan.
+	set.skip.OnServerInvoke = function(player: Player, which: any): any
 		if tooSoon(player) then
 			return { outcome = "Busy" }
 		end
-		local outcome, left = PlayerDataService.useCookSkip(player)
+		local outcome, left = PlayerDataService.useCookSkip(player, if which == 2 then 2 else 1)
 		KitchenPans.refresh(player)
 		return { outcome = outcome or "Rejected", left = left, view = PlayerDataService.getKitchen(player) }
 	end

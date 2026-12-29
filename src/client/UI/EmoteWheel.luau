@@ -438,6 +438,9 @@ end
 local function countOwned(kind: string): (number, number)
 	local have, total = 0, 0
 	for _, item in ipairs(LoadoutConfig.items(kind)) do
+		if not ownedLoadout[kind][item.id] and LoadoutConfig.isAway(kind, item.id) then
+			continue
+		end
 		total += 1
 		if ownedLoadout[kind][item.id] then
 			have += 1
@@ -504,7 +507,7 @@ local function refreshLoadout()
 	for pass = 1, 2 do
 		for _, item in ipairs(items) do
 			local have = ownedLoadout[page][item.id] == true
-			if (pass == 1) == have then
+			if (pass == 1) == have and (have or not LoadoutConfig.isAway(page, item.id)) then
 				order += 1
 				local record = recordButton(list, item.id, CELL, UDim2.new(), string.upper(item.name))
 				local button = record.button

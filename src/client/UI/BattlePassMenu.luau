@@ -477,6 +477,25 @@ function BattlePassMenu.start()
 			remote:FireServer(step)
 		end
 	end
+	-- For the STORE: what its two premium tiles say ("Open", "Owned", "Soon", "Over", "TooHigh" or "NotHere"), and what they open.
+	function BattlePassMenu.premiumState(kind: string): string
+		local now = view
+		if now == nil or now.sale == "Checking" or now.sale == "Soon" then
+			return "Soon"
+		elseif now.premium then
+			return "Owned"
+		elseif now.sale == "Open" then
+			return if BattlePassConfig.levelsFit(kind, now.level) then "Open" else "TooHigh"
+		end
+		return if now.sale == "Over" then "Over" else "NotHere"
+	end
+	function BattlePassMenu.openOffer(kind: string)
+		local now = view
+		if now and BattlePassMenu.premiumState(kind) == "Open" then
+			tellFunnel(FunnelConfig.ScreenSteps.PremiumLooked)
+			PremiumOffer.open(kind, now, buyPass)
+		end
+	end
 	local function offer(kind: string): () -> ()
 		return function()
 			play(clankSound)

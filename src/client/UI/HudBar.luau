@@ -76,6 +76,7 @@ local ICONS: { [string]: string } = {
 	Emotes = "rbxassetid://73839760053258", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://104791090944925)
 	Ranks = "rbxassetid://98771804403064", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95632793186163)
 	Pass = "rbxassetid://90074925330562", -- (the battle pass's gold belt; 2026-12-19 ElevenLabs set, was rbxassetid://93860473456801)
+	Store = "rbxassetid://130325980509572", -- (the Shop's picture from the TELEPORT menu)
 	Admin = "rbxassetid://102469214618321", -- (2026-12-19 ElevenLabs set, art/ui/hudbar/hud_bar_icons.json GenHud*; was rbxassetid://95930422265104)
 }
 -- Pictures drawn bigger than the rest; they stand out of the top of their tile (the reference pass's look).

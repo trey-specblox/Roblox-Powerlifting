@@ -782,13 +782,13 @@ function PlayerDataService.markChefSceneSeen(player: Player): boolean
 end
 
 -- `kind`: "Steak" (nil) or "Meal" (meet meals, version 34); checked by ProfileOperations.
-function PlayerDataService.startCook(player: Player, steaks: number, kind: string?, hours: number?)
+function PlayerDataService.startCook(player: Player, steaks: number, kind: string?, hours: number?, twoPans: boolean?)
 	: (ProfileOperations.CookOutcome?, number?)
 	local data = activeData(player, "startCook")
 	if data == nil then
 		return nil, nil
 	end
-	local outcome: ProfileOperations.CookOutcome, balance = ProfileOperations.startCook(data, steaks, os.time(), kind, hours)
+	local outcome: ProfileOperations.CookOutcome, balance = ProfileOperations.startCook(data, steaks, os.time(), kind, hours, twoPans)
 	local what = if kind == "Meal" then "meet meals" else "steaks"
 	if outcome == "Started" then
 		local price = KitchenConfig.cost(steaks, kind, hours)
@@ -802,12 +802,12 @@ function PlayerDataService.startCook(player: Player, steaks: number, kind: strin
 end
 
 -- Uses a cook skip on what is cooking (ProfileOperations.useCookSkip). Returns the outcome and the skips left.
-function PlayerDataService.useCookSkip(player: Player): (string?, number?)
+function PlayerDataService.useCookSkip(player: Player, which: number?): (string?, number?)
 	local data = activeData(player, "useCookSkip")
 	if data == nil then
 		return nil, nil
 	end
-	local outcome, left = ProfileOperations.useCookSkip(data, os.time())
+	local outcome, left = ProfileOperations.useCookSkip(data, os.time(), which)
 	if outcome == "Skipped" then
 		print(string.format("[PlayerDataService] %s used a cook skip, %d left", player.Name, left))
 	end

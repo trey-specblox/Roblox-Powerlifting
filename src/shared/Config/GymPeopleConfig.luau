@@ -421,7 +421,8 @@ GymPeopleConfig.People = {
 	},
 	{
 		-- The Full Volume set's own person (References/Full Volume Set Design.md): a drummer who beats time for the riders.
-		id = "Rorik", name = "Rorik Drumm", room = "Cardio", a = 4.2, d = 9.0, facing = "-a", activity = "Drum",
+		-- (`away`: out of the public game for now, user 2026-12-28; his set stays for whoever owns it)
+		id = "Rorik", away = true, name = "Rorik Drumm", room = "Cardio", a = 4.2, d = 9.0, facing = "-a", activity = "Drum",
 		lays = { { item = "RopeDrum", a = 1.35, d = 9.0, y = 0, facing = "-a", scale = 1.2 } },
 		holds = {
 			{ hand = "Right", item = "DrumStick", colourway = 1, scale = 0.85, at = CFrame.new(-0.16, -0.17, 0) * CFrame.Angles(math.rad(-127), 0, 0), shape = "Grip" },

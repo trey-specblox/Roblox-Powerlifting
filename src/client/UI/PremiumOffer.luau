@@ -12,6 +12,9 @@
 		PremiumOffer.close() / isOpen()
 		PremiumOffer.price(kind, found)      found(text) once: "\u{E002} 399", or nil when Roblox doesn't say
 		PremiumOffer.celebrate(kind, view)   premium has just come on: a big moment over the screen, once nothing else is up
+		PremiumOffer.moment(picture, title, words)   that moment for anything bought (the STORE's cards use it too)
+		PremiumOffer.priceOf(id, infoType, found)    the price of any pass or product, the same way
+		PremiumOffer.window(up)              Roblox's buying window was asked for, or none came up
 
 	The price is asked for here on the client, so a player sees their own (Roblox may show different ones).
 	One panel for PC and phone, like CrateInside: its smallest words are 22 of its own pixels, about 10 on a phone.
@@ -97,7 +100,8 @@ local function thousands(n: number): string
 	end
 end
 
-function PremiumOffer.price(kind: string, found: (string?) -> ())
+function PremiumOffer.priceOf(id: number, infoType: Enum.InfoType, found: (string?) -> ())
+	local kind = infoType.Name .. id
 	if RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true then
 		found("TEST BUY")
 		return
@@ -105,14 +109,13 @@ function PremiumOffer.price(kind: string, found: (string?) -> ())
 		found(prices[kind])
 		return
 	end
-	local id = BattlePassConfig.Products[kind].id
 	if id == 0 then
 		found(nil)
 		return
 	end
 	task.spawn(function()
 		for try = 1, 3 do
-			local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, id, Enum.InfoType.Product)
+			local ok, info = pcall(MarketplaceService.GetProductInfoAsync, MarketplaceService, id, infoType)
 			if ok and typeof(info) == "table" and typeof(info.PriceInRobux) == "number" then
 				prices[kind] = utf8.char(0xE002) .. " " .. thousands(info.PriceInRobux)
 				break
@@ -121,6 +124,15 @@ function PremiumOffer.price(kind: string, found: (string?) -> ())
 		end
 		found(prices[kind])
 	end)
+end
+
+function PremiumOffer.price(kind: string, found: (string?) -> ())
+	local product = BattlePassConfig.Products[kind]
+	if product.pass ~= 0 then
+		PremiumOffer.priceOf(product.pass, Enum.InfoType.GamePass, found)
+	else
+		PremiumOffer.priceOf(product.id, Enum.InfoType.Product, found)
+	end
 end
 
 -- "ENDS IN 44 DAYS", or how long the season lasts while it has no date.
@@ -149,6 +161,14 @@ MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId)
 		windowSince = nil
 	end
 end)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(who)
+	if who == Players.LocalPlayer then
+		windowSince = nil
+	end
+end)
+function PremiumOffer.window(up: boolean)
+	windowSince = if up then os.clock() else nil
+end
 
 function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 	PremiumOffer.close()
@@ -328,8 +348,8 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 		end
 	end)
 	-- Roblox's window closed: paid (premium comes with the receipt, and the pass closes this card), or not.
-	local closed = MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, paid)
-		if gui ~= screen or userId ~= Players.LocalPlayer.UserId or productId ~= product.id then
+	local function finished(paid: boolean)
+		if gui ~= screen then
 			return
 		elseif paid then
 			buttonWords.Text = "UNLOCKING"
@@ -342,9 +362,20 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 		else
 			rest()
 		end
+	end
+	local closed = MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, paid)
+		if userId == Players.LocalPlayer.UserId and productId == product.id then
+			finished(paid)
+		end
+	end)
+	local passClosed = MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(who, passId, paid)
+		if who == Players.LocalPlayer and passId == product.pass then
+			finished(paid)
+		end
 	end)
 	screen.Destroying:Connect(function()
 		closed:Disconnect()
+		passClosed:Disconnect()
 	end)
 	rest()
 
@@ -363,11 +394,21 @@ end
 ]]
 function PremiumOffer.celebrate(kind: string, view: View)
 	PremiumOffer.close()
+	local text = if view.waiting == 0 then "Every level you reach opens its reward"
+		elseif view.waiting == 1 then "1 reward to claim" else string.format("%d rewards to claim", view.waiting)
+	local crates = BattlePassConfig.Products[kind].crates
+	if crates > 0 then
+		text ..= if view.owed > 0 then "  ·  your crates come when your INVENTORY has room"
+			else string.format("  ·  %d Golden Crates in your INVENTORY", crates)
+	end
+	PremiumOffer.moment((LOOKS[kind] or LOOKS.Premium).badge, "PREMIUM UNLOCKED!", text)
+end
+
+function PremiumOffer.moment(picture: string, name: string, text: string)
 	task.spawn(function()
 		while MenuKeys.screenBusy() or (windowSince ~= nil and os.clock() - windowSince < WINDOW_AT_MOST) do
 			task.wait(0.5)
 		end
-		local look = LOOKS[kind] or LOOKS.Premium
 		local screen = make("ScreenGui", { Name = "PremiumMoment", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 210,
 			ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 		local shade = make("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(), BackgroundTransparency = 1, BorderSizePixel = 0,
@@ -375,18 +416,13 @@ function PremiumOffer.celebrate(kind: string, view: View)
 		local middle = make("Frame", { Name = "Middle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
 			Size = UDim2.fromOffset(1000, 560), Parent = screen })
 		local scale = make("UIScale", { Parent = middle })
-		local belt = make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = look.badge, ScaleType = Enum.ScaleType.Fit,
+		local belt = make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit,
 			AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(560, 350), Parent = middle })
 		local title = UIFancy.words(middle, "Title", UDim2.fromOffset(0, 352), UDim2.new(1, 0, 0, 100), 84, 5, YELLOW, UIStyle.heading())
-		title.Text = "PREMIUM UNLOCKED!"
+		title.Text, title.TextScaled = name, true
+		make("UITextSizeConstraint", { MaxTextSize = 84, Parent = title })
 		local words = UIFancy.words(middle, "Words", UDim2.fromOffset(0, 454), UDim2.new(1, 0, 0, 50), 38, 3, WHITE)
-		words.Text = if view.waiting == 0 then "Every level you reach opens its reward"
-			elseif view.waiting == 1 then "1 reward to claim" else string.format("%d rewards to claim", view.waiting)
-		local crates = BattlePassConfig.Products[kind].crates
-		if crates > 0 then
-			words.Text ..= if view.owed > 0 then "  ·  your crates come when your INVENTORY has room"
-				else string.format("  ·  %d Golden Crates in your INVENTORY", crates)
-		end
+		words.Text = text
 		local camera = Workspace.CurrentCamera
 		local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 		local full = math.clamp(math.min(space.X / 1100, space.Y / 640), 0.3, 1.3)

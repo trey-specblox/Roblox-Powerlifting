@@ -19,6 +19,7 @@
 		WinMeet    win `need` meets at Regional level or better (set quests only)
 		CleanLift  `need` meets finished with every attempt of `lift` good, 3 of 3 (set quests only)
 		PerfectMeet `need` meets finished with every attempt good, 9 of 9 (set quests only)
+		MeetLevel  `need` meets of `level` ("State", "Nationals") finished with a total, in any place (set quests only)
 		(a meet counts once it is over and has a total: a bomb-out saves nothing, a Mock Meet doesn't count; and only with
 		real weights: CleanShares)
 
@@ -40,6 +41,7 @@
 ]]
 
 local CoinConfig = require(script.Parent:WaitForChild("CoinConfig"))
+local MeetLevelConfig = require(script.Parent:WaitForChild("MeetLevelConfig"))
 
 export type Grant = { kind: string, amount: number?, count: number?, size: string?, minutes: number?, factor: number?, meets: number? }
 export type Piece = { slot: string, rarity: string, look: string, name: string }
@@ -51,6 +53,7 @@ export type Job = {
 	ask: string, -- what they say when you ask for work
 	done: string, -- what they say when they pay
 	lift: string?,
+	level: string?, -- MeetLevel: "State" or "Nationals"
 	machine: string?,
 	room: string?,
 	to: string?,
@@ -63,6 +66,7 @@ export type Job = {
 	title: string?,
 	clue: string?,
 	tease: string?,
+	gives: string?, -- what it pays, in short words for the talk (else payOf)
 }
 -- `rolls`: the character's own moves, won at Hype Man; the line opens to a player who owns every one of them. `locked`:
 -- what the person says until then.
@@ -73,8 +77,8 @@ export type Line = { set: string, rolls: { Move }, locked: string, steps: { Job 
 local GymQuestConfig = {}
 
 -- CleanLift and PerfectMeet: the least an attempt may weigh to count, as a share of the Competition Number the lifter came
--- in with (user 2026-12-24: "the 2nd attempt has to be 100%, 3rd can be 105%"). The first may be anything.
-GymQuestConfig.CleanShares = { [2] = 1.00, [3] = 1.05 } :: { [number]: number }
+-- in with (user 2026-12-28: "2nd attempt has to be atleast 105%"; the third too. It was 100% and 105%). The first may be anything.
+GymQuestConfig.CleanShares = { [2] = 1.05, [3] = 1.05 } :: { [number]: number }
 
 GymQuestConfig.MaxActive = 2
 GymQuestConfig.MaxPaidPerDay = 4
@@ -221,6 +225,24 @@ local function legendary(slot: string, look: string, name: string): Piece
 end
 
 -- Set quests by person. `after`: what they say when it is all done.
+-- A character's line, in order (user 2026-12-28: "once a player starts a anime character quest, all they have to do is do the 3
+-- state champion ships 1 national championship, then they gotta go 3/3 on squat to get the sleeves, 3/3 on deadlift to get belt
+-- etc etc. and make up something for the accessories"; "9/9 for 3 meets"): State, Nationals, then the gear one lift at a time,
+-- the singlet for perfect meets, the accessories for something of the character's own. THE WORDS BELOW SAY THE NUMBERS TOO.
+-- The save counts steps by their place in the list: a step put in between needs a migration (PlayerProfileSchema 49 -> 50).
+GymQuestConfig.StateMeets = 3
+GymQuestConfig.NationalsMeets = 1
+GymQuestConfig.CleanMeets = 1
+GymQuestConfig.PerfectMeets = 3
+-- What the two championships pay, as they give no gear [PROVISIONAL].
+local STATE_PAYS: { Grant } = { coins(10000), BOOSTER }
+local STATE_GIVES = "10,000 coins and 2 hours of bigger stat gains"
+local NATIONALS_PAYS: { Grant } = { coins(25000), BOOSTER, spins(3) }
+local NATIONALS_GIVES = "25,000 coins, 3 luck spins and 2 hours of bigger stat gains"
+-- No riddle for these two: how to get into them.
+local STATE_HOW = string.format("%d ladder points from Local meets get you in. Any place counts, but a bomb-out does not.", MeetLevelConfig.Ladder.FirstStateTarget)
+local NATIONALS_HOW = string.format("%d top-3 places at State in one weight class get you in. Any place at Nationals counts.", MeetLevelConfig.Nationals.PlacingsTarget)
+
 GymQuestConfig.Lines = {
 	-- The Golden King set (References/Sun Wukong Study.md): the same line as Ryo's, his own words.
 	Wukong = {
@@ -234,37 +256,45 @@ GymQuestConfig.Lines = {
 		after = "Now THERE'S somebody worth getting up for! Come on, one more lift! Just one! ...Okay, ten!",
 		yes = "HAHA! Yes! Finally! I was getting so bored!", no = "No? Fine! More food for me!",
 		promise = "He pats his cloud and says nothing. That never happens. No crate has what's in it.",
-		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		rule = "It counts when your 2nd and 3rd attempts are both 105% of your max or more.",
 		steps = {
-			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Wukong: go 3 for 3 on squat in 5 meets",
+			{ kind = "MeetLevel", level = "State", need = GymQuestConfig.StateMeets, task = "Wukong: finish 3 State Championships",
+				title = "THE LITTLE HEAVEN", clue = STATE_HOW,
+				ask = "Heaven gave me a job once! I looked after the horses! ...I didn't stay long. You start small too: finish three State Championships!",
+				done = "Three! And you didn't even steal anything! I'm a little disappointed! Take this, buy peaches!", pays = STATE_PAYS, gives = STATE_GIVES },
+			{ kind = "MeetLevel", level = "Nationals", need = GymQuestConfig.NationalsMeets, task = "Wukong: finish Nationals once",
+				title = "THE BIG HEAVEN", clue = NATIONALS_HOW,
+				ask = "Now the BIG one! Nationals! Every god was watching when I walked in there. Finish one! Then my things will even look at you!",
+				done = "You lifted in front of EVERYBODY! Was it loud? I bet it was loud! Okay! NOW we talk about the good stuff!", pays = NATIONALS_PAYS, gives = NATIONALS_GIVES },
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Squat", task = "Wukong: go 3 for 3 on squat in a meet",
 				title = "WHAT THE GUARDS HEARD", clue = "Two of something. They rang when he knelt, so he never knelt.",
 				tease = "I borrowed them! From a palace! They were just hanging there! I'll give them back someday. Probably!",
-				ask = "Everybody up there told me to kneel. So I squatted instead, haha! Five meets, three squats, three good! Second at your max, third at 105%!",
+				ask = "Everybody up there told me to kneel. So I squatted instead, haha! One meet, three squats, three good! And your second and third at 105%!",
 				done = "You went down and you came UP! That's the part they never understood. Here! Your knees outrank everybody now!", pays = {},
 				pieces = { legendary("KneeSleeves", "wukong_sleeves", "the Golden King knee sleeves") } },
-			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Wukong: go 3 for 3 on bench in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Bench", task = "Wukong: go 3 for 3 on bench in a meet",
 				title = "THE SMALLEST ONE", clue = "It fits behind an ear. It weighs more than this gym.",
 				tease = "You know how I carry my staff? It shrinks. So does this. Hold out your arms. No, not yet! You'd drop it!",
-				ask = "They put a mountain on my chest once. A whole one! So don't cry to me about bench! Three for three, five meets!",
+				ask = "They put a mountain on my chest once. A whole one! So don't cry to me about bench! Three for three, same weights!",
 				done = "No shaking! Look at that! Now hold still while they grow. ...Heavy? Good. Heavy means they like you!", pays = {},
 				pieces = { legendary("WristWraps", "wukong_wrist_wraps", "the Golden King wrist wraps") } },
-			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Wukong: go 3 for 3 on deadlift in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Deadlift", task = "Wukong: go 3 for 3 on deadlift in a meet",
 				title = "WHAT NOBODY COULD MOVE", clue = "A thousand of them pulled. It waited for one.",
 				tease = "It sat at the bottom of the sea holding everything still. Kings came. Dragons came. Then I came, and it went: oh, it's you!",
-				ask = "Pick a thing up. That's all it is! Everybody says it's too heavy, and nobody asks IT! Three for three, five meets!",
+				ask = "Pick a thing up. That's all it is! Everybody says it's too heavy, and nobody asks IT! Three for three, same weights!",
 				done = "HAHA! It listened to you! Put this on, right there in the middle. That's where a king keeps everything!", pays = {},
 				pieces = { legendary("Belt", "wukong_belt", "the Golden King belt") } },
-			{ kind = "PerfectMeet", need = 3, task = "Wukong: go 9 for 9 in 3 meets",
+			{ kind = "PerfectMeet", need = GymQuestConfig.PerfectMeets, task = "Wukong: go 9 for 9 in 3 meets",
 				title = "THE DAY HE SAT ON THE THRONE", clue = "It was made for somebody who never came. He put it on for a joke.",
 				tease = "I only tried it on to be funny. Then the whole sky got quiet. I'm not showing you! ...It's really shiny, though!",
 				ask = "Nine lifts, nine good, nothing light, three times! That's what it wants. I tried to bribe it with peaches. No good!",
 				done = "Put it on. Go on! ...Oh. OH! It fits you better than me! Don't tell anybody I said that!", pays = {},
 				pieces = { legendary("Singlet", "wukong_singlet", "the Golden King Armour") } },
-			{ kind = "Cardio", need = 600, task = "Wukong: 10 minutes on any cardio machine",
+			{ kind = "Cook", need = 5, task = "Wukong: start 5 cooks with the chef at W Chews",
 				title = "FIVE HUNDRED YEARS", clue = "One thing they put on him to hold him down. One thing they couldn't.",
 				tease = "The first one's gold and it used to hurt. The other one only shows up when I'm really, REALLY happy. You've seen my tail move? Like that, but everywhere!",
-				ask = "I sat under a rock for five hundred years and couldn't move a finger. So run! Ten minutes! For me! Because you CAN!",
-				done = "Feel that? Your hair's going up! HAHA! That's you! That was always you! And take this. It only hurts if you quit!", pays = {},
+				ask = "I sat under a rock for five hundred years! You know what I missed? FOOD! Go to the chef and get him cooking! Five times!",
+				done = "Smell that? That's a feast! ...Wait, your hair's going up! HAHA! That's you! That was always you! And take this. It only hurts if you quit!", pays = {},
 				pieces = { legendary("Outfit", "wukong_form", "the White Mane"), legendary("Accessory", "wukong_circlet", "the Cloud King's Circlet") } },
 		},
 	},
@@ -281,36 +311,44 @@ GymQuestConfig.Lines = {
 		after = "You beat me three times and then you beat me again. Do you know how long I have waited to lose?",
 		yes = "Good. Do not hold back. I never do.", no = "Wise. Most men found that out later than you did.",
 		promise = "She looks at the locked chest, then at you, for a long time. No crate has what's in it.",
-		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		rule = "It counts when your 2nd and 3rd attempts are both 105% of your max or more.",
 		steps = {
-			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Brunhild: go 3 for 3 on squat in 5 meets",
+			{ kind = "MeetLevel", level = "State", need = GymQuestConfig.StateMeets, task = "Brunhild: finish 3 State Championships",
+				title = "THE ROAD TO THE HALL", clue = STATE_HOW,
+				ask = "I do not take challenges from strangers. Finish three State Championships. Let the hall learn your name before I say it.",
+				done = "Three times you stood up in front of them. Good. I have heard your name now. Take this for the road.", pays = STATE_PAYS, gives = STATE_GIVES },
+			{ kind = "MeetLevel", level = "Nationals", need = GymQuestConfig.NationalsMeets, task = "Brunhild: finish Nationals once",
+				title = "IN FRONT OF THE WHOLE COUNTRY", clue = NATIONALS_HOW,
+				ask = "Now go where the best are. Finish Nationals once. I will not be beaten by somebody who has never been afraid.",
+				done = "You were afraid, and you lifted anyway. That is all I wanted to know. Now we can begin.", pays = NATIONALS_PAYS, gives = NATIONALS_GIVES },
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Squat", task = "Brunhild: go 3 for 3 on squat in a meet",
 				title = "THE FIRST CONTEST", clue = "Two of something. Every man who knelt to her asked where she got them.",
 				tease = "Kings have gone down on one knee in front of me. Not one of them could get up again with a bar on his back.",
-				ask = "The first contest. Go down lower than any of them did, and stand up. Three for three, five meets. Second at your max, third at 105%.",
+				ask = "The first contest. Go down lower than any of them did, and stand up. Three for three in one meet, the second and the third at 105%.",
 				done = "You went down like a servant and came up like a queen. Nobody who wears these kneels to anyone.", pays = {},
 				pieces = { legendary("KneeSleeves", "brunhild_sleeves", "the Warrior Queen knee sleeves") } },
-			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Brunhild: go 3 for 3 on bench in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Bench", task = "Brunhild: go 3 for 3 on bench in a meet",
 				title = "THE SECOND CONTEST", clue = "They go where a shield is strapped on.",
 				tease = "Four men carry my shield into the hall, and they complain the whole way. I carry it with one arm. Guess what holds that arm together.",
-				ask = "The second contest. Lie down, let the weight come, and send it back where it came from. Three for three, five meets.",
+				ask = "The second contest. Lie down, let the weight come, and send it back where it came from. Three for three, same weights.",
 				done = "It came down and you did not blink. Give me your hands. Tighter. A shield is only as good as the wrist behind it.", pays = {},
 				pieces = { legendary("WristWraps", "brunhild_wrist_wraps", "the Warrior Queen wrist wraps") } },
-			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Brunhild: go 3 for 3 on deadlift in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Deadlift", task = "Brunhild: go 3 for 3 on deadlift in a meet",
 				title = "THE THIRD CONTEST", clue = "She once hung a king on the wall with it. He had asked for it.",
 				tease = "My husband once tried to tell me what to do. He spent the night hanging from a nail in the wall. This is what I hung him up with.",
-				ask = "The third contest. My stone was too heavy for twelve men. Yours is only as heavy as you say it is. Three for three, five meets.",
+				ask = "The third contest. My stone was too heavy for twelve men. Yours is only as heavy as you say it is. Three for three, same weights.",
 				done = "Three contests. Three! Nobody has done that since I started keeping count. Put this on. And be nice to your husband.", pays = {},
 				pieces = { legendary("Belt", "brunhild_belt", "the Warrior Queen belt") } },
-			{ kind = "PerfectMeet", need = 3, task = "Brunhild: go 9 for 9 in 3 meets",
+			{ kind = "PerfectMeet", need = GymQuestConfig.PerfectMeets, task = "Brunhild: go 9 for 9 in 3 meets",
 				title = "WHAT SHE WORE BEHIND THE FIRE", clue = "It is never the same one twice.",
 				tease = "They put a ring of fire round me and told everyone I was asleep. I was not asleep. I was deciding what to wear.",
 				ask = "Now all three at once. Nine lifts, nine good, nothing light, in three meets. Then I open the wardrobe.",
 				done = "Put it on and go and stand by a bar. Then stand by another one. ...You see? A queen does not wear the same thing twice.", pays = {},
 				pieces = { legendary("Singlet", "brunhild_singlet", "the Warrior Queen Singlet") } },
-			{ kind = "Cardio", need = 600, task = "Brunhild: 10 minutes on any cardio machine",
+			{ kind = "Train", need = 1200, lift = "Deadlift", task = "Brunhild: train deadlift for 20 minutes",
 				title = "THE LAST THING IN THE CHEST", clue = "It cannot be won. It can only be handed over.",
-				tease = "The poem has a third part to every contest: after the stone, you run and jump after it. Everybody forgets that part. I have not.",
-				ask = "I threw my stone and then outran it. So run! Ten minutes, any machine you like. Your hair will be a mess. Good.",
+				tease = "The poem says twelve men carried my stone. It does not say who carried it on the days nobody was singing. I did.",
+				ask = "Nobody watches a queen on an ordinary day. That is when she earns it. Pick up something heavy for twenty minutes. Your hair will be a mess. Good.",
 				done = "Hold still. ...There. It is heavier than it looks, is it not? That is how you know it is real. Now stand up straight. They are all looking.", pays = {},
 				pieces = { legendary("Accessory", "brunhild_crown", "the Warrior Queen Crown") } },
 		},
@@ -327,36 +365,44 @@ GymQuestConfig.Lines = {
 		after = "Look at you! All gold! Told you! I told everybody!",
 		yes = "YES! Okay! Go! Go go go!", no = "That's fine! I'll still be here! All three of me!",
 		promise = "He won't say what's in the box. He just grins. Whatever it is, no crate has it.",
-		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		rule = "It counts when your 2nd and 3rd attempts are both 105% of your max or more.",
 		steps = {
-			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Haruki: go 3 for 3 on squat in 5 meets",
+			{ kind = "MeetLevel", level = "State", need = GymQuestConfig.StateMeets, task = "Haruki: finish 3 State Championships",
+				title = "NOBODY KNOWS YOUR NAME", clue = STATE_HOW,
+				ask = "Nobody knew my name either! So I kept showing up till they did! Finish three State Championships! Then you're somebody!",
+				done = "Three! I heard a guy say your name in the hallway! I told him I KNOW you! Here, this is for you!", pays = STATE_PAYS, gives = STATE_GIVES },
+			{ kind = "MeetLevel", level = "Nationals", need = GymQuestConfig.NationalsMeets, task = "Haruki: finish Nationals once",
+				title = "NOW THEY'RE ALL LOOKING", clue = NATIONALS_HOW,
+				ask = "I always told everybody I'd stand on the biggest stage there is! Now you go! Finish Nationals once! I'll be yelling!",
+				done = "You did it! You DID it! All of us were jumping, all three of me! Okay! Now you get to see what's in the box!", pays = NATIONALS_PAYS, gives = NATIONALS_GIVES },
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Squat", task = "Haruki: go 3 for 3 on squat in a meet",
 				title = "THE FIRST GUST", clue = "It lifts dust off the floor when nobody is near it.",
 				tease = "Okay, so there's this box, and it hums. It hums louder when you squat. I'm not allowed to say more!",
-				ask = "You know how many times I fell before I stood up right? Everybody laughed. So, five meets, three squats, three good! Second at your max, third at 105%!",
-				done = "HA! Five! I counted out loud, people were staring! Here, put these on. Feel that? That's wind!", pays = {},
+				ask = "You know how many times I fell before I stood up right? Everybody laughed. So, one meet, three squats, three good! Second and third at 105%!",
+				done = "HA! Three! I counted out loud, people were staring! Here, put these on. Feel that? That's wind!", pays = {},
 				pieces = { legendary("KneeSleeves", "senpu_sleeves", "the Gold Gale knee sleeves") } },
-			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Haruki: go 3 for 3 on bench in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Bench", task = "Haruki: go 3 for 3 on bench in a meet",
 				title = "THE STUBBORN ONE", clue = "Tie it once. It never comes loose, however hard you are hit.",
 				tease = "I've had these since I was nobody. They got burned, soaked, chewed on. Still not one thread loose. Weird, right?",
-				ask = "You hate waiting for the press call? Me too! I'm terrible at it! That's why you're doing it. Three for three, five meets, same weights!",
+				ask = "You hate waiting for the press call? Me too! I'm terrible at it! That's why you're doing it. Three for three, same weights!",
 				done = "You waited! I'd never have made it! Hold out your hands. Tighter. There.", pays = {},
 				pieces = { legendary("WristWraps", "senpu_wrist_wraps", "the Gold Gale wrist wraps") } },
-			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Haruki: go 3 for 3 on deadlift in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Deadlift", task = "Haruki: go 3 for 3 on deadlift in a meet",
 				title = "THE EYE OF IT", clue = "Quiet in the middle. Everything round it moves.",
 				tease = "My teacher put it on me and the whole room went quiet. Just me in the middle and everything else spinning. That's all you get!",
-				ask = "Last lift, everybody's tired, everybody's going home. That's when I get up! You too! Three for three, five meets!",
+				ask = "Last lift, everybody's tired, everybody's going home. That's when I get up! You too! Three for three!",
 				done = "Still standing! That's the whole trick! Here. It goes round you and it keeps going.", pays = {},
 				pieces = { legendary("Belt", "senpu_belt", "the Gale Ring Belt") } },
-			{ kind = "PerfectMeet", need = 3, task = "Haruki: go 9 for 9 in 3 meets",
+			{ kind = "PerfectMeet", need = GymQuestConfig.PerfectMeets, task = "Haruki: go 9 for 9 in 3 meets",
 				title = "THE DAY THEY CHEERED", clue = "For one day, the whole hall was gold.",
 				tease = "Nobody clapped for me for years. Then one day everybody did, and I looked down, and I was... no. You have to see it yourself.",
 				ask = "Nine lifts, nine good, no light weights, three times. Sounds impossible, right? People told me that every single day!",
 				done = "Do you hear them? That's for YOU! Now put it on. Go on! It's been waiting to be somebody else's!", pays = {},
 				pieces = { legendary("Singlet", "senpu_singlet", "the Gale Cloak") } },
-			{ kind = "Cardio", need = 600, task = "Haruki: 10 minutes on any cardio machine",
+			{ kind = "Cardio", need = 1200, task = "Haruki: 20 minutes on any cardio machine",
 				title = "THE LONG RUN", clue = "What he wore when nobody believed him, and what he became.",
 				tease = "Two more things. One's old and scratched, and I'd never sell it. The other one isn't really a thing. It's more like... you'll see!",
-				ask = "No bar! Just run! Every morning, before anybody was up, I ran till the sun came. Ten minutes, all at once or not!",
+				ask = "No bar! Just run! Every morning, before anybody was up, I ran till the sun came. Twenty minutes, all at once or not!",
 				done = "See? Sun's up! This was on my head the day I swore I'd be the best. You wear it now. And the gold comes with it!", pays = {},
 				pieces = { legendary("Outfit", "senpu_form", "the Gold Gale"), legendary("Accessory", "senpu_headband", "the Whirl Headband") } },
 		},
@@ -373,40 +419,48 @@ GymQuestConfig.Lines = {
 		after = "It looks right on you. Use it for somebody, not for show.",
 		yes = "Then go. I'll know when it's done.", no = "It'll wait. It's waited this long.",
 		promise = "He never says what he gives. Only that no crate is this strong.",
-		rule = "A meet counts when your 2nd attempt is 100% of your max or more, and your 3rd is 105%.",
+		rule = "It counts when your 2nd and 3rd attempts are both 105% of your max or more.",
 		steps = {
+			{ kind = "MeetLevel", level = "State", need = GymQuestConfig.StateMeets, task = "Ryo: finish 3 State Championships",
+				title = "THE FIRST FIGHTS", clue = STATE_HOW,
+				ask = "Training alone only gets you so far. Finish three State Championships. Then come back and tell me what you learned.",
+				done = "You look different. That's what a real platform does. Take this. We're not done.", pays = STATE_PAYS, gives = STATE_GIVES },
+			{ kind = "MeetLevel", level = "Nationals", need = GymQuestConfig.NationalsMeets, task = "Ryo: finish Nationals once",
+				title = "THE BIG ONE", clue = NATIONALS_HOW,
+				ask = "One more before I hand you anything. Nationals. Finish it once. If you can stand there, you can carry what I have.",
+				done = "Now you know how quiet it gets up there. All right. I'll start giving it to you, piece by piece.", pays = NATIONALS_PAYS, gives = NATIONALS_GIVES },
 			-- (the user's own quests, 2026-12-24: "knee sleeves quest go 3/3 on squat 5 times at a meet, same thing for bench
 			-- for wrist wraps same thing for belt on deadlift, for singlet go 9/9 at a meet 3 times")
-			{ kind = "CleanLift", need = 5, lift = "Squat", task = "Ryo: go 3 for 3 on squat in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Squat", task = "Ryo: go 3 for 3 on squat in a meet",
 				title = "THE WEIGHT", clue = "It held him up on the last night, when his legs were gone.",
 				tease = "Something still warm. It held me up on the last night, when my legs were gone. No crate has anything like it.",
-				ask = "You want what I had? It starts in the legs. Five meets, three squats, three good. The second at your max, the third at 105%.",
-				done = "Five meets and your legs never lied to you. These held my knees together when nothing else would.", pays = {},
+				ask = "You want what I had? It starts in the legs. One meet, three squats, three good. The second and the third at 105%.",
+				done = "Three times down and your legs never lied to you. These held my knees together when nothing else would.", pays = {},
 				pieces = { legendary("KneeSleeves", "ryo_sleeves", "the Shadow-Bound knee sleeves") } },
-			{ kind = "CleanLift", need = 5, lift = "Bench", task = "Ryo: go 3 for 3 on bench in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Bench", task = "Ryo: go 3 for 3 on bench in a meet",
 				title = "THE WAIT", clue = "Two strips of the dark. They stop your hands from shaking.",
 				tease = "Two strips of the dark. They stopped my hands from shaking. I never found out where they came from.",
-				ask = "Now the hands. On the bench you wait for the call, even when it burns. Three for three, five meets, same weights.",
-				done = "You waited every single time. Wrap your wrists with this.", pays = {},
+				ask = "Now the hands. On the bench you wait for the call, even when it burns. Three for three, same weights.",
+				done = "You waited every time. Wrap your wrists with this.", pays = {},
 				pieces = { legendary("WristWraps", "ryo_wrist_wraps", "the Shadow-Bound wrist wraps") } },
-			{ kind = "CleanLift", need = 5, lift = "Deadlift", task = "Ryo: go 3 for 3 on deadlift in 5 meets",
+			{ kind = "CleanLift", need = GymQuestConfig.CleanMeets, lift = "Deadlift", task = "Ryo: go 3 for 3 on deadlift in a meet",
 				title = "THE LAST PULL", clue = "It closes by itself, and it never lets go.",
 				tease = "It closes by itself. Only for someone who earned it. And it has never let go of anybody.",
-				ask = "Deadlift comes last, when you've got nothing left. That's when I need you clean. Three for three, five meets.",
+				ask = "Deadlift comes last, when you've got nothing left. That's when I need you clean. Three for three, same weights.",
 				done = "I counted every one. The ring goes round your middle, and it doesn't let go.", pays = {},
 				pieces = { legendary("Belt", "ryo_belt", "the Shadow Ring Belt") } },
-			{ kind = "PerfectMeet", need = 3, task = "Ryo: go 9 for 9 in 3 meets",
+			{ kind = "PerfectMeet", need = GymQuestConfig.PerfectMeets, task = "Ryo: go 9 for 9 in 3 meets",
 				title = "THE PERFECT DAY", clue = "You have seen it once, for a heartbeat, in his celebration.",
 				tease = "You've seen it already. One heartbeat, in my celebration, after the light goes out. That was it, looking back at you.",
-				ask = "I gave up everything I had for one perfect swing. Give me a perfect day. Nine for nine, no light weights. Then do it twice more.",
+				ask = "I gave up everything I had for one perfect swing. Give me a perfect day. Nine for nine, no light weights. Then do it two more times.",
 				done = "So that's what it looks like from the outside. The shadow is yours to wear now. Come back when you want the rest.", pays = {},
 				pieces = { legendary("Singlet", "ryo_singlet", "the Bound Shadow singlet") } },
 			-- (the accessories, after the gear and away from the meets: user 2026-12-24 "you can make up a quest maby something
 			-- outside meets ... something simple ... something you can unlock after the gear")
-			{ kind = "Room", need = 600, room = "Sauna", task = "Ryo: sit in the sauna for 10 minutes",
+			{ kind = "Room", need = 1200, room = "Sauna", task = "Ryo: sit in the sauna for 20 minutes",
 				title = "THE QUIET", clue = "What was left of him when it was over. And a promise.",
 				tease = "The part I don't talk about. What was left of me when it was over. And a promise I still owe somebody.",
-				ask = "No bar this time. I had to sit alone in the dark until I stopped fighting it. The sauna will do. Ten minutes, all at once or not.",
+				ask = "No bar this time. I had to sit alone in the dark until I stopped fighting it. The sauna will do. Twenty minutes, all at once or not.",
 				done = "Quieter in your head now, right? Then take the rest. The wrap, the badge, all of it. I never needed it back.", pays = {},
 				pieces = { legendary("Outfit", "ryo_robe", "the Last Eclipse"), legendary("Accessory", "ryo_mask", "the Bound Face Wrap"),
 					{ slot = "Accessory", rarity = "Rare", look = "ryo_badge", name = "the Oath Badge" } } },

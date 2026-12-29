@@ -72,9 +72,10 @@ local PlayerProfileSchema = {}
 	40: the rare strongman's stat gain boosters and the Titan Pass flag; version 41: the daily login streak and
 	today's playtime rewards; version 42: the gym people's jobs and the cook skips; version 47: the first day's step
 	and the battle pass (`battlePass`: a save without one gets the template's, by Reconcile); version 48: what was bought
-	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`)).
+	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`); version 50: the second
+	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`)).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 49
+PlayerProfileSchema.CURRENT_VERSION = 50
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -549,6 +550,9 @@ export type Kitchen = {
 	-- (version 42) Cook skips won from the gym people (user 2026-12-23): each finishes one cook at once
 	-- (ProfileOperations.useCookSkip).
 	skips: number,
+	-- (version 50) The second pan (the SECOND PAN game pass, StoreConfig): the same fields as the first one's. What is on it
+	-- stays theirs even without the pass; only a new cook needs it.
+	second: { steaks: number, startedAt: number, readyAt: number, kind: string, hours: number },
 }
 
 --[[
@@ -682,9 +686,12 @@ export type BattlePass = {
 		premium       battle pass premiums paid for and not used yet; plus: the same for PREMIUM PLUS. Used by the
 		              season being played, else kept for the next one
 		crates        crate id -> how many paid ones are still owed (the inventory was full)
+		passes        (version 50) a season's premium bought as a GAME PASS: Roblox's id of the pass -> true once it was
+		              given, so owning it for ever gives that one season once
 	NEVER CLEAR THESE in a data reset: players paid for them.
 ]]
-export type Purchases = { receipts: { string }, premium: number, plus: number, crates: { [string]: number } }
+export type Purchases = { receipts: { string }, premium: number, plus: number, crates: { [string]: number },
+	passes: { [string]: boolean } }
 
 -- The plate designs and bar skins (PlateDesignConfig, PlateOperations): id -> when it was given, and the plates and the bar
 -- worn ("" = CENTRAL's own).
@@ -942,7 +949,8 @@ local template: ProfileData = {
 	},
 
 	-- An empty cooker and no boosts.
-	kitchen = { steaks = 0, startedAt = 0, readyAt = 0, sceneSeen = false, kind = "Steak", hours = 24, skips = 0 },
+	kitchen = { steaks = 0, startedAt = 0, readyAt = 0, sceneSeen = false, kind = "Steak", hours = 24, skips = 0,
+		second = { steaks = 0, startedAt = 0, readyAt = 0, kind = "Steak", hours = 24 } },
 	boosts = {
 		steak = { percent = 0, endsAt = 0, steaks = 0 },
 		meal = { percent = 0, endsAt = 0, meals = 0 },
@@ -986,7 +994,7 @@ local template: ProfileData = {
 	gymQuests = { dayKey = "", paid = 0, jobs = {} },
 	-- season 0: not started; the first pass XP starts the season in BattlePassConfig.
 	battlePass = { season = 0, xp = 0, premium = false, free = {}, paid = {}, bonus = 0, dayKey = "", trainXp = 0, metToday = false, waiting = 0 },
-	purchases = { receipts = {}, premium = 0, plus = 0, crates = {} },
+	purchases = { receipts = {}, premium = 0, plus = 0, crates = {}, passes = {} },
 	plates = { owned = {}, worn = "", bar = "" },
 	setQuests = {},
 	spinPity = {},
@@ -2795,6 +2803,58 @@ migrations[48] = function(data: ProfileData)
 	end
 	if typeof(today.raw) ~= "number" or today.raw ~= today.raw or today.raw < 0 or today.raw == math.huge then
 		today.raw = 0
+	end
+end
+
+--[[
+	Version 49 -> 50: a second pan, empty, and no season game pass used yet (2026-12-28). What is on the first pan and
+	everything bought is not touched. REPAIRS, NEVER OVERWRITES.
+
+	The four characters' quests got two new ones in front (3 State Championships, then Nationals: GymQuestConfig): a line
+	already begun moves on by two, so nobody loses what they did and nobody is sent back; one not begun starts with the
+	new ones. 3 for 3 takes one meet now, so whoever has one is done with it. The last quest of two of them became
+	something else (its old count was seconds): that count starts over. THIS PART IS NOT IDEMPOTENT: it runs once, on
+	version 49.
+]]
+migrations[49] = function(data: ProfileData)
+	local function usable(n: any): boolean
+		return typeof(n) == "number" and n == n and n >= 0 and n ~= math.huge
+	end
+	local kitchen = (data :: any).kitchen
+	if typeof(kitchen) == "table" then
+		local second = kitchen.second
+		if typeof(second) ~= "table" then
+			second = {}
+			kitchen.second = second
+		end
+		for _, field in ipairs({ "steaks", "startedAt", "readyAt" }) do
+			if not usable(second[field]) then
+				second[field] = 0
+			end
+		end
+		if second.kind ~= "Steak" and second.kind ~= "Meal" then
+			second.kind = "Steak"
+		end
+		if not usable(second.hours) then
+			second.hours = 24
+		end
+	end
+	local bought = (data :: any).purchases
+	if typeof(bought) == "table" and typeof(bought.passes) ~= "table" then
+		bought.passes = {}
+	end
+	local quests = (data :: any).setQuests
+	for _, id in ipairs({ "Wukong", "Brunhild", "Senpu", "Ryo" }) do
+		local entry = if typeof(quests) == "table" then quests[id] else nil
+		if typeof(entry) == "table" and usable(entry.step) and (entry.step > 1 or entry.state ~= "Offer") then
+			local old = entry.step
+			entry.step = old + 2
+			if old <= 3 and entry.state == "Active" and usable(entry.progress) and entry.progress >= 1 then
+				entry.progress, entry.state = 1, "Ready"
+			elseif old == 5 and entry.state == "Active" and (id == "Wukong" or id == "Brunhild") then
+				entry.progress = 0
+			end
+		end
 	end
 end
 

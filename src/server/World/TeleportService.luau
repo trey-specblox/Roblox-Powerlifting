@@ -36,6 +36,7 @@ local LocalMeetService = require(ServerFolder:WaitForChild("Meet"):WaitForChild(
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local SafeArrival = require(script.Parent:WaitForChild("SafeArrival"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
+local RareStrongman = require(script.Parent:WaitForChild("RareStrongman"))
 
 local TeleportService = {}
 
@@ -147,6 +148,11 @@ local function teleport(player: Player, destinationId: any, hallIndex: any): (bo
 	end
 	busy[player] = true
 	lastTeleport[player] = time
+	-- (the GO button to him comes with the STRONGMAN ALERT game pass; anyone can walk there)
+	if destination.id == "StrongmanBeach" and not RareStrongman.alerts(player) then
+		busy[player] = nil
+		return false, "That button comes with the STRONGMAN ALERT pass."
+	end
 	local ok, why
 	if destination.venue and destination.state then
 		-- (out of the Local meet halls first: the State arena is another hall of the same venue)

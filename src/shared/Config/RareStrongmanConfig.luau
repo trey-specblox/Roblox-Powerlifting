@@ -32,9 +32,10 @@ RareStrongmanConfig.DisplayName = "The Wandering Strongman"
 -- 862, 863": each size has its own number.
 RareStrongmanConfig.ItemName = "EXPERIMENT 861-863"
 
--- When he comes: each hour of a server's life, a SpawnChance roll. He stays StaySeconds.
+-- When he comes: a SpawnChance roll at every full hour of the clock, in each server by itself (user 2026-12-28: "10% every
+-- hour"; it was 5%, and an hour after the server opened, which a short-lived server never reached). He stays StaySeconds.
 RareStrongmanConfig.RollEverySeconds = 3600
-RareStrongmanConfig.SpawnChance = 0.05
+RareStrongmanConfig.SpawnChance = 0.10
 RareStrongmanConfig.StaySeconds = 600
 -- In Studio (tests only): roll every StudioRollEverySeconds at StudioSpawnChance (workspace attribute
 -- "StudioStrongmanSpawn" = true spawns him at once; the admin panel's SPAWN STRONGMAN does the same anywhere).
@@ -116,7 +117,7 @@ end
 
 -- The Titan Pass (user 2026-12-07: "Build it as asked, new name"): a Robux game pass, +50% to EVERY stat gain forever,
 -- on top of boosters. NOT BUILT YET beyond the saved flag: the game pass must be created first (its id goes here).
-RareStrongmanConfig.TitanPass = { name = "Titan Pass", percent = 50, gamePassId = 0 }
+RareStrongmanConfig.TitanPass = { percent = 50 } -- (TITAN FUEL; sold in his bag, StoreConfig)
 
 -- Talking to him (CoachDialogue). Voice lines: ElevenLabs (art/sounds/rare_strongman_voice.json).
 RareStrongmanConfig.Lines = {

@@ -45,6 +45,7 @@ export type KitchenView = {
 	mealCount: number,
 	sceneSeen: boolean,
 	skips: number, -- cook skips left (won from the gym people)
+	second: { steaks: number, kind: string, readyIn: number, cookSeconds: number, cookHours: number }, -- the second pan
 	cookHours: number, -- the cook's length (the cook timer): how long its boost will last
 }
 export type RemoteSet = { get: RemoteFunction, cook: RemoteFunction, eat: RemoteFunction, sceneSeen: RemoteFunction,

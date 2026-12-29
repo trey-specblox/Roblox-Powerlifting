@@ -291,15 +291,13 @@ function BoostBar.start()
 
 	local view: any = nil
 	local viewAt = os.clock()
-	-- Whether the cook was still cooking last time we looked (to say "ready" once, when it finishes).
-	local wasCooking = false
+	-- Whether each pan was still cooking last time we looked (to say "ready" once, when it finishes).
+	local wasCooking = { false, false }
 
 	local function draw()
 		local current = view
 		local since = os.clock() - viewAt
 		local boostLeft = if current then math.max(0, current.boostLeft - since) else 0
-		local readyIn = if current then math.max(0, current.readyIn - since) else 0
-		local steaks = if current then current.steaks else 0
 		if current and current.boostPercent > 0 and boostLeft > 0 then
 			gainText.Text = KitchenConfig.percentText(current.boostPercent)
 			clockText.Text = KitchenConfig.clockText(boostLeft)
@@ -327,9 +325,22 @@ function BoostBar.start()
 		else
 			boosterChip.Visible = false
 		end
-		local meal = current ~= nil and current.kind == "Meal"
-		local cooking = steaks >= 1 and readyIn > 0
-		local ready = steaks >= 1 and readyIn <= 0
+		-- (both pans: StoreConfig's SECOND PAN)
+		local ready, meal = false, false
+		for index, pan in { current, if current then current.second else nil } do
+			local cooking = pan.steaks >= 1 and pan.readyIn - since > 0
+			if pan.steaks >= 1 and not cooking then
+				if not ready then
+					ready, meal = true, pan.kind == "Meal"
+				end
+				if wasCooking[index] then
+					Announcer.note(string.format("Your %s is ready! Get it from the chef at W Chews for %s stats from %s.",
+						if pan.kind == "Meal" then "meet meal" else "steak meal", KitchenConfig.percentText(KitchenConfig.boostPercent(pan.steaks)),
+						if pan.kind == "Meal" then "meets" else "rack training"))
+				end
+			end
+			wasCooking[index] = cooking
+		end
 		readyText.Text = if meal then "MEET MEAL READY!  GET IT FROM THE CHEF" else "STEAK READY!  GET IT FROM THE CHEF"
 		if ready ~= readyChip.Visible then
 			readyChip.Visible = ready
@@ -340,12 +351,6 @@ function BoostBar.start()
 				readyScale.Scale = 1
 			end
 		end
-		if wasCooking and ready then
-			Announcer.note(string.format("Your %s is ready! Get it from the chef at W Chews for %s stats from %s.",
-				if meal then "meet meal" else "steak meal", KitchenConfig.percentText(KitchenConfig.boostPercent(steaks)),
-				if meal then "meets" else "rack training"))
-		end
-		wasCooking = cooking
 	end
 
 	showView = function(fresh: any)

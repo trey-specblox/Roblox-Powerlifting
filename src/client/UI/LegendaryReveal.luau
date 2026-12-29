@@ -11,7 +11,7 @@
 		THE UNLOCK  the camera swings slowly round your lifter wearing it, and a card at the side says what
 		            it is, what it gives and how much of its set you have.
 
-	The first Legendary is never skippable (a later one only with the skip pass, which isn't built). replay() plays the scene
+	The first Legendary is never skippable (one you already have is skipped with SKIP SPIN: CrateOpening). replay() plays the scene
 	again for a piece you own, from the INVENTORY. The caller (CrateOpening) has the player standing still and the menus and
 	prompts away; this turns every other screen off too, and back on. The camera and screens always come back.
 ]]

@@ -10,6 +10,8 @@
 		give(data, purchaseId, kind)     writes it down with what it bought ("Premium" | "PremiumPlus" of the battle pass).
 		                                 True when it is in the save after the call, given now or before; the second answer
 		                                 says whether it was given now
+		givePass(data, passId, kind)     the same for a season's premium bought as a GAME PASS: each pass once, for ever
+		giveTitan(data, purchaseId)      TITAN FUEL (StoreConfig): +50% to all stat gains for good
 		usePass(data, running)           turns a paid premium into this season's premium (PassOperations.setPremium), with
 		                                 its levels, and writes its crates down as owed. One paid for while premium is already on, or after the season's end,
 		                                 waits for the next season: money is never taken for nothing
@@ -17,7 +19,8 @@
 		handOver(data, nowUnix)          puts the owed crates in the inventory, as many as fit; the rest stay owed
 		owed(data)                       how many crates are still owed
 
-	SECURITY BOUNDARY: only ReceiptService calls give, with a receipt Roblox sent. No client value reaches here.
+	SECURITY BOUNDARY: only ReceiptService calls give and giveTitan, with a receipt Roblox sent, and only PassService givePass,
+	once Roblox says they own it. No client value reaches here.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -46,6 +49,25 @@ function PurchaseOperations.has(data: any, purchaseId: string): boolean
 	return bought ~= nil and table.find(bought.receipts, purchaseId) ~= nil
 end
 
+local function writeDown(bought: any, purchaseId: string)
+	table.insert(bought.receipts, purchaseId)
+	while #bought.receipts > MAX_RECEIPTS do
+		table.remove(bought.receipts, 1)
+	end
+end
+
+-- The levels and golden crates that come with a kind of premium.
+local function plusExtras(data: ProfileData, bought: any, kind: string)
+	local product = BattlePassConfig.Products[kind]
+	if product.levels > 0 then
+		PassOperations.addLevels(data, product.levels)
+	end
+	if product.crates > 0 then
+		local crate = BattlePassConfig.Season.goldCrate
+		bought.crates[crate] = (bought.crates[crate] or 0) + product.crates
+	end
+end
+
 function PurchaseOperations.give(data: ProfileData, purchaseId: string, kind: string): (boolean, boolean)
 	local bought = usable(data)
 	local field = FIELDS[kind]
@@ -55,10 +77,37 @@ function PurchaseOperations.give(data: ProfileData, purchaseId: string, kind: st
 		return true, false
 	end
 	bought[field] += 1
-	table.insert(bought.receipts, purchaseId)
-	while #bought.receipts > MAX_RECEIPTS do
-		table.remove(bought.receipts, 1)
+	writeDown(bought, purchaseId)
+	return true, true
+end
+
+-- A season's game pass. PREMIUM PLUS bought by somebody who has premium already (Roblox's own page can't refuse it) gives its
+-- levels and crates now; premium itself they have. `running`: the season is on.
+function PurchaseOperations.givePass(data: ProfileData, passId: number, kind: string, running: boolean): boolean
+	local bought = usable(data)
+	local field = FIELDS[kind]
+	if bought == nil or field == nil or typeof(bought.passes) ~= "table" or bought.passes[tostring(passId)] == true then
+		return false
 	end
+	bought.passes[tostring(passId)] = true
+	local pass = (data :: any).battlePass
+	if kind == "PremiumPlus" and running and typeof(pass) == "table" and pass.season == BattlePassConfig.Season.number and pass.premium == true then
+		plusExtras(data, bought, kind)
+	else
+		bought[field] += 1
+	end
+	return true
+end
+
+function PurchaseOperations.giveTitan(data: ProfileData, purchaseId: string): (boolean, boolean)
+	local bought, boosts = usable(data), (data :: any).boosts
+	if bought == nil or typeof(boosts) ~= "table" or purchaseId == "" then
+		return false, false
+	elseif PurchaseOperations.has(data, purchaseId) then
+		return true, false
+	end
+	boosts.titan = true
+	writeDown(bought, purchaseId)
 	return true, true
 end
 
@@ -79,14 +128,7 @@ function PurchaseOperations.usePass(data: ProfileData, running: boolean): string
 		local field = FIELDS[kind]
 		if bought[field] >= 1 and PassOperations.setPremium(data, true) then
 			bought[field] -= 1
-			local product = BattlePassConfig.Products[kind]
-			if product.levels > 0 then
-				PassOperations.addLevels(data, product.levels)
-			end
-			if product.crates > 0 then
-				local crate = BattlePassConfig.Season.goldCrate
-				bought.crates[crate] = (bought.crates[crate] or 0) + product.crates
-			end
+			plusExtras(data, bought, kind)
 			return kind
 		end
 	end

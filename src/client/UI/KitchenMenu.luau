@@ -9,6 +9,7 @@
 		empty pan    "What are we cooking? ..."  Steaks / Meet meals / Bye, each with what it is for (user 2026-12-28)
 		cooking      how long is left, and "Skip the wait" (the Robux skip: not sold yet)
 		ready        the steak (or meal) is done: go eat it at your pan
+	With the SECOND PAN pass (StoreConfig, 2026-12-28) he cooks on two pans: a free one is offered while the other cooks.
 
 	"Steaks" opens the STEAK PICKER, built from the UI kit, not a plain panel (user: "we cant have everything the same
 	boring plain box"): turning rays and a glow in steak red, the big steak in 3D growing with the number, a big outlined
@@ -33,6 +34,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CoinConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoinConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
+local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
 local KitchenRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("KitchenRemotes"))
 
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
@@ -463,15 +465,43 @@ function KitchenMenu.start()
 		end
 		local wants: string? = nil -- "Steak" or "Meal": the picker to open after the talk
 		converse(figure, "Chef", function(say, ask)
-			local steaks = if view then view.steaks else 0
-			local kind = if view and view.kind == "Meal" then "Meal" else "Steak"
-			if steaks >= 1 and view.readyIn > 0 then
+			-- The pan he talks about: a finished one, else one still cooking; and the other one.
+			local which, pan, other = 1, view, if view then view.second else nil
+			if pan and other and other.steaks >= 1
+				and (pan.steaks < 1 or (pan.readyIn > 0 and other.readyIn < pan.readyIn)) then
+				which, pan, other = 2, other, pan
+			end
+			local steaks = if pan then pan.steaks else 0
+			local kind = if pan and pan.kind == "Meal" then "Meal" else "Steak"
+			local ownsTwo = player:GetAttribute(StoreConfig.attribute("ExtraPan")) == true
+			local free = ownsTwo and other ~= nil and other.steaks < 1
+			if steaks >= 1 and pan.readyIn > 0 then
 				say(string.format("Your %s %s on the pan. Ready in %s.", string.lower(steaksText(steaks, kind)),
-					if steaks == 1 then "is" else "are", KitchenConfig.clockText(view.readyIn)))
+					if steaks == 1 then "is" else "are", KitchenConfig.clockText(pan.readyIn)))
+				-- (the other pan: free for the owner of two, or busy as well)
+				if free then
+					say("Your second pan is free. What goes on it?")
+					local pick = ask({
+						{ text = "Steaks", value = "Steak" },
+						{ text = "Meet meals", value = "Meal" },
+						{ text = "Nothing now.", value = "No" },
+					})
+					if pick == "Steak" or pick == "Meal" then
+						wants = pick
+						return true
+					elseif pick == nil then
+						return
+					end
+					say("Anything else?")
+				elseif other and other.steaks >= 1 then
+					say(string.format("And on the other pan: %s, ready in %s.", string.lower(steaksText(other.steaks, other.kind)),
+						KitchenConfig.clockText(other.readyIn)))
+				end
 				do
 					local choice = ask({
 						{ text = "Skip the wait", value = "Skip" },
-						{ text = if kind == "Meal" then "Steaks?" else "Meet meals?", value = "Other" },
+						if free or (other and other.steaks >= 1) then { text = "What's a skip?", value = "How" }
+							else { text = if kind == "Meal" then "Steaks?" else "Meet meals?", value = "Other" },
 						{ text = "Bye.", value = "Bye" },
 					})
 					if choice == nil or choice == "Bye" then
@@ -489,7 +519,7 @@ function KitchenMenu.start()
 							return
 						end
 						local sent, answer = pcall(function()
-							return remotes.skip:InvokeServer()
+							return remotes.skip:InvokeServer(which)
 						end)
 						if sent and typeof(answer) == "table" and answer.outcome == "Skipped" then
 							if typeof(answer.view) == "table" then
@@ -502,6 +532,10 @@ function KitchenMenu.start()
 							return
 						end
 						say("Hold on, something went wrong. Ask me again.")
+					elseif choice == "How" then
+						say("One cook skip finishes one pan right now, however long it still needs. You can win them on the battle pass.")
+					elseif StoreConfig.onSale(StoreConfig.find("ExtraPan") :: StoreConfig.Item) then
+						say("One thing on the pan at a time. With a SECOND PAN from the STORE I can cook both.")
 					else
 						say("One thing on the pan at a time. Come back once this is done and I'll cook it.")
 					end

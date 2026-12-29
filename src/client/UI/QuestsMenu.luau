@@ -599,7 +599,7 @@ local function setCard(parent: Instance, person: any, entry: any, y: number, bar
 			for _, piece in ipairs(one.pieces or {}) do
 				table.insert(got, (string.gsub(piece.name, "^the ", "")))
 			end
-			local names = table.concat(got, ", ")
+			local names = if #got > 0 then table.concat(got, ", ") else "DONE" -- (the championships give no gear)
 			words(row, "Got", names, 52, 27, textW, 22, math.max(12, fit(names, textW, 16)), GREEN).TextWrapped = false
 		else
 			words(row, "Task", taskWords(one.task), 52, if big then 28 else 27, textW, 22, 16, ink)

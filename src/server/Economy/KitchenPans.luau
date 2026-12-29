@@ -12,6 +12,9 @@
 	Steaks (0 = nothing cooking) and ReadyAt (server unix time). The cook itself lives in the save (ProfileOperations);
 	refresh(player) re-reads it after cooking, eating and joining.
 
+	THE SECOND PAN (the SECOND PAN game pass, 2026-12-28): while something is on it, it shows on one more free zone, taken from
+	the back of the hall; a player who joins a full hall gets that zone instead (the food itself is safe in the save).
+
 	PERFORMANCE: 40 zones of three shared meshes (about 5,400 triangles a zone); every mesh is decor (no collision,
 	touch or query), with 15 hidden plain blocks a zone for collision (the pan's wall and floor, its handle, the
 	clock's post: 600 in all, anchored and never touched by scripts). The steak exists only while something is cooking.
@@ -38,8 +41,9 @@ type Zone = { index: number, model: Model, centre: CFrame, owner: Player?, steak
 local started = false
 local zones: { Zone } = {}
 local byPlayer: { [Player]: Zone } = {}
+local secondOf: { [Player]: Zone } = {}
 local steakModelLength = 0
-local refreshToken: { [Player]: number } = {}
+local refreshToken: { [Zone]: number } = {}
 
 -- The centre (on the floor, facing -Z) of zone `index`, in rows of ZoneColumns from the hall's front left.
 local function zoneCentre(index: number): CFrame
@@ -196,8 +200,38 @@ local function showSteak(zone: Zone, steaks: number, kind: string?, ready: boole
 	s.Parent = zone.model
 end
 
+-- One pan's cook on one zone: the food, and the attributes the clocks read.
+local function showPan(player: Player, zone: Zone, pan: { steaks: number, kind: string, readyIn: number })
+	local steaks, readyIn = pan.steaks, pan.readyIn
+	local kind = if pan.kind == "Meal" then "Meal" else "Steak"
+	zone.model:SetAttribute("Steaks", steaks)
+	zone.model:SetAttribute("Kind", kind)
+	zone.model:SetAttribute("ReadyAt", if steaks >= 1 then os.time() + readyIn else 0)
+	showSteak(zone, steaks, kind, readyIn <= 0)
+	-- A meal still cooking swaps its pile for the plate the moment it is ready (one wait per cook: a newer refresh
+	-- replaces it).
+	refreshToken[zone] = (refreshToken[zone] or 0) + 1
+	if kind == "Meal" and steaks >= 1 and readyIn > 0 then
+		local mine = refreshToken[zone]
+		task.delay(readyIn + 0.5, function()
+			if refreshToken[zone] == mine and zone.owner == player and player.Parent then
+				KitchenPans.refresh(player)
+			end
+		end)
+	end
+end
+
+local function clear(zone: Zone)
+	zone.owner = nil
+	refreshToken[zone] = (refreshToken[zone] or 0) + 1
+	zone.model:SetAttribute("Owner", "")
+	zone.model:SetAttribute("Steaks", 0)
+	zone.model:SetAttribute("ReadyAt", 0)
+	showSteak(zone, 0)
+end
+
 --[[
-	Re-reads `player`'s cook and shows it on their zone: the steak, and the Steaks / ReadyAt attributes the clocks read.
+	Re-reads `player`'s cooks and shows them on their zones: the food, and the Steaks / ReadyAt attributes the clocks read.
 	Called by KitchenService after cooking or eating, and on joining.
 ]]
 function KitchenPans.refresh(player: Player)
@@ -206,28 +240,38 @@ function KitchenPans.refresh(player: Player)
 		return
 	end
 	local view = PlayerDataService.getKitchen(player)
-	local steaks = if view then view.steaks else 0
-	local kind = if view and view.kind == "Meal" then "Meal" else "Steak"
-	zone.model:SetAttribute("Steaks", steaks)
-	zone.model:SetAttribute("Kind", kind)
-	zone.model:SetAttribute("ReadyAt", if view and steaks >= 1 then os.time() + view.readyIn else 0)
-	-- (on the player too, for their own timer on top of the Kitchen's sign outside: KitchenSignTimer)
-	player:SetAttribute("KitchenSteaks", steaks)
-	player:SetAttribute("KitchenKind", kind)
-	player:SetAttribute("KitchenReadyAt", if view and steaks >= 1 then os.time() + view.readyIn else 0)
-	local readyIn = if view then view.readyIn else 0
-	showSteak(zone, steaks, kind, readyIn <= 0)
-	-- A meal still cooking swaps its pile for the plate the moment it is ready (one wait per cook: a newer refresh
-	-- replaces it).
-	refreshToken[player] = (refreshToken[player] or 0) + 1
-	if kind == "Meal" and steaks >= 1 and readyIn > 0 then
-		local mine = refreshToken[player]
-		task.delay(readyIn + 0.5, function()
-			if refreshToken[player] == mine and player.Parent then
-				KitchenPans.refresh(player)
+	local first = if view then view else { steaks = 0, kind = "Steak", readyIn = 0 }
+	local second = if view then view.second else nil
+	showPan(player, zone, first)
+	-- The second pan, on the last free zone while it holds something.
+	local other = secondOf[player]
+	if second and second.steaks >= 1 then
+		if other == nil then
+			for index = #zones, 1, -1 do
+				if zones[index].owner == nil then
+					other = zones[index]
+					other.owner = player
+					secondOf[player] = other
+					other.model:SetAttribute("Owner", player.DisplayName)
+					break
+				end
 			end
-		end)
+		end
+		if other then
+			showPan(player, other, second)
+		end
+	elseif other then
+		secondOf[player] = nil
+		clear(other)
 	end
+	-- (on the player too, for their own timer on top of the Kitchen's sign outside: KitchenSignTimer; the pan done first)
+	local soonest = first
+	if second and second.steaks >= 1 and (first.steaks < 1 or second.readyIn < first.readyIn) then
+		soonest = second
+	end
+	player:SetAttribute("KitchenSteaks", soonest.steaks)
+	player:SetAttribute("KitchenKind", if soonest.kind == "Meal" then "Meal" else "Steak")
+	player:SetAttribute("KitchenReadyAt", if soonest.steaks >= 1 then os.time() + soonest.readyIn else 0)
 end
 
 -- The zone `player` has, or nil.
@@ -239,6 +283,16 @@ end
 local function assign(player: Player)
 	if byPlayer[player] then
 		return
+	end
+	-- (a full hall: a second pan gives its zone back)
+	local free = false
+	for _, zone in ipairs(zones) do
+		free = free or zone.owner == nil
+	end
+	local someone, lent = next(secondOf)
+	if not free and someone and lent then
+		secondOf[someone] = nil
+		clear(lent)
 	end
 	for _, zone in ipairs(zones) do
 		if zone.owner == nil then
@@ -258,17 +312,15 @@ local function assign(player: Player)
 end
 
 local function release(player: Player)
-	local zone = byPlayer[player]
-	if zone == nil then
-		return
-	end
+	local zone, second = byPlayer[player], secondOf[player]
 	byPlayer[player] = nil
-	refreshToken[player] = nil
-	zone.owner = nil
-	zone.model:SetAttribute("Owner", "")
-	zone.model:SetAttribute("Steaks", 0)
-	zone.model:SetAttribute("ReadyAt", 0)
-	showSteak(zone, 0)
+	secondOf[player] = nil
+	if second then
+		clear(second)
+	end
+	if zone then
+		clear(zone)
+	end
 end
 
 function KitchenPans.start()

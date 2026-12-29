@@ -91,7 +91,7 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 	if work == "Ready" then
 		local outcome = GymJobs.finish(personId)
 		-- (a set quest: this is the first time it is called by its name)
-		say(if outcome == "Paid" then string.format(if job.title then "%s It's yours: %s." else "%s You got %s.", job.done, GymQuestConfig.payOf(job))
+		say(if outcome == "Paid" then string.format(if job.pieces then "%s It's yours: %s." else "%s You got %s.", job.done, job.gives or GymQuestConfig.payOf(job))
 			else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 	elseif work == "Active" then
 		local task_ = string.gsub(job.task, "^%w+: ", "") -- (a set quest's task starts with their name, for the list)
@@ -118,7 +118,8 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 				answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } })
 			end
 		else
-			say(string.format("%s I'll give you %s.", job.ask, GymQuestConfig.payOf(job)))
+			say(job.ask) -- (the pay is a line of its own: together they ran over to a page with one word)
+			say(string.format("I'll give you %s.", job.gives or GymQuestConfig.payOf(job)))
 			answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } })
 		end
 		if answer ~= "Yes" then

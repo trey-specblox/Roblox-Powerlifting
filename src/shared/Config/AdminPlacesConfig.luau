@@ -68,11 +68,7 @@ AdminPlacesConfig.Fighters = {
 	{ set = "Senpu", person = "Senpu", name = "HARUKI SENPU", ability = "MANY HANDS. Copies of the lifter burst out of smoke, load the bar, spot the lift and carry them off. After a good lift: a ball of wind bigger than a person.",
 		entrance = "ManyHands", celebration = "TheWholeGale", fail = "OneMoreTime",
 		leaves = { { id = "GaleLeave", label = "EXIT: GOOD LIFT" }, { id = "GaleRage", label = "EXIT: MISSED LIFT" } } },
-	{ set = "Drum", person = "Rorik", name = "RORIK DRUMM", ability = "FULL VOLUME. Walks out to a drum beat, then plays the whole kit after a good lift.",
-		entrance = "OnTheBeat", celebration = "TheWholeKit", fail = "DroppedTheBeat" },
-	{ set = "Ferry", name = "THE LAST FERRY", ability = "NIGHT CROSSING. Comes out of the mist with a lantern and an oar. Their person isn't in the gym for now.",
-		entrance = "ThroughTheMist", celebration = "NightCrossing", fail = "LampGoesOut" },
-	{ set = "Hive", name = "THE GOLDEN HIVE", ability = "Gear only so far: no person and no moves yet." },
+	-- (Drum, Ferry and Hive are left out: those characters are out of the game for now, user 2026-12-28)
 	{ set = "Lava", name = "LAVA", ability = "Gear only: from crates." },
 } :: { Fighter }
 

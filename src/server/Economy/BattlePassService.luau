@@ -47,6 +47,7 @@ local PassOperations = require(PlayerDataFolder:WaitForChild("PassOperations"))
 local PurchaseOperations = require(PlayerDataFolder:WaitForChild("PurchaseOperations"))
 local ReceiptService = require(script.Parent:WaitForChild("ReceiptService"))
 local PolicyCheck = require(script.Parent:WaitForChild("PolicyCheck"))
+local PassService = require(script.Parent:WaitForChild("PassService"))
 local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService"))
 local RankService = require(PlayerDataFolder:WaitForChild("RankService"))
 local TrainingStationService = require(ServerRoot:WaitForChild("Training"):WaitForChild("TrainingStationService"))
@@ -86,7 +87,7 @@ end
 
 -- Whether premium can be bought by this player now (BattlePassRemotes.PassView.sale).
 local function saleFor(player: Player): string
-	if productId("Premium") == 0 then
+	if productId("Premium") == 0 and BattlePassConfig.Products.Premium.pass == 0 then
 		return "Soon"
 	elseif not running() then
 		return "Over"
@@ -312,7 +313,7 @@ local function buy(player: Player, kind: any): string
 	local view = viewFor(player)
 	if view == nil then
 		return "Rejected"
-	elseif productId(kind) == 0 then
+	elseif productId(kind) == 0 and BattlePassConfig.Products[kind].pass == 0 then
 		return "Soon"
 	elseif not running() then
 		return "Over"
@@ -327,6 +328,14 @@ local function buy(player: Player, kind: any): string
 		GameFunnels.passPriced(player)
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_IDS[kind], PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 		return "Prompted"
+	end
+	-- (sold as this season's game pass: the same one as on the Store page, so nobody can pay twice)
+	if BattlePassConfig.Products[kind].pass ~= 0 then
+		local up = PassService.prompt(player, kind)
+		if up then
+			GameFunnels.passPriced(player)
+		end
+		return if up then "Prompted" else "NoAnswer"
 	end
 	local ok, problem = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId(kind))
 	if not ok then
@@ -354,6 +363,13 @@ function BattlePassService.start()
 			if RunService:IsStudio() then
 				ReceiptService.sell(TEST_IDS[kind], sold)
 			end
+			PassService.add(kind, {
+				id = product.pass, name = product.name,
+				give = function(data: any): boolean
+					return PurchaseOperations.givePass(data, product.pass, kind, running())
+				end,
+				after = sold.after,
+			})
 		end
 	end
 	if started or not BattlePassConfig.open() then

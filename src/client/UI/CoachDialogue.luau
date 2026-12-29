@@ -135,6 +135,11 @@ function CoachDialogue.start()
 	UIStyle.frame(nameBar, "Mark", UDim2.fromOffset(26, 8), UDim2.fromOffset(12, 36), C.yellow, 12)
 	local who = UIStyle.text(nameBar, "Who", UDim2.fromOffset(60, 0), UDim2.new(1, -70, 1, 0), 34, C.white, UIStyle.heading())
 	who.TextYAlignment = Enum.TextYAlignment.Center
+	-- (a long name shrinks to stay on its bar)
+	who.TextWrapped, who.TextScaled = false, true
+	local whoSize = Instance.new("UITextSizeConstraint")
+	whoSize.MaxTextSize = 34
+	whoSize.Parent = who
 	local words = UIStyle.text(gui, "Words", UDim2.new(0, 60, 1, -112), UDim2.fromOffset(1180, 100), 42, C.white, UIStyle.heading())
 	words.TextStrokeColor3 = Color3.new(0, 0, 0)
 	words.TextStrokeTransparency = 0

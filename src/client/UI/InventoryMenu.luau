@@ -702,10 +702,16 @@ function InventoryMenu.start()
 		say("")
 		selectedKey = nil
 		holder.Visible = false
+		-- (the list from before this crate: whether they had a piece like it, so its cutscene was seen)
+		local won: any = if season then (prize :: any).piece else piece
+		local had = false
+		for _, old in pairs(if gearView then gearView.pieces else {}) do
+			had = had or (won ~= nil and old.look == won.look and old.rarity == won.rarity)
+		end
 		if season then
-			CrateOpening.playSeason(season, prize :: any)
+			CrateOpening.playSeason(season, prize :: any, had)
 		else
-			CrateOpening.play(crate :: any, pieceId :: any, piece :: any, first)
+			CrateOpening.play(crate :: any, pieceId :: any, piece :: any, first, had)
 		end
 		-- (read again for the next time the screen opens: the crate is used up and the piece is new)
 		pcall(function()

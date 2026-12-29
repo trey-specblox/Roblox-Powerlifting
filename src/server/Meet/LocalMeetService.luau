@@ -1100,6 +1100,8 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 					cleanByLift[lift] = good >= MeetConfig.AttemptsPerLift and Once.GymQuestConfig.stillClean(
 						lifter.competitionNumber[lift], lifter.lifts[lift].history, LocalMeetConfig.WeightStepKg)
 				end
+				-- (a set quest's championships: finishing one counts, in any place)
+				ProfileOperations.addGymJobProgress(data, "MeetLevel", current.level, 1, nowUnix)
 				questProgress = ProfileOperations.addQuestGoodLifts(data, lifter.classLabel, goodByLift, nowUnix, cleanByLift)
 			end
 		end

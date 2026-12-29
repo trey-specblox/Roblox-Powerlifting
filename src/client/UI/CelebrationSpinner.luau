@@ -60,6 +60,7 @@ local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local LuckConfig = require(ConfigFolder:WaitForChild("LuckConfig"))
 local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
 local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
+local StoreConfig = require(ConfigFolder:WaitForChild("StoreConfig"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
@@ -506,13 +507,22 @@ local function showOdds()
 	end
 end
 
+local SKIP_PASS = StoreConfig.find("SkipSpin") :: StoreConfig.Item
+local function ownsSkip(): boolean
+	return Players.LocalPlayer:GetAttribute(StoreConfig.attribute("SkipSpin")) == true
+end
+local function maySkip(): boolean
+	return ownsSkip() or not StoreConfig.onSale(SKIP_PASS)
+end
+
 local function setSpinButton()
 	local s = screen
 	if s == nil then
 		return
 	end
 	if spinning then
-		s.spinLabel.Text = "SKIP"
+		-- (skipping comes with the SKIP SPIN pass, §40.3; free while the pass isn't sold yet)
+		s.spinLabel.Text = if maySkip() then "SKIP" else "SPINNING"
 		s.spinFill.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 	else
 		s.spinLabel.Text = "SPIN"
@@ -606,7 +616,7 @@ local function runReel(resultId: string, refund: number)
 	end
 	reelToken += 1
 	local mine = reelToken
-	spinning, skip = true, false
+	spinning, skip = true, ownsSkip() -- (its owner sees the result at once)
 	setSpinButton()
 	CelebrationStage.stop(s.stage)
 	s.still.Visible = false
@@ -682,7 +692,7 @@ local function askSpin()
 		return
 	end
 	if spinning then
-		skip = true
+		skip = maySkip()
 		return
 	end
 	if coins < SPIN.price then

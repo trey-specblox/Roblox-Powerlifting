@@ -5924,7 +5924,7 @@ smaller singlet, but that left bench with 2 pieces and no lift reaching +12, so 
   2026-11-29] The character opens it:** "Make it where he just puts it down. then opens it": the character starts holding
   the crate at the waist, sets it down, flicks its two latches open and leans back as the lid flies up (about 2 s, the
   animation Crate_Open; built and published 2026-11-29). The crate is sized to fit between each body's hands. The old
-  drop-in (below) remains only as the fallback if the animation can't play. No free skip (§40.3: the skip pass, not built).
+  drop-in (below) remains only as the fallback if the animation can't play. No free skip (§40.3: the skip pass, built 2026-12-28, §57).
 - **The crate's intro, before the reel (user, 2026-11-06):** the crate drops onto a lifting platform with a thud, rattles, its
   latches snap and its lid flies up, then a circle of light fills the panel and fades to show the reel, about 2 seconds, and the
   same tap skips it. Each crate has its own colour and big lettering (user: "the difference is too subtle ... like CENTRAL
@@ -8143,7 +8143,7 @@ doesn't cover it. To settle while designing:
     their feet beside it. Same scene for every piece. REPLAY SCENE is on the piece in the inventory.
   - **The giant's voice (user, 2026-12-23: "Loud and Proud"):** he shouts "Stay safe, kid." loud and proud; it is in the scene's own sound track.
   - **Music (user, 2026-12-23: "there needs to be a music that fits the theme instead of just noises"):** the scene has its own theme (heavy guitars, drums, choir), one piece from the crate to the card, cut dead with the two silences.
-  - **Open:** the skip pass; Epic's small cinematic.
+  - **Open:** Epic's small cinematic. (The skip pass is built: SKIP SPIN, §57.)
 - **MUSIC IN THE WHOLE GAME (user, 2026-12-23: "same for the game in general like there is no music and it makes the game feel empty"). WANTED, NOT BUILT.** The user has a list of songs. Roblox only allows songs from its own free music store (Creator Store, Audio) or audio the uploader owns the rights to; a famous song not in the store cannot be used. Roblox's music terms also ban charging players to pick a specific store song, so the pasted-music-id gamepass idea (§36.1) cannot be sold that way. To decide: which songs, and where each plays.
 - **LEGENDARY SETS (user, 2026-12-23; the user's words; built as above):** "for the lava belt idea, let's have it in
   sets as in same animation for knee sleeves singlets etc but your getting a different item". So one Legendary cinematic
@@ -9341,7 +9341,7 @@ extremely out of place." Choices the user picked:
   now); a bigger one replaces a smaller; a smaller one waits while a bigger runs. Never more than +50% from these.
 - Gain boosts still ADD together (§40.2): steak/meal + experiment + Titan Pass.
 
-### 45.4 The Titan Pass [DECIDED, NOT BUILT: needs the game pass created]
+### 45.4 The Titan Pass [CHANGED BY THE USER, 2026-12-28: now TITAN FUEL, sold only in the Wandering Strongman's bag, §57. BUILT, not on sale yet]
 - User: "add a robux booster, like a Super Juicer and it +50% permanently I know its against my rules but i feel like so
   much people will pay for it". Claude pushed back ("juicer" reads as a steroid user; pay-to-win; §40.1 said no Robux
   gain boost); the user chose **"Build it as asked, new name"**: a Robux game pass, **+50% to every stat gain,
@@ -9475,6 +9475,7 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 2. **Own all three and that character's quest line opens.** It gives the knee sleeves, wrist wraps, belt, singlet, accessories and outfit. Before that they tell you what is missing. Quests already taken stay taken.
 3. **Legendary means "part of a set", nothing else.** All nine character moves are Legendary. The seven Legendary celebrations and the walk-out WAR CRY are Epic now (they keep their cinematics). The Lava set in the crates is a set, so it stays Legendary (it has no quest). Player titles keep their colours: they are not rolled.
 4. **Ryo's quests are hard and take time.** The user's amounts, 2026-12-24 ("knee sleeves quest go 3/3 on squat 5 times at a meet, same thing for bench for wrist wraps same thing for belt on deadlift, for singlet go 9/9 at a meet 3 times"). BUILT, live in version 2362:
+   **CHANGED BY THE USER, 2026-12-28, for the four characters in the game (this replaces the counts and weights above):** "once a player starts a anime character quest, all they have to do is do the 3 state champion ships 1 national championship, then they gotta go 3/3 on squat to get the sleeves, 3/3 on deadlift to get belt etc etc. and make up something for the accessories"; "9/9 for 3 meets"; "2nd attempt has to be atleast 105%". Seven quests, one at a time: (1) finish 3 State Championships (any place, with a total); (2) finish Nationals once; (3) 3 for 3 on squat in one meet: knee sleeves; (4) 3 for 3 on bench: wrist wraps; (5) 3 for 3 on deadlift: belt; (6) 9 for 9 in 3 meets: singlet; (7) accessories, made up by Claude: Haruki Senpu 20 minutes of cardio, Sun Wukong 5 cooks with the chef, Ryo Tachi 20 minutes in the sauna, Brunhild 20 minutes of deadlift training. The 2nd AND 3rd attempts must be 105% of the lifter's max or more. Quests 1 and 2 give no gear: 10,000 and 25,000 coins, a small flask, and 3 luck spins for the second [PROVISIONAL]. "3 for 3" is asked in ONE meet per lift because the user gave no number (`GymQuestConfig.CleanMeets`). Old saves: a line already begun skips the two new quests. NOTE: a Nationals spot takes 10 top-3 places at State (§36.4), so quest 2 is by far the longest.
    1. 3 for 3 on squat in 5 meets: knee sleeves.
    2. 3 for 3 on bench in 5 meets: wrist wraps.
    3. 3 for 3 on deadlift in 5 meets: belt.
@@ -9702,3 +9703,24 @@ User: "for the squat you use a button, for bench you use button, or we can do tw
 - **Auras stay in the air**: flames stream up where they were made and are not dragged along by a jump or a run.
 - **The stats card has a COACH tab** ("so players can know that they need a coach"): the Gym Owner and the three lift coaches with their face, room, price or trial, and what their bond gives now and at the top. A red "!" stays on it until a lift coach is hired.
 - **Weight class at the rack**: §38.3.
+
+## 57. The STORE: what is sold for Robux (user, 2026-12-28) [LIVE in version 2903, prices approved]
+
+**The user's words:** "how do i make the premium a game pass so players can see it in the store, here is what i want to add to the game pass section, and i want to add a store button Premium, Premium Plus, Naruto Character Pack, Goku Character Pack, Ichigo Character Pack, and Erza character pack ... players will gain immediate access to the quest line tho, i think we should buff the quest since i wanted it to be a gear players would want to always wear, but i feel like its really strong and really easy to get"; "i also want to add a game pass where players can get a notification and teleport button when the hercueles hold guy spawns"; "The titan pass ... only accessable when you talk to the steroid hercelues hold guy and you can buy the titan fuel thing which gives +50% to all stat gains forever, I do want to add SKIP SPIN pass and extra kitchen pan pass".
+
+**Decided by the user:**
+- **A STORE button** on the bar (key K) with: PREMIUM, PREMIUM PLUS, four character packs, SKIP SPIN, the second kitchen pan, the strongman's alert.
+- **A character pack opens that character's quest line at once.**
+- **TITAN FUEL (+50% to all stat gains, forever) is sold only by the Wandering Strongman**, in his bag. It is not in the STORE.
+- **The drum character (Rorik Drumm) and the blue one (Halden Reed, The Last Ferry) are out of the public game for now**, probably to be replaced. Their code stays; what a player already owns stays in the save.
+- **The Wandering Strongman and Hype Man get their own designs** (a picture of both was made 2026-12-28 and sent; not approved yet).
+
+**How it is built (Claude's choices):**
+- Packs carry **our own names only**: HARUKI SENPU, SUN WUKONG, RYO TACHI, BRUNHILD. A pack gives the character's walk-out, celebration and fail. **The gear is never sold**: it is earned in the quests.
+- **SKIP SPIN** is the skip pass of §40.3: crates and Hype Man's spin show the result at once. The very first crate, and a Legendary look the player has never had, always play in full. Once it is on sale, Hype Man's free SKIP button is only for owners.
+- **SECOND PAN**: two things cook at the same time. Boosts stay the same size.
+- **STRONGMAN ALERT**: the message that he has come, with GO. Once it is on sale only owners get it (until then everybody does). The server checks it.
+- **TITAN FUEL** is a Developer Product, because every game pass on sale shows on Roblox's Store page. Bought once, kept in the save.
+- **PREMIUM as a game pass**: a game pass is owned forever and Premium lasts one season, so each season needs its own pass (`BattlePassConfig.Products[...].pass`). A pass gives its premium once. PREMIUM PLUS on top of PREMIUM adds its 50 levels and 5 golden crates.
+
+**Decided by the user, 2026-12-28 ("Yes do all"):** the prices in Robux: PREMIUM 599, PREMIUM PLUS 749, each character pack 399, SKIP SPIN 79, SECOND PAN 149, STRONGMAN ALERT 99, TITAN FUEL 699. The packs are named **DLC 1** (Haruki Senpu), **DLC 2** (Sun Wukong), **DLC 3** (Ryo Tachi), **DLC 4** (Brunhild); the next character is DLC 5. The quests: §49 point 4. **The strongman comes with a 10% chance every hour** (rolled in each server at the full hour of the clock, so a young server gets its chance too; about once in 10 hours of one server). **Whoever owns the alert and joins while he is here gets the message with the teleport too**, as soon as the loading screen and Daily Rewards are closed.

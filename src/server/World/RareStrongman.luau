@@ -6,11 +6,12 @@
 	The rare strongman on the beach and his Stat Gain Boosters (user's design: RareStrongmanConfig's header; GAME_DESIGN
 	§40.1 and §45).
 
-	HE COMES: at a SpawnChance roll each RollEverySeconds of the server's life (5% an hour), or when an admin presses
+	HE COMES: at a SpawnChance roll at every full hour of the clock (10%), or when an admin presses
 	SPAWN STRONGMAN (or, in Studio, the workspace attribute StudioStrongmanSpawn is set). He appears doing the Hercules
 	Hold on his own bigger rig (HerculesHold.setNpcHolder: the columns rise, the chains run to his fists), straining
-	(the hold's breathing loop). Everyone gets the news with a GO button (the hidden StrongmanBeach teleport spot,
-	tagged StrongmanArrive in front of his rig). His stock is half the players in the server as he arrives (at least 1),
+	(the hold's breathing loop). Owners of the STRONGMAN ALERT game pass (StoreConfig, user 2026-12-28) get the news with a GO
+	button (the hidden StrongmanBeach teleport spot, tagged StrongmanArrive in front of his rig); everyone does while the
+	pass isn't for sale yet. His stock is half the players in the server as he arrives (at least 1),
 	boosters in total. After StaySeconds the columns fall, he lets go and he is gone.
 
 	BUYING: the client only says which booster, how long and how many. The server checks he is here, that the player
@@ -34,6 +35,7 @@ local HerculesHold = require(script.Parent:WaitForChild("HerculesHold"))
 local PlayerDataService = require(ServerRoot:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local InventoryService = require(ServerRoot:WaitForChild("PlayerData"):WaitForChild("InventoryService"))
 local ComputerLifters = require(ServerRoot:WaitForChild("Meet"):WaitForChild("ComputerLifters"))
+local PassService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("PassService"))
 local AdminService = require(ServerRoot:WaitForChild("Admin"):WaitForChild("AdminService"))
 
 local Cfg = RareStrongmanConfig
@@ -90,6 +92,23 @@ local function nearHim(player: Player): boolean
 		return false
 	end
 	return (root.Position - his.Position).Magnitude <= Cfg.TalkDistance + 4 -- (a little slack for lag)
+end
+
+-- Whether they stand by him while he is here (TITAN FUEL is only sold there: StoreService).
+function RareStrongman.isNear(player: Player): boolean
+	return present() and nearHim(player)
+end
+
+-- Whether this player gets the news and its GO button. May yield (it asks Roblox).
+function RareStrongman.alerts(player: Player): boolean
+	return not PassService.onSale("StrongmanAlert") or PassService.owns(player, "StrongmanAlert")
+end
+
+local function tellHeIsHere(player: Player)
+	local mine = visit
+	if RareStrongman.alerts(player) and present() and visit == mine and player.Parent == Players then
+		remotes.arrived:FireClient(player, { stock = stock, leavesAt = leavesAt })
+	end
 end
 
 local function playAnimation(model: Model, id: string, looped: boolean): AnimationTrack?
@@ -220,7 +239,9 @@ function RareStrongman.spawn(): (boolean, string)
 
 	stock = Cfg.stockFor(#Players:GetPlayers())
 	leavesAt = Workspace:GetServerTimeNow() + Cfg.StaySeconds
-	remotes.arrived:FireAllClients({ stock = stock, leavesAt = leavesAt })
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(tellHeIsHere, player)
+	end
 	print(string.format("[RareStrongman] he is on the beach: %d boosters in his bag, for %d s", stock, Cfg.StaySeconds))
 	task.delay(Cfg.StaySeconds, function()
 		leave(myVisit)
@@ -285,6 +306,12 @@ function RareStrongman.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsk[player] = nil
 	end)
+	-- (he is already here: whoever buys the alert now, or joins with it, hears it at once)
+	PassService.changed(function(player, key)
+		if key == "StrongmanAlert" and present() then
+			tellHeIsHere(player)
+		end
+	end)
 	AdminService.setStrongmanSpawner(RareStrongman.spawn)
 
 	-- Studio test switch: set the workspace attribute StudioStrongmanSpawn to true to bring him now.
@@ -303,7 +330,8 @@ function RareStrongman.start()
 		local chance = if RunService:IsStudio() then Cfg.StudioSpawnChance else Cfg.SpawnChance
 		local random = Random.new()
 		while true do
-			task.wait(every)
+			-- (to the next full hour of the clock, and a little after, so a wait that ends early can't roll twice)
+			task.wait(every - Workspace:GetServerTimeNow() % every + 1)
 			if not present() and random:NextNumber() < chance then
 				RareStrongman.spawn()
 			end

@@ -65,10 +65,13 @@ BattlePassConfig.Live = true
 -- What premium is sold as: the Developer Products' ids on Roblox (0 = not made yet: SOON). The price is the product's own, on
 -- Roblox; the screen asks for it. The same two products are used every season. `levels` and `crates` (golden ones) =
 -- given on top, at once.
+-- `pass`: the GAME PASS of this season's premium (user 2026-12-28: "how do i make the premium a game pass so players can see it
+-- in the store"). 0: not made. Once it has a number the buttons in the game sell the pass instead of the product. A game pass is
+-- owned for ever and premium lasts one season, so EVERY SEASON NEEDS ITS OWN TWO PASSES; take the old ones off sale.
 BattlePassConfig.Products = {
-	Premium = { id = 3754108381, name = "PREMIUM PASS", levels = 0, crates = 0 },
-	PremiumPlus = { id = 3754108386, name = "PREMIUM PLUS", levels = 50, crates = 5 },
-} :: { [string]: { id: number, name: string, levels: number, crates: number } }
+	Premium = { id = 3754108381, pass = 2134805049, name = "PREMIUM PASS", levels = 0, crates = 0 },
+	PremiumPlus = { id = 3754108386, pass = 2134928613, name = "PREMIUM PLUS", levels = 50, crates = 5 },
+} :: { [string]: { id: number, pass: number, name: string, levels: number, crates: number } }
 BattlePassConfig.Tiers = 100
 BattlePassConfig.XpPerTier = 500 -- [PROVISIONAL]
 

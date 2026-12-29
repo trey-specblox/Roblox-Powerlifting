@@ -2703,6 +2703,7 @@ end
 
 export type CookOutcome = "Started" | "NotEnough" | "Busy" | "Rejected"
 export type EatOutcome = "Eaten" | "NotReady" | "Empty" | "Rejected"
+export type PanView = { steaks: number, kind: string, readyIn: number, cookSeconds: number, cookHours: number }
 export type KitchenView = {
 	-- The cooker: how many in it (0 = empty), what ("Steak" or "Meal"), and seconds until ready (0 = ready to eat).
 	steaks: number,
@@ -2723,6 +2724,8 @@ export type KitchenView = {
 	cookHours: number,
 	-- Cook skips left (version 42).
 	skips: number,
+	-- The second pan (version 50), the same as the first five.
+	second: PanView,
 }
 
 -- What the cooker holds ("Meal" only when stored so; anything else reads as steaks).
@@ -2743,23 +2746,54 @@ local function usableKitchen(data: ProfileData): (any?, any?)
 	return kitchen, boosts
 end
 
+-- The second pan's record, or nil when a save has no usable one.
+local function secondPan(kitchen: any): any?
+	local second = if typeof(kitchen) == "table" then kitchen.second else nil
+	if typeof(second) ~= "table" then
+		return nil
+	end
+	for _, field in ipairs({ "steaks", "startedAt", "readyAt" }) do
+		if not isFiniteNumber(second[field]) or second[field] < 0 then
+			return nil
+		end
+	end
+	return second
+end
+
+local function emptyPan(pan: any)
+	pan.steaks = 0
+	pan.kind = "Steak"
+	pan.hours = KitchenConfig.BoostHours
+	pan.startedAt = 0
+	pan.readyAt = 0
+end
+
+local function panView(pan: any?, nowUnix: number): PanView
+	if pan == nil or pan.steaks < 1 then
+		return { steaks = 0, kind = "Steak", readyIn = 0, cookSeconds = 0, cookHours = 0 }
+	end
+	return {
+		steaks = pan.steaks, kind = cookKind(pan), readyIn = math.max(0, pan.readyAt - nowUnix),
+		cookSeconds = math.max(0, pan.readyAt - pan.startedAt),
+		cookHours = if KitchenConfig.isCookHours(pan.hours) then pan.hours else KitchenConfig.BoostHours,
+	}
+end
+
 -- The cooker and the steak boost, for the Kitchen menu and the boost timer. Reads only.
 function ProfileOperations.getKitchen(data: ProfileData, nowUnix: number): KitchenView
 	local kitchen, boosts = usableKitchen(data)
 	local view: KitchenView = { steaks = 0, kind = "Steak", readyIn = 0, cookSeconds = 0, boostPercent = 0, boostLeft = 0,
-		boostSteaks = 0, mealPercent = 0, mealLeft = 0, mealCount = 0, sceneSeen = false, cookHours = 0, skips = 0 }
+		boostSteaks = 0, mealPercent = 0, mealLeft = 0, mealCount = 0, sceneSeen = false, cookHours = 0, skips = 0,
+		second = panView(nil, 0) }
 	if kitchen == nil or not isFiniteNumber(nowUnix) then
 		return view
 	end
 	view.sceneSeen = kitchen.sceneSeen == true
 	view.skips = if isFiniteNumber(kitchen.skips) then math.max(0, math.floor(kitchen.skips)) else 0
-	if kitchen.steaks >= 1 then
-		view.steaks = kitchen.steaks
-		view.kind = cookKind(kitchen)
-		view.readyIn = math.max(0, kitchen.readyAt - nowUnix)
-		view.cookSeconds = math.max(0, kitchen.readyAt - kitchen.startedAt)
-		view.cookHours = if KitchenConfig.isCookHours(kitchen.hours) then kitchen.hours else KitchenConfig.BoostHours
+	for field, value in pairs(panView(kitchen, nowUnix)) do
+		(view :: any)[field] = value
 	end
+	view.second = panView(secondPan(kitchen), nowUnix)
 	local steak = GainBoosts.active(boosts.steak, nowUnix)
 	if steak then
 		view.boostPercent = steak.percent
@@ -2798,8 +2832,10 @@ end
 	when something is already in it (cooking or waiting to be eaten; one cook at a time, either kind), "NotEnough" (with
 	the balance) when the player can't afford it, "Rejected" for a bad count or kind or broken data. Nothing is written
 	unless it returns "Started".
+
+	`twoPans`: they own the SECOND PAN pass (KitchenService asked): with the first pan busy, it goes on the second.
 ]]
-function ProfileOperations.startCook(data: ProfileData, steaks: number, nowUnix: number, kind: string?, hours: number?)
+function ProfileOperations.startCook(data: ProfileData, steaks: number, nowUnix: number, kind: string?, hours: number?, twoPans: boolean?)
 	: (CookOutcome, number?)
 	local kitchen = usableKitchen(data)
 	local wallet = walletOf(data)
@@ -2813,8 +2849,12 @@ function ProfileOperations.startCook(data: ProfileData, steaks: number, nowUnix:
 	if cooking == "Meal" and typeof((data :: any).boosts.meal) ~= "table" then
 		return "Rejected", nil
 	end
-	if kitchen.steaks >= 1 then
-		return "Busy", wallet.coins
+	local pan = kitchen
+	if pan.steaks >= 1 then
+		pan = if twoPans then secondPan(kitchen) else nil
+		if pan == nil or pan.steaks >= 1 then
+			return "Busy", wallet.coins
+		end
 	end
 	local price = KitchenConfig.cost(steaks, cooking, length)
 	if not isWholeCoins(price) then
@@ -2825,32 +2865,34 @@ function ProfileOperations.startCook(data: ProfileData, steaks: number, nowUnix:
 	end
 	wallet.coins -= price
 	wallet.spentTotal += price
-	kitchen.steaks = steaks
-	kitchen.kind = cooking
-	kitchen.hours = length
-	kitchen.startedAt = math.floor(nowUnix)
-	kitchen.readyAt = kitchen.startedAt + KitchenConfig.cookSeconds(steaks, cooking, length)
+	pan.steaks = steaks
+	pan.kind = cooking
+	pan.hours = length
+	pan.startedAt = math.floor(nowUnix)
+	pan.readyAt = pan.startedAt + KitchenConfig.cookSeconds(steaks, cooking, length)
 	ProfileOperations.addGymJobProgress(data, "Cook", nil, 1, nowUnix)
 	return "Started", wallet.coins
 end
 
 --[[
 	A COOK SKIP (version 42, user 2026-12-23: "a cooking cooldown skip"): one of the skips won from the gym people makes
-	whatever is cooking ready now. Returns "Skipped" and the skips left, or why not (nothing written).
+	whatever is cooking ready now. Returns "Skipped" and the skips left, or why not (nothing written). `which`: 2 for the
+	second pan.
 ]]
-function ProfileOperations.useCookSkip(data: ProfileData, nowUnix: number): (string, number)
+function ProfileOperations.useCookSkip(data: ProfileData, nowUnix: number, which: number?): (string, number)
 	local kitchen = usableKitchen(data)
 	if kitchen == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
 		return "Rejected", 0
 	end
 	local skips = if isFiniteNumber(kitchen.skips) then math.max(0, math.floor(kitchen.skips)) else 0
-	if kitchen.steaks < 1 or kitchen.readyAt <= nowUnix then
+	local pan = if which == 2 then secondPan(kitchen) else kitchen
+	if pan == nil or pan.steaks < 1 or pan.readyAt <= nowUnix then
 		return "NotCooking", skips
 	elseif skips < 1 then
 		return "NoSkips", 0
 	end
 	kitchen.skips = skips - 1
-	kitchen.readyAt = math.floor(nowUnix)
+	pan.readyAt = math.floor(nowUnix)
 	return "Skipped", kitchen.skips
 end
 
@@ -3305,6 +3347,8 @@ function ProfileOperations.ownsLoadoutItem(data: ProfileData, kind: string, id: 
 	return owned ~= nil and owned[id] == true
 end
 
+local fillFirstDefaultSlot: (data: ProfileData, kind: string, id: string) -> () -- (below)
+
 -- Adds one to what they own (the Default is everyone's: true, nothing stored). False for an unknown id or kind.
 function ProfileOperations.grantLoadoutItem(data: ProfileData, kind: string, id: string): boolean
 	local owned = ownedOf(data, kind)
@@ -3314,6 +3358,15 @@ function ProfileOperations.grantLoadoutItem(data: ProfileData, kind: string, id:
 	if id ~= LoadoutConfig.defaultOf(kind) then
 		owned[id] = true
 	end
+	return true
+end
+
+-- One they get outside a spin (a character pack, StoreConfig): theirs, and in the first slot still on the Default.
+function ProfileOperations.giveLoadoutItem(data: ProfileData, kind: string, id: string): boolean
+	if ProfileOperations.ownsLoadoutItem(data, kind, id) or not ProfileOperations.grantLoadoutItem(data, kind, id) then
+		return false
+	end
+	fillFirstDefaultSlot(data, kind, id)
 	return true
 end
 
@@ -3382,7 +3435,7 @@ end
 
 -- A newly won one goes in the first slot still on the Default, so it shows up at the next meet without a trip to the
 -- wheel (user 2026-11-12). Slots they have filled themselves are never changed.
-local function fillFirstDefaultSlot(data: ProfileData, kind: string, id: string)
+function fillFirstDefaultSlot(data: ProfileData, kind: string, id: string)
 	local default = LoadoutConfig.defaultOf(kind)
 	if id == default then
 		return
@@ -4098,22 +4151,25 @@ function ProfileOperations.collectFood(data: ProfileData, nowUnix: number): (Col
 	if kitchen == nil or inventory == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
 		return "Rejected", nil
 	end
-	if kitchen.steaks < 1 then
+	-- (the first pan with finished food on it; the other one is handed over the next time they ask)
+	local second = secondPan(kitchen)
+	local pan = kitchen
+	if (kitchen.steaks < 1 or nowUnix < kitchen.readyAt) and second and second.steaks >= 1
+		and (kitchen.steaks < 1 or nowUnix >= second.readyAt) then
+		pan = second
+	end
+	if pan.steaks < 1 then
 		return "Empty", nil
 	end
-	if nowUnix < kitchen.readyAt then
+	if nowUnix < pan.readyAt then
 		return "NotReady", nil
 	end
-	local hours = if KitchenConfig.isCookHours(kitchen.hours) then kitchen.hours else KitchenConfig.BoostHours
-	local id = addItem(data, { type = "Food", food = cookKind(kitchen), count = math.floor(kitchen.steaks), hours = hours })
+	local hours = if KitchenConfig.isCookHours(pan.hours) then pan.hours else KitchenConfig.BoostHours
+	local id = addItem(data, { type = "Food", food = cookKind(pan), count = math.floor(pan.steaks), hours = hours })
 	if id == nil then
 		return "Full", nil
 	end
-	kitchen.steaks = 0
-	kitchen.kind = "Steak"
-	kitchen.hours = KitchenConfig.BoostHours
-	kitchen.startedAt = 0
-	kitchen.readyAt = 0
+	emptyPan(pan)
 	return "Collected", id
 end
 
@@ -5005,7 +5061,7 @@ function addSetQuestProgress(data: ProfileData, kind: string, what: string?, amo
 		local _, entry = setQuestOf(data, id)
 		local job = if entry and entry.state == "Active" then line.steps[entry.step] else nil
 		if entry == nil or job == nil or job.kind ~= kind or (job.lift ~= nil and job.lift ~= what)
-			or (job.machine ~= nil and job.machine ~= what) or (job.room ~= nil and job.room ~= what) then
+			or (job.level ~= nil and job.level ~= what) or (job.machine ~= nil and job.machine ~= what) or (job.room ~= nil and job.room ~= what) then
 			continue
 		end
 		entry.progress = math.min(entry.progress + amount, job.need)

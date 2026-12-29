@@ -34,6 +34,7 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local StationAnimationConfig = require(Shared:WaitForChild("Config"):WaitForChild("StationAnimationConfig"))
 local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local PlateDesignConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("PlateDesignConfig"))
+local LoadoutConfig = require(Shared:WaitForChild("Config"):WaitForChild("LoadoutConfig"))
 local EmoteConfig = require(Shared:WaitForChild("Config"):WaitForChild("EmoteConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local AdminRemotes = require(Shared:WaitForChild("Admin"):WaitForChild("AdminRemotes"))
@@ -170,7 +171,7 @@ local function ordered(): { [string]: { Item } }
 		end
 		-- (the gear sets' own, won at Hype Man like the rest: shown as a still)
 		for _, celebration in ipairs(CelebrationConfig.SetList) do
-			if celebration.rarity == rarity then
+			if celebration.rarity == rarity and not LoadoutConfig.isAway("Celebration", celebration.id) then
 				table.insert(lists.Celebration, {
 					id = celebration.id, name = celebration.name, rarity = rarity, description = celebration.description,
 					celebration = celebration, picture = celebration.picture or "",
@@ -180,7 +181,7 @@ local function ordered(): { [string]: { Item } }
 		end
 		for _, id in ipairs(EntranceConfig.SetOrder) do
 			local entrance = EntranceConfig.Entrances[id]
-			if entrance.rarity == rarity then
+			if entrance.rarity == rarity and not LoadoutConfig.isAway("Entrance", id) then
 				table.insert(lists.Entrance, {
 					id = id, name = entrance.name, rarity = rarity, description = entrance.description, entrance = entrance,
 					picture = entrance.picture or "",
@@ -190,7 +191,7 @@ local function ordered(): { [string]: { Item } }
 		end
 		for _, id in ipairs(StationAnimationConfig.SetFailOrder) do
 			local style = StationAnimationConfig.SetFails[id]
-			if style.rarity == rarity then
+			if style.rarity == rarity and not LoadoutConfig.isAway("Fail", id) then
 				table.insert(lists.Fail, {
 					id = id, name = style.name, rarity = rarity, description = style.description, failStyle = id,
 					picture = style.picture or "",

@@ -682,8 +682,8 @@ local GEAR: Page = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Ryo.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
 				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(ECLIPSE_SET.technique))),
-				fact("NEEDS", "3 for 3 on each lift in 5 meets, then 9 for 9 in 3"),
-				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+				fact("NEEDS", string.format("%d State Championships, %d Nationals, 3 for 3 on each lift, 9 for 9 in %d meets", GymQuestConfig.StateMeets, GymQuestConfig.NationalsMeets, GymQuestConfig.PerfectMeets)),
+				fact("WEIGHTS", "2nd and 3rd attempts 105% of your max or more"),
 			},
 			where = "Ryo Tachi, in the Dojo upstairs",
 			icon = CelebrationConfig.byId.TheLastEclipse.picture, -- (not the gear: that is a secret)
@@ -695,8 +695,8 @@ local GEAR: Page = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Senpu.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
 				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(GALE_SET.technique))),
-				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
-				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+				fact("NEEDS", string.format("%d State Championships, %d Nationals, 3 for 3 on each lift, 9 for 9 in %d meets", GymQuestConfig.StateMeets, GymQuestConfig.NationalsMeets, GymQuestConfig.PerfectMeets)),
+				fact("WEIGHTS", "2nd and 3rd attempts 105% of your max or more"),
 			},
 			where = "Haruki Senpu, in the warm-up room",
 			icon = CelebrationConfig.byId.TheWholeGale.picture, -- (not the gear: that is a secret)
@@ -708,8 +708,8 @@ local GEAR: Page = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Wukong.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
 				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(KING_SET.technique))),
-				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
-				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+				fact("NEEDS", string.format("%d State Championships, %d Nationals, 3 for 3 on each lift, 9 for 9 in %d meets", GymQuestConfig.StateMeets, GymQuestConfig.NationalsMeets, GymQuestConfig.PerfectMeets)),
+				fact("WEIGHTS", "2nd and 3rd attempts 105% of your max or more"),
 			},
 			where = "Sun Wukong, in W Chews",
 			icon = CelebrationConfig.byId.TheKingWakes.picture, -- (not the gear: that is a secret)
@@ -721,8 +721,8 @@ local GEAR: Page = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Brunhild.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
 				fact("WEAR ALL THE GEAR", string.format("+%s more on every lift", shown(QUEEN_SET.technique))),
-				fact("NEEDS", "3 for 3 on each lift in 5 meets, 9 for 9 in 3, then a long run"),
-				fact("WEIGHTS", "2nd attempt 100% of your max, 3rd 105%"),
+				fact("NEEDS", string.format("%d State Championships, %d Nationals, 3 for 3 on each lift, 9 for 9 in %d meets", GymQuestConfig.StateMeets, GymQuestConfig.NationalsMeets, GymQuestConfig.PerfectMeets)),
+				fact("WEIGHTS", "2nd and 3rd attempts 105% of your max or more"),
 			},
 			where = "Brunhild, on the strongman beach at the atlas stones",
 			icon = CelebrationConfig.byId.TheQueensStone.picture, -- (not the gear: that is a secret)
@@ -1209,9 +1209,10 @@ local IndexConfig = {}
 
 -- A set whose person isn't in the gym (GymPeopleConfig `away`) stays out of the Index too: nobody can win its moves yet.
 for _, person in ipairs(GymPeopleConfig.People) do
-	if person.id == "Halden" and person.away then
+	local set = if person.id == "Halden" then FERRY_SET elseif person.id == "Rorik" then DRUM_SET else nil
+	if set and person.away then
 		for index = #GEAR.entries, 1, -1 do
-			if GEAR.entries[index].name == FERRY_SET.name then
+			if GEAR.entries[index].name == set.name then
 				table.remove(GEAR.entries, index)
 			end
 		end

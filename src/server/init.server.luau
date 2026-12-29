@@ -159,6 +159,9 @@ LuckService.start()
 require(script:WaitForChild("Economy"):WaitForChild("DailyRewardService")).start()
 -- The battle pass (GAME_DESIGN §35.3): pass XP, claims. Studio only until BattlePassConfig.Live.
 require(script:WaitForChild("Economy"):WaitForChild("BattlePassService")).start()
+-- The STORE (StoreConfig): game passes and TITAN FUEL. Then the passes themselves: everyone who joins gets what theirs give.
+require(script:WaitForChild("Economy"):WaitForChild("StoreService")).start()
+require(script:WaitForChild("Economy"):WaitForChild("PassService")).start()
 -- Everything sold for Robux is given by one receipt handler: started after the services that sell something.
 require(script:WaitForChild("Economy"):WaitForChild("ReceiptService")).start()
 
