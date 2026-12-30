@@ -28,6 +28,8 @@
 			"PlayMove" with { kind = "Entrance" | "Celebration" | "Leave", id }; "FinishSetQuest" and "StartSetOver" with a set
 			person's id (GymQuestConfig.Lines): the step taken is done; their moves and quests as if never begun.
 			"SureSpins" (no value): the next spin of each kind at Hype Man is the sure Legendary.
+			CINEMATIC page (nothing saved, server FilmStudio): "FilmAdd", "FilmAct", "FilmMark", "FilmRemove", "FilmClear",
+			"FilmState" and "FilmStateStop"; values as described there.
 			DEV TOOLS (the admin's own): "SetFly" with true/false; "Spawn" with { id = a spawnables id, origin = the
 			camera's Vector3, direction = its look Vector3 }; "UndoSpawn"; "ClearSpawned".
 			BODY page (the admin's own look, never saved): "SetBodyPreview" with { classKg = an AdminConfig.BodyPreviewClasses
@@ -61,6 +63,8 @@ export type AdminView = {
 	spawnables: { { id: string, label: string } }?,
 	-- BODY page: the class and levels the admin's own body is shown at now (preview = false: their own body's).
 	bodyPreview: BodyPreviewView?,
+	-- The CINEMATIC page: the actors out now, in order (server FilmStudio).
+	film: { string }?,
 }
 
 export type BodyPreviewView = {

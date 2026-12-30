@@ -35,7 +35,8 @@ local function liftOf(character: Model): string?
 	return nil
 end
 
-local function watch(player: Player, character: Model, redress: (Player) -> ())
+-- (`player` nil: a figure of the game's, dressed by its own `redress`)
+local function watch(player: Player?, character: Model, redress: (any) -> ())
 	local token = 0
 	local function set(lift: string?)
 		if character:GetAttribute(GearSkinConfig.ModeAttribute) == lift then
@@ -43,7 +44,7 @@ local function watch(player: Player, character: Model, redress: (Player) -> ())
 		end
 		character:SetAttribute(GearSkinConfig.ModeAttribute, lift)
 		-- (nobody else's clothes are touched)
-		if character:GetAttribute("GearHasModes") == true and player.Character == character then
+		if character:GetAttribute("GearHasModes") == true and (player == nil or player.Character == character) then
 			redress(player)
 		end
 	end
@@ -113,6 +114,11 @@ local function layOutLooks()
 		end
 	end
 	folder.Parent = ReplicatedStorage
+end
+
+-- A computer lifter or a filmed actor in gear with modes: `redress` puts its gear on again.
+function GearModes.watchFigure(figure: Model, redress: () -> ())
+	watch(nil, figure, redress)
 end
 
 -- `redress`: puts the player's gear on again (GearService.redress).

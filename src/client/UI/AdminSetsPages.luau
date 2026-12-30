@@ -25,9 +25,9 @@ local SIZES = UIStyle.TextSizes
 
 local AdminSetsPages = {}
 
-type Cell = (index: number, count: number, y: number, height: number?) -> (UDim2, UDim2)
+export type Cell = (index: number, count: number, y: number, height: number?) -> (UDim2, UDim2)
 -- Asks the server; true when it was done. `watch`: closes the panel when it was.
-type Ask = (action: string, value: any, watch: boolean?) -> ()
+export type Ask = (action: string, value: any, watch: boolean?) -> ()
 
 local MARGIN, GAP = 24, 10
 local TALL = 62
@@ -74,7 +74,7 @@ function AdminSetsPages.goTo(page: Instance, top: number, cell: Cell, ask: Ask)
 end
 
 -- One kind of thing at a time: < NAME >, what it is, and its buttons.
-local function picker(page: Instance, cell: Cell, y: number, key: string, title: string, items: { { id: string, name: string, about: string } },
+function AdminSetsPages.picker(page: Instance, cell: Cell, y: number, key: string, title: string, items: { { id: string, name: string, about: string } },
 	buttons: { { text: string, press: (string) -> () } }): number
 	if #items == 0 then
 		return y
@@ -174,7 +174,7 @@ function AdminSetsPages.sets(page: Instance, top: number, cell: Cell, ask: Ask)
 		table.insert(buttons, { text = "USE IT AT MEETS", press = function(chosen: string)
 			ask("UseMoves", { [id] = chosen })
 		end })
-		y = picker(page, cell, y, id, kind[2], items, buttons)
+		y = AdminSetsPages.picker(page, cell, y, id, kind[2], items, buttons)
 	end
 
 	for _, category in ipairs(AdminPlacesConfig.LookOrder) do
@@ -184,7 +184,7 @@ function AdminSetsPages.sets(page: Instance, top: number, cell: Cell, ask: Ask)
 				table.insert(items, { id = item.id, name = item.name, about = "" })
 			end
 		end
-		y = picker(page, cell, y, (string.gsub(category, " ", "")), "EVERY " .. category, items, { { text = "WEAR IT", press = function(chosen: string)
+		y = AdminSetsPages.picker(page, cell, y, (string.gsub(category, " ", "")), "EVERY " .. category, items, { { text = "WEAR IT", press = function(chosen: string)
 			ask("WearLook", chosen)
 		end } })
 	end

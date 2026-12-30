@@ -28,6 +28,7 @@
 	  AdminFly, which the client's AdminFly reads (no attribute, no flying); SPAWN / UNDO / CLEAR SPAWNED place props
 	  where the admin looks (AdminSpawner). The free camera is client-only (AdminFreecam): it moves only the admin's view
 	- GO TO and SETS (user 2026-12-24): to anyone in the gym; every gear set and move given, worn and watched (AdminSets)
+	- CINEMATIC (user 2026-12-29): actors and a full State arena to film (FilmStudio); saves and pays nothing
 	- every use is in the server's log, with whose save it changed
 
 	To add a tool: a new action in `actions` here, and its buttons in client AdminPanel.
@@ -62,6 +63,7 @@ local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Meet
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local AdminSpawner = require(script.Parent:WaitForChild("AdminSpawner"))
 local AdminSets = require(script.Parent:WaitForChild("AdminSets"))
+local FilmStudio = require(script.Parent:WaitForChild("FilmStudio"))
 local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local BodyRefreshService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
 
@@ -193,7 +195,8 @@ local function viewFor(player: Player, targetUserId: any?, withCatalog: boolean?
 		forcedDrop = GearService.getForcedDrop(player), players = list, target = if target then targetViewFor(target) else nil,
 		meets = LocalMeetService.adminMeets(), forcedLiftResult = forcedLiftResult(),
 		flying = player:GetAttribute(FLY_ATTRIBUTE) == true, spawnedCount = AdminSpawner.count(),
-		spawnables = if withCatalog then AdminSpawner.catalog() else nil, bodyPreview = bodyPreviewView(player) }
+		spawnables = if withCatalog then AdminSpawner.catalog() else nil, bodyPreview = bodyPreviewView(player),
+		film = FilmStudio.names() }
 end
 
 -- The PLAYER STATS page's target: the player in this server named by `value.userId`, or nil and why not.
@@ -612,6 +615,18 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 	FinishSetQuest = AdminSets.finishQuest,
 	StartSetOver = AdminSets.startOver,
 	SureSpins = AdminSets.sureSpins,
+	-- CINEMATIC (user 2026-12-29, for videos): actors to film and a State meet full of computer lifters (FilmStudio).
+	FilmAdd = FilmStudio.add,
+	FilmAct = FilmStudio.act,
+	FilmMark = FilmStudio.mark,
+	FilmRemove = FilmStudio.remove,
+	FilmClear = function(_player: Player, _value: any): (boolean, string)
+		return FilmStudio.clear()
+	end,
+	FilmState = FilmStudio.state,
+	FilmStateStop = function(_player: Player, _value: any): (boolean, string)
+		return FilmStudio.stopState()
+	end,
 	-- Makes a celebration (CelebrationConfig id) the admin's own, for free, to test it at a meet without spinning.
 	SetCelebration = function(player: Player, value: any): (boolean, string)
 		if typeof(value) ~= "string" or CelebrationConfig.byId[value] == nil then

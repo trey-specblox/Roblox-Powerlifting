@@ -320,6 +320,8 @@ type Meet = {
 	-- Nationals only (user 2026-11-18, "Everyone on points"): some weight class has only one lifter, so the whole meet is
 	-- placed together by GL points instead of class by class on total.
 	pointsMode: boolean?,
+	-- A State meet put on for the admin's camera (LocalMeetService.startFilm): computer lifters only, nothing saved.
+	film: { lift: string?, result: string?, only: boolean?, star: Lifter? }?,
 }
 
 -- One of the five meets: its hall, sign-up list, running meet and timetable.
@@ -1646,13 +1648,17 @@ end
 local function offSeat(lifter: Lifter)
 	local seat = lifter.seat
 	local player = lifter.player
-	if seat == nil or player == nil then
+	if seat == nil or (player == nil and lifter.body == nil) then
 		return
 	end
 	seat.Disabled = true
 	local weld = seat:FindFirstChild("SeatWeld")
 	if weld then
 		weld:Destroy()
+	end
+	if player == nil then
+		Once.stand(lifter)
+		return
 	end
 	local body = bodyOf(player)
 	if body then
@@ -1662,6 +1668,56 @@ end
 
 -- A lifter stands up from (and sits down from) this far in front of their seat.
 local SEAT_STAND_STUDS = 1.3
+
+-- A computer lifter on a State bench (a filmed meet, LocalMeetService.startFilm): seated the way a player is, then held still.
+function Once.seat(lifter: Lifter, inFront: CFrame)
+	local body, seat = lifter.body, lifter.seat
+	local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+	local root = body and body:FindFirstChild("HumanoidRootPart")
+	if body == nil or seat == nil or humanoid == nil or root == nil or not root:IsA("BasePart") then
+		return
+	end
+	local any = lifter :: any
+	any.sitTrack = ComputerLifters.sitPose(body)
+	-- (back from the platform: where they sat before. A seat does not take the same body a second time, Studio 2026-12-29)
+	if any.satAt then
+		root.CFrame = seat.CFrame * any.satAt
+		return
+	end
+	ComputerLifters.moveBody(body, inFront)
+	seat.Disabled = false
+	root.Anchored = false
+	seat:Sit(humanoid)
+	task.delay(0.3, function()
+		if seat:FindFirstChild("SeatWeld") and humanoid.Sit then
+			root.Anchored = true
+			any.satAt = seat.CFrame:ToObjectSpace(root.CFrame)
+		elseif not root.Anchored then
+			root.Anchored = true
+			if any.sitTrack then
+				any.sitTrack:Stop(0.1)
+				any.sitTrack = nil
+			end
+			ComputerLifters.moveBody(body, inFront)
+		end
+	end)
+end
+
+function Once.stand(lifter: Lifter)
+	local body, seat = lifter.body, lifter.seat
+	local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+	local root = body and body:FindFirstChild("HumanoidRootPart")
+	local track = (lifter :: any).sitTrack
+	if body == nil or seat == nil or humanoid == nil or root == nil or not root:IsA("BasePart") or track == nil then
+		return
+	end
+	(lifter :: any).sitTrack = nil
+	root.Anchored = true
+	humanoid.Sit = false
+	track:Stop(0.25)
+	ComputerLifters.moveBody(body, CFrame.new(seat.Position.X, lifter.platform.waitSpot.Y, seat.Position.Z) * seat.CFrame.Rotation
+		* CFrame.new(0, 0, -SEAT_STAND_STUDS))
+end
 -- A lifter within this of their seat is "at it" (sitting, or just up): their walk away starts by the lane.
 local SEAT_NEAR_STUDS = 3.5
 -- A walk between a seat and somewhere off the lane keeps to the lane until this far (along the row) short of there,
@@ -1710,12 +1766,13 @@ end
 -- The way of a walk from their seat to `to` (out to the lane, then along it), when they are at their seat; nothing
 -- otherwise (a lifter up and about walks straight, as before).
 local function offSeatWay(lifter: Lifter, to: Vector3): { Vector3 }
-	local lane, seat, player = seatLane(lifter), lifter.seat, lifter.player
-	local body = if player then bodyOf(player) else nil
-	if lane == nil or seat == nil or body == nil then
+	local lane, seat = seatLane(lifter), lifter.seat
+	local character = characterOf(lifter)
+	if lane == nil or seat == nil or character == nil then
 		return {}
 	end
-	local away = Vector3.new(body.root.Position.X - seat.Position.X, 0, body.root.Position.Z - seat.Position.Z)
+	local from = character:GetPivot().Position
+	local away = Vector3.new(from.X - seat.Position.X, 0, from.Z - seat.Position.Z)
 	if away.Magnitude > SEAT_NEAR_STUDS then
 		return {}
 	end
@@ -1737,12 +1794,18 @@ end
 local function sitLifter(lifter: Lifter, walk: boolean)
 	local player = lifter.player
 	local seat = lifter.seat
-	if player == nil or seat == nil or not stillLifting(lifter) then
+	if (player == nil and lifter.body == nil) or seat == nil or not stillLifting(lifter) then
 		return
 	end
 	local inFront = CFrame.new(seat.Position.X, lifter.platform.waitSpot.Y, seat.Position.Z) * seat.CFrame.Rotation
 		* CFrame.new(0, 0, -SEAT_STAND_STUDS)
 	local function sitDown()
+		if player == nil then
+			if stillLifting(lifter) then
+				Once.seat(lifter, inFront)
+			end
+			return
+		end
 		local body = bodyOf(player)
 		if body and stillLifting(lifter) then
 			standAt(player, inFront, false)
@@ -1755,8 +1818,8 @@ local function sitLifter(lifter: Lifter, walk: boolean)
 		-- Onto the lane, along it to the spot in front of their seat, then a step straight back to the bench
 		-- (MeetWalkPath.isBackStep).
 		-- (a back row's seat: round the end of the row in front first, then along its own lane)
-		local body = bodyOf(player)
-		local onto = if body then laneNear(lifter, body.root.Position) else nil
+		local character = characterOf(lifter)
+		local onto = if character then laneNear(lifter, character:GetPivot().Position) else nil
 		local way: { Vector3 } = if onto then { onto } else {}
 		local around = seatAround(lifter)
 		for index = #around, 1, -1 do
@@ -1776,6 +1839,15 @@ end
 local function bringBack(lifter: Lifter)
 	local player = lifter.player
 	if player == nil then
+		-- (a computer lifter comes off their bench the same way; without one they stand here already)
+		if lifter.seat and lifter.body then
+			local way = offSeatWay(lifter, lifter.platform.waitSpot.Position)
+			offSeat(lifter)
+			walkLifter(lifter, way, lifter.platform.waitSpot, true)
+			waitUntil(WALK_BACK_TIMEOUT_SECONDS, function()
+				return not lifter.walking or not stillLifting(lifter)
+			end)
+		end
 		return
 	end
 	stopWarmUps(player)
@@ -2206,7 +2278,7 @@ local function walkBack(lifter: Lifter, celebrate: (() -> number)?, overWalk: ((
 							walkLifter(lifter, back, lifter.platform.waitSpot, true, function()
 								home()
 								over()
-							end)
+							end, { turnStuds = EntranceConfig.CarriedTurnStuds })
 						end)
 						return
 					end
@@ -2748,7 +2820,8 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 		-- A computer lifter (§37.2): the same stages as a player's minigames, over its lift time; the server decides.
 		lifter.liftsStarted += 1
 		local seconds = ComputerLifters.liftSeconds(cpuRandom)
-		local made = ComputerLifters.makes(attemptNumber, cpuRandom)
+		local film = current.film
+		local made = if film and film.result then film.result == "Pass" else ComputerLifters.makes(attemptNumber, cpuRandom)
 		local stages = { seconds * 0.7, seconds * 0.3 }
 		-- A miss fails in either part, and stops partway through it (the fail animation takes over there).
 		failedPart = cpuRandom:NextInteger(1, #stages)
@@ -3754,6 +3827,16 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 		local aKg, bKg = a.chosenKg or 0, b.chosenKg or 0
 		return if aKg ~= bKg then aKg < bKg else a.order < b.order
 	end)
+	-- (a filmed meet: the one it is about goes first, or is the only one to lift)
+	local star = current.film and current.film.star
+	local starAt = if star then table.find(order, star) else nil
+	if star and starAt then
+		table.remove(order, starAt)
+		table.insert(order, 1, star)
+	end
+	if current.film and current.film.only then
+		order = if starAt then { star :: Lifter } else {}
+	end
 	local function takeTurn(position: number, lifter: Lifter)
 		if stillLifting(lifter) then
 			local weightKg = lifter.chosenKg or 0
@@ -4634,12 +4717,21 @@ local function finishMeet(current: Meet)
 	end
 	log("Local meet over: %d lifters, %d placed (rewards: %s)", #current.lifters, placed, tostring(current.rewards))
 
+	-- (a filmed meet that was stopped, or did only one of the lifts: nobody has a total, so there are no awards to wait for)
+	if current.film and placed == 0 then
+		finishCleanUp(current, current.hall.venue)
+		return
+	end
+
 	-- The awards: the racks make way for the awards stage, and the top three stand on its podium while the final
 	-- standings show.
 	local v = current.hall.venue
 	LocalMeetVenue.showAwards(v, true)
 	for _, lifter in ipairs(current.lifters) do
 		local player = lifter.player
+		if current.film and not lifter.withdrawn then
+			offSeat(lifter)
+		end
 		if current.hall.state and player and not lifter.withdrawn then
 			-- Off the benches and the practice racks, and only the winners' names on the screens are left to draw (below).
 			stopChalk(lifter)
@@ -4966,6 +5058,7 @@ finishCleanUp = function(current: Meet, v: LocalMeetVenue.Venue)
 		LocalMeetVenue.rackFor(lifter.platform, nil)
 		if player == nil then
 			lifter.withdrawn = true
+			offSeat(lifter)
 			ComputerLifters.removeBody(lifter.body)
 			lifter.body = nil
 		elseif not lifter.withdrawn then
@@ -5040,7 +5133,12 @@ local function runMeet(current: Meet)
 				standAt(player, spot, true)
 			end
 		elseif plan then
-			lifter.body = ComputerLifters.spawnBody(plan, lifter.platform.waitSpot, cpuRandom)
+			lifter.body = plan.body or ComputerLifters.spawnBody(plan, lifter.platform.waitSpot, cpuRandom)
+			lifter.entranceId = plan.entrance
+			if current.film and lifter.seat then
+				ComputerLifters.hideName(lifter.body)
+				sitLifter(lifter, false)
+			end
 			-- Its emotes now and then while it waits (§37.2).
 			runComputerEmotes(current, lifter)
 		end
@@ -5067,7 +5165,21 @@ local function runMeet(current: Meet)
 	local testSkip = require(script.Parent:WaitForChild("MeetTestSkip"))
 	-- (against computer lifters only, placing them and the staff already counts as the weigh-in)
 	log("meet %d: everybody was placed in %.1f s", hall.index, os.clock() - weighInFrom)
-	waitUntil(if current.solo then math.max(0.5, LocalMeetConfig.SoloWeighInSeconds - (os.clock() - weighInFrom)) else LocalMeetConfig.WeighInSeconds, function()
+	-- A FILMED MEET: nobody sets off while bodies are still being made (referees, loaders, coaches; the first time on a server it
+	-- makes for half a minute of slow pictures, user 2026-12-29 "a lot of stuttering"): 2.5 calm seconds first, 45 at most.
+	if current.film then
+		local calmFrom = os.clock()
+		local watch = RunService.Heartbeat:Connect(function(dt: number)
+			if dt > 0.06 then
+				calmFrom = os.clock()
+			end
+		end)
+		waitUntil(45, function()
+			return os.clock() - calmFrom > 2.5
+		end)
+		watch:Disconnect()
+	end
+	waitUntil(if current.solo or current.film then math.max(0.5, LocalMeetConfig.SoloWeighInSeconds - (os.clock() - weighInFrom)) else LocalMeetConfig.WeighInSeconds, function()
 		for _, lifter in ipairs(current.lifters) do
 			local player = lifter.player
 			if player and not (current :: any).testSkipped and testSkip.hasPending(player) then
@@ -5185,6 +5297,10 @@ local function runMeet(current: Meet)
 						local left = false
 						for _, lifter in ipairs(group) do
 							left = left or stillLifting(lifter)
+						end
+						local film = current.film
+						if film and ((film.lift and film.lift ~= lift) or (film.only and film.star and not table.find(group, film.star))) then
+							left = false
 						end
 						if left then
 							local ok, problem = pcall(runRound, current, lift, attemptNumber, group)
@@ -6278,6 +6394,120 @@ function LocalMeetService.startZoneMeet(players: { Player }, level: string, retu
 		broadcastLobby()
 	end)
 	return true
+end
+
+--[[
+	A FILMED STATE MEET (the admin panel's CINEMATIC page, Admin/FilmStudio; user 2026-12-29: "fill up state with npc lifters or
+	something just for content"): the State arena full of computer lifters, one of them the `star`, for the admin to walk about and
+	film. NO REAL PLAYER LIFTS IN IT, so it saves and pays nothing. Only while no State meet runs and nobody else has signed up.
+
+		plans    the lifters, the first one the star (their bodies may be made beforehand: Plan.body)
+		options  lift    only this lift ("Squat", "Bench", "Deadlift"), nil = all three
+		         result  "Pass" / "Fail" every time, nil = as computer lifters do
+		         only    just the star lifts, everybody else watches from the benches
+	Returns whether it starts and what to tell the admin. SERVER-ONLY: AdminService checks the admin list first.
+]]
+function LocalMeetService.canFilm(player: Player): (boolean, string)
+	local hall: Hall? = nil
+	for _, one in ipairs(halls) do
+		if one.state and not one.nationals then
+			hall = one
+		end
+	end
+	if hall == nil or stateArena == nil or Workspace:GetAttribute(NationalsConfig.ServerAttribute) ~= nil then
+		return false, "The State arena isn't open in this server."
+	end
+	if hall.meet or hall.starting then
+		return false, "A State meet is already running. Stop it or wait for it to end."
+	end
+	for _, other in ipairs(hall.signUps) do
+		if other ~= player then
+			return false, "Other players have signed up for State. Film in a private server or in Studio."
+		end
+	end
+	return true, ""
+end
+
+function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Plan }, options: { lift: string?, result: string?, only: boolean? }): (boolean, string)
+	local able, why = LocalMeetService.canFilm(player)
+	if not able then
+		return false, why
+	end
+	local hall: any, arena = nil, stateArena :: StateArenaVenue.Venue
+	for _, one in ipairs(halls) do
+		if one.state and not one.nationals then
+			hall = one
+		end
+	end
+	hall.starting = true
+	removeSignUp(player)
+	if visits[player] and visits[player].hall ~= hall.index then
+		leaveVenue(player, true)
+	end
+	if visits[player] == nil then
+		Once.TrainingStationService.letGo(player, "Off to the State arena.")
+		Once.CardioMachineService.hopOff(player)
+		local went, problem = enterVenue(player, nil, hall)
+		if not went then
+			hall.starting = nil
+			return false, problem or "You can't leave what you're doing yet."
+		end
+	end
+	local racks = math.clamp(math.ceil(#plans / StateArenaConfig.LiftersPerRack), 1, StateArenaConfig.MaxRacks)
+	local problem = arena.setFloor(racks, math.ceil(#plans / racks))
+	if problem then
+		arena.setFloor(0, 0)
+		hall.starting = nil
+		return false, "The arena floor could not be set up: " .. problem
+	end
+	local current: Meet = { hall = hall, lifters = {}, byPlayer = {}, heading = "WEIGH-IN", final = false, rewards = false,
+		solo = false, rewardPlaces = {}, places = {}, level = "State", liftOff = {},
+		film = { lift = options.lift, result = options.result, only = options.only } }
+	local v = hall.venue
+	for index, plan in ipairs(plans) do
+		local lifts: { [string]: LiftRecord } = {}
+		for _, lift in ipairs(MeetConfig.LiftOrder) do
+			lifts[lift] = { history = {}, passed = 0 }
+		end
+		local platform = v.platforms[(index - 1) % racks + 1]
+		local lifter: any = {
+			hall = hall, player = nil, key = -1000 - index, cpu = plan, body = nil, name = plan.name, platform = platform,
+			seat = if platform.seats then platform.seats[(index - 1) // racks + 1] else nil, order = index,
+			bodyweightKg = plan.bodyweightKg, classLabel = plan.classLabel, competitionNumber = plan.competitionNumber,
+			lifts = lifts, withdrawn = false, readyPressed = false, roundDone = false, localWins = 0, stateQualified = false,
+			nationalsPlacings = 0, nationalsQualified = false, titles = {}, championBadges = {}, gymRecords = {},
+			liftsStarted = 0, coinsEarned = 0,
+		}
+		table.insert(current.lifters, lifter)
+	end
+	;(current.film :: any).star = current.lifters[1]
+	-- (you, the admin, back behind the barricades if you stood on the floor)
+	local body = bodyOf(player)
+	if body and arena.inMeetArea(body.root.Position) then
+		standAt(player, LocalMeetVenue.lobbySpotFor(v, 1), false)
+	end
+	hall.meet = current
+	hall.starting = nil
+	log("%s films a State meet: %d computer lifters on %d racks", player.Name, #plans, racks)
+	task.spawn(runMeet, current)
+	return true, string.format("State is on with %d lifters. Nothing in it is saved.", #plans)
+end
+
+-- Ends a filmed State meet: with its medals when all three lifts have been done by somebody, else straight away.
+function LocalMeetService.stopFilm(): (boolean, string)
+	for _, hall in ipairs(halls) do
+		local current = hall.meet
+		if current and current.film then
+			if current.final then
+				return false, "It is ending already."
+			end
+			for _, lifter in ipairs(current.lifters) do
+				(lifter :: any).testSkipped = true
+			end
+			return true, "The filmed State meet is ending."
+		end
+	end
+	return false, "No filmed State meet is running."
 end
 
 function LocalMeetService.adminStartNow(hallIndex: any): (boolean, string)

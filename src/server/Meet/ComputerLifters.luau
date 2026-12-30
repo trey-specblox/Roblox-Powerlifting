@@ -57,6 +57,8 @@ export type WalkOptions = {
 	animationId: string?,
 	speed: number?,
 	styleStuds: number?,
+	-- Studs over which the body turns (MeetWalkPath.Spec).
+	turnStuds: number?,
 	touchAnimationId: string?,
 	touchSeconds: number?,
 	onTouch: (() -> ())?,
@@ -77,6 +79,10 @@ export type Plan = {
 	classLabel: string,
 	bodyweightKg: number,
 	competitionNumber: { [string]: number },
+	-- For a filmed meet (Admin/FilmStudio): a body made beforehand, and what it wears and does instead of random picks.
+	body: Model?,
+	worn: { [string]: string }?,
+	entrance: string?,
 }
 
 -- The real lifter a computer lifter is planned from.
@@ -343,7 +349,7 @@ function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random, car
 	-- tee, and dark sneakers; the singlet has its own shorts. If the gear can't go on, a tank top and black shorts.
 	local torso = model:FindFirstChild("UpperTorso")
 	local singlet = if torso and torso:IsA("BasePart") then torso.Color else Color3.fromRGB(30, 30, 34)
-	local worn = randomGear(random)
+	local worn = plan.worn or randomGear(random)
 	local tee = CONFIG.TeeColours[random:NextInteger(1, #CONFIG.TeeColours)]
 	local build = LifterBuild.forNumbers(plan.bodyweightKg, plan.competitionNumber)
 	local muscle = not cartoon
@@ -388,14 +394,18 @@ function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random, car
 	MeetFigures.makeGhost(model)
 	model.Parent = folder()
 	ComputerLifters.moveBody(model, spot)
-	-- Standing about like a player does between lifts (walking and lifting play over it).
+	ComputerLifters.idle(model)
+	return model
+end
+
+-- Standing about like a player does between lifts (walking and lifting play over it).
+function ComputerLifters.idle(model: Model)
 	local idle = loadTrack(model, CONFIG.IdleAnimationId)
 	if idle then
 		idle.Priority = Enum.AnimationPriority.Idle
 		idle.Looped = true
 		idle:Play(0.2)
 	end
-	return model
 end
 
 -- ---------------------------------------------------------------- its emotes (§37.2)
@@ -650,6 +660,7 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 		usualSpeed = if backStep then CONFIG.WalkSpeed * BACK_STEP_SPEED else CONFIG.WalkSpeed,
 		styleSpeed = styleSpeed,
 		styleStuds = if styleId then style.styleStuds or math.huge else nil,
+		turnStuds = style.turnStuds,
 	}
 	local path = MeetWalkPath.new(spec)
 	local walk: Walk = { path = path, startAt = serverNow(), from = pivot }
@@ -757,6 +768,17 @@ function ComputerLifters.walkBody(body: Model?, points: { Vector3 }, final: CFra
 	if arrived then
 		endWalk(body, final * CFrame.new(0, height, 0))
 	end
+end
+
+-- Sitting on a bench (Roblox's own R15 sit, what a player's character plays there). The caller stops it.
+function ComputerLifters.sitPose(body: Model): AnimationTrack?
+	local track = loadTrack(body, "rbxassetid://2506281703")
+	if track then
+		track.Priority = Enum.AnimationPriority.Movement
+		track.Looped = true
+		track:Play(0.2)
+	end
+	return track
 end
 
 -- No name over a computer lifter from here on: at the medals and on the podium their names stood across the player's own

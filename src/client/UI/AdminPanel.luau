@@ -21,6 +21,7 @@
 			                LIFT: PLAY IT / AUTO-PASS / AUTO-FAIL (StudioForcePhaseResult)
 		DEV TOOLS page (user 2026-12-14: trailers, and "spawn stuff, fly around, anything I want" after release):
 			FREE CAMERA     on / off (also Shift+F), HIDE UI, speed (client AdminFreecam: only this player's view)
+		CINEMATIC: for videos (AdminFilmPage; M opens it from the free camera)
 			FLY             on / off (also Shift+X), speed: the server sets the AdminFly attribute (client AdminFly obeys)
 			SPAWN           a searchable list of the game's props: a copy where the middle of the screen points (server
 			                AdminSpawner); UNDO LAST, CLEAR ALL
@@ -58,6 +59,7 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
 local AdminSetsPages = require(script.Parent:WaitForChild("AdminSetsPages"))
+local AdminFilmPage = require(script.Parent:WaitForChild("AdminFilmPage"))
 local AdminFolder = script.Parent.Parent:WaitForChild("Admin")
 local AdminFreecam = require(AdminFolder:WaitForChild("AdminFreecam"))
 local AdminFly = require(AdminFolder:WaitForChild("AdminFly"))
@@ -198,6 +200,7 @@ function AdminPanel.start()
 	local bodyPage = page("BodyPage")
 	local goToPage = page("GoToPage")
 	local setsPage = page("SetsPage")
+	local filmPage = page("FilmPage")
 
 	local rarityButtons: { [string]: TextButton } = {}
 	-- START A MEET NOW: each meet's button, by its number, made when the meets list first arrives (a server just started may
@@ -215,6 +218,8 @@ function AdminPanel.start()
 	local applyDev: (view: AdminRemotes.AdminView) -> () = function() end
 	-- BODY: likewise.
 	local applyBody: (view: AdminRemotes.AdminView) -> () = function() end
+	-- CINEMATIC: the actors out now.
+	local applyFilm: (names: { string }) -> () = function() end
 
 	local function highlight(buttons: { [string]: TextButton }, chosen: string)
 		for id, button in pairs(buttons) do
@@ -283,6 +288,7 @@ function AdminPanel.start()
 		applyTarget(view)
 		applyDev(view)
 		applyBody(view)
+		applyFilm(view.film or {})
 	end
 
 	local busy = false
@@ -292,7 +298,7 @@ function AdminPanel.start()
 			return
 		end
 		busy = true
-		status.TextColor3, status.Text = C.muted, "..."
+		status.TextColor3, status.Text = C.muted, if action == "FilmState" then "Getting the lifters ready, up to a minute..." else "..."
 		local ok, done, message, view = pcall(function()
 			return remotes.action:InvokeServer(action, value)
 		end)
@@ -303,6 +309,7 @@ function AdminPanel.start()
 			apply(view)
 			if done and watch then
 				holder.Visible = false
+				AdminFreecam.takeMouse()
 				-- (the camera behind them, looking where they were turned)
 				task.delay(0.1, function()
 					local camera, character = Workspace.CurrentCamera, localPlayer.Character
@@ -334,6 +341,7 @@ function AdminPanel.start()
 		bodyPage.Visible = name == "Body"
 		goToPage.Visible = name == "GoTo"
 		setsPage.Visible = name == "Sets"
+		filmPage.Visible = name == "Film"
 		highlight(pageButtons, name)
 		status.Text = ""
 	end
@@ -363,17 +371,24 @@ function AdminPanel.start()
 			CelebrationViewer.open()
 		end)
 		-- GO TO and SETS (user 2026-12-24): on their own row, first.
-		position, size = cell(1, 2, 52, 42)
-		pageButtons.GoTo = UIStyle.button(body, "GoToPageButton", "GO TO A PERSON", position, size, "outline", function()
+		position, size = cell(1, 3, 52, 42)
+		pageButtons.GoTo = UIStyle.button(body, "GoToPageButton", "GO TO", position, size, "outline", function()
 			showPage("GoTo")
 		end)
-		position, size = cell(2, 2, 52, 42)
+		position, size = cell(2, 3, 52, 42)
 		pageButtons.Sets = UIStyle.button(body, "SetsPageButton", "SETS AND MOVES", position, size, "outline", function()
 			showPage("Sets")
+		end)
+		-- CINEMATIC (user 2026-12-29).
+		position, size = cell(3, 3, 52, 42)
+		pageButtons.Film = UIStyle.button(body, "FilmPageButton", "CINEMATIC", position, size, "outline", function()
+			showPage("Film")
+			refresh()
 		end)
 	end
 	AdminSetsPages.goTo(goToPage, PAGE_TOP, cell, ask)
 	AdminSetsPages.sets(setsPage, PAGE_TOP, cell, ask)
+	applyFilm = AdminFilmPage.build(filmPage, PAGE_TOP, cell, ask)
 
 	-- ------------------------------------------------------------ MY TOOLS
 	local note = UIStyle.text(toolsPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 24), SIZES.small, C.muted)
@@ -725,6 +740,15 @@ function AdminPanel.start()
 	setToggle(hideButton, "HIDE ALL UI", false)
 	AdminFreecam.onChanged(function(isOn)
 		setToggle(camButton, "FREE CAMERA", isOn)
+		setToggle(hideButton, "HIDE ALL UI", AdminFreecam.getHideUi())
+	end)
+	-- M while flying: the CINEMATIC page, and M again back to flying.
+	AdminFreecam.setPanel(function(show)
+		holder.Visible = show
+		if show then
+			showPage("Film")
+			refresh()
+		end
 	end)
 	local camSpeeds = { 0.25, 0.5, 1, 2, 4 }
 	local camSpeedButtons: { [string]: TextButton } = {}
@@ -1027,8 +1051,9 @@ function AdminPanel.start()
 	drawLevel()
 
 	-- Shift+F free camera, Shift+X fly: anywhere, also during a lift or a meet (trailer shots), not while typing.
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if gameProcessed or UserInputService:GetFocusedTextBox() ~= nil then
+	-- (A lift or a meet takes every key it knows, so "already used by the game" does not count here.)
+	UserInputService.InputBegan:Connect(function(input)
+		if UserInputService:GetFocusedTextBox() ~= nil then
 			return
 		end
 		if not (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)) then

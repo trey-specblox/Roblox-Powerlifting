@@ -190,12 +190,13 @@ local function ManyHands(context: any): any
 		end
 		local floor = CFrame.lookAlong(V(at.X, mix(r.from.Y, floorY, ease(0, 0.5, u)), at.Z), flat(look).Unit)
 		SenpuKit.begin(clone, floor)
+		-- (down to a low bar already in the last steps: begun on the spot it was a hop of a stud, user 2026-12-29)
+		local low = if r.load and frame then math.clamp((b.shoulder - 0.9 * k) - (frame.Y - floorY), 0, 0.62 * b.hip) else 0
+		local down = low * ease(stop - 0.25, SLAMS[i] - 0.08, t) * (1 - ease(SLAMS[i] + 0.12, SLAMS[i] + 0.45, t))
 		if fast > 0.03 then
-			SenpuKit.run(b, floor, u * lengths[i] / (SenpuKit.StridePerCycle * k) + aside * 0.8, fast, false)
+			SenpuKit.run(b, floor, u * lengths[i] / (SenpuKit.StridePerCycle * k) + aside * 0.8, fast, false, down)
 		else
 			local heave = Tools.clamp01(1 - math.abs(t - SLAMS[i]) / 0.35)
-			local low = if r.load and frame then math.clamp((b.shoulder - 0.9 * k) - (frame.Y - floorY), 0, 0.62 * b.hip) else 0
-			local down = low * ease(stop - 0.25, SLAMS[i] - 0.08, t) * (1 - ease(SLAMS[i] + 0.12, SLAMS[i] + 0.45, t))
 			b:hips(V(0, -down - 0.10 * k * heave, -0.35 * k * heave), 10 * heave + 16 * clamp01(down / k), 0, 0)
 			b:spine(V(-8 * heave - 10 * clamp01(down / k), 0, 0), V(4 + 10 * clamp01(down / k), 0, 0))
 			b:stand(b.hipOut * 1.4, 0.7 * k * heave, 12)

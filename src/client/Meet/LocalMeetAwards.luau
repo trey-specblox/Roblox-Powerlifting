@@ -167,6 +167,10 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 		if ceremony.tween then
 			ceremony.tween:Cancel()
 		end
+		-- (the admin is filming with the free camera, AdminFreecam: this glide would be drawn over it)
+		if camera:GetAttribute("FreeCamera") then
+			return
+		end
 		local tween = TweenService:Create(camera, TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut),
 			{ CFrame = to })
 		ceremony.tween = tween
@@ -193,6 +197,9 @@ function LocalMeetAwards.play(moment: LocalMeetRemotes.AwardsMoment)
 	end
 	local function opening()
 		if not stillRunning() then
+			return
+		end
+		if camera:GetAttribute("FreeCamera") then
 			return
 		end
 		camera.CFrame = shot(stage, facing, SETTINGS.WideShotDistance + 12, 9)

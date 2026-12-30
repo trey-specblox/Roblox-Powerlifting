@@ -65,8 +65,13 @@ function ShadowKit.hider(figure: Model): { hide: (boolean) -> (), unhide: () -> 
 				for _, item in ipairs(source:GetDescendants()) do
 					if item:IsA("BasePart") or item:IsA("Decal") then
 						was[item] = (item :: any).LocalTransparencyModifier
-					elseif item:IsA("ParticleEmitter") then
-						item:Clear() -- (no flames left standing where nobody is)
+					elseif item:IsA("ParticleEmitter") or item:IsA("Beam") or item:IsA("Trail") then
+						-- (the aura and the cloak's strips with the body: they went on alone, flames standing where nobody was,
+						-- user 2026-12-29 "a lot of flickering")
+						was[item] = (item :: any).LocalTransparencyModifier
+						if item:IsA("ParticleEmitter") then
+							item:Clear()
+						end
 					end
 				end
 			end
@@ -82,6 +87,9 @@ function ShadowKit.hider(figure: Model): { hide: (boolean) -> (), unhide: () -> 
 			if hidden then
 				for item, was in pairs(hidden) do
 					item.LocalTransparencyModifier = was
+					if item:IsA("ParticleEmitter") then
+						item:Clear()
+					end
 				end
 				hidden = nil
 			end

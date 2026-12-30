@@ -9733,3 +9733,12 @@ User: "for the squat you use a button, for bench you use button, or we can do tw
   - **SKIP on the way back.** After the lights a SKIP button puts the lifter straight back at the chalk stand (dark for a moment), after a made lift and after a miss. With other players the next round still waits until everyone is back.
   - Same lifts, same three attempts, same rewards. Regional, State and Nationals keep every walk-out and every walk back, with no SKIP.
 - **The medals get a winning screen like Smash Bros.** The user: "the medal close up is a good idea, but it needs to be like a cool cinematic ... like how smashbros does it or how any other game with a winning screen does it". Built, ON since version 3001 (`LocalMeetConfig.MedalMoment`): a wipe in the medal's colour, the camera comes up past the medal while they pose, the pose freezes in front of a gold, silver or bronze burst as their name slams in, then 1ST / 2ND / 3RD with name, total and points and the other two small. About 7 seconds, SKIP any time. On the podium you see yourself; everybody else sees the winner. Local, Regional and State; Nationals keeps its own ceremony.
+
+## 59. Filming the game: the CINEMATIC page (user, 2026-12-29)
+
+The user, for TikTok and Instagram: "can you add a cinematic maker inside the admin panel, i want to record my self or a npc with like the anime gear and stuff, and i want to fill up state with npc lifters". Admin only.
+
+- The free camera is never taken over by a walk-out, a celebration or any other scene.
+- Actors (a copy of the admin, the set characters, made-up lifters) do any move on demand.
+- The State arena can be filled with computer lifters to film. **It never counts:** no saves, coins, medals or records, and it can't start over real players' sign-ups.
+- (Claude's choice) in a filmed State the computer lifters' names do not end in "(CPU)", since no player competes against them.

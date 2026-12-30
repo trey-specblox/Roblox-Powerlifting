@@ -42,7 +42,8 @@ local SHADOWS = { UpperTorso = true, LowerTorso = true, LeftUpperLeg = true, Rig
 
 local SenpuKit = {}
 
-export type Clone = { figure: any, model: Model, body: any, shown: boolean, floor: CFrame, phase: number, away: Vector3, face: any, spotter: Model?, open: { [string]: boolean } }
+export type Clone = { figure: any, model: Model, body: any, shown: boolean, floor: CFrame, phase: number, away: Vector3, face: any, spotter: Model?, open: { [string]: boolean },
+	moving: boolean, fast: number, deep: number, reach: { [string]: number } }
 export type Crew = { owner: Model, folder: Folder, clones: { Clone }, mode: string, used: number, posted: boolean, gone: boolean, hidden: { [Model]: { [any]: number } }, heard: RBXScriptConnection? }
 
 local crews: { [Model]: Crew } = {}
@@ -86,7 +87,8 @@ local function makeClone(crew: Crew): Clone?
 		return nil
 	end
 	local clone: Clone = { figure = figure, model = figure.model, body = body, shown = false, floor = CFrame.identity, phase = 0,
-		away = owner:GetPivot().Position + AWAY + V(#crew.clones * 14, 0, 0), face = figure, spotter = nil, open = {} }
+		away = owner:GetPivot().Position + AWAY + V(#crew.clones * 14, 0, 0), face = figure, spotter = nil, open = {},
+		moving = false, fast = 0, deep = 0, reach = {} }
 	SenpuKit.hands(clone, true, true)
 	SenpuKit.place(clone, CFrame.new(clone.away))
 	return clone
@@ -301,14 +303,16 @@ end
 
 --[[
 	Running on `floor` (the copy is already there): `phase` counts strides, `fast` 0..1. The arms go back behind, the chest low
-	and forward: a ninja's run. Give `arms` = false when the hands carry something.
+	and forward: a ninja's run. Give `arms` = false when the hands carry something. `deep`: studs down in the knees on top of it.
 ]]
-function SenpuKit.run(body: any, floor: CFrame, phase: number, fast: number, arms: boolean?)
+function SenpuKit.run(body: any, floor: CFrame, phase: number, fast: number, arms: boolean?, deep: number?)
 	local k: number = body.tall
 	local reach = 1.9 * k * fast
 	local bob = math.abs(math.sin(phase * math.pi * 2))
-	body:hips(V(0, (-0.30 + 0.16 * bob) * k * fast, 0), 20 * fast, 0, 0)
-	body:spine(V(-16 * fast, 0, 0), V(30 * fast, 0, 0))
+	local low = deep or 0
+	local bent = clamp01(low / k)
+	body:hips(V(0, (-0.30 + 0.16 * bob) * k * fast - low, 0.10 * low), 20 * fast + 14 * bent, 0, 0)
+	body:spine(V(-16 * fast - 8 * bent, 0, 0), V(30 * fast + 14 * bent, 0, 0))
 	for _, side in ipairs({ "Left", "Right" }) do
 		local out = if side == "Right" then 1 else -1
 		local p = (phase + (if side == "Left" then 0 else 0.5)) % 1
@@ -319,7 +323,7 @@ function SenpuKit.run(body: any, floor: CFrame, phase: number, fast: number, arm
 			local u = (p - 0.42) / 0.58
 			z, lift, tip = mix(0.5, -0.5, u * u * (3 - 2 * u)) * reach, math.sin(math.pi * u) * 0.95 * k * fast, 55 * (1 - u) * fast
 		end
-		body:foot(side, floor * V(out * body.hipOut * mix(1.1, 0.8, fast), 0, z), lift, 5, tip)
+		body:foot(side, floor * V(out * body.hipOut * mix(if deep then 1.35 else 1.1, 0.8, fast), 0, z), lift, if deep then mix(14, 5, fast) else 5, tip)
 		if arms ~= false then
 			local chest: CFrame = body:chest()
 			local wave = 0.12 * math.sin(phase * 12.5 + out)
@@ -354,6 +358,30 @@ function SenpuKit.kneel(body: any, floor: CFrame, down: number, head: number, sw
 end
 
 -- The whole posed body up (or down) by `studs`: after everything else is posed.
+-- From one part of a scene into the next without a jump: call it last, every picture, with the name of the part. For the first
+-- `seconds` of a new one the joints come over from where the last one left them.
+function SenpuKit.glide(body: any): (any, number) -> ()
+	local part: any, began = nil, 0
+	local last: { [Instance]: CFrame }, from: { [Instance]: CFrame } = {}, {}
+	return function(now: any, seconds: number)
+		if now ~= part then
+			if part ~= nil then
+				from, began = table.clone(last), os.clock()
+			end
+			part = now
+		end
+		local share = 1 - clamp01((os.clock() - began) / seconds)
+		share = share * share * (3 - 2 * share)
+		for _, joint in pairs(body.joints) do
+			local was = from[joint]
+			if was and share > 0 then
+				joint.Transform = joint.Transform:Lerp(was, share)
+			end
+			last[joint] = joint.Transform
+		end
+	end
+end
+
 function SenpuKit.lift(body: any, studs: number)
 	if studs ~= 0 then
 		local joint = body.joints.Root
@@ -410,36 +438,54 @@ local function follow(clone: Clone, dt: number)
 		far = 0
 	end
 	local most = 11 * dt
-	local moves = far > (if walking then 0.05 else 0.5)
-	if moves then
+	-- (once they go they go all the way, and the run comes and goes over a moment: with one limit for both they snapped between
+	-- running and standing six times a second, "a lot of stuttering", user 2026-12-29)
+	clone.moving = far > (if clone.moving or walking then 0.05 else 0.5)
+	local deep = math.min(drop * k, 0.42 * body.hip)
+	clone.deep += (deep - clone.deep) * math.min(1, dt * 14)
+	deep = clone.deep
+	local goes = if clone.moving then clamp01(math.min(most, far) / math.max(dt, 1e-3) / 9) else 0
+	clone.fast += (goes - clone.fast) * math.min(1, dt * 9)
+	local fast = clone.fast
+	if clone.moving then
 		local step = math.min(most, far)
 		local at = from + way.Unit * step
 		clone.phase += step / (SenpuKit.StridePerCycle * k * 0.8)
 		local facing = clone.floor.LookVector:Lerp(way.Unit, math.min(1, dt * 12))
 		local floor = CFrame.lookAlong(V(at.X, mix(from.Y, goal.Y, math.min(1, dt * 10)), at.Z), V(facing.X, 0, facing.Z).Unit)
-		SenpuKit.begin(clone, floor)
-		SenpuKit.hands(clone, true, true)
-		SenpuKit.run(body, floor, clone.phase, clamp01(step / math.max(dt, 1e-3) / 9), true)
-		SceneFigure.face(clone.face, "calm", "grit", 0.6)
-		return
+		clone.floor = floor
+	else
+		local facing = clone.floor.LookVector:Lerp(look, math.min(1, dt * 10))
+		clone.floor = CFrame.lookAlong(from:Lerp(goal, math.min(1, dt * 10)), V(facing.X, 0, facing.Z).Unit)
+		clone.phase += fast * dt * 2
 	end
-	local facing = clone.floor.LookVector:Lerp(look, math.min(1, dt * 10))
-	local floor = CFrame.lookAlong(from:Lerp(goal, math.min(1, dt * 10)), V(facing.X, 0, facing.Z).Unit)
+	local floor = clone.floor
 	SenpuKit.begin(clone, floor)
 	SenpuKit.hands(clone, true, true)
-	-- (as deep as the loader, by their own build)
-	local deep = math.min(drop * k, 0.42 * body.hip)
-	body:hips(V(0, -deep, 0.10 * deep), 14 * clamp01(deep / k), 0, 0)
-	body:spine(V(-8 * clamp01(deep / k), 0, 0), V(14 * clamp01(deep / k), 0, 0))
-	body:stand(body.hipOut * 1.35, 0, 14)
+	-- (the run's share of it, and for the rest as deep as the loader, by their own build)
+	local still = 1 - fast
+	SenpuKit.run(body, floor, clone.phase, fast, false, deep * still)
+	local chest: CFrame = body:chest()
 	for _, side in ipairs({ "Left", "Right" }) do
 		local hand = spotter:FindFirstChild(side .. "Hand")
 		local out = if side == "Right" then 1 else -1
-		if hand and hand:IsA("BasePart") and (hand.Position - V(root.X, hand.Position.Y, root.Z)):Dot(look) > 0.7 then
-			body:hand(side, hand.Position, floor:VectorToWorldSpace(V(out * 0.7, -0.6, 0.3)), floor:VectorToWorldSpace(V(-out * 0.25, 0.10, -1)).Unit, floor:VectorToWorldSpace(V(-out * 0.5, 1, 0)).Unit, 1)
-		else
-			SenpuKit.hang(body, side, 0.1 * k)
+		local ready = hand ~= nil and hand:IsA("BasePart") and (hand.Position - V(root.X, hand.Position.Y, root.Z)):Dot(look) > 0.7
+		local reach = clone.reach[side] or 0
+		reach += math.clamp((if ready then 1 else 0) - reach, -dt * 5, dt * 5)
+		clone.reach[side] = reach
+		-- hanging, or back behind them in the run; from there out to the bar
+		local spot = (chest * V(out * (body.shoulderOut + 0.42 * k), -1.72 * k, -0.35 * k)):Lerp(chest * V(out * (body.shoulderOut + 0.45 * k), -0.75 * k, 1.55 * k), fast)
+		local elbow = chest:VectorToWorldSpace(V(out * 0.7, 0.3 * fast, 0.6))
+		local fingers = (-UP + chest.LookVector * 0.2).Unit:Lerp(chest:VectorToWorldSpace(V(0, -0.15, 1)).Unit, fast)
+		local palm = chest:VectorToWorldSpace(V(-out, 0, 0)):Lerp(chest:VectorToWorldSpace(V(-out * 0.3, 1, 0)).Unit, fast)
+		local share = reach * still
+		if share > 0 and hand then
+			spot = spot:Lerp((hand :: BasePart).Position, share)
+			elbow = elbow:Lerp(floor:VectorToWorldSpace(V(out * 0.7, -0.6, 0.3)), share)
+			fingers = fingers:Lerp(floor:VectorToWorldSpace(V(-out * 0.25, 0.10, -1)).Unit, share)
+			palm = palm:Lerp(floor:VectorToWorldSpace(V(-out * 0.5, 1, 0)).Unit, share)
 		end
+		body:hand(side, spot, elbow, fingers.Unit, palm.Unit, 1)
 	end
 	SceneFigure.face(clone.face, "calm", "grit", 0.8)
 end

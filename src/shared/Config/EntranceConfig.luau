@@ -308,6 +308,9 @@ EntranceConfig.Leaves = {
 } :: { [string]: Leave }
 
 -- The scene over a quick re-rack (above), by the set-up's name (StationAnimationConfig.QuickReracks).
+-- Someone carried off (Leaves `carried`) turns over this many studs: within the usual step and a half the men round them were
+-- whipped about (user 2026-12-29, "a lot of stuttering").
+EntranceConfig.CarriedTurnStuds = 9
 EntranceConfig.RackScenes = { ShadowStep = "ShadowRack", PuffIn = "PuffRack", LeapIn = "CloudRack", FireIn = "FireRack" } :: { [string]: string }
 
 EntranceConfig.Order = {

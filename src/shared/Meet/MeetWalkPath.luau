@@ -33,6 +33,9 @@ export type Spec = {
 	usualSpeed: number,
 	styleSpeed: number?,
 	styleStuds: number?,
+	-- Studs over which the body turns, at the start and into the corners (nil: the usual few). Longer for someone carried by others:
+	-- everybody round them swings with every turn.
+	turnStuds: number?,
 }
 
 export type Path = {
@@ -208,9 +211,9 @@ function MeetWalkPath.at(path: Path, t: number): (CFrame, boolean)
 		local yaw = turnBetween(path.startYaw, path.finalYaw, smooth(s / path.total))
 		return CFrame.lookAt(here, here + lookOf(yaw)) + Vector3.new(0, spec.height, 0), false
 	end
-	local ahead = flat(pointAt(path, math.min(path.total, s + LOOK_AHEAD)) - here)
+	local ahead = flat(pointAt(path, math.min(path.total, s + (spec.turnStuds or LOOK_AHEAD))) - here)
 	local yaw = if ahead.Magnitude > 1e-3 then yawOf(ahead) else path.finalYaw
-	yaw = turnBetween(path.startYaw, yaw, smooth(s / START_TURN))
+	yaw = turnBetween(path.startYaw, yaw, smooth(s / (spec.turnStuds or START_TURN)))
 	yaw = turnBetween(yaw, path.finalYaw, smooth(1 - (path.total - s) / FINAL_TURN))
 	return CFrame.lookAt(here, here + lookOf(yaw)) + Vector3.new(0, spec.height, 0), false
 end
@@ -226,6 +229,7 @@ function MeetWalkPath.toData(spec: Spec): { [string]: any }
 		usualSpeed = spec.usualSpeed,
 		styleSpeed = spec.styleSpeed,
 		styleStuds = spec.styleStuds,
+		turnStuds = spec.turnStuds,
 	}
 end
 
@@ -255,6 +259,7 @@ function MeetWalkPath.fromData(data: any): Spec?
 		usualSpeed = data.usualSpeed,
 		styleSpeed = styleSpeed,
 		styleStuds = if styleSpeed and typeof(data.styleStuds) == "number" then data.styleStuds else nil,
+		turnStuds = if typeof(data.turnStuds) == "number" and data.turnStuds > 0 then data.turnStuds else nil,
 	}
 end
 

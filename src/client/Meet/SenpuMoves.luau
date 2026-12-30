@@ -71,6 +71,9 @@ local function TheWholeGale(context: any): any
 	local flames = SenpuKit.flames(folder, figure, k)
 	local dust = SenpuKit.dust(folder, k)
 	local tails, tailsRest = SenpuKit.tails(figure)
+	-- (the leap out of the crouch, the slam, the copies thrown by it: each from the pose before it)
+	local glide = SenpuKit.glide(body)
+	local glides: { [number]: (any, number) -> () } = {}
 	local look, lookOff = SenpuKit.look()
 	local goldAt = Tools.spot(folder, "GoldLight")
 	goldAt.CFrame = base * CFrame.new(0, 5 * k, -2.5 * k)
@@ -89,7 +92,7 @@ local function TheWholeGale(context: any): any
 	-- The ball: over the palm, up over the head, back a little, and into the floor.
 	local function ballAt(t: number): (Vector3, number, number)
 		local r = mix(0.12, 0.62, ease(LIGHTS, JOINS + 0.3, t)) + 3.25 * ease(RAISES, HIGH, t) + 0.35 * ease(HIGH, GATHERS, t)
-		r *= 1 + 0.02 * math.sin(t * 27)
+		r *= 1 + 0.02 * math.sin(t * 12)
 		local top = body.shoulder + 1.9 * k + r * k * 0.92
 		local at = (palmAt + UP * r * k * 0.75):Lerp(base * V(0, top, -0.5 * k), ease(RAISES, HIGH - 0.4, t))
 		at = at:Lerp(base * V(0, top + 1.9 * k, 0.6 * k), ease(GATHERS, LEAPS + 0.12, t))
@@ -101,12 +104,16 @@ local function TheWholeGale(context: any): any
 		return at, r * k, if t < LIGHTS or t > SLAM + 0.05 then 0 else math.min(1, (t - LIGHTS) / 0.12)
 	end
 
-	local function poseCopy(i: number, t: number)
+	-- (`now`: the real clock. What shakes and spins goes by it: by the scene's own, twice as quick since 2026-12-25, the ball
+	-- and the hands buzzed, "a lot of flickering", user 2026-12-29)
+	local function poseCopy(i: number, t: number, now: number)
 		local clone = crew.clones[i]
 		if clone == nil or not clone.shown then
 			return
 		end
 		local b = clone.body
+		local carryOver = glides[i] or SenpuKit.glide(b)
+		glides[i] = carryOver
 		local at, r = ballAt(t)
 		if t >= SLAM then
 			-- blown away: up and out, turning over backwards
@@ -122,6 +129,7 @@ local function TheWholeGale(context: any): any
 				local chest: CFrame = b:chest()
 				b:hand(side, chest * V(out * (wide + 1.3 * k), 1.0 * k, -0.9 * k), chest:VectorToWorldSpace(V(out, 0, 0.4)), chest:VectorToWorldSpace(V(out * 0.5, 0.7, -0.5)).Unit, chest:VectorToWorldSpace(V(0, 0, -1)), 1)
 			end
+			carryOver("blown", 0.12)
 			SceneFigure.face(clone.face, "calm", "gasp", 1)
 			return
 		end
@@ -137,7 +145,7 @@ local function TheWholeGale(context: any): any
 		SenpuKit.hands(clone, true, true)
 		local up = ease(RAISES, HIGH - 0.5, t)
 		local strain = ease(HIGH - 0.8, HIGH, t)
-		local shake = 0.02 * k * strain * math.sin(t * 47 + i)
+		local shake = 0.02 * k * strain * math.sin(now * 24 + i)
 		b:hips(V(shake, -0.16 * k - 0.10 * k * strain, 0), mix(9, -4, up), 0, 0)
 		b:spine(V(mix(-6, 8, up), 0, 0), V(mix(-6, 34, up), 0, 0))
 		b:stand(b.hipOut * 1.5, 0.8 * k, 12)
@@ -147,7 +155,7 @@ local function TheWholeGale(context: any): any
 			local out = if side == "Right" then 1 else -1
 			local chest: CFrame = b:chest()
 			-- (circling over the palm; then held up at the ball)
-			local a = t * 11 + (if out > 0 then 0 else math.pi)
+			local a = now * 11 + (if out > 0 then 0 else math.pi)
 			local round = palmAt + UP * (0.75 + 0.30 * math.sin(a)) * k + floor:VectorToWorldSpace(V(out * 0.62, 0, 0.45 + 0.16 * math.cos(a))) * k
 			if i == 3 then
 				round = base * V(out * (wide - 0.10 * k), body.shoulder + 0.28 * k, 0.62 * k)
@@ -157,14 +165,15 @@ local function TheWholeGale(context: any): any
 			local palm = (at - spot)
 			b:hand(side, spot, floor:VectorToWorldSpace(V(out, -0.5, 0.2)), floor:VectorToWorldSpace(V(0, -1, 0)):Lerp(floor:VectorToWorldSpace(V(0, mix(0.35, 1, up), -1)).Unit, joined).Unit, if palm.Magnitude > 0.1 then palm.Unit else UP, 1)
 		end
+		carryOver("holds", 0.12)
 		SceneFigure.face(clone.face, "calm", if t < RAISES then "grit" else "joy", ease(FIRST, LIGHTS, t))
 	end
 
 	local outfitOn = false
 	local wasGold = false
-	local function step(t: number, _: number, _: number)
+	local function step(t: number, now: number)
 		local at, r, there = ballAt(t)
-		ball.set(at, r, t, there)
+		ball.set(at, r, now, there)
 
 		-- The copies ------------------------------------------------------------------------------------------
 		for i, when in ipairs({ FIRST, OTHERS[1], OTHERS[2] }) do
@@ -176,7 +185,7 @@ local function TheWholeGale(context: any): any
 			once("blown" .. i, t >= BURSTS[i], function()
 				SenpuKit.burst(crew.clones[i], 0.6)
 			end)
-			poseCopy(i, t)
+			poseCopy(i, t, now)
 		end
 
 		-- The lifter -------------------------------------------------------------------------------------------
@@ -186,7 +195,7 @@ local function TheWholeGale(context: any): any
 			local up = ease(RAISES, HIGH - 0.5, t)
 			local bend = ease(GATHERS, LEAPS - 0.10, t)
 			local strain = ease(HIGH - 1.0, HIGH, t)
-			body:hips(V(0.02 * k * strain * math.sin(t * 43), (-0.10 - 0.16 * reach - 0.12 * strain - 0.55 * bend) * k, 0.25 * k * bend), mix(6 * reach, -5, up) + 6 * bend, 0, 0)
+			body:hips(V(0.02 * k * strain * math.sin(now * 23), (-0.10 - 0.16 * reach - 0.12 * strain - 0.55 * bend) * k, 0.25 * k * bend), mix(6 * reach, -5, up) + 6 * bend, 0, 0)
 			body:spine(V(mix(-3, 9, up) + 6 * bend, 0, 0), V(mix(-14 * reach, 34, up), 0, 0))
 			body:stand(body.hipOut * mix(1.1, 1.8, reach), 0.3 * k, 14)
 			local chest: CFrame = body:chest()
@@ -223,12 +232,12 @@ local function TheWholeGale(context: any): any
 				body:hand(side, spot, chest:VectorToWorldSpace(V(out, 0.1, 0.2)), chest:VectorToWorldSpace(V(out * 0.2, 1, -0.2):Lerp(V(out * 0.2, 0.2, -1), over)).Unit,
 					chest:VectorToWorldSpace(V(0, 0.4, -1):Lerp(V(0, -1, -0.3), over)).Unit, 1)
 			end
-			SenpuKit.lift(body, 2.6 * k * math.sin(math.pi * math.min(1, u * 0.92 + 0.08)) ^ 0.8 * (1 - ease(0.8, 1, u)))
+			SenpuKit.lift(body, 2.6 * k * math.sin(math.pi * u) ^ 0.8 * (1 - ease(0.8, 1, u)))
 			SceneFigure.face(face, "calm", "scream", 1)
 		else
 			local down = 1 - ease(STANDS, STOOD, t)
 			local jolt = math.exp(-(t - SLAM) * 7)
-			SenpuKit.kneel(body, floor, down, ease(6.75, 7.15, t) * (if t > STANDS then down else 1), 0.6 * jolt * math.sin(t * 60), true)
+			SenpuKit.kneel(body, floor, down, ease(6.75, 7.15, t) * (if t > STANDS then down else 1), 0.6 * jolt * math.sin(now * 32), true)
 			local fist = SenpuKit.during(FIST - 0.1, FIST + 0.25, LEAVE, LEAVE + 0.3, t)
 			if fist > 0 then
 				local chest: CFrame = body:chest()
@@ -238,6 +247,8 @@ local function TheWholeGale(context: any): any
 			end
 			SceneFigure.face(face, "grit", "joy", ease(7.1, 7.6, t))
 		end
+
+		glide(if t < LEAPS + 0.05 then "holds" elseif t < SLAM then "leaps" else "down", if t < SLAM then 0.12 else 0.08)
 
 		-- The gold ----------------------------------------------------------------------------------------------
 		local lit = SenpuKit.during(GOLD - 0.02, GOLD + 0.18, LEAVE, 9.35, t)
@@ -256,14 +267,14 @@ local function TheWholeGale(context: any): any
 			dust(base.Position, 26)
 			SceneCamera.shake(0.9, 0.5, base.Position)
 		end)
-		tails(t, 0.2 + 0.8 * ease(GOLD, RAISES, t) * (1 - 0.55 * ease(7.4, 8.6, t)))
+		tails(now, 0.2 + 0.8 * ease(GOLD, RAISES, t) * (1 - 0.55 * ease(7.4, 8.6, t)))
 		-- (the wind round them, from the gold to the leap)
 		local wind = SenpuKit.during(GOLD, GOLD + 0.35, LEAPS, SLAM, t)
 		-- (round the legs only: up at the face the bands washed the lifter out, Studio 2026-12-24)
-		coil(base * CFrame.Angles(0, -t * 5.5, 0), V(3.2 * k, 2.7 * k * math.max(wind, 0.05), 3.2 * k), if wind > 0.05 then 0.24 else 0)
+		coil(base * CFrame.Angles(0, -now * 5.5, 0), V(3.2 * k, 2.7 * k * math.max(wind, 0.05), 3.2 * k), if wind > 0.05 then 0.24 else 0)
 		local spin = SenpuKit.during(RAISES, HIGH, SLAM, SLAM + 1.1, t)
 		local spread = mix(3.2, 7.5, ease(RAISES, HIGH, t)) + 6 * arrive(SLAM, SLAM + 0.7, t)
-		whirl(base * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, -t * 6, 0), V(spread * k, k, spread * k), spin * 0.7)
+		whirl(base * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, -now * 6, 0), V(spread * k, k, spread * k), spin * 0.7)
 		SceneCamera.rumble((0.10 * ease(LIGHTS, JOINS, t) + 0.42 * ease(RAISES, HIGH, t)) * (1 - ease(LEAPS, SLAM, t)), base.Position)
 
 		-- The slam ------------------------------------------------------------------------------------------------
@@ -311,8 +322,8 @@ local function TheWholeGale(context: any): any
 		end
 		SenpuKit.act(crew)
 	end
-	return { step = function(t: number, dt: number, real: number)
-		step(shownAt(t), dt, real)
+	return { step = function(t: number, _: number, _: number)
+		step(shownAt(t), t)
 	end, view = function(t: number)
 		return view(shownAt(t))
 	end, clean = clean }

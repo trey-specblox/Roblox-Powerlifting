@@ -965,6 +965,30 @@ local function addMuscleGear(want: MuscleWear.Want, worn: { [string]: string })
 	want.skins = if next(skins) then skins else nil
 end
 
+-- The worn accessory and outfit onto the `want` of a figure of the game's (as muscleWant does for a player). `meet`: the
+-- outfit is worn out of sight, for the set's own celebration to show.
+local function addExtras(figure: Model, want: MuscleWear.Want, worn: { [string]: string }, meet: boolean)
+	local accessory = if worn.Accessory then ShopConfig.find(worn.Accessory) else nil
+	local over = if worn.Outfit then ShopConfig.find(worn.Outfit) else nil
+	if accessory == nil and over == nil then
+		return
+	end
+	local props: { string } = {}
+	for _, item in ipairs({ accessory or false, over or false } :: { any }) do
+		for _, prop in ipairs(if item and item.props then item.props else {}) do
+			table.insert(props, prop)
+		end
+	end
+	if over then
+		figure:SetAttribute("OutfitTucked", if meet then true else nil)
+		figure:SetAttribute("OutfitAway", if meet then true else nil)
+		if over.coat then
+			want.coat = { main = over.coat.main, lining = over.coat.lining, rope = over.coat.rope, skin = over.skin, cut = over.coat.cut }
+		end
+	end
+	want.props = props
+end
+
 -- `want` as it is in `lift`'s mode: the skins, and the singlet's plain colours under them.
 local MODE_LIFTS = { "Squat", "Bench", "Deadlift" }
 local function inMode(want: MuscleWear.Want, lift: any): MuscleWear.Want
@@ -1024,9 +1048,10 @@ local function matchShirt(want: MuscleWear.Want): MuscleWear.Want
 end
 
 -- What `worn` and the saved clothes come to on this character's muscle body.
-local function muscleWant(player: Player, character: Model, worn: { [string]: string }): MuscleWear.Want
-	local gearOn = PlayerDataService.getGearOn(player) ~= false
-	local meet = atMeet(player)
+-- (`stage`: for a copy of the player the admin films, Admin/FilmStudio: "Gym" or "Meet" says how it is dressed, in just `worn`)
+local function muscleWant(player: Player, character: Model, worn: { [string]: string }, stage: string?): MuscleWear.Want
+	local gearOn = stage ~= nil or PlayerDataService.getGearOn(player) ~= false
+	local meet = if stage then stage == "Meet" else atMeet(player)
 	local saved = if meet then PlayerDataService.getWorn(player) else nil
 	local singletId = if gearOn then worn.Singlet elseif saved then saved.Singlet else nil
 	local singlet = if singletId then ShopConfig.find(singletId) else nil
@@ -1064,7 +1089,7 @@ local function muscleWant(player: Player, character: Model, worn: { [string]: st
 	end
 	local over = if gearOn and worn.Outfit then ShopConfig.find(worn.Outfit) else nil
 	if over and meet then
-		local needed = false
+		local needed = stage ~= nil
 		for attempt = 1, 3 do
 			local celebration = CelebrationConfig.get(PlayerDataService.getCelebration(player, attempt))
 			needed = needed or (celebration ~= nil and celebration.showsOutfit == true)
@@ -1148,6 +1173,7 @@ function LifterBodyService.prepareMuscleFigure(figure: Model, build: string, bod
 	local want: MuscleWear.Want = if singlet then singletWant(singlet)
 		else { cut = "singlet", main = plain, panel = plain, piping = plain:Lerp(Color3.new(1, 1, 1), 0.5) }
 	addMuscleGear(want, worn)
+	addExtras(figure, want, worn, true)
 	-- (MuscleWear dresses only a figure in the world, and the caller puts it there next: with the fit already made the
 	--  dress ran before that and gave up, a computer lifter in no clothes at all, Studio 2026-12-15)
 	task.spawn(function()
@@ -1156,7 +1182,7 @@ function LifterBodyService.prepareMuscleFigure(figure: Model, build: string, bod
 			task.wait(0.1)
 		end
 		if figure.Parent ~= nil then
-			MuscleWear.dress(figure, want)
+			LifterBodyService.dressFigure(figure, want)
 		end
 	end)
 	return true
@@ -1336,19 +1362,55 @@ function LifterBodyService.makeAhead(player: Player, worn: { [string]: string })
 	end
 end
 
+-- What a figure of the game's wears in the gear `worn` (slot -> ShopConfig id), over a plain singlet when there is none.
+function LifterBodyService.figureWant(figure: Model, worn: { [string]: string }, plain: Color3, meet: boolean): MuscleWear.Want
+	local singlet = if worn.Singlet then ShopConfig.find(worn.Singlet) else nil
+	local want: MuscleWear.Want = if singlet then singletWant(singlet)
+		else { cut = "singlet", main = plain, panel = plain, piping = plain:Lerp(Color3.new(1, 1, 1), 0.5) }
+	addMuscleGear(want, worn)
+	addExtras(figure, want, worn, meet)
+	return want
+end
+
+-- Dresses a figure of the game's (already in the world) in `want`. Gear with modes (Brunhild's set) changes with its lift, as a
+-- player's does. False when it could not be dressed. Yields.
+function LifterBodyService.dressFigure(figure: Model, want: MuscleWear.Want): boolean
+	if not GearSkinConfig.hasModes(want.skins) then
+		return MuscleWear.dress(figure, want)
+	end
+	local function now(): MuscleWear.Want
+		return matchShirt(inMode(want, figure:GetAttribute(GearSkinConfig.ModeAttribute)))
+	end
+	figure:SetAttribute("GearHasModes", true)
+	if not MuscleWear.dress(figure, now()) then
+		return false
+	end
+	require(script.Parent:WaitForChild("GearModes") :: any).watchFigure(figure, function()
+		task.spawn(MuscleWear.dress, figure, now())
+	end)
+	task.spawn(function()
+		MuscleWear.sendAhead(figure, matchShirt(inMode(want, GearSkinConfig.AsleepMode)))
+		for _, lift in ipairs(MODE_LIFTS) do
+			MuscleWear.prepare(figure, matchShirt(inMode(want, lift)))
+		end
+	end)
+	return true
+end
+
 --[[
 	A stand-in of the player as they really are (their own body, the clothes and gear of their save), put into `holder` and dressed
 	there, while they themselves still wear the dream's body: the waking-up scene has it at once (client World/DreamScene), and the
 	body and clothes it needed are ready for regrow. Nil when it could not be made. Yields.
+	`film`: a copy for the admin's camera (Admin/FilmStudio), in the gear `worn` instead of what they wear, for "Gym" or "Meet".
 ]]
-function LifterBodyService.ownFigure(player: Player, holder: Instance): Model?
+function LifterBodyService.ownFigure(player: Player, holder: Instance, film: { worn: { [string]: string }?, stage: string }?): Model?
 	local character = player.Character
 	local build = character and character:GetAttribute(ClothesConfig.BodyAttribute .. "Build")
 	if character == nil or typeof(build) ~= "string" or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
 		return nil
 	end
-	local squat, deadlift, bench = LifterBodyService.muscleLevels(player, true)
-	local muscle = MuscleBody.templatesFor(squat, deadlift, bench, LifterBodyService.muscleClass(player, true))
+	local squat, deadlift, bench = LifterBodyService.muscleLevels(player, film == nil)
+	local muscle = MuscleBody.templatesFor(squat, deadlift, bench, LifterBodyService.muscleClass(player, film == nil))
 	if muscle == nil or player.Character ~= character or holder.Parent == nil then
 		return nil
 	end
@@ -1369,12 +1431,23 @@ function LifterBodyService.ownFigure(player: Player, holder: Instance): Model?
 	end
 	figure:SetAttribute(ClothesConfig.BareAttribute, true)
 	figure.Parent = holder
-	local want = muscleWant(player, figure, if PlayerDataService.getGearOn(player) == false then {} else PlayerDataService.getWorn(player) or {})
-	if GearSkinConfig.hasModes(want.skins) then
-		want = matchShirt(inMode(want, nil))
+	local want
+	if film then
+		-- (nothing of what the player was in the middle of comes along)
+		for name in pairs(figure:GetAttributes()) do
+			if string.find(name, "^Acted") or string.find(name, "^SetTheme") or name == "MeetLift" or name == "StationPose" or name == GearSkinConfig.ModeAttribute then
+				figure:SetAttribute(name, nil)
+			end
+		end
+		want = muscleWant(player, figure, film.worn or PlayerDataService.getWorn(player) or {}, film.stage)
+	else
+		want = muscleWant(player, figure, if PlayerDataService.getGearOn(player) == false then {} else PlayerDataService.getWorn(player) or {})
+		if GearSkinConfig.hasModes(want.skins) then
+			want = matchShirt(inMode(want, nil))
+		end
 	end
 	for _ = 1, 3 do
-		if MuscleWear.dress(figure, want) then
+		if (if film then LifterBodyService.dressFigure(figure, want) else MuscleWear.dress(figure, want)) then
 			return figure
 		elseif figure.Parent == nil then
 			return nil
