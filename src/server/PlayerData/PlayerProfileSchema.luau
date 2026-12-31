@@ -73,9 +73,10 @@ local PlayerProfileSchema = {}
 	today's playtime rewards; version 42: the gym people's jobs and the cook skips; version 47: the first day's step
 	and the battle pass (`battlePass`: a save without one gets the template's, by Reconcile); version 48: what was bought
 	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`); version 50: the second
-	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`)).
+	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`); version 51: the settings page's
+	switches (`settings.off`)).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 50
+PlayerProfileSchema.CURRENT_VERSION = 51
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -782,7 +783,8 @@ export type ProfileData = {
 	meetTechnique: { dayKey: string, raw: number },
 	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
 	-- `burntOutTold`: the coach has told them, once ever, what the day's training limit is (TutorialConfig.Lessons.BurntOut).
-	settings: { musicOff: boolean, burntOutTold: boolean },
+	-- `off` (version 51): the settings page's switches they turned off, id -> true (SettingsConfig).
+	settings: { musicOff: boolean, burntOutTold: boolean, off: { [string]: boolean } },
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -1000,7 +1002,7 @@ local template: ProfileData = {
 	spinPity = {},
 	tutorial = { step = 1, done = false },
 	meetTechnique = { dayKey = "", raw = 0 },
-	settings = { musicOff = false, burntOutTold = false },
+	settings = { musicOff = false, burntOutTold = false, off = {} },
 
 	meta = {
 		--[[
@@ -2854,6 +2856,26 @@ migrations[49] = function(data: ProfileData)
 			elseif old == 5 and entry.state == "Active" and (id == "Wukong" or id == "Brunhild") then
 				entry.progress = 0
 			end
+		end
+	end
+end
+
+--[[
+	Version 50 -> 51: the settings page (2026-12-30). Makes sure `settings.off` exists, with nothing turned off; a switch in it
+	that isn't simply `true` is dropped. The music button's own choice is not touched. REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[50] = function(data: ProfileData)
+	local settings = (data :: any).settings
+	if typeof(settings) ~= "table" then
+		settings = { musicOff = false, burntOutTold = false }
+		;(data :: any).settings = settings
+	end
+	if typeof(settings.off) ~= "table" then
+		settings.off = {}
+	end
+	for id, off in pairs(settings.off) do
+		if typeof(id) ~= "string" or off ~= true then
+			settings.off[id] = nil
 		end
 	end
 end

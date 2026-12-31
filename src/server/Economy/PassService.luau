@@ -27,6 +27,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local StoreConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("StoreConfig"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 
 export type Pass = { id: number, name: string, give: ((data: any) -> boolean)?, after: ((player: Player) -> ())? }
@@ -113,6 +114,12 @@ end
 local function tell(player: Player, key: string, owned: boolean, boughtNow: boolean)
 	if player.Parent == Players then
 		player:SetAttribute(StoreConfig.attribute(key), if owned then true else nil)
+		if owned then
+			player:SetAttribute(StoreConfig.GoldName, true)
+		end
+		if boughtNow and passes[key] then
+			GearService.announceLegendary(player, passes[key].name, "Bought")
+		end
 		for _, listener in ipairs(listeners) do
 			task.spawn(listener, player, key, boughtNow)
 		end

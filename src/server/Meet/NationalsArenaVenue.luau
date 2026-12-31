@@ -37,6 +37,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local NationalsConfig = require(ConfigFolder:WaitForChild("NationalsConfig"))
+local SettingsConfig = require(ConfigFolder:WaitForChild("SettingsConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local StateArenaConfig = require(ConfigFolder:WaitForChild("StateArenaConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
@@ -973,6 +974,7 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 	local speakers = marker(model, "AnnouncerSpeakers", at(origin, 0, -10, 30))
 	local voice = Instance.new("Sound")
 	voice.Name = "AnnouncerVoice"
+	voice:AddTag(SettingsConfig.soundTag("Voices")) -- (each player's own settings page can mute it)
 	voice.SoundId = NationalsConfig.WelcomeVoiceId
 	voice.Volume = NationalsConfig.Opening.VoiceVolume
 	voice.RollOffMode = Enum.RollOffMode.Linear

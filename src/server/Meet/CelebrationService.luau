@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
+local SettingsConfig = require(Shared:WaitForChild("Config"):WaitForChild("SettingsConfig"))
 local MuscleMoveAnimations = require(Shared:WaitForChild("Config"):WaitForChild("MuscleMoveAnimations"))
 local MoveContact = require(script.Parent:WaitForChild("MoveContact"))
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
@@ -122,6 +123,7 @@ local function playSound(figure: Model, name: string)
 	end
 	local sound = Instance.new("Sound")
 	sound.Name = "Celebration_" .. name
+	sound:AddTag(SettingsConfig.soundTag("Celebrations")) -- (each player's own settings page can mute it)
 	sound.SoundId = id :: string
 	sound.Volume = volume
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered

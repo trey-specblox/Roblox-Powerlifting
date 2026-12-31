@@ -1,0 +1,37 @@
+{
+ "models": {
+  "TitanCan_01": {
+   "about": "The gold can of Titan Fuel (build_titan_can_01.py), 7 pieces, 7,090 triangles.",
+   "file": "art/exports/TitanCan_01.glb",
+   "ids": {
+    "model": "rbxassetid://94715593499221"
+   }
+  }
+ },
+ "sounds": {
+  "Titan_Gulp": {
+   "about": "One big gulp, three times in the scene.",
+   "file": "art/sounds/titan_gulp.mp3",
+   "license": "ElevenLabs (paid plan), eleven_text_to_sound_v3, 2026-12-30",
+   "ids": {
+    "audio": "rbxassetid://72810540440218"
+   }
+  },
+  "Titan_Swell": {
+   "about": "A muscle blows up: stretch and thump.",
+   "file": "art/sounds/titan_swell.mp3",
+   "license": "ElevenLabs (paid plan), eleven_text_to_sound_v3, 2026-12-30",
+   "ids": {
+    "audio": "rbxassetid://123964235934162"
+   }
+  },
+  "Titan_AirOut": {
+   "about": "The giant deflates like a balloon.",
+   "file": "art/sounds/titan_air_out.mp3",
+   "license": "ElevenLabs (paid plan), eleven_text_to_sound_v3, 2026-12-30",
+   "ids": {
+    "audio": "rbxassetid://139643018913436"
+   }
+  }
+ }
+}

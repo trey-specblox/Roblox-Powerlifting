@@ -12,7 +12,7 @@
 		PremiumOffer.close() / isOpen()
 		PremiumOffer.price(kind, found)      found(text) once: "\u{E002} 399", or nil when Roblox doesn't say
 		PremiumOffer.celebrate(kind, view)   premium has just come on: a big moment over the screen, once nothing else is up
-		PremiumOffer.moment(picture, title, words)   that moment for anything bought (the STORE's cards use it too)
+		PremiumOffer.moment(moment, after)   that moment for anything bought (the STORE's cards use it too)
 		PremiumOffer.priceOf(id, infoType, found)    the price of any pass or product, the same way
 		PremiumOffer.window(up)              Roblox's buying window was asked for, or none came up
 
@@ -37,10 +37,13 @@ local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
 local BattlePassRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("BattlePassRemotes"))
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
+local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
+local GymRecordAnnouncer = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("GymRecordAnnouncer"))
 local make = UIFancy.make
 
 local PremiumOffer = {}
@@ -196,7 +199,7 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 	local head = make("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 124), BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = panel })
 	UIFancy.corner(head, UDim.new(0, 18))
 	make("UIGradient", { Rotation = 20, Color = ColorSequence.new(look.colour, look.deep), Parent = head })
-	make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = look.badge, ScaleType = Enum.ScaleType.Fit,
+	local belt = make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = look.badge, ScaleType = Enum.ScaleType.Fit,
 		Position = UDim2.fromOffset(20, 2), Size = UDim2.fromOffset(170, 120), Parent = head })
 	local title = UIFancy.words(head, "Title", UDim2.fromOffset(206, 14), UDim2.fromOffset(920, 60), 54, 3, WHITE, UIStyle.heading())
 	title.Text, title.TextXAlignment = product.name, Enum.TextXAlignment.Left
@@ -306,7 +309,7 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 	make("UITextSizeConstraint", { MaxTextSize = 30, Parent = atOnce })
 	local rules = UIFancy.words(panel, "Rules", UDim2.new(0, 24, 1, -100), UDim2.new(1, -440, 0, 76), 24, 0, SOFT)
 	rules.TextXAlignment, rules.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-	local plain = string.format("You keep every free reward too. For Season %d only, each reward at its level. Crates are random: a Golden Crate gives a Christmas legendary %s of the time, a free Winter Crate %s.",
+	local plain = string.format("You keep every free reward too. For Season %d only, each reward at its level. Crates are random: a Golden Crate gives a Christmas MYTHIC %s of the time, a free Winter Crate %s.",
 		BattlePassConfig.Season.number, PlateDesignConfig.percent(PlateDesignConfig.ownOdds(goldCrate)),
 		PlateDesignConfig.percent(PlateDesignConfig.ownOdds(freeCrate)))
 	rules.Text = plain
@@ -383,66 +386,58 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 	local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 	local full = math.clamp(math.min((space.X - 24) / W, (space.Y - 24) / H), 0.3, 1.15)
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local clear = UIPhone.besideRobloxButtons(W, H, full)
+	if clear > 20 then -- (a phone: the words start after Roblox's buttons, which cover the belt's place)
+		belt.Visible = false
+		local left = math.max(206, clear)
+		title.Position, title.Size = UDim2.fromOffset(left, 14), UDim2.fromOffset(1126 - left, 60)
+		when.Position, when.Size = UDim2.fromOffset(left + 2, 76), UDim2.fromOffset(1126 - left, 34)
+	end
 	scale.Scale = full * 0.85
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = full }):Play()
 	UIMotion.stagger(tiles, 0.04, 0.7)
 end
 
 --[[
-	PREMIUM UNLOCKED: the belt lands big in the middle with the crowd's cheer, then clears away by itself. It waits for a
-	lift, a talk or a scene to end, and for Roblox's window to be closed: it would play behind it (a purchase that came through late can arrive at any moment).
+	IT IS YOURS (UI/BigMoment; bigger since 2026-12-30: "like buying a gamepass, give them the feeling that buying stuff makes them
+	different"): their own lifter flexes, the word slams in, and strips say what they have now. It waits for a lift, a talk, a scene or
+	Roblox's own window to end: it would play behind it (a purchase that came through late can arrive at any moment).
 ]]
 function PremiumOffer.celebrate(kind: string, view: View)
 	PremiumOffer.close()
-	local text = if view.waiting == 0 then "Every level you reach opens its reward"
-		elseif view.waiting == 1 then "1 reward to claim" else string.format("%d rewards to claim", view.waiting)
-	local crates = BattlePassConfig.Products[kind].crates
-	if crates > 0 then
-		text ..= if view.owed > 0 then "  ·  your crates come when your INVENTORY has room"
-			else string.format("  ·  %d Golden Crates in your INVENTORY", crates)
+	local product = BattlePassConfig.Products[kind]
+	local has: { string } = {}
+	if product.levels > 0 then
+		table.insert(has, string.format("%d LEVELS", product.levels))
+	elseif view.waiting > 0 then
+		table.insert(has, if view.waiting == 1 then "1 REWARD TO CLAIM" else string.format("%d REWARDS TO CLAIM", view.waiting))
+	else
+		table.insert(has, "A REWARD EVERY LEVEL")
 	end
-	PremiumOffer.moment((LOOKS[kind] or LOOKS.Premium).badge, "PREMIUM UNLOCKED!", text)
+	if product.crates > 0 then
+		table.insert(has, string.format("%d GOLDEN CRATES", product.crates))
+	end
+	table.insert(has, "GOLD NAME")
+	PremiumOffer.moment({ style = "Premium", word = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", name = table.concat(has, "  +  "),
+		colour = (LOOKS[kind] or LOOKS.Premium).colour, show = kind },
+		if product.crates > 0 and view.owed > 0 then "Your Golden Crates come when your INVENTORY has room." elseif view.waiting > 0 then "Open the PASS to claim your premium rewards." else nil)
 end
 
-function PremiumOffer.moment(picture: string, name: string, text: string)
+-- `after`: what to do with it, a quiet line at the top once the moment is over.
+function PremiumOffer.moment(moment: BigMoment.Moment, after: string?)
 	task.spawn(function()
-		while MenuKeys.screenBusy() or (windowSince ~= nil and os.clock() - windowSince < WINDOW_AT_MOST) do
+		local function inTheWay(): boolean
+			local camera = Workspace.CurrentCamera
+			return MenuKeys.screenBusy() or (camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
+				or (windowSince ~= nil and os.clock() - windowSince < WINDOW_AT_MOST)
+		end
+		while inTheWay() do
 			task.wait(0.5)
 		end
-		local screen = make("ScreenGui", { Name = "PremiumMoment", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 210,
-			ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
-		local shade = make("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(), BackgroundTransparency = 1, BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1), Parent = screen })
-		local middle = make("Frame", { Name = "Middle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48),
-			Size = UDim2.fromOffset(1000, 560), Parent = screen })
-		local scale = make("UIScale", { Parent = middle })
-		local belt = make("ImageLabel", { Name = "Belt", BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit,
-			AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(560, 350), Parent = middle })
-		local title = UIFancy.words(middle, "Title", UDim2.fromOffset(0, 352), UDim2.new(1, 0, 0, 100), 84, 5, YELLOW, UIStyle.heading())
-		title.Text, title.TextScaled = name, true
-		make("UITextSizeConstraint", { MaxTextSize = 84, Parent = title })
-		local words = UIFancy.words(middle, "Words", UDim2.fromOffset(0, 454), UDim2.new(1, 0, 0, 50), 38, 3, WHITE)
-		words.Text = text
-		local camera = Workspace.CurrentCamera
-		local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
-		local full = math.clamp(math.min(space.X / 1100, space.Y / 640), 0.3, 1.3)
-		scale.Scale = full * 1.7
-		screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		play(GearStatsConfig.Sounds.Big, 0.9)
-		play(MeetSoundConfig.Cues.CrowdCheer.id, 0.5)
-		TweenService:Create(shade, TweenInfo.new(0.2), { BackgroundTransparency = 0.3 }):Play()
-		TweenService:Create(scale, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Scale = full }):Play()
-		task.wait(0.35)
-		UIMotion.sparkle(belt, UDim2.fromScale(0.5, 0.5), 10, YELLOW)
-		task.wait(0.5)
-		UIMotion.sparkle(title, UDim2.fromScale(0.3, 0.4), 6, WHITE)
-		UIMotion.sparkle(title, UDim2.fromScale(0.7, 0.4), 6, WHITE)
-		task.wait(1.9)
-		TweenService:Create(shade, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-		local out = TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Scale = 0.01 })
-		out:Play()
-		out.Completed:Wait()
-		screen:Destroy()
+		BigMoment.play(moment)
+		if after then
+			GymRecordAnnouncer.note(after)
+		end
 	end)
 end
 

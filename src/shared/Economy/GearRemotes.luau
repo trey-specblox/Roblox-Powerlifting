@@ -52,6 +52,9 @@ export type SuitDropNews = {
 	suitName: string,
 	-- A Legendary out of a crate, not a suit at a meet (GAME_DESIGN §40.3).
 	crate: boolean?,
+	-- What else happened to them, told the same way: "Mythic" out of a crate, "Luck" (a MYTHIC spin of the wheel: suitName is
+	-- "7x") or "Bought" (a pass or Titan Fuel). User 2026-12-30.
+	kind: string?,
 }
 
 export type GearView = {

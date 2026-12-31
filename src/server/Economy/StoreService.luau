@@ -32,7 +32,10 @@ local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataServi
 local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperations"))
 local PurchaseOperations = require(PlayerDataFolder:WaitForChild("PurchaseOperations"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
+local PurchaseShow = require(script.Parent:WaitForChild("PurchaseShow"))
+local TitanBody = require(script.Parent:WaitForChild("TitanBody"))
 local ReceiptService = require(script.Parent:WaitForChild("ReceiptService"))
+local GearService = require(script.Parent:WaitForChild("GearService"))
 local RareStrongman = require(ServerRoot:WaitForChild("World"):WaitForChild("RareStrongman"))
 
 local StoreService = {}
@@ -91,12 +94,18 @@ local function viewFor(player: Player): StoreRemotes.View
 	while waiting > 0 and os.clock() - since < 10 do
 		task.wait()
 	end
+	if view.TitanFuel == "Owned" and player.Parent == Players then
+		player:SetAttribute(StoreConfig.GoldName, true) -- (no pass: PassService can't know)
+	end
 	return view
 end
 
 local function tell(player: Player, bought: string?)
 	local set = remotes
 	if set and player.Parent == Players then
+		if bought then
+			PurchaseShow.grant(player, bought)
+		end
 		set.changed:FireClient(player, viewFor(player), bought)
 	end
 end
@@ -113,7 +122,10 @@ local function buy(player: Player, key: any): string
 		return if PassService.prompt(player, item.key) then "Prompted" else "NoAnswer"
 	elseif not RareStrongman.isNear(player) then
 		return "TooFar"
-	elseif testSale() then
+	end
+	-- (the giant they become when they drink it takes some seconds to make: begun while Roblox asks them)
+	TitanBody.prepare(player)
+	if testSale() then
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_TITAN_ID, PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 		return "Prompted"
 	end
@@ -151,6 +163,7 @@ function StoreService.start()
 				give = PurchaseOperations.giveTitan,
 				after = function(player: Player)
 					tell(player, item.key)
+					GearService.announceLegendary(player, item.name, "Bought")
 				end,
 			}
 			ReceiptService.sell(item.id, sold)
@@ -165,6 +178,7 @@ function StoreService.start()
 		end
 	end)
 
+	PurchaseShow.start()
 	local set = StoreRemotes.createOnServer(ReplicatedStorage)
 	remotes = set
 	local function mayAsk(player: Player): boolean

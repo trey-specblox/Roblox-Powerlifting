@@ -514,6 +514,21 @@ CelebrationConfig.SetList = {
 	},
 } :: { Celebration }
 
+-- What a buyer's own body does when premium or Titan Fuel is theirs (server Economy/PurchaseShow, client Meet/ShowMoves). Nobody can win
+-- or equip these: they are in no list and not in byId, only `get` knows them.
+CelebrationConfig.Shows = {
+	TheGoldBelt = {
+		id = "TheGoldBelt", name = "The Gold Belt", rarity = "Legendary", seconds = 6.6, kind = "Standing", animationId = "", acted = "TheGoldBelt",
+		source = "Premium", description = "", events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 246, 228), key = Color3.fromRGB(255, 214, 140), haze = 0.05 } },
+	},
+	TheTitanFuel = {
+		id = "TheTitanFuel", name = "Titan Fuel", rarity = "Legendary", seconds = 9.8, kind = "Standing", animationId = "", acted = "TheTitanFuel",
+		source = "Titan Fuel", description = "", events = {}, fx = {},
+		cinematic = { shots = { { at = 0, shot = "Acted" } }, look = { tint = Color3.fromRGB(255, 240, 222), key = Color3.fromRGB(255, 190, 110), haze = 0.05 } },
+	},
+} :: { [string]: Celebration }
+
 CelebrationConfig.byId = {} :: { [string]: Celebration }
 for _, celebration in ipairs(CelebrationConfig.List) do
 	CelebrationConfig.byId[celebration.id] = celebration
@@ -574,7 +589,7 @@ end
 
 -- A celebration or a miss reaction by id (what plays on a body), or nil.
 function CelebrationConfig.get(id: string): Celebration?
-	return CelebrationConfig.byId[id] or CelebrationConfig.missById[id]
+	return CelebrationConfig.byId[id] or CelebrationConfig.missById[id] or CelebrationConfig.Shows[id]
 end
 
 --[[

@@ -16,7 +16,7 @@
 	Nothing in this room is ever bet (Roblox bans simulated gambling): the wheel is a free daily spin and the cow's
 	games are skill games (LuckService).
 
-	Each wedge is painted in its band's colour with the band written on it ("4-10x", LuckConfig.Wedges), so the wheel
+	Each wedge is painted in its band's colour with the band written on it ("3.1-10x", LuckConfig.Wedges), so the wheel
 	shows the real odds: a band's chance is its share of the 20 wedges.
 
 	PERFORMANCE: 40 wedge parts of 2 shared meshes (1,280 triangles) with 20 small text screens, and the cow's 20
@@ -96,7 +96,7 @@ end
 	faces.
 ]]
 local LABEL_PIXELS_PER_STUD = 50
-local LABEL_AT = 1.05 -- studs from the wedge's middle toward the rim
+local LABEL_AT = 0.9 -- studs from the wedge's middle toward the rim
 local function dress(wedge: Model, index: number, outward: Vector3, front: Vector3)
 	local prize = LuckConfig.wedgePrize(index)
 	local face = wedge:FindFirstChild("WcWheelWedge_Face", true)
@@ -128,7 +128,7 @@ local function dress(wedge: Model, index: number, outward: Vector3, front: Vecto
 	label.Size = UDim2.fromOffset(130, 46)
 	label.Rotation = along - 90 -- (reads from the hub out to the rim)
 	label.BackgroundTransparency = 1
-	label.Text = LuckConfig.bandShort(prize) -- ("4-10x": the band; the exact result is drawn when the wheel stops)
+	label.Text = LuckConfig.bandShort(prize) -- ("3.1-10x": the band; the exact result is drawn when the wheel stops)
 	label.TextColor3 = prize.ink
 	label.TextScaled = true
 	label.FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold)

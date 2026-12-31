@@ -29,6 +29,7 @@ local StationAnimationConfig = require(Config:WaitForChild("StationAnimationConf
 local WorldFolder = script.Parent.Parent:WaitForChild("World")
 local SceneFigure = require(WorldFolder:WaitForChild("SceneFigure"))
 local Tools = require(WorldFolder:WaitForChild("SceneTools"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local V = Vector3.new
 local rgb = Color3.fromRGB
@@ -166,6 +167,7 @@ local function LampFail(context: any): any
 		end
 		played[which] = true
 		local made = Instance.new("Sound")
+		PlayerSettings.put(made, "Celebrations")
 		made.SoundId = id
 		made.Volume = CelebrationConfig.SoundtrackVolume * 0.9
 		made.RollOffMode = Enum.RollOffMode.InverseTapered

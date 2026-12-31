@@ -27,6 +27,8 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
@@ -34,6 +36,7 @@ local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfi
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
+local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 
 local LuckService = {}
@@ -48,6 +51,7 @@ type Game = { final: number, earliest: number, latest: number }
 
 local started = false
 local random = Random.new()
+local NEWS_AFTER_SECONDS = 9
 local lastAsked: { [Player]: number } = {}
 local games: { [Player]: Game } = {}
 
@@ -103,14 +107,23 @@ function LuckService.start()
 			return { outcome = "TooFar", view = PlayerDataService.getLuck(player) }
 		end
 		-- Every wedge is as likely as any other: a band's chance is its wedges / WedgeCount, as the wheel shows. Then
-		-- one of the band's results, each as likely as the next.
+		-- one of the band's results, by its shares (5x to 10x are MYTHIC, far rarer than the rest).
 		local wedge = random:NextInteger(1, LuckConfig.WedgeCount)
 		local band = LuckConfig.wedgePrize(wedge)
 		local rolled = if band then LuckConfig.rollIn(band, random) else 1
+		-- STUDIO TEST ONLY: workspace StudioLuckSpin = the multiplier the gold wedge gives.
+		local forced = if RunService:IsStudio() then Workspace:GetAttribute("StudioLuckSpin") else nil
+		if typeof(forced) == "number" then
+			wedge, rolled = table.find(LuckConfig.Wedges, "top") or 1, forced
+		end
 		local outcome, multiplier, free = PlayerDataService.spinLuckWheel(player, wedge, rolled)
 		local view = publish(player)
 		if outcome ~= "Spun" then
 			return { outcome = outcome or "Rejected", view = view }
+		end
+		if typeof(multiplier) == "number" and LuckConfig.isMythic(multiplier) then
+			-- (once the wheel has stopped on their screen, or it would tell it before they see it)
+			task.delay(NEWS_AFTER_SECONDS, GearService.announceLegendary, player, LuckConfig.multiplierText(multiplier), "Luck")
 		end
 		return { outcome = "Spun", wedge = wedge, multiplier = multiplier, free = free, view = view }
 	end

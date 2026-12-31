@@ -24,6 +24,7 @@ local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("Tutor
 
 local KitchenScene = require(script.Parent:WaitForChild("KitchenScene"))
 local PromptController = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PromptController"))
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local KitchenWelcome = {}
 
@@ -48,6 +49,7 @@ local function greet()
 	end
 	local voice = Instance.new("Sound")
 	voice.Name = "ChefWelcome"
+	PlayerSettings.put(voice, "Voices")
 	voice.SoundId = KitchenConfig.Sounds.ChefWelcome
 	voice.Volume = 1
 	voice.RollOffMinDistance = 45 -- (full voice from the door, 26 studs away; fades past that)

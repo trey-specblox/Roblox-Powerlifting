@@ -214,6 +214,8 @@ TrainingStationService.start()
 
 -- The music button's choice, kept with the save.
 require(PlayerDataFolder:WaitForChild("MusicSettingService")).start()
+-- The settings page's switches, kept with the save.
+require(PlayerDataFolder:WaitForChild("SettingsService")).start()
 
 -- A brand-new player's first day (GAME_DESIGN §52): after the racks and practice it uses.
 require(WorldFolder:WaitForChild("TutorialService")).start()

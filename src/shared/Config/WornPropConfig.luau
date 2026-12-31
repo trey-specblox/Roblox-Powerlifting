@@ -64,6 +64,7 @@ local TRAINING = 94874543204973 -- art/blender/TrainingProps_01.blend, art/scrip
 local BEDROOM = 129952942944182 -- art/blender/DreamBedroom_01.blend, art/scripts/build_dream_bedroom_01.py
 local OFFICE = 80214398201395 -- art/blender/OwnerOffice_01.blend, art/scripts/build_owner_office_01.py
 local SANTA = 132361568206698 -- art/blender/SantaHat_01.blend, art/scripts/build_santa_hat_01.py
+local TITAN = 94715593499221 -- art/blender/TitanCan_01.blend, art/scripts/build_titan_can_01.py
 local HIVE = 104762738718896 -- art/blender/HiveProps_01.blend, art/scripts/build_hive_props_01.py
 
 local WOOD = Enum.Material.SmoothPlastic
@@ -192,6 +193,8 @@ WornPropConfig.Props = {
 	KingAura = { asset = KING, turned = true, at = Vector3.new(70, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Outer = Enum.Material.Neon, Inner = Enum.Material.Neon } },
 	KingRing = { asset = KING, turned = true, at = Vector3.new(80, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Crest = Enum.Material.Neon } },
 	CloudCurl = { asset = KING, turned = true, at = Vector3.new(90, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Cloud = CLOTH } },
+	-- (Titan Fuel's can, coloured in server Economy/SetSceneProps)
+	TitanCan = { asset = TITAN, at = Vector3.new(0, 0, 0), place = "Scene", scale = 1, tuck = false, materials = { Fuel = Enum.Material.Neon } },
 	-- (the Santa set, out of the Winter Crate)
 	SantaHat = { asset = SANTA, turned = true, at = Vector3.new(0, 0, 0), place = "HeadTop", scale = 0.86, tuck = false,
 		materials = { Velvet = CLOTH, Fur = CLOTH, Pom = CLOTH } },

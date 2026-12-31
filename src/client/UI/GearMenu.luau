@@ -30,6 +30,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ConfigFolder = Shared:WaitForChild("Config")
 local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
+local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
 local WornGearConfig = require(ConfigFolder:WaitForChild("WornGearConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local GearRemotes = require(EconomyFolder:WaitForChild("GearRemotes"))
@@ -287,14 +288,16 @@ function GearMenu.start()
 				local piece = entry.piece
 				local rarity = GearStats.rarity(piece.rarity)
 				local look = ShopConfig.find(piece.look)
+				local mythic = PlateDesignConfig.sectionOfGear(piece.look)
 				if rarity and look then
+					local colour = if mythic then mythic.colour else rarity.colour
 					local isWorn = entry.id == wornPieceId
 					local card = UIStyle.frame(strip, "Piece_" .. entry.id,
 						UDim2.fromOffset(2 + count * (CARD_WIDTH + CARD_GAP), 2), UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT), C.navyDeep)
-					UIStyle.stroke(card, rarity.colour, if isWorn then 3 else 2, 0)
+					UIStyle.stroke(card, colour, if isWorn then 3 else 2, 0)
 					GearPreview.build(card, look, UDim2.fromOffset(4, 4), UDim2.new(1, -8, 0, PREVIEW_HEIGHT))
 					local name = UIStyle.text(card, "Name", UDim2.fromOffset(6, PREVIEW_HEIGHT + 6), UDim2.new(1, -12, 0, 18),
-						SIZES.small, rarity.colour, UIStyle.heading())
+						SIZES.small, colour, UIStyle.heading())
 					name.Text = GearStats.pieceName(piece)
 					name.TextScaled = true
 					local stats = UIStyle.text(card, "Stats", UDim2.fromOffset(6, PREVIEW_HEIGHT + 25), UDim2.new(1, -12, 0, 14),

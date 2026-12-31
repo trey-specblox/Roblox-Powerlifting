@@ -1,0 +1,51 @@
+--!strict
+--[[
+	SettingsConfig
+	Shared / Config
+
+	THE SETTINGS PAGE (user 2026-12-30: "add settings so players can actually customize their thing like if they want to toggle
+	skip on or off, music n if they want to mute certain things like celebration song or whatever"): every switch on it, in
+	order. Everything starts ON; what is saved is only what a player turned OFF (PlayerProfileSchema `settings.off`, server
+	SettingsService). MUSIC is the note button's own choice (MusicConfig), the same one on both.
+
+	Each switch only changes what THIS player sees and hears. To add one: a row here, then ask PlayerSettings.isOff(id) or give
+	its sounds to PlayerSettings.put(sound, id) (client World/PlayerSettings). An id is saved: never rename or reuse one.
+]]
+
+local SettingsConfig = {}
+
+-- `pass`: it does something only for who has that game pass (StoreConfig).
+export type Setting = { id: string, name: string, text: string, pass: string?, needs: string? }
+
+SettingsConfig.List = {
+	{ id = "Skip", name = "SKIP OPENINGS", text = "Crates and spins show what you won at once", pass = "SkipSpin", needs = "Comes with SKIP SPIN in the STORE" },
+	{ id = "Music", name = "MUSIC", text = "The songs in the gym, outside and at meets" },
+	{ id = "SetSongs", name = "THEME SONGS", text = "The song that plays while someone wears a full anime set" },
+	{ id = "Celebrations", name = "CELEBRATION SONGS", text = "Celebrations, fails, walk-outs and emotes" },
+	{ id = "Voices", name = "VOICES", text = "Coaches, the announcer and people in the gym" },
+	{ id = "Crowd", name = "CROWD", text = "Cheers and chants. You always hear the referee" },
+} :: { Setting }
+
+SettingsConfig.RemoteName = "PlayerSettings"
+
+-- On the Player: true while that switch is OFF.
+function SettingsConfig.attribute(id: string): string
+	return "SettingOff" .. id
+end
+
+-- A sound the SERVER makes says with this tag which switch it belongs to.
+function SettingsConfig.soundTag(id: string): string
+	return "SettingSound" .. id
+end
+
+-- Whether `id` is a switch kept in `settings.off`. Safe with anything a client or a save holds.
+function SettingsConfig.isKept(id: any): boolean
+	for _, setting in ipairs(SettingsConfig.List) do
+		if setting.id == id and id ~= "Music" then
+			return true
+		end
+	end
+	return false
+end
+
+return SettingsConfig

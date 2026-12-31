@@ -23,6 +23,7 @@ local SoundService = game:GetService("SoundService")
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local StateArenaConfig = require(ConfigFolder:WaitForChild("StateArenaConfig"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local MeetCallerVoice = {}
 
@@ -41,6 +42,9 @@ end
 
 local function speak(text: string)
 	stopSpeaking()
+	if PlayerSettings.isOff("Voices") then
+		return
+	end
 	local voice = Instance.new("AudioTextToSpeech")
 	voice.Name = "CallerVoice"
 	voice.Text = text

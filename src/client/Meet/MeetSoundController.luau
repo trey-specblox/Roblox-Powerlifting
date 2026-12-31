@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local LiftWorldFx = require(script.Parent:WaitForChild("LiftWorldFx"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local MeetSoundController = {}
 
@@ -72,7 +73,8 @@ local function makeCues(group: SoundGroup)
 				sound.RollOffMode = Enum.RollOffMode.InverseTapered
 				sound.RollOffMinDistance = config.near
 				sound.RollOffMaxDistance = config.far
-				sound.SoundGroup = group
+				-- (the people watching have their own switch on the settings page; the bar and the referee always play)
+				sound.SoundGroup = if string.find(name, "Crowd") or string.find(name, SHOUT_WORD) then PlayerSettings.group("Crowd") else group
 				sound.Parent = attachment
 				table.insert(state.voices, { sound = sound, attachment = attachment, ownPlatform = false })
 				table.insert(toLoad, sound)
@@ -259,7 +261,7 @@ local function runBackgrounds(group: SoundGroup)
 			sound.SoundId = background.id
 			sound.Looped = true
 			sound.Volume = 0
-			sound.SoundGroup = group
+			PlayerSettings.put(sound, "Crowd")
 			sound.Parent = SoundService
 			sounds[background.id] = sound
 			table.insert(toLoad, sound)

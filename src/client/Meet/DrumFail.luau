@@ -29,6 +29,7 @@ local WorldFolder = script.Parent.Parent:WaitForChild("World")
 local SceneFigure = require(WorldFolder:WaitForChild("SceneFigure"))
 local Tools = require(WorldFolder:WaitForChild("SceneTools"))
 local DrumKit = require(script.Parent:WaitForChild("DrumKit"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local V = Vector3.new
 local UP = Vector3.yAxis
@@ -97,6 +98,7 @@ local function HoopFail(context: any): any
 		local id = SOUNDS[which]
 		if id then
 			local made = Instance.new("Sound")
+			PlayerSettings.put(made, "Celebrations")
 			made.SoundId = id
 			made.Volume = CelebrationConfig.SoundtrackVolume * 0.9
 			made.RollOffMode = Enum.RollOffMode.InverseTapered

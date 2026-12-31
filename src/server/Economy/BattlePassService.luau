@@ -49,6 +49,7 @@ local ReceiptService = require(script.Parent:WaitForChild("ReceiptService"))
 local PolicyCheck = require(script.Parent:WaitForChild("PolicyCheck"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService"))
+local PurchaseShow = require(script.Parent:WaitForChild("PurchaseShow"))
 local RankService = require(PlayerDataFolder:WaitForChild("RankService"))
 local TrainingStationService = require(ServerRoot:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 local CardioMachineService = require(ServerRoot:WaitForChild("World"):WaitForChild("CardioMachineService"))
@@ -301,6 +302,9 @@ local function bought(player: Player, kind: string)
 	end)
 	local after = viewFor(player)
 	if before and after then
+		if after.premium and not before.premium then
+			PurchaseShow.grant(player, kind)
+		end
 		tell(player, { gained = after.xp - before.xp, before = before.level + before.bonus, after = after.level + after.bonus,
 			bought = if after.premium and not before.premium then kind else "Kept" })
 	end

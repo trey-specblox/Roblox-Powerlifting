@@ -29,6 +29,7 @@ local LoadoutConfig = require(Config:WaitForChild("LoadoutConfig"))
 local StoreRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("StoreRemotes"))
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
@@ -253,6 +254,8 @@ function StoreOffer.open(item: StoreConfig.Item, state: string)
 	local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 	local full = math.clamp(math.min((space.X - 24) / W, (space.Y - 24) / H), 0.3, 1.15)
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local left = math.max(28, UIPhone.besideRobloxButtons(W, H, full))
+	title.Position, title.Size = UDim2.fromOffset(left, 16), UDim2.fromOffset(1108 - left, 68)
 	scale.Scale = full * 0.85
 	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = full }):Play()
 	UIMotion.stagger(tiles, 0.06, 0.7)
@@ -267,7 +270,11 @@ function StoreOffer.bought(key: string)
 	if shown == item then
 		StoreOffer.close()
 	end
-	PremiumOffer.moment(item.picture, item.name .. "!", item.thanks)
+	local scene = StoreConfig.Shows[key]
+	local word = string.gsub(item.name, "^DLC %d+: ", "")
+	PremiumOffer.moment({ style = if scene then scene.style else key, word = word, colour = item.colour,
+		name = (if item.person then "3 NEW MOVES  +  A QUEST LINE" else string.upper(item.short)) .. "  +  GOLD NAME",
+		show = if scene then key else nil, flex = StoreConfig.Flexes[key] }, item.thanks)
 end
 
 MenuKeys.onCloseMenus(StoreOffer.close)

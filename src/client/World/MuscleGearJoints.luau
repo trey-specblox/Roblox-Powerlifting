@@ -22,6 +22,8 @@ local HALF_OF = "MuscleGearHalfOf"
 local PUSH = "MuscleGearPush"
 local SHARE = "MuscleGearTurnShare" -- (how much of the turn: 0.5 when not set; knee sleeves add 0.25 and 0.75)
 local PUSH_RANGE = "MuscleGearPushRange"
+-- (a body whose pieces are given another size while it is looked at, Meet/BodySwell: where the helper sits now)
+local AT = "MuscleGearAt"
 local FAR = 220
 
 local MuscleGearJoints = {}
@@ -45,7 +47,10 @@ local function resolve(bone: Bone): boolean
 	local of = if body and typeof(name) == "string" then body:FindFirstChild(name) else nil
 	if home and home:IsA("BasePart") and of and of:IsA("BasePart") then
 		local helper: Helper = { home = home, of = of, at = bone.CFrame.Position, share = 0.5, push = nil, range = nil, last = nil }
+		local first = helper.at
 		local function read()
+			local at = bone:GetAttribute(AT)
+			helper.at = if typeof(at) == "Vector3" then at else first
 			local share, push, range = bone:GetAttribute(SHARE), bone:GetAttribute(PUSH), bone:GetAttribute(PUSH_RANGE)
 			helper.share = if typeof(share) == "number" then share else 0.5
 			local pushes = typeof(push) == "Vector3" and typeof(range) == "Vector2" and range.Y > range.X

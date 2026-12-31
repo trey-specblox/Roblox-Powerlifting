@@ -560,6 +560,19 @@ function PlayerDataService.setMusicOff(player: Player, off: boolean): boolean
 	end)
 end
 
+-- The settings page's switches they turned off, id -> true (SettingsService, which checks the id first).
+function PlayerDataService.settingsOff(player: Player): { [string]: boolean }
+	local data = activeData(player, "settingsOff")
+	local settings = data and (data :: any).settings
+	return if typeof(settings) == "table" and typeof(settings.off) == "table" then table.clone(settings.off) else {}
+end
+
+function PlayerDataService.setSettingOff(player: Player, id: string, off: boolean): boolean
+	return PlayerDataService.update(player, function(data)
+		(data :: any).settings.off[id] = if off then true else nil
+	end)
+end
+
 -- True once ever per player: the coach has yet to tell them about the day's training limit, and now does.
 function PlayerDataService.tellBurntOut(player: Player): boolean
 	local data = activeData(player, "tellBurntOut")

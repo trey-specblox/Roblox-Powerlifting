@@ -83,7 +83,9 @@ task.spawn(require(UIFolder:WaitForChild("RanksMenu")).start)
 task.spawn(require(UIFolder:WaitForChild("BattlePassMenu")).start)
 -- The STORE button and screen: premium, game passes (StoreConfig). It only asks; the server checks, Roblox takes the money.
 task.spawn(require(UIFolder:WaitForChild("StoreMenu")).start)
+task.spawn(require(UIFolder:WaitForChild("SettingsMenu")).start)
 task.spawn(require(UIFolder:WaitForChild("RankNameTags")).start)
+task.spawn(require(UIFolder:WaitForChild("GoldName")).start)
 
 -- MY GEAR (the GEAR tab): put on and take off owned gear. It only asks; the server checks and dresses.
 -- THE INVENTORY (GAME_DESIGN §42, user 2026-11-24): replaces MY GEAR (GearMenu, retired, no longer started): gear,

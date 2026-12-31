@@ -23,13 +23,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local ConfigFolder = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local MeetSoundConfig = require(ConfigFolder:WaitForChild("MeetSoundConfig"))
 local MeetSoundController = require(script.Parent:WaitForChild("MeetSoundController"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CelebrationCheer = {}
 
@@ -68,7 +68,6 @@ local function make()
 	at.Name = "CelebrationCheer"
 	at.Parent = Workspace.Terrain
 	attachment = at
-	local group = SoundService:FindFirstChild("MeetSounds")
 	for index = 1, 2 do
 		local sound = Instance.new("Sound")
 		sound.Name = "CelebrationCheer" .. index
@@ -77,9 +76,7 @@ local function make()
 		sound.RollOffMode = Enum.RollOffMode.InverseTapered
 		sound.RollOffMinDistance = cue.near
 		sound.RollOffMaxDistance = cue.far
-		if group and group:IsA("SoundGroup") then
-			sound.SoundGroup = group
-		end
+		PlayerSettings.put(sound, "Crowd")
 		sound.Parent = at
 		table.insert(voices, { sound = sound, startedAt = -math.huge })
 	end

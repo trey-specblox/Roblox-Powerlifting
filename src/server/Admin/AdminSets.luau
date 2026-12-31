@@ -158,7 +158,7 @@ local function wear(player: Player, look: ShopConfig.Item): boolean
 			break
 		end
 	end
-	id = id or PlayerDataService.grantPiece(player, { slot = slot, rarity = if look.set then "Legendary" else "Epic", look = look.id })
+	id = id or PlayerDataService.grantPiece(player, { slot = slot, rarity = look.onlyRarity or "Epic", look = look.id })
 	return id ~= nil and PlayerDataService.setWornPiece(player, id) ~= nil
 end
 

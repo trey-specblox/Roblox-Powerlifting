@@ -324,11 +324,12 @@ function GearService.giveSuit(player: Player, suitId: string, announce: boolean)
 end
 
 -- One quiet line to everyone else: this player unboxed a Legendary (GAME_DESIGN §40.3). SERVER-ONLY, after it was saved.
-function GearService.announceLegendary(player: Player, itemName: string)
+-- `kind`: something else than a Legendary (GearRemotes.SuitDropNews).
+function GearService.announceLegendary(player: Player, itemName: string, kind: string?)
 	if remotesSet == nil or itemName == "" then
 		return
 	end
-	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = itemName, crate = true }
+	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = itemName, crate = kind == nil or kind == "Mythic", kind = kind }
 	for _, other in ipairs(Players:GetPlayers()) do
 		if other ~= player then
 			remotesSet.suitDropped:FireClient(other, news)

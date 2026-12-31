@@ -91,6 +91,9 @@ local NOTICE_BASE_SECONDS, NOTICE_LETTERS_PER_SECOND, NOTICE_MIN_SECONDS, NOTICE
 local LEVEL_COLOURS: { [string]: string } = { GYM = "#FACE24", NATIONAL = "#4692FF", WORLD = "#E22E38" }
 local LIFT_COLOURS: { [string]: string } = { Squat = "#FACE24", Bench = "#FF6A72", Deadlift = "#6FB0FF", Total = "#FFFFFF" }
 
+-- (LuckConfig.Mythic and the season crates' MYTHIC, a little lighter to be read as text)
+local MYTHIC_COLOUR = "#FF4668"
+
 local started = false
 -- Shows a notice, once the lines exist (start); one that came before that waits here.
 local showNote: ((text: string) -> ())? = nil
@@ -453,7 +456,17 @@ function GymRecordAnnouncer.start()
 			if typeof(news) ~= "table" or typeof(news.name) ~= "string" or typeof(news.suitName) ~= "string" then
 				return
 			end
-			if news.crate then
+			if news.kind == "Mythic" then
+				show(string.format("%s unboxed %s, %s!", coloured(news.name, "#FACE24"), coloured(news.suitName, "#FFFFFF"), coloured("MYTHIC", MYTHIC_COLOUR)), RECORD_SECONDS, nil)
+				sayInChat(string.format("%s unboxed %s, MYTHIC!", news.name, news.suitName))
+				return
+			elseif news.kind == "Luck" then
+				show(string.format("%s spun %s on the wheel!", coloured(news.name, "#FACE24"), coloured(news.suitName .. " MYTHIC LUCK", MYTHIC_COLOUR)), RECORD_SECONDS, nil)
+				return
+			elseif news.kind == "Bought" then
+				show(string.format("%s got %s!", coloured(news.name, "#FACE24"), coloured(news.suitName, "#FFD02E")), RECORD_SECONDS, nil)
+				return
+			elseif news.crate then
 				show(string.format("%s unboxed %s, LEGENDARY!", coloured(news.name, "#FACE24"), coloured(news.suitName, "#FF7616")), RECORD_SECONDS, nil)
 				return
 			end

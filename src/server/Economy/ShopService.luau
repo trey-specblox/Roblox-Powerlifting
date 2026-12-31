@@ -135,8 +135,7 @@ local function openCrateItem(player: Player, itemId: any): (boolean, string, str
 		local pick = if RunService:IsStudio() then Workspace:GetAttribute("StudioSeasonPick") else nil
 		local prize, opened, full = PlayerDataService.openPlateCrate(player, itemId, if typeof(pick) == "number" then pick else crateRandom:NextNumber(),
 			function(rarity: string)
-				local from = GearStatsConfig.Crates[crateRandom:NextInteger(1, #GearStatsConfig.Crates)]
-				return GearStats.roll(crateRandom, from, 1, rarity)
+				return GearStats.rollAny(crateRandom, rarity)
 			end)
 		if full then
 			return false, string.format("Your gear is full (%d pieces). Scrap some first.", GearStatsConfig.MaxPieces), nil, nil, nil
@@ -147,7 +146,7 @@ local function openCrateItem(player: Player, itemId: any): (boolean, string, str
 		if design and not prize.again then
 			-- (its own screen plays the factory with it: the model is on its way before that starts)
 			StationVisuals.fetchDesign(design)
-			GearService.announceLegendary(player, PlateDesignConfig.fullName(design))
+			GearService.announceLegendary(player, PlateDesignConfig.fullName(design), "Mythic")
 		elseif prize.piece and prize.piece.rarity == "Legendary" and GearStats.setOf(prize.piece.look) then
 			GearService.announceLegendary(player, lookName(prize.piece.look))
 		end

@@ -3,11 +3,13 @@
 	CrateInside
 	Client / UI
 
-	WHAT'S INSIDE a season crate (user 2026-12-27: "add bar skins to the crate, and add Christmas's themed gear as well"):
-	every plate design, bar and piece of gear of its own, then every ordinary piece the coin crates hold (user 2026-12-27: "for
-	the normal gear area, just add all of the normal stuff"), each with its picture and its real chance, worked out from what
-	the server rolls with (GearStats.crateLooks). It scrolls; the crate's own things come first, so they are seen at once.
-	Opened from the pass (a season crate picked) and from the Inventory (an unopened one picked).
+	WHAT'S INSIDE a crate, BY RARITY (user 2026-12-30: "make these odds make sense. its just a bunch of random numbers and
+	colors. Match them you have common uncommon rare epic legendary odds"): the five rarities and their chances in one line at
+	the top, then one block for each, the rarest first, all in that rarity's colour: how often it comes, the chance of each
+	thing in it (the same for all of them), and the things with their pictures. It scrolls.
+	Every number is the real one, worked out from what the server rolls with (GearStats.crateLooks, PlateDesignConfig.Crates).
+	A season crate's own things are Legendary (user 2026-12-27). Opened from the pass (a season crate picked) and from the
+	Inventory (an unopened one picked).
 
 	THE ORDINARY GEAR CRATES TOO (2026-12-27: premium is sold for Robux and holds gear crates, and coins, which buy them; so
 	every piece with its chance must be readable before paying, Roblox's rule for paid random items), with the player's luck
@@ -32,6 +34,7 @@ local ShopConfig = require(Shared:WaitForChild("Config"):WaitForChild("ShopConfi
 local GearStats = require(Shared:WaitForChild("Economy"):WaitForChild("GearStats"))
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local C = UIStyle.Colours
 local make = UIFancy.make
@@ -39,25 +42,18 @@ local make = UIFancy.make
 local CrateInside = {}
 
 local W, H = 1240, 790
-local LABEL_W, TOP, FOOT, ROW_H, GAP = 170, 118, 48, 157, 10
+local HEAD_W, COLUMNS, TOP, FOOT, GAP = 214, 6, 118, 48, 10
+local TALL, LOW = 154, 116 -- a row's height; low when every rarity is one row (a coin crate), so all five are seen at once
 -- (the list: as wide as the panel less its edges, and the scroll bar's own lane)
 local LIST_W, LANE = W - 32, 18
-local ODDS_H = 108
+local BLOCK_GAP = 8 -- (more room between two rarities than between two rows of one)
 local BODY = Color3.fromRGB(18, 20, 30)
 local GREEN = Color3.fromRGB(70, 214, 96)
 local WHITE = Color3.fromRGB(250, 250, 250)
 local SOFT = Color3.fromRGB(200, 204, 220)
 
--- The crate's own rows, top to bottom; the ordinary gear's follow, one for each coin crate.
-local ROWS = {
-	{ kind = "PLATES", words = "PLATES" },
-	{ kind = "BAR", words = "BARS" },
-	{ kind = "GEAR", words = "CHRISTMAS\nGEAR" },
-}
-local ORDINARY = { Belt = "BELTS", WristWraps = "WRIST\nWRAPS", Singlet = "SINGLETS", KneeSleeves = "KNEE\nSLEEVES" }
 -- (the battle pass's gear crate picture)
 local GEAR_CRATE = BattlePassConfig.Icons.GearCrate
-local PLAIN = Color3.fromRGB(120, 140, 180)
 
 local gui: ScreenGui? = nil
 
@@ -68,100 +64,130 @@ function CrateInside.hide()
 	end
 end
 
-type Tile = { id: string, name: string, colour: Color3, picture: string, chance: string, have: boolean? }
+type Thing = { id: string, name: string, picture: string, odds: number, have: boolean? }
+type Block = { rarity: { id: string, colour: Color3 }, odds: number, things: { Thing }, theme: string? }
 
-local function tile(parent: Instance, x: number, y: number, wide: number, what: Tile)
-	local card = make("Frame", { Name = what.id, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, ROW_H - GAP),
-		BackgroundColor3 = BODY:Lerp(what.colour, 0.2), BorderSizePixel = 0, Parent = parent })
+-- What DETAILS shows: the chance of every single thing. (Off at first, user 2026-12-30: "remove the each stuff". Roblox asks that
+-- each thing's own chance can be read before paying, and lets it wait behind a button that says so in a word.)
+local details: { GuiObject } = {}
+
+local function tile(parent: Instance, x: number, y: number, wide: number, rowH: number, colour: Color3, what: Thing, chance: string)
+	local card = make("Frame", { Name = what.id, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(wide, rowH - GAP),
+		BackgroundColor3 = BODY:Lerp(colour, 0.2), BorderSizePixel = 0, Parent = parent })
 	UIFancy.corner(card, UDim.new(0, 10))
-	UIFancy.outline(card, 2, what.colour, 0.45)
+	UIFancy.outline(card, 2, colour, 0.35)
 	local long = #what.name > wide / 15 -- (two lines: on a phone one line of it was 8 pixels high, Studio 2026-12-27)
 	make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = what.picture, ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromOffset(6, 4), Size = UDim2.new(0.5, -4, 1, if long then -58 else -38), Parent = card })
-	-- (the chance big beside the picture, the name under both)
-	local odds = UIFancy.words(card, "Chance", UDim2.new(0.5, 2, 0, if what.have then 12 else 22), UDim2.new(0.5, -8, 0, 40), 34, 2, C.yellow)
-	odds.Text = what.chance
-	odds.TextScaled, odds.TextWrapped = true, false
-	make("UITextSizeConstraint", { MaxTextSize = if wide < 185 then 27 else 34, Parent = odds })
+		Position = UDim2.fromOffset(8, 6), Size = UDim2.new(1, -16, 1, if long then -62 else -40), Parent = card })
 	if what.have then
-		local have = UIFancy.words(card, "Have", UDim2.new(0.5, 2, 0, 50), UDim2.new(0.5, -8, 0, 26), 22, 2, GREEN)
-		have.Text = "GOT IT"
+		local have = UIFancy.words(card, "Have", UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 26), 22, 2.5, GREEN)
+		have.Text, have.TextXAlignment = "GOT IT", Enum.TextXAlignment.Right
 	end
-	local name = UIFancy.words(card, "Name", UDim2.new(0, 6, 1, if long then -54 else -34), UDim2.new(1, -12, 0, if long then 50 else 30), 22, 2, WHITE)
+	local name = UIFancy.words(card, "Name", UDim2.new(0, 5, 1, if long then -54 else -34), UDim2.new(1, -10, 0, if long then 50 else 30), 22, 2, WHITE)
 	name.TextWrapped = long
 	name.Text = what.name
 	name.TextScaled = true
 	make("UITextSizeConstraint", { MaxTextSize = 24, Parent = name })
+	local odds = make("TextLabel", { Name = "Chance", BackgroundColor3 = Color3.fromRGB(8, 9, 14), BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 4,
+		Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 0, 32), FontFace = UIStyle.heading(), TextColor3 = C.yellow, TextSize = 24, Text = chance,
+		Visible = false, Parent = card })
+	UIFancy.corner(odds, UDim.new(0, 8))
+	table.insert(details, odds)
 end
 
--- One row: what it is on the left, its things beside it, all as wide as each other.
-local function row(parent: Instance, y: number, words: string, colour: Color3, tiles: { Tile })
-	local head = make("Frame", { Name = "Head", Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(LABEL_W - GAP, ROW_H - GAP),
+-- One rarity: its name and how often it comes on the left, the things beside it. Returns where the
+-- next one goes.
+local function block(parent: Instance, y: number, what: Block, rowH: number): number
+	local colour = what.rarity.colour
+	local rows = math.max(1, math.ceil(#what.things / COLUMNS))
+	local head = make("Frame", { Name = what.rarity.id, Position = UDim2.fromOffset(0, y), Size = UDim2.fromOffset(HEAD_W, rows * rowH - GAP),
 		BackgroundColor3 = colour, BorderSizePixel = 0, Parent = parent })
 	UIFancy.corner(head, UDim.new(0, 10))
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 190)), Parent = head })
-	local label = UIFancy.words(head, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 27, 3, WHITE, UIStyle.heading())
-	label.Text = words
-	local columns = math.max(5, #tiles)
-	local wide = (LIST_W - LANE - LABEL_W - (columns - 1) * GAP) // columns
-	for i, what in ipairs(tiles) do
-		tile(parent, LABEL_W + (i - 1) * (wide + GAP), y, wide, what)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(225, 225, 225), Color3.fromRGB(120, 126, 150)), Parent = head })
+	local function line(name: string, at: number, high: number, size: number, text: string, tint: Color3)
+		local label = UIFancy.words(head, name, UDim2.new(0, 8, 0.5, at), UDim2.new(1, -16, 0, high), size, 3, tint, UIStyle.heading())
+		label.Text, label.TextScaled, label.TextWrapped = text, true, false
+		make("UITextSizeConstraint", { MaxTextSize = size, Parent = label })
 	end
+	local low = rowH == LOW
+	local up = if what.theme then 0 else if low then 12 else 14 -- (nothing under the number: the two stand in the middle)
+	line("Rarity", (if low then -51 else -66) + up, if low then 32 else 38, 32, string.upper(what.rarity.id), WHITE)
+	line("Odds", (if low then -21 else -30) + up, if low then 42 else 52, 48, PlateDesignConfig.exact(what.odds), WHITE)
+	if what.theme then
+		line("Theme", if low then 20 else 26, if low then 30 else 36, 26, what.theme, Color3.fromRGB(255, 226, 230))
+	end
+	local wide = (LIST_W - LANE - HEAD_W - COLUMNS * GAP) // COLUMNS
+	for i, thing in ipairs(what.things) do
+		tile(parent, HEAD_W + GAP + (i - 1) % COLUMNS * (wide + GAP), y + (i - 1) // COLUMNS * rowH, wide, rowH, colour, thing,
+			PlateDesignConfig.exact(thing.odds))
+	end
+	return y + rows * rowH + (if low then 2 else BLOCK_GAP)
 end
 
 type Normal = { { rarity: string, odds: number } }
 
--- The ordinary gear, one list for each of these coin crates (the server picks one of them first, each as likely), with each
--- look's whole chance: over every rarity it can come out as.
-local function ordinary(normal: Normal, crates: { GearStatsConfig.Crate }): { { words: string, tiles: { Tile } } }
-	local rows = {}
+-- The ordinary gear of one rarity out of these coin crates, each with its whole chance. `evenly`: every look as likely (a
+-- season crate, GearStats.rollAny); else one of the crates is picked first (the pass's GEAR CRATE).
+local function ordinary(rarity: string, odds: number, crates: { GearStatsConfig.Crate }, evenly: boolean): { Thing }
+	local things: { Thing } = {}
 	for _, from in ipairs(crates) do
-		local chances: { [string]: number } = {}
-		local order: { string } = {}
-		local only: { [string]: string } = {}
-		for _, entry in ipairs(normal) do
-			local looks = GearStats.crateLooks(from, entry.rarity)
-			for _, look in ipairs(looks) do
-				if chances[look] == nil then
-					table.insert(order, look)
-				end
-				chances[look] = (chances[look] or 0) + entry.odds / #crates / #looks
-			end
-		end
-		local tiles: { Tile } = {}
-		for _, look in ipairs(order) do
+		local looks = GearStats.crateLooks(from, rarity)
+		for _, look in ipairs(looks) do
 			local item = ShopConfig.find(look)
-			local rarity = if item and item.onlyRarity then GearStats.rarity(item.onlyRarity) else nil
-			table.insert(tiles, { id = look, name = if item then string.upper(item.name) else look, colour = if rarity then rarity.colour else PLAIN,
-				picture = ItemIconConfig.icon(look) or "", chance = PlateDesignConfig.exact(chances[look]) })
+			table.insert(things, { id = look, name = if item then string.upper(item.name) else look, picture = ItemIconConfig.icon(look) or "",
+				odds = odds / #crates / #looks })
 		end
-		table.insert(rows, { words = ORDINARY[from.id] or from.button, tiles = tiles })
 	end
-	return rows
+	if evenly then
+		for _, thing in ipairs(things) do
+			thing.odds = odds / #things
+		end
+	end
+	return things
 end
 
--- How often each rarity comes, then every ordinary piece. Returns where the next thing goes.
-local function ordinaryPart(list: Instance, y: number, words: string, normal: Normal, crates: { GearStatsConfig.Crate }): number
-	local title = UIFancy.words(list, "Normal", UDim2.fromOffset(4, y + 6), UDim2.fromOffset(300, 40), 34, 3, WHITE, UIStyle.heading())
-	title.Text, title.TextXAlignment = words, Enum.TextXAlignment.Left
-	local about = UIFancy.words(list, "About", UDim2.fromOffset(310, y + 8), UDim2.fromOffset(LIST_W - LANE - 310, 38), 24, 0, SOFT)
-	about.Text, about.TextXAlignment = "Any piece can be Common up to Epic. Lava gear is always Legendary.", Enum.TextXAlignment.Left
-	local chip = (LIST_W - LANE - (#normal - 1) * GAP) // #normal
-	for i, entry in ipairs(normal) do
-		local rarity = GearStats.rarity(entry.rarity)
-		local colour = if rarity then rarity.colour else WHITE
-		local card = make("Frame", { Name = entry.rarity, Position = UDim2.fromOffset((i - 1) * (chip + GAP), y + 52), Size = UDim2.fromOffset(chip, 42),
-			BackgroundColor3 = BODY:Lerp(colour, 0.25), BorderSizePixel = 0, Parent = list })
-		UIFancy.corner(card, UDim.new(0, 10))
-		UIFancy.outline(card, 2, colour, 0.45)
-		local odds = UIFancy.words(card, "Words", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 24, 2, WHITE)
-		odds.RichText = true
-		odds.Text = string.format('%s <font color="#%s">%s</font>', string.upper(entry.rarity), C.yellow:ToHex(), PlateDesignConfig.exact(entry.odds))
+-- The rarities, the rarest first.
+local function blocksOf(normal: Normal, crates: { GearStatsConfig.Crate }, evenly: boolean): { Block }
+	local blocks: { Block } = {}
+	for i = #GearStatsConfig.Rarities, 1, -1 do
+		local rarity = GearStatsConfig.Rarities[i]
+		local things: { Thing } = {}
+		for _, entry in ipairs(normal) do
+			if entry.rarity == rarity.id then
+				for _, thing in ipairs(ordinary(rarity.id, entry.odds, crates, evenly)) do
+					table.insert(things, thing)
+				end
+			end
+		end
+		local odds = 0
+		for _, thing in ipairs(things) do
+			odds += thing.odds
+		end
+		table.insert(blocks, { rarity = rarity, odds = odds, things = things })
 	end
-	y += ODDS_H
-	for _, one in ipairs(ordinary(normal, crates)) do
-		row(list, y, one.words, PLAIN, one.tiles)
-		y += ROW_H
+	return blocks
+end
+
+-- "LEGENDARY 6.8%   EPIC 7.2% ...", each in its colour.
+local function inOneLine(blocks: { Block }): string
+	local parts = {}
+	for _, one in ipairs(blocks) do
+		table.insert(parts, string.format('<font color="#%s">%s %s</font>', one.rarity.colour:ToHex(), string.upper(one.rarity.id),
+			PlateDesignConfig.exact(one.odds)))
+	end
+	return table.concat(parts, "     ")
+end
+
+local function fill(list: Instance, blocks: { Block }): number
+	local rowH = LOW
+	for _, one in ipairs(blocks) do
+		if #one.things > COLUMNS then
+			rowH = TALL
+		end
+	end
+	local y = 2
+	for _, one in ipairs(blocks) do
+		y = block(list, y, one, rowH)
 	end
 	return y
 end
@@ -171,6 +197,7 @@ end
 type Look = { picture: string, title: string, colour: Color3, trim: Color3, note: string, foot: string }
 local function shell(look: Look): (ScrollingFrame, (height: number) -> ())
 	CrateInside.hide()
+	table.clear(details)
 	local screen = make("ScreenGui", { Name = "CrateInside", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 205,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	gui = screen
@@ -186,22 +213,38 @@ local function shell(look: Look): (ScrollingFrame, (height: number) -> ())
 	local camera = workspace.CurrentCamera
 	local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
 
-	make("ImageLabel", { Name = "Crate", BackgroundTransparency = 1, Image = look.picture, ScaleType = Enum.ScaleType.Fit,
+	local crate = make("ImageLabel", { Name = "Crate", BackgroundTransparency = 1, Image = look.picture, ScaleType = Enum.ScaleType.Fit,
 		Position = UDim2.fromOffset(18, 8), Size = UDim2.fromOffset(136, 108), Parent = panel })
 	local title = UIFancy.words(panel, "Title", UDim2.fromOffset(170, 12), UDim2.fromOffset(960, 54), 46, 3, look.trim, UIStyle.heading())
 	title.Text, title.TextXAlignment = look.title, Enum.TextXAlignment.Left
-	local note = UIFancy.words(panel, "Note", UDim2.fromOffset(170, 66), UDim2.fromOffset(960, 40), 24, 0, SOFT)
+	local note = UIFancy.words(panel, "Note", UDim2.fromOffset(170, 68), UDim2.fromOffset(970, 38), 27, 2, WHITE, UIStyle.heading())
 	note.TextXAlignment = Enum.TextXAlignment.Left
+	note.RichText, note.TextScaled, note.TextWrapped = true, true, false
+	make("UITextSizeConstraint", { MaxTextSize = 27, Parent = note })
 	note.Text = look.note
 
 	local list = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(16, TOP), Size = UDim2.fromOffset(LIST_W, H - TOP - FOOT),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 10, ScrollBarImageColor3 = C.yellow,
 		ScrollingDirection = Enum.ScrollingDirection.Y, Parent = panel })
 
-	local foot = UIFancy.words(panel, "Foot", UDim2.new(0, 16, 1, -42), UDim2.new(1, -32, 0, 34), 24, 0, SOFT)
+	local foot = UIFancy.words(panel, "Foot", UDim2.new(0, 16, 1, -42), UDim2.new(1, -236, 0, 34), 24, 0, SOFT)
 	foot.Text = look.foot
 	foot.TextScaled = true
 	make("UITextSizeConstraint", { MaxTextSize = 24, Parent = foot })
+
+	local more = make("TextButton", { Name = "Details", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -6), Size = UDim2.fromOffset(188, 38),
+		BackgroundColor3 = Color3.fromRGB(44, 48, 66), BorderSizePixel = 0, FontFace = UIStyle.heading(), TextSize = 24, TextColor3 = WHITE, Text = "DETAILS",
+		Parent = panel })
+	UIFancy.corner(more, UDim.new(0, 10))
+	local open = false
+	more.Activated:Connect(function()
+		open = not open
+		for _, label in ipairs(details) do
+			label.Visible = open
+		end
+		more.BackgroundColor3, more.TextColor3 = if open then C.yellow else Color3.fromRGB(44, 48, 66), if open then C.ink else WHITE
+		foot.Text = if open then "The chance of each thing. Rounded, so they may not add up to exactly 100%." else look.foot
+	end)
 
 	local close = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16),
 		Size = UDim2.fromOffset(64, 64), BackgroundColor3 = Color3.fromRGB(214, 40, 50), BorderSizePixel = 0,
@@ -217,34 +260,45 @@ local function shell(look: Look): (ScrollingFrame, (height: number) -> ())
 		panel.Size = UDim2.fromOffset(W, tall)
 		list.Size = UDim2.fromOffset(LIST_W, tall - TOP - FOOT)
 		local full = math.clamp(math.min((space.X - 24) / W, (space.Y - 24) / tall), 0.3, 1.15)
+		-- (on a phone the title and the odds start after Roblox's buttons, and the crate's picture gives them its place)
+		local clear = UIPhone.besideRobloxButtons(W, tall, full)
+		if clear > 20 then
+			crate.Visible = clear < 60
+			local left = math.max(170, clear)
+			for _, label in ipairs({ title, note }) do
+				label.Position = UDim2.fromOffset(left, label.Position.Y.Offset)
+				label.Size = UDim2.fromOffset(W - 100 - left, label.Size.Y.Offset)
+			end
+			-- (less room: all five chances stay on the one line, before the X)
+			note.Text = string.gsub(note.Text, "     ", "   ")
+			-- (a plain size: scaled text on one line doesn't get smaller than a phone's minimum. 22 fits 859 pixels, measured.)
+			note.TextScaled = false
+			-- (a season crate's line has one name more)
+			local named = select(2, string.gsub(note.Text, "<font", ""))
+			note.TextSize = math.clamp(math.floor((if named > 5 then 19 else 22) * (W - 100 - left) / 859), 14, 27)
+		end
 		screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 		scale.Scale = full * 0.85
 		TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = full }):Play()
 	end
 end
 
--- (a chance like 1.8583% is rounded in its last digit: Roblox asks for this line then)
-local ROUNDED = "Chances can be rounded: added up they may not be exactly 100%."
-
 function CrateInside.show(crate: PlateDesignConfig.Crate, owned: { [string]: any }?)
-	local list, done = shell({ picture = crate.picture, title = "INSIDE THE " .. crate.name, colour = crate.colour, trim = crate.trim,
-		note = string.format("Mostly normal gear. %s of the time: a Christmas legendary. You can get the same one twice.",
-			PlateDesignConfig.percent(PlateDesignConfig.ownOdds(crate))),
-		foot = "The same plates or bar again pay " .. PlateDesignConfig.repeatText(crate) .. ". Chances can be rounded, so they may not add to 100%." })
-	local y = 2
-	for _, one in ipairs(ROWS) do
-		local tiles: { Tile } = {}
-		for _, entry in ipairs(crate.designs) do
-			local design = PlateDesignConfig.find(entry.id)
-			if design and PlateDesignConfig.kindWord(design) == one.kind then
-				table.insert(tiles, { id = design.id, name = design.name, colour = design.colour, picture = PlateDesignConfig.pictureOf(design) or "",
-					chance = PlateDesignConfig.exact(entry.odds), have = owned ~= nil and owned[entry.id] ~= nil })
-			end
+	local own: { Thing } = {}
+	for _, entry in ipairs(crate.designs) do
+		local design = PlateDesignConfig.find(entry.id)
+		if design then
+			table.insert(own, { id = design.id, name = PlateDesignConfig.fullName(design), picture = PlateDesignConfig.pictureOf(design) or "",
+				odds = entry.odds, have = owned ~= nil and owned[entry.id] ~= nil })
 		end
-		row(list, y, one.words, crate.colour, tiles)
-		y += ROW_H
 	end
-	done(ordinaryPart(list, y, "NORMAL GEAR", crate.normal, GearStatsConfig.Crates))
+	local blocks = blocksOf(crate.normal, GearStatsConfig.Crates, true)
+	-- (its own things first: MYTHIC, the season's word under it)
+	table.insert(blocks, 1, { theme = crate.section.theme, rarity = { id = crate.section.name, colour = crate.section.colour }, odds = PlateDesignConfig.ownOdds(crate), things = own })
+	local list, done = shell({ picture = crate.picture, title = "INSIDE THE " .. crate.name, colour = crate.colour, trim = crate.trim,
+		note = inOneLine(blocks),
+		foot = "You can get the same one twice. The same plates or bar again pay " .. PlateDesignConfig.repeatText(crate) .. "." })
+	done(fill(list, blocks))
 end
 
 function CrateInside.showGear(crate: GearStatsConfig.Crate?)
@@ -254,13 +308,14 @@ function CrateInside.showGear(crate: GearStatsConfig.Crate?)
 	for i, rarity in ipairs(GearStatsConfig.Rarities) do
 		table.insert(normal, { rarity = rarity.id, odds = odds[i] })
 	end
+	local blocks = blocksOf(normal, if crate then { crate } else GearStatsConfig.Crates, false)
+	-- (a chance like 1.8583% is rounded in its last digit: Roblox asks for that line then)
 	local list, done = shell({ picture = GEAR_CRATE, title = "INSIDE THE " .. (if crate then crate.name else "GEAR CRATE"),
-		colour = if crate then crate.colour else C.yellow, trim = C.yellow,
-		note = (if crate then "One piece of gear." else "One piece of gear, from any of the Shop's crates.")
-			.. (if luck ~= 1 then " Your luck now: " .. LuckConfig.multiplierText(luck) .. ". It counts when you open the crate."
-				else " You can get the same one twice."),
-		foot = ROUNDED })
-	done(ordinaryPart(list, 2, "ALL THE GEAR", normal, if crate then { crate } else GearStatsConfig.Crates))
+		colour = if crate then crate.colour else C.yellow, trim = C.yellow, note = inOneLine(blocks),
+		foot = (if crate then "One piece of gear." else "One piece of gear, from any of the Shop's crates.")
+			.. (if luck ~= 1 then " Your luck now: " .. LuckConfig.multiplierText(luck) .. ". It counts when you open the crate. Chances can be rounded, so they may not add to 100%."
+				else " You can get the same one twice.") })
+	done(fill(list, blocks))
 end
 
 return CrateInside

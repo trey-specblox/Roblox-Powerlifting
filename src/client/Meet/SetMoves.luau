@@ -38,7 +38,7 @@ SetMoves.Scenes = {} :: { [string]: (Context) -> Scene }
 
 for _, name in ipairs({ "FerryMoves", "FerryWalk", "FerryFail", "DrumMoves", "DrumWalk", "DrumFail",
 	"EclipseMoves", "EclipseWalk", "EclipseFail", "ShadowLeaves", "SenpuWalk", "SenpuMoves", "SenpuFail", "SenpuLeaves",
-	"WukongWalk", "WukongMoves", "WukongFail", "WukongLeaves", "QueenWalk", "QueenMoves", "QueenLeaves", "QueenFail" }) do
+	"WukongWalk", "WukongMoves", "WukongFail", "WukongLeaves", "QueenWalk", "QueenMoves", "QueenLeaves", "QueenFail", "ShowMoves" }) do
 	local scenes = require(script.Parent:WaitForChild(name)) :: any
 	for move, make in pairs(scenes) do
 		SetMoves.Scenes[move] = make

@@ -20,6 +20,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CelebrationStage = {}
 
@@ -232,6 +233,7 @@ function CelebrationStage.play(stage: Stage, celebration: CelebrationConfig.Cele
 			local sound: Sound? = nil
 			if soundtrack then
 				local made = Instance.new("Sound")
+				PlayerSettings.put(made, "Celebrations")
 				made.SoundId = soundtrack
 				made.Volume = CelebrationConfig.SoundtrackVolume * loudness
 				made.PlaybackSpeed = speed
@@ -265,6 +267,7 @@ function CelebrationStage.play(stage: Stage, celebration: CelebrationConfig.Cele
 				local id, eventVolume = soundFor(event.sound or "")
 				if id then
 					local made = Instance.new("Sound")
+					PlayerSettings.put(made, "Celebrations")
 					made.SoundId = id
 					made.Volume = eventVolume * 0.8 * loudness
 					made.PlaybackSpeed = speed
@@ -327,6 +330,7 @@ function CelebrationStage.playEntrance(stage: Stage, entrance: any, defaultSpeed
 			local sound: Sound? = nil
 			if entrance.hypeSoundtrack then
 				local made = Instance.new("Sound")
+				PlayerSettings.put(made, "Celebrations")
 				made.SoundId = entrance.hypeSoundtrack
 				made.Volume = CelebrationConfig.SoundtrackVolume
 				made.Parent = SoundService

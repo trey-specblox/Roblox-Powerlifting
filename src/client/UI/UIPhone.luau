@@ -14,6 +14,7 @@
 		tabs     a row of big tabs; returns the buttons and a function that marks one as picked
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
@@ -23,6 +24,19 @@ local UIPhone = {}
 
 UIPhone.PANEL = Vector2.new(1560, 585)
 UIPhone.TEXT = 24 -- small words in a phone layout that are not in a scaled box
+
+-- Roblox's own buttons lie over the top left corner of a panel that fills a phone (they hid "SKIP SPIN" and "LEGENDARY 6.8%",
+-- Studio 2026-12-30). How far in from its left edge a panel's words must start to be clear of them, in the panel's own pixels;
+-- 0 = they don't reach it. `wide`, `tall`: the panel's size before `scale`; it stands in the middle of the screen.
+function UIPhone.besideRobloxButtons(wide: number, tall: number, scale: number): number
+	local camera = workspace.CurrentCamera
+	local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+	local free = GuiService.TopbarInset
+	if (space.Y - tall * scale) / 2 >= free.Max.Y then
+		return 0
+	end
+	return math.max(0, (free.Min.X + 14 - (space.X - wide * scale) / 2) / scale)
+end
 
 -- A clear box at (x, y), its contents drawn `scale` times as big; `size` is counted before the scaling.
 function UIPhone.box(parent: Instance?, name: string, x: number, y: number, size: Vector2, scale: number): (Frame, UIScale)

@@ -8,6 +8,8 @@
 		THE SCENE   its set's own cutscene (SCENES: World/LavaForge, and World/SantaFactory for a season crate's own things,
 		            its plates and bars too: `Prize`). While it plays the piece is put on for real, on the server.
 		THROWN OUT  back in the gym your crate bursts and throws your lifter out, wearing it (UI/CrateBurst).
+		THE MOMENT  a MYTHIC only (user 2026-12-30: "give players emotion on unlocking insane stuff like mythics"): they flex
+		            and the word slams in, with how rare it was (UI/BigMoment).
 		THE UNLOCK  the camera swings slowly round your lifter wearing it, and a card at the side says what
 		            it is, what it gives and how much of its set you have.
 
@@ -18,7 +20,6 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -37,6 +38,8 @@ local SantaFactory = require(script.Parent.Parent:WaitForChild("World"):WaitForC
 local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
 local InventoryRemotes = require(EconomyFolder:WaitForChild("InventoryRemotes"))
 local CrateBurst = require(script.Parent:WaitForChild("CrateBurst"))
+local LifterSwing = require(script.Parent:WaitForChild("LifterSwing"))
+local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local C = UIStyle.Colours
@@ -44,19 +47,19 @@ local SIZES = UIStyle.TextSizes
 
 local LegendaryReveal = {}
 
-local CAMERA_NAME = "LegendaryRevealCamera"
-local NO_SMOOTH = "CinemaSmoothOff"
--- The slow swing round the lifter: how far, how long, and how far off the camera is (times the lifter's height).
-local SWING_DEGREES, SWING_SECONDS, AWAY = 45, 9, 1.75
 -- The card's design size, and the space it keeps from the screen's edge.
 local CARD_W, CARD_H, EDGE = 330, 364, 24
+local PICTURE_H = 150
+local DESIGN_H = 262 + PICTURE_H -- (plates, a bar, gear outside a set: a picture, a name, a rarity and one line)
 
 local READY_SECONDS = 3
 
 local player = Players.LocalPlayer
 
 -- What was won: a piece of gear, a season crate's own thing (`design`), or both.
-export type Prize = { pieceId: string?, piece: GearStats.Piece?, design: PlateDesignConfig.Design? }
+export type Prize = { pieceId: string?, piece: GearStats.Piece?, design: PlateDesignConfig.Design?,
+	-- the season crate it came out of, for how rare it was
+	from: PlateDesignConfig.Crate? }
 
 -- The scenes, by the name a set gives (GearStatsConfig.Sets `scene`).
 type Scene = {
@@ -146,77 +149,6 @@ local function scene(prize: Prize, started: () -> (), from: Color3?): (() -> ())
 	return fade
 end
 
--- The way round the lifter with the most room: its starting angle (0 = straight in front) and how far off the camera can be.
-local function clearSwing(root: BasePart, height: number): (number, number)
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { player.Character :: Instance }
-	local want = height * AWAY
-	local bestAt, bestRoom = -SWING_DEGREES / 2, -1
-	for _, middle in ipairs({ 0, 30, -30, 60, -60, 100, -100, 180 }) do
-		local room = want
-		for step = -2, 2 do
-			local way = (root.CFrame * CFrame.Angles(0, math.rad(middle + step * SWING_DEGREES / 4), 0)).LookVector
-			local hit = Workspace:Raycast(root.Position, (way + Vector3.new(0, 0.12, 0)) * (want + 1), params)
-			if hit then
-				room = math.min(room, hit.Distance - 1)
-			end
-		end
-		if room > bestRoom + 0.5 then
-			bestAt, bestRoom = middle - SWING_DEGREES / 2, room
-		end
-		if bestRoom >= want then
-			break
-		end
-	end
-	return bestAt, math.max(bestRoom, 4)
-end
-
--- The camera, slowly round the lifter, who stays in the middle; returns what lets go of it. `crate` = the crate that throws
--- them out first: the camera is already on its way round, and goes along with them.
-local function swing(crate: CrateBurst.Crate?): () -> ()
-	local camera = Workspace.CurrentCamera
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if character == nil or root == nil or not root:IsA("BasePart") then
-		return function() end
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local foot = root.Position.Y - root.Size.Y / 2 - (if humanoid then humanoid.HipHeight else 2)
-	local head = character:FindFirstChild("Head")
-	local top = if head and head:IsA("BasePart") then head.Position.Y + head.Size.Y / 2 else root.Position.Y + 3
-	local height = top - foot
-	local from, away = clearSwing(root, height)
-	local thrown = Vector3.zero -- (how far from their place they still are)
-	if crate then
-		CrateBurst.throwOut(crate, character, function(where: Vector3)
-			thrown = where - root.Position
-		end)
-	end
-	local lead = thrown
-	local front = root.CFrame
-	local wasLens = camera.FieldOfView
-	local began = os.clock()
-	camera:SetAttribute(NO_SMOOTH, true)
-	RunService:BindToRenderStep(CAMERA_NAME, Enum.RenderPriority.Camera.Value + 3, function()
-		local u = math.clamp((os.clock() - began) / SWING_SECONDS, 0, 1)
-		local round = from + SWING_DEGREES * (1 - (1 - u) ^ 3)
-		lead = lead:Lerp(thrown * 0.55, 0.16)
-		local middle = Vector3.new(root.Position.X, foot + height * 0.52, root.Position.Z) + lead
-		local way = (front * CFrame.Angles(0, math.rad(round), 0)).LookVector
-		camera.CameraType = Enum.CameraType.Scriptable
-		camera.FieldOfView = 44
-		camera.CFrame = CFrame.lookAt(middle + way * away + Vector3.new(0, height * 0.1, 0), middle)
-		camera.Focus = CFrame.new(middle)
-	end)
-	return function()
-		RunService:UnbindFromRenderStep(CAMERA_NAME)
-		camera.FieldOfView = wasLens
-		camera:SetAttribute(NO_SMOOTH, nil) -- (from here the game's smoother brings it back to the player)
-		camera.CameraType = Enum.CameraType.Custom
-	end
-end
-
 local function slotLabel(id: string): string
 	for _, slot in ipairs(WornGearConfig.Slots) do
 		if slot.id == id then
@@ -227,7 +159,8 @@ local function slotLabel(id: string): string
 end
 
 -- The card. `view` = the player's gear as the server answered; `problem` = why it isn't on, or nil. Yields until CONTINUE.
--- Plates, a bar or gear outside a set have no set boxes: what it is for instead.
+-- Plates, a bar or gear outside a set: only what it is, its rarity and one line about it (user 2026-12-30: "we dont need this
+-- whole description, just show what it is and the rarity, and a description"), on a smaller card.
 local function card(prize: Prize, view: GearRemotes.GearView?, problem: string?)
 	local piece, set, design = prize.piece, setOf(prize), prize.design
 	local colour = LegendaryReveal.colourOf(prize)
@@ -242,7 +175,7 @@ local function card(prize: Prize, view: GearRemotes.GearView?, problem: string?)
 	-- (a phone's words are bigger next to the card: its three lines of stats need more room, and the rest moves down)
 	local view2 = if Workspace.CurrentCamera then Workspace.CurrentCamera.ViewportSize else Vector2.new(1280, 720)
 	local more = if view2.Y < 520 then 44 else 0
-	local tall = CARD_H + more
+	local tall = (if design then DESIGN_H else CARD_H) + more
 	panel.Size = UDim2.fromOffset(CARD_W, tall)
 	panel.BackgroundColor3 = C.navyDeep
 	panel.BackgroundTransparency = 0.12
@@ -267,11 +200,26 @@ local function card(prize: Prize, view: GearRemotes.GearView?, problem: string?)
 	end
 	local look = if piece then ShopConfig.find(piece.look) else nil
 	line("Unlocked", 16, 24, "YOU UNLOCKED", C.white, SIZES.small, true)
-	line("Name", 40, 44, if design then PlateDesignConfig.fullName(design) elseif look then string.upper(look.name) else "", colour, SIZES.heading, true)
+	-- (user 2026-12-30: "the fresh baked plates put a visual": what they got, big, over its name)
+	local down = 0
+	if design then
+		down = PICTURE_H
+		local picture = Instance.new("ImageLabel")
+		picture.Name, picture.BackgroundTransparency, picture.ScaleType = "Picture", 1, Enum.ScaleType.Fit
+		picture.Image = PlateDesignConfig.pictureOf(design) or ""
+		picture.AnchorPoint, picture.Position, picture.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 44), UDim2.fromOffset(230, PICTURE_H - 8)
+		picture.Parent = panel
+	end
+	line("Name", 40 + down, 44, if design then PlateDesignConfig.fullName(design) elseif look then string.upper(look.name) else "", colour, SIZES.heading, true)
 	local rarity = GearStats.rarity("Legendary")
-	line("Rarity", 84, 26, "LEGENDARY", if rarity then rarity.colour else C.yellow, SIZES.body, true)
-	line("Stats", 116, 44 + more, if piece then table.concat({ GearStats.pieceText(piece) }, "\n") else "A look for your bar. It changes nothing about the lift.", C.yellow,
-		SIZES.small, false)
+	local section = if design then PlateDesignConfig.sectionOf(design.id) else nil
+	line("Rarity", 84 + down, 26, if section then section.name else "LEGENDARY",
+		if section then section.colour elseif rarity then rarity.colour else C.yellow, SIZES.body, true)
+	if design then
+		line("Blurb", 122 + down, 48 + more, design.blurb, C.white, SIZES.small, false)
+	elseif piece then
+		line("Stats", 116, 44 + more, table.concat({ GearStats.pieceText(piece) }, "\n"), C.yellow, SIZES.small, false)
+	end
 
 	-- Its set: one box a piece, lit when you have it.
 	local owned: { [string]: boolean } = if piece then { [piece.slot] = true } else {}
@@ -314,13 +262,9 @@ local function card(prize: Prize, view: GearRemotes.GearView?, problem: string?)
 		local full = GearStats.fullSet(worn) == set
 		line("Bonus", 240 + more, 40, if full then string.format("FULL SET ON: +%s technique on every lift!", GearStats.shown(set.technique))
 			else string.format("Wear all %d: +%s technique on every lift.", #slots, GearStats.shown(set.technique)), if full then C.yellow else C.muted, SIZES.small, false)
-	elseif design then
-		line("Blurb", 172 + more, 44, design.blurb, C.white, SIZES.small, false)
-		line("Where", 228 + more, 44, if design.kind == "Gear" then "It's on you now. Change it in INVENTORY, GEAR."
-			else "It's on your bar the next time you lift, in the gym and at meets.", C.muted, SIZES.small, false)
 	end
 	if problem then
-		line("Note", 280 + more, 20, problem, C.yellow, SIZES.small, false)
+		line("Note", (if design then 172 + down else 280) + more, 20, problem, C.yellow, SIZES.small, false)
 	end
 	local done = false
 	local button = UIStyle.button(panel, "Continue", "CONTINUE", UDim2.fromOffset(65, tall - 62), UDim2.fromOffset(CARD_W - 130, 46), "primary",
@@ -337,6 +281,25 @@ local function card(prize: Prize, view: GearRemotes.GearView?, problem: string?)
 		task.wait(0.05)
 	end
 	gui:Destroy()
+end
+
+-- A MYTHIC's moment, on the camera that is already going round them. Yields until it is over.
+local function mythicMoment(prize: Prize)
+	local design = prize.design or (if prize.piece then PlateDesignConfig.ofGear(prize.piece.look) else nil)
+	local section = if design then PlateDesignConfig.sectionOf(design.id) else nil
+	if design == nil or section == nil then
+		return
+	end
+	local name = PlateDesignConfig.fullName(design)
+	local from = prize.from
+	if from then
+		for _, entry in ipairs(from.designs) do
+			if entry.id == design.id then
+				name ..= ".  1 IN " .. math.round(1 / entry.odds)
+			end
+		end
+	end
+	BigMoment.play({ style = "Mythic", word = section.name, colour = section.colour, name = name, ownCamera = true })
 end
 
 --[[
@@ -405,13 +368,14 @@ function LegendaryReveal.play(prize: Prize, cover: () -> (), crate: CrateBurst.C
 		if crate == nil and player.Character then
 			SceneFigure.show(player.Character)
 		end
-		release = swing(crate)
+		release = LifterSwing.start(crate)
 		task.wait(0.05)
 		cover()
 		if fade then
 			fade()
 		end
 		task.wait(if crate then 2.5 else 0.9)
+		mythicMoment(prize)
 		card(prize, view, note)
 	end)
 	if release then

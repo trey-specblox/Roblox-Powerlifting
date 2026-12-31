@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local MeetSoundConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local StateArenaLights = require(script.Parent:WaitForChild("StateArenaLights"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local MeetChant = {}
 
@@ -90,6 +91,7 @@ function MeetChant.start()
 		if config.id ~= "" then
 			local s = Instance.new("Sound")
 			s.Name = "Chant_" .. key
+			PlayerSettings.put(s, "Crowd")
 			s.SoundId = config.id
 			s.Volume = 0
 			s.Looped = true

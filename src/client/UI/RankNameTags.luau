@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local RankLook = require(script.Parent:WaitForChild("RankLook"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
+local GoldName = require(script.Parent:WaitForChild("GoldName"))
 local make = UIFancy.make
 
 local RankNameTags = {}
@@ -51,6 +52,9 @@ local function build(tag: Tag)
 	RankLook.emblem(gui, "Emblem", UDim2.new(0, EMBLEM / 2, 0.5, 0), EMBLEM, rankNumber)
 	local name = UIFancy.words(gui, "Name", UDim2.fromOffset(EMBLEM + 4, 2), UDim2.new(1, -EMBLEM - 4, 0, 22), 18, 2)
 	name.Text = player.DisplayName
+	if GoldName.has(player) then
+		name.TextColor3 = GoldName.Colour -- (they bought something: GoldName)
+	end
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 	name.TextWrapped = false
@@ -90,7 +94,7 @@ local function add(player: Player)
 	local tag: Tag = { gui = gui, player = player, connections = {} }
 	tags[player] = tag
 	build(tag)
-	for _, attribute in ipairs({ "RankIndex", "TitleId", "TitleCount" }) do
+	for _, attribute in ipairs({ "RankIndex", "TitleId", "TitleCount", GoldName.Attribute }) do
 		table.insert(tag.connections, player:GetAttributeChangedSignal(attribute):Connect(function()
 			build(tag)
 		end))

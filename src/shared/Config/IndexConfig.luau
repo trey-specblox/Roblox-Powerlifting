@@ -956,6 +956,7 @@ local FOOD: Page = {
 			facts = {
 				fact("WORST", LuckConfig.multiplierText(LuckConfig.LowestMultiplier)),
 				fact("BEST", LuckConfig.multiplierText(LuckConfig.HighestMultiplier)),
+				fact("MYTHIC LUCK", string.format("5x to 10x, 1 spin in %d", math.floor(1 / LuckConfig.mythicChance() + 0.5))),
 			},
 		},
 		{
@@ -1253,9 +1254,9 @@ if BattlePassConfig.open() then
 		})
 		local texts = {
 			{ kind = "Season", where = "PASS free rewards, open it in INVENTORY",
-				text = "This season's crate. Mostly normal gear, with better legendary chances. The rare drop is a Christmas legendary: plates, a bar or gear, straight from Santa's factory. Press WHAT'S INSIDE to see every chance." },
+				text = "This season's crate. Mostly normal gear, as in the Shop's crates. The rarest drop is a MYTHIC: Christmas plates, a bar or gear, straight from Santa's factory. Press WHAT'S INSIDE to see every chance." },
 			{ kind = "Golden", where = "PASS premium rewards, open it in INVENTORY",
-				text = "Premium's own crate. The same things as the Winter Crate, but the good ones come more often. Press WHAT'S INSIDE to see every chance." },
+				text = "Premium's own crate. The same things as the Winter Crate, but MYTHIC and LEGENDARY come twice as often. Press WHAT'S INSIDE to see every chance." },
 		}
 		for _, one in texts do
 			local crate = BattlePassConfig.seasonCrate(one.kind)
@@ -1271,7 +1272,7 @@ if BattlePassConfig.open() then
 				end
 				table.insert(odds, fact("NORMAL GEAR", PlateDesignConfig.percent(normal)))
 				table.insert(odds, fact("LEGENDARY GEAR", PlateDesignConfig.percent(legendary)))
-				table.insert(odds, fact("CHRISTMAS", string.format("%s, %d different", PlateDesignConfig.percent(PlateDesignConfig.ownOdds(crate)), #crate.designs)))
+				table.insert(odds, fact("MYTHIC (CHRISTMAS)", string.format("%s, %d different", PlateDesignConfig.percent(PlateDesignConfig.ownOdds(crate)), #crate.designs)))
 				table.insert(odds, fact("SAME ONE AGAIN", CoinConfig.format(crate.repeatCoins) .. " coins (plates, bars)"))
 				table.insert(GEAR.entries, { name = crate.name, text = one.text, icon = crate.picture, facts = odds, where = one.where })
 			end

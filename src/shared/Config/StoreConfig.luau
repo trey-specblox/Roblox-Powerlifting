@@ -97,6 +97,26 @@ StoreConfig.Items = {
 	},
 } :: { Item }
 
+--[[
+	What happens on the buyer's own body when it is theirs (server Economy/PurchaseShow, client UI/BigMoment): `move` (CelebrationConfig),
+	`style` = the hand its name is written in (client UI/MomentTitles), `titleAt` = when, in seconds, and `titleTo` = when it goes (else just before the end). Without a `move`: a flex (EmoteConfig).
+]]
+StoreConfig.Shows = {
+	PackSenpu = { move = "TheWholeGale", style = "Senpu", titleAt = 2.2 },
+	PackWukong = { move = "TheKingWakes", style = "Wukong", titleAt = 1.9 },
+	PackRyo = { move = "TheLastEclipse", style = "Ryo", titleAt = 5.7 },
+	PackBrunhild = { move = "TheQueensStone", style = "Brunhild", titleAt = 2.5 },
+	Premium = { move = "TheGoldBelt", style = "Premium", titleAt = 3.05 },
+	PremiumPlus = { move = "TheGoldBelt", style = "Premium", titleAt = 3.05 },
+	TitanFuel = { move = "TheTitanFuel", style = "Titan", titleAt = 4.6, titleTo = 7.6 },
+} :: { [string]: { move: string, style: string, titleAt: number, titleTo: number? } }
+-- Where the body a buyer of Titan Fuel swells up to waits (server Economy/TitanBody, client Meet/ShowMoves).
+StoreConfig.TitanBodies = "TitanBodies"
+StoreConfig.Flexes = { SkipSpin = "TrapSlap", ExtraPan = "BeltTighten", StrongmanAlert = "DoubleBiceps" } :: { [string]: string }
+
+-- The attribute of anyone who bought anything at all: a gold name for everybody (client UI/GoldName).
+StoreConfig.GoldName = "GoldName"
+
 -- What the attribute on a player is called that says (for their own screens only) that they own `key`.
 function StoreConfig.attribute(key: string): string
 	return "Owns" .. key

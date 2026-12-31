@@ -6,7 +6,7 @@
 	Talking to the mafia boss cow in W Chews' back room (GAME_DESIGN §40.7, user 2026-11-21; LuckConfig). His "Talk"
 	prompt (KitchenBackRoom) opens the NPC dialogue the coaches and the chef use (CoachDialogue.converse), then:
 
-		SPIN THE WHEEL   the WHEEL OF LUCK card, built from the UI kit (UIFancy: turning rays, a glow, outlined words,
+		SPIN THE WHEEL   the WHEEL OF LUCK card, drawn like the other menus (UIStyle.panel, slanted chips, no glow or rays;
 		                 a glossy button): every band of results with its colour and its real chance, your luck now,
 		                 and SPIN. A spin turns the real wheel in the room to the wedge the SERVER rolled, the camera on
 		                 it, the pegs ticking past the pointer; then the band's results roll past in the pop and stop
@@ -33,32 +33,33 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
+local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfig"))
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
-local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local UIShapes = require(script.Parent:WaitForChild("UIShapes"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
+local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local SoftFollow = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SoftFollow"))
 
 -- How closely the camera follows its shots (SoftFollow: it eases in and out, never a jerk).
 local CAMERA_FOLLOW = 5
 
-local make, corner, outline, glow, words = UIFancy.make, UIFancy.corner, UIFancy.outline, UIFancy.glow, UIFancy.words
+local make, corner, outline, words = UIFancy.make, UIFancy.corner, UIFancy.outline, UIFancy.words
 local WHITE = UIFancy.White
+local C = UIStyle.Colours
 
 local LuckMenu = {}
 
-local CARD = Vector2.new(620, 560)
-local FELT_TOP, FELT_BOTTOM = Color3.fromRGB(20, 92, 60), Color3.fromRGB(8, 34, 26)
+local CARD = Vector2.new(720, 560)
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromRGB(255, 226, 92), Color3.fromRGB(232, 160, 24)
-local GREY_TOP, GREY_BOTTOM = Color3.fromRGB(150, 150, 156), Color3.fromRGB(92, 92, 100)
 local GREEN = Color3.fromRGB(110, 236, 96)
 local RED = Color3.fromRGB(255, 110, 100)
 local INSET = Color3.fromRGB(8, 26, 20)
@@ -201,113 +202,110 @@ function LuckMenu.start()
 	UIStyle.fitToScreen(gui)
 
 	------------------------------------------------------------------ the wheel card
-	local card = make("Frame", {
-		Name = "WheelCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(CARD.X, CARD.Y), BackgroundTransparency = 1, Visible = false, Parent = gui,
-	})
+	-- Drawn like the other menus, flat and hard-edged: no glow, no rays (user 2026-12-30: "remake the mythical luck thing cs it looks
+	-- too ai"). A row for each thing a spin can give: its colour and range, its real chance, and what it does to a Shop crate.
+	local card, body = UIStyle.panel(gui, "WheelCard", UDim2.fromScale(0.5, 0.46), UDim2.fromOffset(CARD.X, CARD.Y))
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Visible = false
 	card:SetAttribute("PhoneGrow", 1.5)
 	if UIStyle.isTouchOnly() then
 		UIPhone.sides(gui, card)
 	end
-	local scene = make("Frame", {
-		Name = "Scene", BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ClipsDescendants = true,
-		Parent = card,
-	})
-	corner(scene, UDim.new(0, 22))
-	outline(scene, 4)
-	glow(scene, Color3.fromRGB(255, 210, 110), 40, 0.55)
-	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(FELT_TOP, FELT_BOTTOM), Parent = scene })
-	local rays = UIFancy.rays(scene, UDim2.fromScale(0.5, 0.2), 900, 14, Color3.fromRGB(255, 220, 120))
-	UIFancy.vignette(scene, 0.12, 0.3)
-	local title = words(scene, "Title", UDim2.fromOffset(0, 14), UDim2.new(1, 0, 0, 62), 54, 5, Color3.fromRGB(255, 226, 92))
-	title.Text = "WHEEL OF LUCK"
-	local subtitle = words(scene, "Sub", UDim2.fromOffset(30, 76), UDim2.new(1, -60, 0, 44), 19, 2.5)
-	subtitle.Text = "Luck multiplies your chance of the rare results in crates, celebration spins and rare suit drops."
-	local closeButton = UIFancy.button(scene, "Close", "X", UDim2.new(1, -62, 0, 12), UDim2.fromOffset(48, 44),
-		Color3.fromRGB(240, 90, 80), Color3.fromRGB(170, 36, 36), 26, function() end)
+	UIStyle.titleTag(card, "Tag", "WHEEL OF LUCK", UDim2.fromOffset(-18, -30), UDim2.fromOffset(330, 54))
 
-	-- Every band of results: its colour, its multipliers and its real chance (the band's wedges out of the wheel's 20).
-	local list = make("Frame", {
-		Name = "Prizes", Position = UDim2.fromOffset(34, 132), Size = UDim2.new(1, -68, 0, 228), BackgroundColor3 = INSET,
-		BackgroundTransparency = 0.25, BorderSizePixel = 0, Parent = scene,
-	})
-	corner(list, UDim.new(0, 14))
-	outline(list, 2, Color3.fromRGB(255, 226, 92), 0.4)
-	local heading = words(list, "Heading", UDim2.fromOffset(16, 6), UDim2.new(1, -32, 0, 24), 17, 2)
-	heading.TextXAlignment = Enum.TextXAlignment.Left
-	heading.Text = "WHERE A SPIN CAN LAND, AND THE CHANCE OF EACH:"
-	local ordered = table.clone(LuckConfig.Prizes)
-	table.sort(ordered, function(a, b)
-		return a.high > b.high
-	end)
-	for index, prize in ipairs(ordered) do
-		local column, row = (index - 1) % 2, (index - 1) // 2
-		local cell = make("Frame", {
-			Name = prize.id, Position = UDim2.new(column * 0.5, 14, 0, 38 + row * 62), Size = UDim2.new(0.5, -22, 0, 54),
-			BackgroundColor3 = Color3.fromRGB(0, 0, 0), BackgroundTransparency = 0.55, BorderSizePixel = 0, Parent = list,
-		})
-		corner(cell, UDim.new(0, 12))
-		local chip = make("Frame", {
-			Name = "Chip", Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(158, 42), BackgroundColor3 = prize.colour,
-			BorderSizePixel = 0, Parent = cell,
-		})
-		corner(chip, UDim.new(0, 10))
-		outline(chip, 2.5)
-		local amount = words(chip, "Amount", UDim2.fromOffset(6, 4), UDim2.new(1, -12, 1, -8), 24, 0, prize.ink)
-		amount.TextWrapped = false
-		amount.TextScaled = true
-		make("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 12, Parent = amount })
-		amount.Text = LuckConfig.bandText(prize)
-		local chance = words(cell, "Chance", UDim2.fromOffset(172, 0), UDim2.new(1, -178, 1, 0), 26, 3)
-		chance.TextXAlignment = Enum.TextXAlignment.Left
-		chance.Text = LuckConfig.percentText(LuckConfig.chance(prize))
+	local function text(parent: Instance, name: string, x: number, y: number, w: number, h: number, size: number, colour: Color3, heavy: boolean?): TextLabel
+		return make("TextLabel", { Name = name, BackgroundTransparency = 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), TextSize = size,
+			TextColor3 = colour, FontFace = if heavy then UIStyle.heading() else UIStyle.font(Enum.FontWeight.Bold), TextXAlignment = Enum.TextXAlignment.Left,
+			Text = "", ZIndex = 3, Parent = parent })
+	end
+	-- The chance of a Legendary in one of the Shop's crates with this much luck.
+	local function legendaryAt(luck: number): string
+		local odds = LuckConfig.rarityOdds(GearStatsConfig.Rarities, luck)
+		return LuckConfig.percentText(odds[#odds])
+	end
+	local ROW_H, ROW_Y = 38, 60
+	local BIG = if UIStyle.isTouchOnly() then 27 else 22 -- (a phone shows the card small: bigger words, a shorter note)
+	local list = make("Frame", { Name = "Prizes", BackgroundTransparency = 1, Position = UDim2.fromOffset(22, 0), Size = UDim2.new(1, -44, 0, ROW_Y + 7 * ROW_H), Parent = body })
+	text(list, "HeadLuck", 14, 32, 200, 24, 17, C.muted, true).Text = "YOUR LUCK"
+	text(list, "HeadChance", 312, 32, 120, 24, 17, C.muted, true).Text = "CHANCE"
+	text(list, "HeadLegendary", 432, 32, 244, 24, 17, C.muted, true).Text = "SHOP CRATE LEGENDARY"
+	for index, prize in ipairs(LuckConfig.rows()) do
+		local mythic = prize.id == "mythic"
+		local row = make("Frame", { Name = prize.id, BackgroundColor3 = if mythic then prize.colour:Lerp(C.navyDeep, 0.72) else C.navyDeep,
+			BackgroundTransparency = if mythic then 0 else (if index % 2 == 0 then 0.35 else 0.75), BorderSizePixel = 0,
+			Position = UDim2.fromOffset(0, ROW_Y + (index - 1) * ROW_H), Size = UDim2.new(1, 0, 0, ROW_H - 2), Parent = list })
+		UIShapes.slant(row, "Chip", UDim2.fromOffset(4, 3), 288, ROW_H - 8, prize.colour, 9)
+		local range = text(row, "Amount", 24, 0, 264, ROW_H - 2, BIG, prize.ink, true)
+		range.Text = (if mythic then "MYTHIC  " else "") .. prize.text
+		text(row, "Chance", 312, 0, 116, ROW_H - 2, BIG, WHITE, true).Text = LuckConfig.percentText(prize.chance)
+		text(row, "Legendary", 432, 0, 240, ROW_H - 2, BIG - 2, if mythic then C.yellow else WHITE).Text = legendaryAt(prize.low) .. " to " .. legendaryAt(prize.high)
 	end
 
-	local nowLine = words(scene, "Now", UDim2.fromOffset(30, 368), UDim2.new(1, -60, 0, 30), 24, 3)
-	local noteLine = words(scene, "Note", UDim2.fromOffset(30, 398), UDim2.new(1, -60, 0, 44), 18, 2.5, Color3.fromRGB(255, 214, 190))
-	-- (short enough for two lines of the card: a longer note didn't fit; Studio 2026-11-22)
-	noteLine.Text = string.format("Results in a band are equally likely. A new spin replaces your luck. Good luck lasts %d hours, bad luck %d.",
-		LuckConfig.LuckHours, LuckConfig.BadLuckHours)
-	noteLine.TextScaled = true
-	-- (the least size is in screen pixels: low enough for the card shrunk to a phone's height)
-	make("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 6, Parent = noteLine })
-	local spinButton, spinGradient, spinLabel = UIFancy.button(scene, "Spin", "SPIN!", UDim2.new(0.5, -170, 1, -104),
-		UDim2.fromOffset(340, 78), GOLD_TOP, GOLD_BOTTOM, 40, function() end)
-	-- (its words change: they shrink to fit the button)
-	spinLabel.Position, spinLabel.Size = UDim2.fromOffset(14, 8), UDim2.new(1, -28, 1, -16)
-	spinLabel.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = 40, MinTextSize = 16, Parent = spinLabel })
+	local nowLine = text(body, "Now", 36, 336, CARD.X - 72, 30, BIG, WHITE, true)
+	local noteLine = text(body, "Note", 36, 366, CARD.X - 72, 72, if BIG > 22 then 26 else 18, Color3.fromRGB(200, 206, 226))
+	noteLine.TextWrapped, noteLine.TextYAlignment = true, Enum.TextYAlignment.Top
+	noteLine.Text = string.format((if BIG > 22 then "" else "Luck also works on celebration spins and rare suit drops. ") .. "Without luck a Shop crate gives a Legendary %s of the time. " .. (if BIG > 22 then "" else "A new spin replaces your luck. ") .. "Good luck lasts %d hours, bad luck %d.",
+		legendaryAt(1), LuckConfig.LuckHours, LuckConfig.BadLuckHours)
+	local closeCard: () -> ()
+	local spin: () -> ()
+	UIStyle.exitButton(body, "Back", "BACK", UDim2.fromOffset(46, 466), function()
+		closeCard()
+	end)
+	local spinButton = UIStyle.button(body, "Spin", "SPIN!", UDim2.new(1, -412, 0, 450), UDim2.fromOffset(376, 72), "primary", function()
+		task.spawn(spin)
+	end)
+	-- (a tall button: its arrows need more room than the usual, or they run over its edge)
+	local room, arrows = spinButton:FindFirstChildOfClass("UIPadding"), spinButton:FindFirstChild("Slashes")
+	if room and arrows and arrows:IsA("Frame") then
+		room.PaddingRight = UDim.new(0, 64)
+		arrows.Position = UDim2.new(1, 34, 0.5, 0)
+	end
 
-	------------------------------------------------------------------ the result pop and the game's words
-	local pop = make("Frame", {
-		Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(700, 210),
-		BackgroundTransparency = 1, Visible = false, Parent = gui,
-	})
-	-- (its own box inside: the screen-fitting scale lives on `pop`, the pop-in scale on the box)
+	------------------------------------------------------------------ the result strip and the game's words
+	-- A black slanted strip across the lower part of the screen, under the wheel (never over it): the number on a slab of its
+	-- colour, what it is and what it gives beside it. It slides in, the number lands, it slides out.
+	local STRIP = Vector2.new(900, 168)
+	local pop = make("Frame", { Name = "Pop", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.79), Size = UDim2.fromOffset(STRIP.X, STRIP.Y),
+		BackgroundTransparency = 1, Visible = false, Parent = gui })
+	pop:SetAttribute("PhoneGrow", 1.4)
+	-- (its own box inside: the screen-fitting scale lives on `pop`, the slide on the box)
 	local popBox = make("Frame", { Name = "Box", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = pop })
-	local halo = make("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(460, 130),
-		BackgroundColor3 = Color3.fromRGB(255, 200, 90), BackgroundTransparency = 0.6, BorderSizePixel = 0, Parent = popBox,
-	})
-	corner(halo, UDim.new(1, 0))
-	glow(halo, Color3.fromRGB(255, 210, 120), 120, 0.2)
-	local popHead = words(popBox, "Headline", UDim2.fromScale(0, 0.02), UDim2.new(1, 0, 0, 100), 84, 5)
-	local popSub = words(popBox, "Line", UDim2.fromScale(0, 0.56), UDim2.new(1, 0, 0, 60), 38, 4, GREEN)
-	local popScale = make("UIScale", { Parent = popBox })
+	UIShapes.slant(popBox, "Band", UDim2.fromOffset(70, 26), STRIP.X - 90, 118, C.ink, 28)
+	local popEdge = UIShapes.slant(popBox, "Edge", UDim2.fromOffset(68, 144), STRIP.X - 116, 8, C.yellow, 2)
+	local slab = UIShapes.slant(popBox, "Slab", UDim2.fromOffset(0, 0), 312, STRIP.Y, C.yellow, 40)
+	slab.ZIndex = 2
+	local popNumber = make("TextLabel", { Name = "Number", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -84, 0, 120), FontFace = UIStyle.heading(), TextScaled = true, TextColor3 = C.ink, Text = "", ZIndex = 3, Parent = slab })
+	make("UITextSizeConstraint", { MaxTextSize = 104, Parent = popNumber })
+	local numberScale = make("UIScale", { Parent = popNumber })
+	local popHead = text(popBox, "Headline", 332, 30, STRIP.X - 380, 48, 44, WHITE, true)
+	local popSub = text(popBox, "Line", 322, 78, STRIP.X - 372, 62, 26, WHITE)
+	popSub.RichText = true
+	popSub.TextYAlignment = Enum.TextYAlignment.Top
 	local popToken = 0
-	local function showPop(headline: string, line: string, colour: Color3, lineColour: Color3, seconds: number)
+	-- `number` on the slab in `colour` (its words in `ink`), `headline` and `line` beside it, for `seconds`.
+	local function showPop(number: string, headline: string, line: string, colour: Color3, ink: Color3, seconds: number)
 		popToken += 1
 		local mine = popToken
-		popHead.Text, popHead.TextColor3 = headline, colour
-		popSub.Text, popSub.TextColor3 = line, lineColour
-		halo.BackgroundColor3 = colour
-		pop.Visible = true
-		popScale.Scale = 0.3
-		TweenService:Create(popScale, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		popNumber.Text, popNumber.TextColor3 = number, ink
+		popHead.Text, popSub.Text = headline, line
+		popEdge.BackgroundColor3 = colour
+		if pop.Visible then
+			-- (already up: the colour hits, white first)
+			slab.BackgroundColor3 = Color3.new(1, 1, 1)
+			TweenService:Create(slab, TweenInfo.new(0.35), { BackgroundColor3 = colour }):Play()
+		else
+			slab.BackgroundColor3 = colour
+			popBox.Position = UDim2.fromScale(-1.3, 0)
+			pop.Visible = true
+		end
+		TweenService:Create(popBox, TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, 0) }):Play()
+		numberScale.Scale = 1.7
+		TweenService:Create(numberScale, TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 1 }):Play()
 		task.delay(seconds, function()
 			if popToken == mine then
-				TweenService:Create(popScale, TweenInfo.new(0.3), { Scale = 0 }):Play()
-				task.wait(0.32)
+				TweenService:Create(popBox, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.In), { Position = UDim2.fromScale(1.6, 0) }):Play()
+				task.wait(0.3)
 				if popToken == mine then
 					pop.Visible = false
 				end
@@ -381,19 +379,16 @@ function LuckMenu.start()
 			nowLine.TextColor3 = WHITE
 		end
 		if view.freeSpin then
-			spinLabel.Text = "FREE SPIN!"
-			spinGradient.Color = ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
+			spinButton.Text, spinButton.BackgroundColor3 = "FREE SPIN!", C.yellow
 		elseif view.spins >= 1 then
-			spinLabel.Text = string.format("SPIN!  (%d WON)", view.spins)
-			spinGradient.Color = ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
+			spinButton.Text, spinButton.BackgroundColor3 = string.format("SPIN!  (%d WON)", view.spins), C.yellow
 		else
-			spinLabel.Text = "BEAT THE BOSS FOR A SPIN"
-			spinGradient.Color = ColorSequence.new(GREY_TOP, GREY_BOTTOM)
+			spinButton.Text, spinButton.BackgroundColor3 = "BEAT THE BOSS FOR A SPIN", C.muted
 		end
 	end
 
 	local cardOpen = false
-	local function closeCard()
+	closeCard = function()
 		cardOpen = false
 		card.Visible = false
 		PromptController.hide("LuckCard", false)
@@ -404,21 +399,12 @@ function LuckMenu.start()
 		card.Visible = true
 		PromptController.hide("LuckCard", true)
 		task.spawn(function()
-			local turn = 0
-			local redrawAt = 0
 			while cardOpen do
-				local dt = RunService.RenderStepped:Wait()
-				turn += dt * 8
-				rays.Rotation = turn
-				if os.clock() >= redrawAt then
-					redrawAt = os.clock() + 1
-					drawCard()
-				end
+				task.wait(1)
+				drawCard()
 			end
 		end)
 	end
-	closeButton.Activated:Connect(closeCard)
-	Gamepad.onBack(closeButton, closeCard)
 	MenuKeys.onCloseMenus(closeCard) -- (a meet needs the screen)
 
 	------------------------------------------------------------------ the spin: the real wheel turns to the server's wedge
@@ -426,7 +412,7 @@ function LuckMenu.start()
 		local _, _, z = axis:ToObjectSpace(wheel:GetPivot()):ToEulerAnglesXYZ()
 		return z
 	end
-	local function spin()
+	spin = function()
 		if busy or not canSpin() then
 			return
 		end
@@ -446,8 +432,8 @@ function LuckMenu.start()
 		if answer.outcome ~= "Spun" or typeof(answer.wedge) ~= "number" then
 			BoostBar.holdLuck(false)
 			busy = false
-			showPop(if answer.outcome == "TooFar" then "COME CLOSER" else "NO SPIN", if answer.outcome == "NoSpins"
-				then "Beat the Boss to win one" else "Try again", WHITE, WHITE, 2)
+			showPop("!", if answer.outcome == "TooFar" then "COME CLOSER" else "NO SPIN", if answer.outcome == "NoSpins"
+				then "Beat the Boss to win one" else "Try again", WHITE, C.ink, 2)
 			return
 		end
 		local prize = LuckConfig.wedgePrize(answer.wedge)
@@ -482,43 +468,54 @@ function LuckMenu.start()
 		else
 			task.wait(1)
 		end
+		local big = false
 		local won: number? = if typeof(answer.multiplier) == "number" then answer.multiplier else nil
 		if prize and won then
 			-- The wheel stopped on a band: its results roll past in the pop, slower and slower, and stop on the one
 			-- the server drew.
 			local values = LuckConfig.bandValues(prize)
-			showPop("LUCK ?", LuckConfig.bandText(prize), prize.colour, WHITE, 30)
+			showPop("?", "LUCK", LuckConfig.bandText(prize), prize.colour, prize.ink, 30)
 			if #values > 1 then
 				local shown = 0
 				for index = 1, 18 do
 					shown = (shown + math.random(1, #values - 1) - 1) % #values + 1 -- (never the same one twice running)
-					popHead.Text = "LUCK " .. LuckConfig.multiplierText(values[shown])
+					popNumber.Text = LuckConfig.multiplierText(values[shown])
 					playSound(KitchenConfig.Sounds.WheelTick, 0.45, 1.25)
 					task.wait(0.045 + index * 0.011)
 				end
 			end
 			BoostBar.holdLuck(false)
+			local mythic = LuckConfig.isMythic(won)
 			if won > 1 then
 				playSound(KitchenConfig.Sounds.WheelWin, 0.7)
+				if mythic then
+					playSound(GearStatsConfig.Sounds.Big, 0.8)
+				end
 			elseif won < 1 then
 				playSound(KitchenConfig.Sounds.WheelLow, 0.7)
 			end
-			showPop("LUCK " .. LuckConfig.multiplierText(won), if won > 1 then string.format("for %d hours!", LuckConfig.hoursFor(won))
-				elseif won < 1 then string.format("ouch... for %d hours", LuckConfig.hoursFor(won))
-				else "no luck, no harm", prize.colour, if won > 1 then GREEN elseif won < 1 then RED else WHITE, 3)
+			-- (what it does, in numbers: the Shop's crates, where luck counts the most)
+			local lasts = string.format("Lasts %d hours", LuckConfig.hoursFor(won))
+			showPop(LuckConfig.multiplierText(won), if mythic then "MYTHIC LUCK" elseif won > 1 then "GOOD LUCK" elseif won < 1 then "BAD LUCK" else "NO LUCK",
+				if won == 1 then "The same chances as always" else string.format('Shop crate Legendary: <font color="#%s">%s</font>, normally %s\n%s', C.yellow:ToHex(), legendaryAt(won), legendaryAt(1), lasts),
+				if mythic then LuckConfig.Mythic.colour else prize.colour, if mythic then LuckConfig.Mythic.ink else prize.ink, if mythic then 1.5 else 3.4)
+			big = mythic
 		else
 			BoostBar.holdLuck(false)
 		end
-		task.wait(3.2)
+		task.wait(if big then 1.6 else 3.6)
 		releaseCamera()
 		hideParts(player.Character, false)
+		if big then
+			-- (5x and up: the player's own moment, UI/BigMoment)
+			local won: number = answer.multiplier
+			BigMoment.play({ style = "Luck", word = LuckConfig.multiplierText(won), colour = LuckConfig.Mythic.colour,
+				name = string.format("MYTHIC LUCK FOR %d HOURS. ONLY 1 SPIN IN %d GETS THIS", LuckConfig.hoursFor(won), math.round(1 / LuckConfig.mythicChance())) })
+		end
 		controls(true)
 		PromptController.hide("LuckSpin", false)
 		busy = false
 	end
-	spinButton.Activated:Connect(function()
-		task.spawn(spin)
-	end)
 
 	------------------------------------------------------------------ the shuffle: follow the steak
 	-- The cow's own copy at the table, his right arm lifted over it by `lift` (0..1): the ArmR pieces turn round his
@@ -576,8 +573,8 @@ function LuckMenu.start()
 		keep(answer.view)
 		if answer.outcome ~= "Started" or typeof(answer.start) ~= "number" or typeof(answer.swaps) ~= "table" then
 			busy = false
-			showPop(if answer.outcome == "NoTries" then "NO TRIES LEFT" elseif answer.outcome == "TooFar" then "COME CLOSER"
-				else "NOT NOW", if answer.outcome == "NoTries" then "Come back tomorrow" else "Try again", WHITE, WHITE, 2.2)
+			showPop("!", if answer.outcome == "NoTries" then "NO TRIES LEFT" elseif answer.outcome == "TooFar" then "COME CLOSER"
+				else "NOT NOW", if answer.outcome == "NoTries" then "Come back tomorrow" else "Try again", WHITE, C.ink, 2.2)
 			return
 		end
 		local layout = WChewsLayout
@@ -745,10 +742,10 @@ function LuckMenu.start()
 			local tries = if view then view.triesLeft else 0
 			if won then
 				playSound(KitchenConfig.Sounds.WheelWin, 0.7)
-				showPop("YOU WIN!", "+1 SPIN OF THE WHEEL", Color3.fromRGB(255, 226, 92), GREEN, 2.8)
+				showPop("+1", "YOU WIN!", "One more spin of the wheel", C.yellow, C.ink, 2.8)
 			else
 				playSound(KitchenConfig.Sounds.WheelLow, 0.7)
-				showPop("NOT THIS TIME", string.format("%d %s left today", tries, if tries == 1 then "try" else "tries"), WHITE, RED, 2.8)
+				showPop("X", "NOT THIS TIME", string.format("%d %s left today", tries, if tries == 1 then "try" else "tries"), C.red, WHITE, 2.8)
 			end
 			task.wait(3)
 		end)

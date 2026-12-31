@@ -69,6 +69,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationStage = require(script.Parent:WaitForChild("CelebrationStage"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CelebrationSpinner = {}
 
@@ -616,7 +617,7 @@ local function runReel(resultId: string, refund: number)
 	end
 	reelToken += 1
 	local mine = reelToken
-	spinning, skip = true, ownsSkip() -- (its owner sees the result at once)
+	spinning, skip = true, ownsSkip() and not PlayerSettings.isOff("Skip") -- (its owner sees the result at once, unless they turned that off)
 	setSpinButton()
 	CelebrationStage.stop(s.stage)
 	s.still.Visible = false

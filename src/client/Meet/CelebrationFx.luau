@@ -42,6 +42,7 @@ local CelebrationCinema = require(script.Parent:WaitForChild("CelebrationCinema"
 local ActedMoves = require(script.Parent:WaitForChild("ActedMoves"))
 local CelebrationCheer = require(script.Parent:WaitForChild("CelebrationCheer"))
 local SetTheme = require(script.Parent:WaitForChild("SetTheme"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CelebrationFx = {}
 
@@ -363,6 +364,7 @@ local function playSoundtrack(root: BasePart, id: string?, seconds: number, cloc
 	end
 	local sound = Instance.new("Sound")
 	sound.Name = "CelebrationSoundtrack"
+	PlayerSettings.put(sound, "Celebrations")
 	sound.SoundId = id
 	sound.Volume = CelebrationConfig.SoundtrackVolume
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
@@ -455,6 +457,7 @@ function CelebrationFx.play(id: string, startedAt: number, figure: Model)
 			if celebration.soundtrack then
 				local made = Instance.new("Sound")
 				made.Name = "CelebrationSoundtrack"
+				PlayerSettings.put(made, "Celebrations")
 				made.SoundId = celebration.soundtrack
 				made.Volume = CelebrationConfig.SoundtrackVolume
 				made.Looped = true

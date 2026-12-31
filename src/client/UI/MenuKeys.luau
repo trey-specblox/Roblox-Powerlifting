@@ -59,7 +59,7 @@ end
 -- The side menus' screens (their ScreenGui names): ADMIN, MEETS, COINS, STATS, TELEPORT, GEAR, EMOTES, and the shop.
 -- Also the boost and luck chips (BoostBar, "Boosts"), the cow's luck screen ("Luck") and the quest tracker.
 local apply: () -> ()
-local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Store", "Ranks",
+local HIDDEN_ON_TURN = { "AdminPanel", "MeetsTab", "Coins", "Stats", "Teleport", "Gear", "EmoteWheel", "Shop", "Store", "Settings", "Ranks",
 	"Pass", "HudBar", "Boosts", "Luck", "QuestTracker", "MeetPicker", "NationalsQueue", "DailyRewards", "Quests", "InviteFriends", "Index",
 	"Tutorial", "TutorialArrow" }
 
@@ -132,7 +132,7 @@ function MenuKeys.isInMeet(): boolean
 end
 
 -- Whether a full menu is open (its screen's Panel or Screen).
-local FULL_MENUS = { "Shop", "Store", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel", "MeetPicker",
+local FULL_MENUS = { "Shop", "Store", "Settings", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel", "MeetPicker",
 	"Quests", "Index", "DailyRewards", "AdminPanel" }
 function MenuKeys.menuOpen(): boolean
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")

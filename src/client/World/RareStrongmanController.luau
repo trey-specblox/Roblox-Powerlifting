@@ -32,6 +32,7 @@ local CoachDialogue = require(UIFolder:WaitForChild("CoachDialogue"))
 local DuffelShop = require(UIFolder:WaitForChild("DuffelShop"))
 local MenuKeys = require(UIFolder:WaitForChild("MenuKeys"))
 local GymRecordAnnouncer = require(ClientRoot:WaitForChild("Meet"):WaitForChild("GymRecordAnnouncer"))
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local RareStrongmanController = {}
 
@@ -92,6 +93,7 @@ function RareStrongmanController.start()
 	local remotes = RareStrongmanRemotes.waitOnClient(ReplicatedStorage)
 	voice = Instance.new("Sound")
 	voice.Name = "StrongmanVoice"
+	PlayerSettings.put(voice, "Voices")
 	voice.Volume = 1
 	voice.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	DuffelShop.start()

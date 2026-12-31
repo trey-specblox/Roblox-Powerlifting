@@ -113,14 +113,22 @@ PlateDesignConfig.Designs = {
 	Mostly ordinary gear, as from the coin crates, any of their items; its own things are the rare drop (user 2026-12-27: "give
 	you duplicates, let's make the winter gear rare, so add normal stuff to the crate, let's make the normal legendaries a
 	little bit less rare ... and make the Christmas stuff the legendary rare drop").
-	`normal` = each ordinary rarity with its chance (a coin crate's Legendary is 1%), `designs` = each of its own things with
-	its chance; together they add up to 1, always the same whatever the player has. It gives DUPLICATES: gear again is one
+	`normal` = each ordinary rarity with its chance, `designs` = each of its own things with its chance; together they add up
+	to 1, always the same whatever the player has. The wheel's LUCK does not touch these crates.
+	ITS OWN THINGS ARE THE MYTHIC SECTION (user 2026-12-30: "make the lava gear set a legendary with more chance, and the mythic
+	which will be the christmas gear a lower chance than the lava gear"): `section` names it, over Legendary. As gear they are
+	saved as Legendary and give the same. In the GOLDEN CRATE Mythic and Legendary are twice as likely as in the WINTER CRATE
+	(the same day: "rmb the golden crates increase odds for better drops").
+	EVERYTHING OF ONE RARITY HAS THE SAME CHANCE, and a rarer one always a smaller one (the same day: "make these odds make
+	sense. its just a bunch of random numbers and colors"). The checks under the table hold the chances to it.
+	It gives DUPLICATES: gear again is one
 	more piece; plates or a bar again pay `repeatCoins`, what scrapping a Legendary pays.
 	[PROVISIONAL], Claude's draft for the user to change: every chance, the coins.
 	TWO OF THEM (user 2026-12-27: "two different christmas crates, like a normal christmas crate, and a golden christmas crate,
 	so people who get premium just have a higher chance to get the good loot"): the WINTER CRATE is on the pass's free row, the
 	GOLDEN CRATE on the premium row and in PREMIUM PLUS. The same things in both, only the chances differ.
 ]]
+export type Section = { name: string, theme: string, colour: Color3 }
 export type Crate = {
 	id: string,
 	name: string,
@@ -130,36 +138,43 @@ export type Crate = {
 	material: Enum.Material,
 	picture: string,
 	normal: { { rarity: string, odds: number } },
+	section: Section,
 	designs: { { id: string, odds: number } },
 	repeatCoins: number,
 }
 
+-- (the wheel's MYTHIC colour, LuckConfig.Mythic: one word, one colour in the whole game)
+local MYTHIC: Section = { name = "MYTHIC", theme = "CHRISTMAS", colour = Color3.fromRGB(235, 40, 78) }
+
+-- These things with this chance in all, each as likely as the next.
+local function evenly(ids: { string }, odds: number): { { id: string, odds: number } }
+	local list = {}
+	for _, id in ipairs(ids) do
+		table.insert(list, { id = id, odds = odds / #ids })
+	end
+	return list
+end
+local CHRISTMAS = { "FreshBaked", "UglySweater", "GiftWrapped", "SpaceRock", "YuleLog", "CandyCane", "Icicle", "FairyLights", "SantaWraps", "SantaSleeves",
+	"SantaBelt", "SantaHat", "SantaSinglet" }
+
 PlateDesignConfig.Crates = {
 	{ id = "WinterCrate", name = "WINTER CRATE", colour = Color3.fromRGB(78, 150, 220),
 		trim = Color3.fromRGB(176, 230, 255), material = Enum.Material.Ice, picture = "rbxassetid://134888683607207",
-		designs = {
-			{ id = "FreshBaked", odds = 0.009 }, { id = "UglySweater", odds = 0.008 }, { id = "GiftWrapped", odds = 0.007 }, { id = "SpaceRock", odds = 0.005 },
-			{ id = "YuleLog", odds = 0.008 }, { id = "CandyCane", odds = 0.007 }, { id = "Icicle", odds = 0.005 }, { id = "FairyLights", odds = 0.004 },
-			{ id = "SantaWraps", odds = 0.007 }, { id = "SantaSleeves", odds = 0.007 }, { id = "SantaBelt", odds = 0.006 },
-			{ id = "SantaHat", odds = 0.004 }, { id = "SantaSinglet", odds = 0.003 },
-		},
+		section = MYTHIC,
+		designs = evenly(CHRISTMAS, 0.03),
 		normal = {
-			{ rarity = "Common", odds = 0.45 }, { rarity = "Uncommon", odds = 0.26 }, { rarity = "Rare", odds = 0.14 },
-			{ rarity = "Epic", odds = 0.05 }, { rarity = "Legendary", odds = 0.02 },
+			{ rarity = "Common", odds = 0.45 }, { rarity = "Uncommon", odds = 0.25 }, { rarity = "Rare", odds = 0.14 },
+			{ rarity = "Epic", odds = 0.08 }, { rarity = "Legendary", odds = 0.05 },
 		},
 		repeatCoins = 8000 },
 	{ id = "GoldenWinterCrate", name = "GOLDEN CRATE", colour = Color3.fromRGB(226, 164, 44),
 		trim = Color3.fromRGB(255, 226, 120), material = Enum.Material.Foil,
 		picture = "rbxassetid://131078755593347",
-		designs = {
-			{ id = "FreshBaked", odds = 0.022 }, { id = "UglySweater", odds = 0.020 }, { id = "GiftWrapped", odds = 0.018 }, { id = "SpaceRock", odds = 0.012 },
-			{ id = "YuleLog", odds = 0.020 }, { id = "CandyCane", odds = 0.018 }, { id = "Icicle", odds = 0.012 }, { id = "FairyLights", odds = 0.010 },
-			{ id = "SantaWraps", odds = 0.018 }, { id = "SantaSleeves", odds = 0.018 }, { id = "SantaBelt", odds = 0.015 },
-			{ id = "SantaHat", odds = 0.010 }, { id = "SantaSinglet", odds = 0.007 },
-		},
+		section = MYTHIC,
+		designs = evenly(CHRISTMAS, 0.06),
 		normal = {
-			{ rarity = "Common", odds = 0.20 }, { rarity = "Uncommon", odds = 0.25 }, { rarity = "Rare", odds = 0.20 },
-			{ rarity = "Epic", odds = 0.10 }, { rarity = "Legendary", odds = 0.05 },
+			{ rarity = "Common", odds = 0.27 }, { rarity = "Uncommon", odds = 0.23 }, { rarity = "Rare", odds = 0.2 },
+			{ rarity = "Epic", odds = 0.14 }, { rarity = "Legendary", odds = 0.1 },
 		},
 		repeatCoins = 8000 },
 } :: { Crate }
@@ -173,12 +188,53 @@ function PlateDesignConfig.ownOdds(crate: Crate): number
 	return total
 end
 
+-- The chance of each ordinary rarity as a whole (its own things are a section of their own: ownOdds).
+function PlateDesignConfig.rarityOdds(crate: Crate, rarity: string): number
+	local total = 0
+	for _, entry in ipairs(crate.normal) do
+		if entry.rarity == rarity then
+			total += entry.odds
+		end
+	end
+	return total
+end
+
 for _, crate in ipairs(PlateDesignConfig.Crates) do
 	local total = PlateDesignConfig.ownOdds(crate)
 	for _, entry in ipairs(crate.normal) do
 		total += entry.odds
 	end
 	assert(math.abs(total - 1) < 1e-9, "[PlateDesignConfig] a crate's chances do not add up to 1")
+	for _, entry in ipairs(crate.designs) do
+		assert(entry.odds == crate.designs[1].odds, "[PlateDesignConfig] things of one rarity must have the same chance")
+	end
+	for i = 2, #crate.normal do
+		assert(PlateDesignConfig.rarityOdds(crate, crate.normal[i].rarity) < PlateDesignConfig.rarityOdds(crate, crate.normal[i - 1].rarity),
+			"[PlateDesignConfig] a rarer thing must have a smaller chance")
+	end
+	assert(PlateDesignConfig.ownOdds(crate) < crate.normal[#crate.normal].odds, "[PlateDesignConfig] Mythic must be rarer than Legendary")
+end
+
+-- The section of the crate a design comes from (MYTHIC), or nil for one that is in no crate (Deep Freeze).
+function PlateDesignConfig.sectionOf(id: string): Section?
+	for _, crate in ipairs(PlateDesignConfig.Crates) do
+		for _, entry in ipairs(crate.designs) do
+			if entry.id == id then
+				return crate.section
+			end
+		end
+	end
+	return nil
+end
+
+-- The same for a piece of gear, by its look ("santa_hat"): nil for all ordinary gear, whose rarity says it.
+function PlateDesignConfig.sectionOfGear(look: string): Section?
+	for _, design in ipairs(PlateDesignConfig.Designs) do
+		if design.gear == look then
+			return PlateDesignConfig.sectionOf(design.id)
+		end
+	end
+	return nil
 end
 
 -- The season crate with this id, or nil. Safe with anything a client or a save holds.

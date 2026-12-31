@@ -23,14 +23,19 @@
 	... this makes it even more rare to get 10x and makes players want to keep spinning"): the wheel's 20 equal wedges
 	are six BANDS of results. A spin lands on a wedge (a band's chance is its wedges / 20, so the picture of the wheel
 	never lies about the odds), and then one of that band's results is drawn, each as likely as the next: whole
-	numbers from 10x down to 4x in the top band, every tenth below that.
+	numbers from 10x down to 5x in the top band (NOT equally: see MYTHIC below), every tenth below that.
 
-		4x to 10x      1 wedge   5%     (7 results: 10x is 1 spin in 140)
+		3.1x to 10x    1 wedge   5%     (3.1x to 4.9x 4.5%, MYTHIC 5x to 10x 0.5%)
 		2.1x to 3x     2 wedges  10%
 		1.6x to 2x     3 wedges  15%
 		1.3x to 1.5x   5 wedges  25%
 		0.9x to 1.2x   6 wedges  30%
 		0.1x to 0.8x   3 wedges  15%
+
+	MYTHIC (user 2026-12-30: "the luck spin might be just too easy like players can get a 10x luck multiplier and be almost
+	guarnteed a legendary ... the 5,6,7,8,9, and 10 luck boost. make it like a mythic"): 5x to 10x are 1 spin in 200 together,
+	10x 1 in 5,000; the gold wedge is nearly always 3.1x to 4.9x (the same day: "4x cant just be a stand alone, do the same
+	thing like the other numbers"). Before, 5x or more was 1 spin in 23. The shares are [PROVISIONAL].
 
 	The user's message gave five of the six chances (5, 10, 15, 30, 15: 75% in all) with ranges that overlap, so the
 	bands' edges and the 25 / 30 split were Claude's reading of it (the old wheel's chances kept, each old result now
@@ -50,6 +55,7 @@ export type Prize = {
 	wedges: number,
 	colour: Color3, -- the wedge's colour on the wheel and the band's colour on screens
 	ink: Color3, -- the colour of the numbers written on it
+	above: { { value: number, share: number } }?, -- rarer results over `high`, each with its share of the band's chance
 }
 
 -- The wheel's bands, worst to best. Their wedges must add up to WedgeCount.
@@ -60,8 +66,13 @@ LuckConfig.Prizes = {
 	{ id = "good", low = 1.3, high = 1.5, step = 0.1, wedges = 5, colour = Color3.fromRGB(46, 150, 92), ink = Color3.fromRGB(255, 255, 255) },
 	{ id = "great", low = 1.6, high = 2, step = 0.1, wedges = 3, colour = Color3.fromRGB(60, 120, 230), ink = Color3.fromRGB(255, 255, 255) },
 	{ id = "rare", low = 2.1, high = 3, step = 0.1, wedges = 2, colour = Color3.fromRGB(170, 84, 230), ink = Color3.fromRGB(255, 255, 255) },
-	{ id = "top", low = 4, high = 10, step = 1, wedges = 1, colour = Color3.fromRGB(250, 196, 40), ink = Color3.fromRGB(30, 30, 36) },
+	{ id = "top", low = 3.1, high = 4.9, step = 0.1, wedges = 1, colour = Color3.fromRGB(250, 196, 40), ink = Color3.fromRGB(30, 30, 36),
+		above = { { value = 5, share = 0.04 }, { value = 6, share = 0.022 }, { value = 7, share = 0.016 }, { value = 8, share = 0.012 },
+			{ value = 9, share = 0.006 }, { value = 10, share = 0.004 } } },
 } :: { Prize }
+
+-- The multipliers from here up are MYTHIC: their own row on the wheel's screen, their own colour when one is won.
+LuckConfig.Mythic = { from = 5, colour = Color3.fromRGB(235, 40, 78), ink = Color3.fromRGB(255, 255, 255) }
 
 -- Which band each wedge carries, clockwise from the top (wedge 1 is under the pointer when the wheel is at rest),
 -- spread so the same band is never side by side.
@@ -136,6 +147,9 @@ function LuckConfig.bandValues(prize: Prize): { number }
 	for index = 0, count do
 		table.insert(values, tidy(prize.low + index * prize.step))
 	end
+	for _, one in ipairs(prize.above or {}) do
+		table.insert(values, one.value)
+	end
 	return values
 end
 
@@ -152,15 +166,76 @@ function LuckConfig.inBand(prize: Prize, multiplier: any): boolean
 	return false
 end
 
--- One of the band's results, each as likely as the next (the server's roll, after the wedge).
-function LuckConfig.rollIn(prize: Prize, random: Random): number
-	local values = LuckConfig.bandValues(prize)
-	return values[random:NextInteger(1, #values)]
+-- The highest a band can give.
+local function topOf(prize: Prize): number
+	local above = prize.above
+	return if above then above[#above].value else prize.high
 end
 
--- The chance of ONE result of a band on one spin (0..1): the band's chance shared between its results.
-function LuckConfig.resultChance(prize: Prize): number
-	return prize.wedges / LuckConfig.WedgeCount / #LuckConfig.bandValues(prize)
+-- One of the band's results, by its shares (the server's roll, after the wedge).
+function LuckConfig.rollIn(prize: Prize, random: Random): number
+	local above = prize.above or {}
+	local pick = random:NextNumber()
+	for _, one in ipairs(above) do
+		pick -= one.share
+		if pick < 0 then
+			return one.value
+		end
+	end
+	local values = LuckConfig.bandValues(prize)
+	return values[random:NextInteger(1, #values - #above)]
+end
+
+-- The chance of result `index` of a band on one spin (0..1).
+function LuckConfig.resultChance(prize: Prize, index: number): number
+	local above = prize.above or {}
+	local plain = #LuckConfig.bandValues(prize) - #above
+	local rest = 1
+	for _, one in ipairs(above) do
+		rest -= one.share
+	end
+	local share = if index > plain then above[index - plain].share else rest / plain
+	return prize.wedges / LuckConfig.WedgeCount * share
+end
+
+function LuckConfig.isMythic(multiplier: number): boolean
+	return multiplier >= LuckConfig.Mythic.from - 0.001
+end
+
+-- The chance of any MYTHIC result on one spin (0..1).
+function LuckConfig.mythicChance(): number
+	local total = 0
+	for _, prize in ipairs(LuckConfig.Prizes) do
+		for index, value in ipairs(LuckConfig.bandValues(prize)) do
+			total += if LuckConfig.isMythic(value) then LuckConfig.resultChance(prize, index) else 0
+		end
+	end
+	return total
+end
+
+-- What a spin can give, best first, for the wheel's screen: MYTHIC on its own, then the bands without it.
+export type Row = { id: string, text: string, colour: Color3, ink: Color3, chance: number, low: number, high: number }
+function LuckConfig.rows(): { Row }
+	local mythic = LuckConfig.Mythic
+	local rows: { Row } = { { id = "mythic", text = string.format("%dx to %dx", mythic.from, LuckConfig.HighestMultiplier), colour = mythic.colour,
+		ink = mythic.ink, chance = LuckConfig.mythicChance(), low = mythic.from, high = LuckConfig.HighestMultiplier } }
+	for _, prize in ipairs(LuckConfig.Prizes) do
+		local chance, low, high = 0, nil :: number?, prize.low
+		for index, value in ipairs(LuckConfig.bandValues(prize)) do
+			if not LuckConfig.isMythic(value) then
+				chance += LuckConfig.resultChance(prize, index)
+				low, high = low or value, value
+			end
+		end
+		if low then
+			table.insert(rows, { id = prize.id, colour = prize.colour, ink = prize.ink, chance = chance, low = low, high = high,
+				text = if low == high then LuckConfig.multiplierText(high) else LuckConfig.multiplierText(low) .. " to " .. LuckConfig.multiplierText(high) })
+		end
+	end
+	table.sort(rows, function(a, b)
+		return a.high > b.high
+	end)
+	return rows
 end
 
 function LuckConfig.prize(id: any): Prize?
@@ -188,12 +263,12 @@ function LuckConfig.multiplierText(multiplier: number): string
 	return (string.format("%.2f", multiplier):gsub("0+$", "")) .. "x"
 end
 
--- A band for a screen ("4x to 10x") and for its wedge on the wheel ("4-10x").
+-- A band for a screen ("3.1x to 10x") and for its wedge on the wheel ("3.1-10x").
 function LuckConfig.bandText(prize: Prize): string
-	return LuckConfig.multiplierText(prize.low) .. " to " .. LuckConfig.multiplierText(prize.high)
+	return LuckConfig.multiplierText(prize.low) .. " to " .. LuckConfig.multiplierText(topOf(prize))
 end
 function LuckConfig.bandShort(prize: Prize): string
-	return (LuckConfig.multiplierText(prize.low):gsub("x$", "")) .. "-" .. LuckConfig.multiplierText(prize.high)
+	return (LuckConfig.multiplierText(prize.low):gsub("x$", "")) .. "-" .. LuckConfig.multiplierText(topOf(prize))
 end
 
 -- Whether `value` is a usable luck multiplier (between the lowest and the highest the wheel can give).
@@ -270,6 +345,12 @@ do
 		assert(LuckConfig.isMultiplier(prize.low) and LuckConfig.isMultiplier(prize.high) and prize.high >= prize.low
 			and prize.step > 0 and prize.wedges >= 1, "[LuckConfig] bad band " .. prize.id)
 		wedges += prize.wedges
+		local above, last = 0, prize.high
+		for _, one in ipairs(prize.above or {}) do
+			assert(one.value > last and LuckConfig.isMultiplier(one.value), "[LuckConfig] bad result over band " .. prize.id)
+			above, last = above + one.share, one.value
+		end
+		assert(above < 1, "[LuckConfig] bad shares in band " .. prize.id)
 	end
 	assert(wedges == LuckConfig.WedgeCount and #LuckConfig.Wedges == LuckConfig.WedgeCount,
 		"[LuckConfig] the prizes' wedges must add up to WedgeCount")

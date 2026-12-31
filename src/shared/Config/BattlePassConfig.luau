@@ -297,8 +297,8 @@ function BattlePassConfig.blurb(reward: Reward): string
 	if reward.kind == "Coins" then
 		return "Coins to spend in the shop and at W Chews."
 	elseif reward.kind == "Crate" then
-		return if reward.crate == "Golden" then "Better gear, and more Christmas legendaries."
-			elseif reward.crate == "Season" then "Gear, or a rare Christmas legendary."
+		return if reward.crate == "Golden" then "Better gear, and MYTHIC Christmas things twice as often."
+			elseif reward.crate == "Season" then "Gear, or a MYTHIC Christmas thing."
 			else "One random piece of CENTRAL gear."
 	elseif reward.kind == "CookSkip" then
 		return "Skips one cooking wait at W Chews."

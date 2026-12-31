@@ -326,7 +326,10 @@ function CelebrationCinema.play(id: string, startedAt: number)
 		putBack = if celebration.acted then hideRack(root, params) else nil,
 	}
 	MeetCinema.open()
-	MeetCinema.caption(string.upper(celebration.rarity), string.upper(celebration.name))
+	-- (something they just bought: UI/BigMoment writes its name)
+	if character:GetAttribute("ShowKind") == nil then
+		MeetCinema.caption(string.upper(celebration.rarity), string.upper(celebration.name))
+	end
 	camera.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 5, step)
 	-- (Safety: never longer than the celebration plus a moment, whatever happens to the clock.)

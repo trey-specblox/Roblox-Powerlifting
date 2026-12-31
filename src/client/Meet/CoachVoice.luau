@@ -35,6 +35,7 @@ local CoachVoiceConfig = require(Shared:WaitForChild("Config"):WaitForChild("Coa
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local CoachingRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("CoachingRemotes"))
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CoachVoice = {}
 
@@ -282,7 +283,7 @@ function CoachVoice.start()
 	local group = Instance.new("SoundGroup")
 	group.Name = "CoachVoices"
 	group.Volume = 1
-	group.Parent = SoundService
+	group.Parent = PlayerSettings.group("Voices")
 	local s = Instance.new("Sound")
 	s.Name = "CoachVoice"
 	s.Volume = CoachVoiceConfig.Volume

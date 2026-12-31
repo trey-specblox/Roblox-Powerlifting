@@ -99,8 +99,8 @@ function GearStats.crate(id: any): GearStatsConfig.Crate?
 	return nil
 end
 
--- The looks this crate's item can come out with at this rarity: the ones kept for it (a Legendary is always a set's piece), else
--- any ordinary one. Each is as likely as the others.
+-- The looks this crate's item can come out with at this rarity (ShopConfig `onlyRarity`: every look has one; one without
+-- would come out at any rarity that has none of its own). Each is as likely as the others.
 function GearStats.crateLooks(crate: GearStatsConfig.Crate, rarity: string): { string }
 	local category: string? = crate.category
 	if category == nil then
@@ -145,6 +145,18 @@ function GearStats.roll(random: Random, crate: GearStatsConfig.Crate, luck: numb
 	end
 	local from = GearStats.crateLooks(crate, rarity)
 	return { slot = crate.slot, rarity = rarity, look = from[random:NextInteger(1, #from)] }
+end
+
+-- One piece of this rarity from ALL the coin crates together, every look as likely as the others (a season crate's ordinary
+-- gear: a crate picked first would make a belt's Epics rarer than the rest, belts have two).
+function GearStats.rollAny(random: Random, rarity: string): Piece
+	local all: { Piece } = {}
+	for _, crate in ipairs(GearStatsConfig.Crates) do
+		for _, look in ipairs(GearStats.crateLooks(crate, rarity)) do
+			table.insert(all, { slot = crate.slot, rarity = rarity, look = look })
+		end
+	end
+	return all[random:NextInteger(1, #all)]
 end
 
 -- Whether a saved inventory has passed the coach's test for this suit (GAME_DESIGN §35.12).

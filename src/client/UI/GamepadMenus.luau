@@ -42,10 +42,10 @@ local EVERY = 0.1
 ]]
 local PANEL = { "Panel", "Screen" }
 local SCREENS: { [string]: { string } } = {
-	Shop = PANEL, Store = PANEL, Ranks = PANEL, Pass = PANEL, Stats = PANEL, Gear = PANEL, Teleport = PANEL, Luck = {}, Kitchen = {},
+	Shop = PANEL, Store = PANEL, Settings = PANEL, Ranks = PANEL, Pass = PANEL, Stats = PANEL, Gear = PANEL, Teleport = PANEL, Luck = {}, Kitchen = {},
 	EmoteWheel = PANEL, MeetPicker = PANEL, Quests = PANEL, Index = PANEL, DailyRewards = PANEL, AdminPanel = PANEL,
 	TrainingMenu = { "Panel" }, CoachDialogue = {}, CoachLesson = {}, SkipWarning = {}, CrateInside = {}, CrateOpening = {},
-	CelebrationViewer = {}, DuffelShop = {}, PremiumOffer = {}, StoreOffer = {}, PremiumMoment = {}, MeetInvitePopup = {},
+	CelebrationViewer = {}, DuffelShop = {}, PremiumOffer = {}, StoreOffer = {}, BigMoment = {}, MeetInvitePopup = {},
 	LocalMeetWarmUp = {}, LocalMeet = { "Action" }, MockMeet = { "Action" }, Dream = { "LiftPanel" },
 }
 -- In a meet the highlight may leave the panel, for LEAVE in the corner and the cheers.

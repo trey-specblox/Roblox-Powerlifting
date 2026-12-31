@@ -1401,16 +1401,22 @@ end
 	A stand-in of the player as they really are (their own body, the clothes and gear of their save), put into `holder` and dressed
 	there, while they themselves still wear the dream's body: the waking-up scene has it at once (client World/DreamScene), and the
 	body and clothes it needed are ready for regrow. Nil when it could not be made. Yields.
-	`film`: a copy for the admin's camera (Admin/FilmStudio), in the gear `worn` instead of what they wear, for "Gym" or "Meet".
+	`film`: a copy for the admin's camera (Admin/FilmStudio), in the gear `worn` instead of what they wear, for "Gym" or "Meet";
+	or (`big`) for Titan Fuel's scene, at another class and other levels in what they wear now (Economy/TitanBody).
 ]]
-function LifterBodyService.ownFigure(player: Player, holder: Instance, film: { worn: { [string]: string }?, stage: string }?): Model?
+function LifterBodyService.ownFigure(player: Player, holder: Instance, film: { worn: { [string]: string }?, stage: string?, big: { classKg: number, levels: Vector3 }? }?): Model?
 	local character = player.Character
 	local build = character and character:GetAttribute(ClothesConfig.BodyAttribute .. "Build")
 	if character == nil or typeof(build) ~= "string" or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
 		return nil
 	end
 	local squat, deadlift, bench = LifterBodyService.muscleLevels(player, film == nil)
-	local muscle = MuscleBody.templatesFor(squat, deadlift, bench, LifterBodyService.muscleClass(player, film == nil))
+	local class = LifterBodyService.muscleClass(player, film == nil)
+	local big = if film then film.big else nil
+	if big then
+		squat, deadlift, bench, class = big.levels.X, big.levels.Y, big.levels.Z, big.classKg
+	end
+	local muscle = MuscleBody.templatesFor(squat, deadlift, bench, class)
 	if muscle == nil or player.Character ~= character or holder.Parent == nil then
 		return nil
 	end
@@ -1439,7 +1445,7 @@ function LifterBodyService.ownFigure(player: Player, holder: Instance, film: { w
 				figure:SetAttribute(name, nil)
 			end
 		end
-		want = muscleWant(player, figure, film.worn or PlayerDataService.getWorn(player) or {}, film.stage)
+		want = muscleWant(player, figure, if big and PlayerDataService.getGearOn(player) == false then {} else film.worn or PlayerDataService.getWorn(player) or {}, film.stage)
 	else
 		want = muscleWant(player, figure, if PlayerDataService.getGearOn(player) == false then {} else PlayerDataService.getWorn(player) or {})
 		if GearSkinConfig.hasModes(want.skins) then

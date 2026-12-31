@@ -488,9 +488,10 @@ function InventoryMenu.start()
 			end
 			for id, piece in pairs(gear.pieces) do
 				local rarity = GearStats.rarity(piece.rarity)
+				local mythic = PlateDesignConfig.sectionOfGear(piece.look)
 				if rarity then
 					table.insert(list, { key = "piece:" .. id, category = "GEAR", slot = piece.slot, name = GearStats.pieceName(piece),
-						colour = rarity.colour, qty = 1, piece = piece, pieceId = id, rank = 1000 + GearStats.rank(piece.rarity) * 10 })
+						colour = if mythic then mythic.colour else rarity.colour, qty = 1, piece = piece, pieceId = id, rank = 1000 + GearStats.rank(piece.rarity) * 10 })
 				end
 			end
 			for _, item in ipairs(ShopConfig.Items) do
@@ -684,12 +685,25 @@ function InventoryMenu.start()
 		end
 	end
 
-	-- Opens one crate: the server rolls and saves the piece, then the screen closes for the opening and its reel
-	-- (CrateOpening), and the lists are read again afterwards.
-	local function openCrate(itemId: string)
-		if asking or CrateOpening.isBusy() then
-			return
+	-- An unopened crate of this kind they still have, and how many of them.
+	local function crateLike(kind: string?): (string?, number)
+		local id: string?, count = nil, 0
+		for itemId, item in pairs(if itemsView then itemsView.items else {}) do
+			if item.type == "Crate" and item.crate == kind then
+				id, count = itemId, count + (item.qty or 1)
+			end
 		end
+		return id, count
+	end
+
+	-- Opens one crate: the server rolls and saves the piece, then the screen closes for the opening and its reel
+	-- (CrateOpening), and the lists are read again meanwhile. True = OPEN NEXT was pressed. A crate that didn't open: why.
+	local lastOpened = -math.huge
+	local function openOne(itemId: string, kind: string?): (boolean, string?)
+		-- (the server takes one ask every 0.4 seconds, ShopService)
+		task.wait(math.max(0, 0.45 - (os.clock() - lastOpened)))
+		lastOpened = os.clock()
+		local _, count = crateLike(kind)
 		asking = true
 		say("Opening...")
 		-- (their first ever: its reel shows what a legendary looks like)
@@ -701,11 +715,9 @@ function InventoryMenu.start()
 		local season = if ok and done and typeof(prize) == "table" then PlateDesignConfig.crate(crateId) else nil
 		local crate = if ok then GearStats.crate(crateId) else nil
 		if season == nil and not (ok and done and typeof(pieceId) == "string" and typeof(piece) == "table" and crate) then
-			say(if ok and typeof(message) == "string" then message else "That crate didn't open. Try again.", false)
-			return
+			return false, if ok and typeof(message) == "string" then message else "That crate didn't open. Try again."
 		end
 		say("")
-		selectedKey = nil
 		holder.Visible = false
 		-- (the list from before this crate: whether they had a piece like it, so its cutscene was seen)
 		local won: any = if season then (prize :: any).piece else piece
@@ -713,16 +725,63 @@ function InventoryMenu.start()
 		for _, old in pairs(if gearView then gearView.pieces else {}) do
 			had = had or (won ~= nil and old.look == won.look and old.rarity == won.rarity)
 		end
+		-- (read again while it plays: the crate is used up and the piece is new)
+		local fresh = false
+		task.spawn(function()
+			pcall(function()
+				itemsView = itemRemotes.get:InvokeServer() or itemsView
+			end)
+			pcall(function()
+				gearView = gearRemotes.get:InvokeServer() or gearView
+			end)
+			fresh = true
+		end)
+		local onward
 		if season then
-			CrateOpening.playSeason(season, prize :: any, had)
+			onward = CrateOpening.playSeason(season, prize :: any, had, count - 1)
 		else
-			CrateOpening.play(crate :: any, pieceId :: any, piece :: any, first, had)
+			onward = CrateOpening.play(crate :: any, pieceId :: any, piece :: any, first, had, count - 1)
 		end
-		-- (read again for the next time the screen opens: the crate is used up and the piece is new)
+		local waited = os.clock()
+		while not fresh and os.clock() - waited < 3 do
+			task.wait()
+		end
+		return onward, nil
+	end
+
+	--[[
+		OPEN on a crate, and OPEN NEXT on its card for as long as there are more of the same. Then this screen is back, with the
+		next one like it picked already (user 2026-12-30: "when someone is opening a crate, their inventory stays open so they
+		can just keep clicking open"). Not in the tutorial: its next step starts there.
+	]]
+	local function openCrate(itemId: string)
+		if asking or CrateOpening.isBusy() then
+			return
+		end
+		local item = if itemsView then itemsView.items[itemId] else nil
+		local kind = if item then item.crate else nil
+		local teaching = player:GetAttribute(TutorialConfig.StepAttribute) == "Crate"
+		local id: string?, why = itemId, nil :: string?
+		while id do
+			local onward
+			onward, why = openOne(id, kind)
+			id = if onward then crateLike(kind) else nil
+		end
+		CrateOpening.finish()
+		local like = crateLike(kind)
+		selectedKey = if like then "item:" .. like else nil
+		if teaching or MenuKeys.isOnTurn() then
+			return
+		end
+		holder.Visible = true
+		-- (SCRAP or WEAR on the card changed the gear after it was read)
 		pcall(function()
 			gearView = gearRemotes.get:InvokeServer() or gearView
-			itemsView = itemRemotes.get:InvokeServer() or itemsView
 		end)
+		if holder.Visible then
+			refreshAll()
+			say(why or "", if why then false else nil)
+		end
 	end
 
 	------------------------------------------------------------------ drawing
@@ -784,7 +843,8 @@ function InventoryMenu.start()
 					slotLabel = slot.label
 				end
 			end
-			descSub.Text = string.format("%s  ·  %s", string.upper(piece.rarity), slotLabel)
+			local mythic = PlateDesignConfig.sectionOfGear(piece.look)
+			descSub.Text = string.format("%s  ·  %s", if mythic then mythic.name else string.upper(piece.rarity), slotLabel)
 			-- What it gives, big and gold; what that means under it, small.
 			local gives, means = GearStats.pieceText(piece)
 			descBody.Text = string.format('<font size="20" color="#%s"><b>%s</b></font>\n%s', C.yellow:ToHex(), string.upper(gives), means)
@@ -910,7 +970,7 @@ function InventoryMenu.start()
 					have += if owned[entry.id] then 1 else 0
 				end
 				descSub.Text = "UNOPENED CRATE  ·  GEAR, PLATES AND BARS"
-				descBody.Text = string.format("Mostly normal gear. %s of the time: a Christmas legendary. You have %d of %d. Your gear: %d / %d.",
+				descBody.Text = string.format("Gear, Common to Legendary. %s of the time: a MYTHIC, Christmas only. You have %d of %d. Your gear: %d / %d.",
 					PlateDesignConfig.percent(PlateDesignConfig.ownOdds(season)), have, #season.designs, pieces, GearStatsConfig.MaxPieces)
 				secondary.Visible = true
 				secondary.Text = "WHAT'S INSIDE"
@@ -975,7 +1035,8 @@ function InventoryMenu.start()
 			end
 			local rarity = piece and GearStats.rarity(piece.rarity)
 			if edge then
-				edge.Color = if rarity then rarity.colour elseif look then C.white else C.white
+				local mythic = piece and PlateDesignConfig.sectionOfGear(piece.look)
+				edge.Color = if mythic then mythic.colour elseif rarity then rarity.colour else C.white
 				edge.Transparency = if look then 0 else 0.5
 				edge.Thickness = if slotFilter == slot.id then 3 else 1.5
 			end

@@ -45,6 +45,7 @@ local LocalMeetRemotes = require(MeetFolder:WaitForChild("LocalMeetRemotes"))
 local MeetWalkPath = require(MeetFolder:WaitForChild("MeetWalkPath"))
 
 local MeetCinema = require(script.Parent:WaitForChild("MeetCinema"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local NationalsLiftOffScene = {}
 
@@ -471,6 +472,7 @@ local function begin(data: any)
 			if typeof(id) == "string" and id ~= "" and voices[id] == nil then
 				local sound = Instance.new("Sound")
 				sound.Name = "LiftOffJudgeLine"
+				PlayerSettings.put(sound, "Voices")
 				sound.SoundId = id
 				sound.Volume = SETTINGS.VoiceVolume
 				sound.Parent = SoundService

@@ -62,6 +62,7 @@ local StoreConfig = require(ConfigFolder:WaitForChild("StoreConfig"))
 local LegendaryReveal = require(script.Parent:WaitForChild("LegendaryReveal"))
 local CrateBurst = require(script.Parent:WaitForChild("CrateBurst"))
 local SceneFigure = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SceneFigure"))
+local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 local C = UIStyle.Colours
 local SIZES = UIStyle.TextSizes
 
@@ -961,12 +962,23 @@ end
 -- ---------------------------------------------------------------- the result
 -- Shows the piece with WEAR / SCRAP / CLOSE. Yields until CLOSE (or the piece was scrapped).
 -- `title`: the panel's words, else YOU GOT.
-local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, title: string?)
+-- OPEN NEXT, on the right of a result card while the player has more of the same crate (user 2026-12-30: "so they can just
+-- keep clicking open"): always the same spot, so it can be pressed again and again.
+local NEXT_W, NEXT_X = 250, 178
+local function nextButton(s: Screen, more: number, onClick: () -> ())
+	local button = UIStyle.button(s.result, "Next", string.format("OPEN NEXT (%d)", more), UDim2.new(0.5, NEXT_X, 0, PANEL_H - 58), UDim2.fromOffset(NEXT_W, 46),
+		"primary", onClick)
+	button.BackgroundColor3 = Color3.fromRGB(120, 230, 90) -- (the Inventory's OPEN)
+end
+
+-- `more`: how many more of this crate they have. True = they pressed OPEN NEXT.
+local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, title: string?, more: number?): boolean
 	local rarity = GearStats.rarity(piece.rarity)
 	local look = ShopConfig.find(piece.look)
 	if rarity == nil or look == nil then
-		return
+		return false
 	end
+	local again = (more or 0) > 0
 	local gearRemotes = GearRemotes.waitForClient(ReplicatedStorage)
 	s.window.Visible, s.marker.Visible = false, false
 	s.result:ClearAllChildren()
@@ -984,7 +996,8 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		return label
 	end
-	line("Rarity", 246, 34, string.upper(rarity.id), rarity.colour, SIZES.heading, true)
+	local mythic = PlateDesignConfig.sectionOfGear(piece.look)
+	line("Rarity", 246, 34, if mythic then mythic.name else string.upper(rarity.id), if mythic then mythic.colour else rarity.colour, SIZES.heading, true)
 	line("Name", 280, 26, string.upper(look.name), C.white, SIZES.body, true)
 	line("Stats", 306, 22, table.concat({ GearStats.pieceText(piece) }, "  ·  "), C.yellow, SIZES.small, false)
 	local note = line("Note", 330, 20, "", C.yellow, SIZES.small, false)
@@ -1000,20 +1013,32 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 	end
 	UIMotion.sparkle(s.result, UDim2.new(0.5, 150, 0, 90), 4, rarity.colour)
 
-	local closed = false
+	local closed, onward = false, false
 	local working = false
 	-- Worn or scrapped: read for a moment, then it closes by itself (it waited for a second press on CLOSE, and a new player's
 	-- card, hidden under it, could not tell them to; play test 2026-12-29).
+	-- (with more to open the card stays, for OPEN NEXT)
 	local function doneWith()
+		if again then
+			return
+		end
 		task.delay(1.2, function()
 			closed = true
 		end)
 	end
 	local y = PANEL_H - 58 -- (a controller's yellow outline round the button must not cover the note above it)
-	local wear = UIStyle.button(s.result, "Wear", "WEAR", UDim2.new(0.5, -300, 0, y), UDim2.fromOffset(190, 46), "primary", function() end)
-	local scrap = UIStyle.button(s.result, "Scrap", "SCRAP +" .. rarity.scrap, UDim2.new(0.5, -95, 0, y), UDim2.fromOffset(190, 46),
+	local left = if again then -428 else -300
+	local wear = UIStyle.button(s.result, "Wear", "WEAR", UDim2.new(0.5, left, 0, y), UDim2.fromOffset(190, 46), "primary", function() end)
+	local scrap = UIStyle.button(s.result, "Scrap", "SCRAP +" .. rarity.scrap, UDim2.new(0.5, left + 202, 0, y), UDim2.fromOffset(190, 46),
 		"outline", function() end)
-	local close = UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, 110, 0, y), UDim2.fromOffset(190, 46), "outline", function() end)
+	local close = UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, left + 404, 0, y), UDim2.fromOffset(190, 46), "outline", function() end)
+	if again then
+		nextButton(s, more :: number, function()
+			if not working then
+				closed, onward = true, true
+			end
+		end)
+	end
 	UIMotion.hoverAll(s.result)
 	wear.Activated:Connect(function()
 		if working then
@@ -1028,7 +1053,9 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 		note.Text = if ok and typeof(message) == "string" then message else "That didn't go through. Try again."
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
-			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			if not again then
+				close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			end
 			doneWith()
 		end
 	end)
@@ -1056,7 +1083,9 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 		note.Text = if ok and typeof(message) == "string" then message else "That didn't go through. Try again."
 		if ok and done then
 			wear.Visible, scrap.Visible = false, false
-			close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			if not again then
+				close.Position = UDim2.new(0.5, -95, 0, y) -- (the only button left: in the middle)
+			end
 			doneWith()
 		end
 	end)
@@ -1072,13 +1101,14 @@ local function showResult(s: Screen, pieceId: string, piece: GearStats.Piece, ti
 	if edge then
 		edge.Color = C.yellow
 	end
+	return onward
 end
 
 -- What the server says a season crate held (server PlateOperations.Prize).
 export type SeasonPrize = { design: string?, again: boolean?, coins: number?, pieceId: string?, piece: GearStats.Piece? }
 
--- Plates or a bar they already had, and the coins it paid. Yields until CLOSE.
-local function showRepeat(s: Screen, crate: PlateDesignConfig.Crate, design: PlateDesignConfig.Design)
+-- Plates or a bar they already had, and the coins it paid. Yields until CLOSE, or OPEN NEXT (true).
+local function showRepeat(s: Screen, crate: PlateDesignConfig.Crate, design: PlateDesignConfig.Design, more: number?): boolean
 	s.window.Visible, s.marker.Visible = false, false
 	s.result:ClearAllChildren()
 	s.result.Visible = true
@@ -1097,21 +1127,44 @@ local function showRepeat(s: Screen, crate: PlateDesignConfig.Crate, design: Pla
 	line("Coins", 288, 40, "+" .. PlateDesignConfig.repeatText(crate), C.yellow, SIZES.heading, true)
 	play(s, "Big")
 	UIMotion.sparkle(s.result, UDim2.new(0.5, 130, 0, 90), 6, design.colour)
-	local closed = false
-	UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, -95, 0, PANEL_H - 58), UDim2.fromOffset(190, 46), "primary", function()
+	local closed, onward = false, false
+	local again = (more or 0) > 0
+	UIStyle.button(s.result, "Close", "CLOSE", UDim2.new(0.5, if again then -24 else -95, 0, PANEL_H - 58), UDim2.fromOffset(190, 46), if again then "outline" else "primary", function()
 		closed = true
 	end)
+	if again then
+		nextButton(s, more :: number, function()
+			closed, onward = true, true
+		end)
+	end
 	UIMotion.hoverAll(s.result)
 	while not closed and s.gui.Enabled do
 		task.wait(0.05)
 	end
+	return onward
 end
 
--- Runs `show` with the player standing still and the menus and prompts away, and puts everything back whatever happens.
-local function staged(show: (s: Screen) -> ())
-	if busy then
-		return
+-- After OPEN NEXT everything stays as it is, the card too, until the next one opens over it (or CrateOpening.finish): the menus
+-- would flash up for a moment in between. What puts it all back:
+local putBack: (() -> ())? = nil
+
+-- Lets go of the screen after an opening whose OPEN NEXT was pressed, when no other follows. Safe to call any time.
+function CrateOpening.finish()
+	local back = putBack
+	putBack = nil
+	if back then
+		back()
 	end
+end
+
+-- Runs `show` with the player standing still and the menus and prompts away, and puts everything back whatever happens; true
+-- = OPEN NEXT was pressed.
+local function staged(show: (s: Screen) -> boolean?): boolean
+	if busy and putBack == nil then
+		return false
+	end
+	local before = putBack
+	putBack = nil
 	busy = true
 	local s = screen or buildScreen()
 	screen = s
@@ -1129,20 +1182,29 @@ local function staged(show: (s: Screen) -> ())
 		walk, jump, power = humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower
 		humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower = 0, 0, 0
 	end
-	local ok, problem = pcall(show, s)
+	local ok, onward = pcall(show, s)
 	if not ok then
-		warn("[CrateOpening] " .. tostring(problem))
+		warn("[CrateOpening] " .. tostring(onward))
 	end
-	s.gui.Enabled = false
 	s.flash.Visible = false
-	s.result:ClearAllChildren()
-	if humanoid and humanoid.Parent then
-		humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower = walk, jump, power
-	end
 	releaseCamera()
-	PromptController.hide("CrateOpening", false)
-	MenuKeys.setTalking(false)
-	busy = false
+	-- (the first of several knows how fast they walked)
+	local back = before or function()
+		s.gui.Enabled = false
+		s.result:ClearAllChildren()
+		if humanoid and humanoid.Parent then
+			humanoid.WalkSpeed, humanoid.JumpHeight, humanoid.JumpPower = walk, jump, power
+		end
+		PromptController.hide("CrateOpening", false)
+		MenuKeys.setTalking(false)
+		busy = false
+	end
+	if ok and onward == true then
+		putBack = back
+		return true
+	end
+	back()
+	return false
 end
 
 -- The crate opened in the world, by the character or (without the animation) by itself. `prize` = a Legendary with a scene.
@@ -1171,9 +1233,10 @@ local function showLegendary(s: Screen, prize: LegendaryReveal.Prize, kept: Crat
 	end
 end
 
--- The SKIP SPIN pass (looks only: the server has rolled and saved the prize already).
+-- The SKIP SPIN pass, unless its owner turned it off on the settings page (looks only: the server has rolled and saved the
+-- prize already).
 local function skips(): boolean
-	return player:GetAttribute(StoreConfig.attribute("SkipSpin")) == true
+	return player:GetAttribute(StoreConfig.attribute("SkipSpin")) == true and not PlayerSettings.isOff("Skip")
 end
 
 -- No crate and no reel: the panel, for the result to show on.
@@ -1193,26 +1256,26 @@ end
 --[[
 	Plays the whole opening of `crate`, landing on `piece` (already saved by the server as `pieceId`). Yields until the
 	player closes the result. Does nothing while another opening is playing. `first`: the player's first crate ever. `had`: they
-	had a piece like this one already.
+	had a piece like this one already. `more`: how many more of this crate they have; true comes back when they pressed OPEN
+	NEXT (then open the next one, or call CrateOpening.finish).
 ]]
-function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece, first: boolean?, had: boolean?)
-	staged(function(s: Screen)
+function CrateOpening.play(crate: GearStatsConfig.Crate, pieceId: string, piece: GearStats.Piece, first: boolean?, had: boolean?, more: number?): boolean
+	return staged(function(s: Screen): boolean?
 		local prize: LegendaryReveal.Prize? = if LegendaryReveal.isFor(piece) then { pieceId = pieceId, piece = piece } else nil
 		if skips() and not first and (prize == nil or had) then
 			straightTo(s)
-			showResult(s, pieceId, piece)
-			return
+			return showResult(s, pieceId, piece, nil, more)
 		end
 		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else FLASH_COLOUR
 		local kept = openInWorld(s, crate, prize)
 		if prize then
 			showLegendary(s, prize, kept)
-			return
+			return nil
 		end
 		panelUp(s)
 		runReel(s, crate.name, gearCards(s, crate, piece, first), first)
 		s.flash.Visible = false
-		showResult(s, pieceId, piece)
+		return showResult(s, pieceId, piece, nil, more)
 	end)
 end
 
@@ -1220,29 +1283,32 @@ end
 	Opens a season crate onto `prize` (already saved by the server). The reel's other cards are rolled on the crate's own
 	chances, every Legendary and every one of its own things a "???". Yields until the player closes the result.
 ]]
-function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPrize, had: boolean?)
-	staged(function(s: Screen)
+function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPrize, had: boolean?, more: number?): boolean
+	return staged(function(s: Screen): boolean?
 		local design = PlateDesignConfig.find(won.design)
+		local function result(): boolean?
+			if design and won.coins then
+				return showRepeat(s, crate, design, more)
+			elseif won.pieceId and won.piece then
+				return showResult(s, won.pieceId, won.piece, if won.again then "YOU GOT ANOTHER" else nil, more)
+			end
+			return nil
+		end
 		local prize: LegendaryReveal.Prize? = nil
 		if design and not won.again then
-			prize = { pieceId = won.pieceId, piece = won.piece, design = design }
+			prize = { pieceId = won.pieceId, piece = won.piece, design = design, from = crate }
 		elseif design == nil and won.piece and LegendaryReveal.isFor(won.piece) then
 			prize = { pieceId = won.pieceId, piece = won.piece }
 		end
 		if skips() and (prize == nil or (had and design == nil)) then
 			straightTo(s)
-			if design and won.coins then
-				showRepeat(s, crate, design)
-			elseif won.pieceId and won.piece then
-				showResult(s, won.pieceId, won.piece, if won.again then "YOU GOT ANOTHER" else nil)
-			end
-			return
+			return result()
 		end
 		s.flash.BackgroundColor3 = if prize then LegendaryReveal.colourOf(prize) else crate.colour:Lerp(Color3.new(1, 1, 1), 0.6)
 		local kept = openInWorld(s, crate, prize)
 		if prize then
 			showLegendary(s, prize, kept)
-			return
+			return nil
 		end
 		panelUp(s)
 		runReel(s, crate.name, function(index: number): (Frame?, UIStroke?)
@@ -1257,21 +1323,18 @@ function CrateOpening.playSeason(crate: PlateDesignConfig.Crate, won: SeasonPriz
 			if own or rarity == "Legendary" then
 				return mysteryCard(s, index, from, if own then PlateDesignConfig.pictureOf(own) else nil)
 			end
-			return reelCard(s, index, GearStats.roll(fillerRandom, from, 1, rarity))
+			return reelCard(s, index, GearStats.rollAny(fillerRandom, rarity :: string))
 		end)
 		s.flash.Visible = false
-		if design and won.coins then
-			showRepeat(s, crate, design)
-		elseif won.pieceId and won.piece then
-			showResult(s, won.pieceId, won.piece, if won.again then "YOU GOT ANOTHER" else nil)
-		end
+		return result()
 	end)
 end
 
 -- A Legendary's cutscene again, for a piece the player owns (the INVENTORY's REPLAY).
 function CrateOpening.replay(piece: GearStats.Piece)
-	staged(function()
+	staged(function(): boolean?
 		LegendaryReveal.replay(piece)
+		return nil
 	end)
 end
 

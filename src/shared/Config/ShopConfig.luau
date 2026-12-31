@@ -50,10 +50,12 @@ export type Item = {
 	print: { [string]: any }?,
 	-- Never in a crate or the Shop: given another way (the TTT singlet: Day 7 of the daily rewards).
 	rewardOnly: boolean?,
-	-- A Legendary set's look (GearStatsConfig.Sets, user 2026-12-23): the set's id, the only rarity it comes out in (every
-	-- crate piece of that rarity has one of these looks, no other rarity ever does), and its glowing skin (GearSkinConfig).
-	set: string?,
+	-- The one rarity it comes out of a crate in (user 2026-12-30: "make these odds make sense ... Match them you have common
+	-- uncommon rare epic legendary odds"): so a colour always means its rarity. Every look in a crate has one. Pieces from
+	-- before then keep the rarity they came with.
 	onlyRarity: string?,
+	-- A Legendary set's look (GearStatsConfig.Sets, user 2026-12-23): the set's id and its glowing skin (GearSkinConfig).
+	set: string?,
 	skin: string?,
 	-- A gift that can only be earned once: never scrapped (GearService refuses, the menu shows no button).
 	keep: boolean?,
@@ -94,49 +96,49 @@ local SEAM = rgb(88, 88, 98) -- the suits' seam lines: a shade off the dark pane
 
 ShopConfig.Items = {
 	-- Belts.
-	{ id = "belt_black", name = "Classic Black Belt", category = "BELTS", model = "LeverBelt", price = 500,
+	{ id = "belt_black", onlyRarity = "Common", name = "Classic Black Belt", category = "BELTS", model = "LeverBelt", price = 500,
 		colours = { Outer = BLACK, Lining = rgb(190, 28, 36), Stitch = rgb(78, 78, 82), Lever = STEEL, Text = WHITE } },
-	{ id = "belt_royal", name = "Royal Blue Belt", category = "BELTS", model = "LeverBelt", price = 600,
+	{ id = "belt_royal", onlyRarity = "Rare", name = "Royal Blue Belt", category = "BELTS", model = "LeverBelt", price = 600,
 		colours = { Outer = rgb(28, 74, 196), Lining = BLACK, Stitch = WHITE, Lever = STEEL, Text = WHITE } },
-	{ id = "belt_forest", name = "Forest Green Belt", category = "BELTS", model = "LeverBelt", price = 600,
+	{ id = "belt_forest", onlyRarity = "Uncommon", name = "Forest Green Belt", category = "BELTS", model = "LeverBelt", price = 600,
 		colours = { Outer = rgb(28, 104, 58), Lining = rgb(232, 224, 200), Stitch = rgb(232, 224, 200), Lever = STEEL,
 			Text = rgb(232, 224, 200) } },
-	{ id = "belt_violet", name = "Violet Belt", category = "BELTS", model = "LeverBelt", price = 700,
+	{ id = "belt_violet", onlyRarity = "Epic", name = "Violet Belt", category = "BELTS", model = "LeverBelt", price = 700,
 		colours = { Outer = rgb(106, 46, 168), Lining = rgb(250, 160, 200), Stitch = rgb(250, 160, 200), Lever = STEEL,
 			Text = WHITE } },
-	{ id = "belt_gold", name = "Gold Standard Belt", category = "BELTS", model = "LeverBelt", price = 900,
+	{ id = "belt_gold", onlyRarity = "Epic", name = "Gold Standard Belt", category = "BELTS", model = "LeverBelt", price = 900,
 		colours = { Outer = GOLD, Lining = BLACK, Stitch = BLACK, Lever = rgb(60, 60, 64), Text = BLACK } },
 
 	-- Knee sleeves.
-	{ id = "sleeves_black", name = "Blackout Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 300,
+	{ id = "sleeves_black", onlyRarity = "Common", name = "Blackout Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 300,
 		colours = { Body = BLACK, Stripes = rgb(70, 70, 74), Patch = WHITE } },
-	{ id = "sleeves_navy", name = "Central Navy Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 350,
+	{ id = "sleeves_navy", onlyRarity = "Uncommon", name = "Central Navy Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 350,
 		colours = { Body = NAVY, Stripes = YELLOW, Patch = YELLOW } },
-	{ id = "sleeves_teal", name = "Teal Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 350,
+	{ id = "sleeves_teal", onlyRarity = "Rare", name = "Teal Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 350,
 		colours = { Body = rgb(18, 140, 140), Stripes = WHITE, Patch = BLACK } },
-	{ id = "sleeves_pink", name = "Flamingo Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 400,
+	{ id = "sleeves_pink", onlyRarity = "Epic", name = "Flamingo Sleeves", category = "KNEE SLEEVES", model = "KneeSleeve", price = 400,
 		colours = { Body = rgb(236, 96, 150), Stripes = WHITE, Patch = WHITE } },
 
 	-- Wrist wraps.
-	{ id = "wraps_classic", name = "Classic Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 150,
+	{ id = "wraps_classic", onlyRarity = "Common", name = "Classic Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 150,
 		colours = { Body = BLACK, Tail = BLACK, Stripes = rgb(190, 28, 36), Text = WHITE } },
-	{ id = "wraps_ice", name = "Ice Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 200,
+	{ id = "wraps_ice", onlyRarity = "Uncommon", name = "Ice Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 200,
 		colours = { Body = WHITE, Tail = WHITE, Stripes = rgb(70, 146, 255), Text = rgb(20, 60, 140) } },
-	{ id = "wraps_blaze", name = "Blaze Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 200,
+	{ id = "wraps_blaze", onlyRarity = "Rare", name = "Blaze Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 200,
 		colours = { Body = rgb(240, 120, 24), Tail = rgb(240, 120, 24), Stripes = BLACK, Text = BLACK } },
-	{ id = "wraps_lime", name = "Lime Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 250,
+	{ id = "wraps_lime", onlyRarity = "Epic", name = "Lime Wraps", category = "WRIST WRAPS", model = "WristWrap", price = 250,
 		colours = { Body = rgb(150, 210, 40), Tail = rgb(150, 210, 40), Stripes = rgb(30, 60, 30), Text = rgb(30, 60, 30) } },
 
 	-- Singlets.
-	{ id = "singlet_central", name = "Central Navy Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 800,
+	{ id = "singlet_central", onlyRarity = "Common", name = "Central Navy Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 800,
 		colours = { Black = NAVY, Red = YELLOW, Trim = YELLOW, Patch = YELLOW, Shorts = NAVY, ShortsRed = YELLOW } },
-	{ id = "singlet_red", name = "Meet Day Red Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 900,
+	{ id = "singlet_red", onlyRarity = "Uncommon", name = "Meet Day Red Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 900,
 		colours = { Black = rgb(190, 28, 36), Red = BLACK, Trim = WHITE, Patch = WHITE, Shorts = rgb(190, 28, 36),
 			ShortsRed = BLACK } },
-	{ id = "singlet_teal", name = "Lagoon Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 1000,
+	{ id = "singlet_teal", onlyRarity = "Rare", name = "Lagoon Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 1000,
 		colours = { Black = rgb(18, 140, 140), Red = WHITE, Trim = WHITE, Patch = WHITE, Shorts = rgb(18, 140, 140),
 			ShortsRed = WHITE } },
-	{ id = "singlet_gold", name = "Black & Gold Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 1500,
+	{ id = "singlet_gold", onlyRarity = "Epic", name = "Black & Gold Singlet", category = "SINGLETS", model = "MannequinSinglet", price = 1500,
 		colours = { Black = BLACK, Red = GOLD, Trim = GOLD, Patch = GOLD, Shorts = BLACK, ShortsRed = GOLD } },
 	-- TTT (GAME_DESIGN §47, user 2026-12-19): the release Day 7 reward. The user's own Tung Tung Sahur picture on the chest
 	-- (art/scripts/make_ttt_print_01.py fades its edges into Black); NO text or branding on it (user: "don't have any

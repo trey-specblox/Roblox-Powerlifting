@@ -5518,8 +5518,9 @@ are Claude's proposals, not approved:
 - **After level 100 (premium):** every 2,000 XP gives 5,000 coins, and every third time a Golden Crate.
 - **TWO CHRISTMAS CRATES (user, 2026-12-27: "a normal christmas crate, and a golden christmas crate, so people who get premium
   just have a higher chance to get the good loot"):** the Winter Crate is on the free row, the Golden Crate on the premium row
-  and in PREMIUM PLUS. The same things inside, only the chances differ. [PROVISIONAL] chances: a Christmas legendary 20%
-  (Winter Crate 8%), normal gear Legendary 5% (2%), Epic 10% (5%), Rare 20% (14%), Uncommon 25% (26%), Common 20% (45%).
+  and in PREMIUM PLUS. The same things inside, only the chances differ. The chances
+  were set again on 2026-12-30 (§60). Golden Crate (Winter Crate): MYTHIC (the Christmas things) 6% (3%), Legendary
+  10% (5%), Epic 14% (8%), Rare 20% (14%), Uncommon 23% (25%), Common 27% (45%).
 - **Rewards nobody collected** are paid out as 500 coins each when the season ends (never more than collecting them).
 - **BUYING PREMIUM: BUILT 2026-12-27 (user: "Yes, finish it"). PRICES APPROVED by the user the same day:**
   **PREMIUM PASS 599 Robux; PREMIUM PLUS 749 Robux** = premium, half the pass at once (50 levels) and 5 event crates ("premium
@@ -8710,7 +8711,7 @@ can fit"):**
     matching lines of the 2026-11-21 entries below):
     - **More results, bunched** ("Add more things you can roll for, like 10x, 9x ... 0.1x ... bunch them up ... this
       makes it even more rare to get 10x and makes players want to keep spinning"): the wheel's 20 wedges are six
-      bands; a spin lands in a band, then on one of its results, each equally likely: **4x to 10x 5%** (whole numbers),
+      bands; a spin lands in a band, then on one of its results, each equally likely: **3.1x to 10x 5%** (since 2026-12-30: 3.1x to 4.9x 4.5%, MYTHIC 5x to 10x 0.5%, §60),
       **2.1x to 3x 10%, 1.6x to 2x 15%, 1.3x to 1.5x 25%, 0.9x to 1.2x 30%, 0.1x to 0.8x 15%**. The user's message
       gave 5 / 10 / 15 / 30 / 15 (75% in all) with overlapping ranges: the bands' edges and the 25 / 30 split were
       Claude's reading, **APPROVED by the user 2026-11-22** ("Yes, keep them"; the idea in the user's words: "like
@@ -9742,3 +9743,39 @@ The user, for TikTok and Instagram: "can you add a cinematic maker inside the ad
 - Actors (a copy of the admin, the set characters, made-up lifters) do any move on demand.
 - The State arena can be filled with computer lifters to film. **It never counts:** no saves, coins, medals or records, and it can't start over real players' sign-ups.
 - (Claude's choice) in a filmed State the computer lifters' names do not end in "(CPU)", since no player competes against them.
+
+## 60. Clear odds, mythic luck, opening crates in a row, settings (user, 2026-12-30)
+
+**Odds that make sense** (user: "make these odds make sense. its just a bunch of random numbers and colors. Match them you have common uncommon rare epic legendary odds"):
+- Every ordinary gear look has ONE rarity, so a colour always means the same thing: black = Common, green = Uncommon, blue = Rare, violet = Epic, gold = Legendary.
+- **The Christmas things are the MYTHIC section, above Legendary, and rarer than the lava gear** (user, the same day, changing the 1% asked for just before: "Christmas gear does not have to be 1% you can do what it was normally, but make the lava gear set a legendary with more chance, and the mythic which will be the christmas gear a lower chance than the lava gear"; and "rmb the golden crates increase odds for better drops"). Winter Crate: Mythic 3%, Legendary 5%, Epic 8%, Rare 14%, Uncommon 25%, Common 45%. Golden Crate: 6 / 10 / 14 / 20 / 23 / 27, so Mythic and Legendary come exactly twice as often. The numbers are Claude's: [PROVISIONAL]. As gear, Mythic things are saved as Legendary and give the same stats.
+- Everything of one rarity in a season crate has the same chance, and a rarer thing always has a smaller chance than a commoner one. The code refuses to start if the numbers break this.
+- The screen shows six rows (five for a coin crate), the rarest first, each with its total. No "EACH" lines (user: "remove the each stuff"). A DETAILS button shows every item's own chance, because Roblox requires each real chance to be readable before paying.
+- Which look has which rarity, and the season crates' numbers, are Claude's: [PROVISIONAL]. The coin crates keep 60 / 25 / 10 / 4 / 1 (§35.12). Gear a player already owns keeps its old rarity and stats.
+
+**MYTHIC LUCK** (user: "the luck spin might be just too easy like players can get a 10x luck multiplier and be almost guarnteed a legendary ... the 5,6,7,8,9, and 10 luck boost. make it like a mythic"): 5x to 10x are MYTHIC, 0.5% of spins together (1 in 200; it was 4.3%, 1 in 23), and the higher the rarer: 10x is 1 in 5,000 (it was 1 in 140). The other results of the gold wedge are a range, 3.1x to 4.9x, 4.5% together (user: "4x cant just be a stand alone, do the same thing like the other numbers"). It keeps its 5% of the wheel, so the picture of the wheel stays true. The shares inside MYTHIC are [PROVISIONAL]. Unchanged: how strong luck is, 24 hours, the free spin a day, the rank name's x2 (so 4x can still become 8x). Luck works on coin crates, celebration spins and rare suits, never on the Winter and Golden Crates.
+
+**Opening crates in a row** (user: "their inventory stays open so they can just keep clicking open"): the card has OPEN NEXT with how many are left, always in the same place. Closing it brings the inventory back with the next crate chosen.
+
+**The unlock card** (user: "just show what it is and the rarity, and a description"): plates, bars and gear outside a set show a big picture (user: "the fresh baked plates put a visual"), the name, the rarity and one line. A piece of a gear SET still shows its stats and which pieces you have (Claude's choice).
+
+**SETTINGS** (user: "add settings so players can actually customize their thing"), the cog beside the music note. Saved with the player; everything starts ON:
+- SKIP OPENINGS (only for owners of SKIP SPIN), MUSIC, THEME SONGS (the user's name for it), CELEBRATION SONGS, VOICES, CROWD.
+- A switch only changes what that player hears. The bar and the referee's calls always play, because a lifter needs them.
+- With set songs off, the game's own music plays on instead of silence.
+- The wheel's card and result are drawn flat, slanted and hard-edged like the other menus (user: "remake the mythical luck thing cs it looks too ai"): no glow, no light rays, no thick gradient letters. This holds for every new screen.
+
+## 61. Big moments: mythics and purchases (user, 2026-12-30)
+
+The user: "can you make it more crazy like give players emotion on unlocking insane stuff like mythics, and like buying a gamepass, give them the feeling that buying stuff makes them different and make them feel like they are gonna be better". Built; how it looks is Claude's draft for the user to judge.
+
+- **Each one is its own scene, on the player's own body, with its own lettering** (user the same day, on the first version: "Now it all just looks the same, like add sum style to it, u dont need to use the same font. why would a player feel accomplished after buying premium just to have a icon be on the left of their screen"). No icon, no strips at the side: the name, and one line under it. Everybody near sees the scene.
+  - A DLC pack: the character's own celebration on your lifter, with its music (Haruki the gale, Wukong the king, Ryo the black, Brunhild the stone). Haruki's name is brushed on, Wukong's yelled like a comic, Ryo's cut in two, Brunhild's rises between gold lines.
+  - PREMIUM: the gym goes dark, a gold lever belt comes down and you hold it up. PREMIUM PLUS: Golden Crates crash down round you as well. Gold foil letters.
+  - TITAN FUEL (user, 2026-12-30: "show the character drinking it and then growing extremely buff and big, then just deflate back to original size"): you drink the whole gold can, one arm blows up, then the other, then the chest, then all of you up to a giant under the ceiling, in the clothes and gear you have on; then the air goes out and you are your own size again. Letters fill with fuel as you grow and run empty as you shrink. A look for this scene only: your real body never changes.
+  - SKIP SPIN, SECOND PAN, STRONGMAN ALERT: a flex each; letters that spin in, are tossed like out of a pan, are typed under a purple alarm.
+  - A MYTHIC: the word stands in the gym behind you, as wide as the screen. MYTHIC LUCK: the number counts up beside you.
+  - In a meet, on a seat or posed at a rack: only the words. A tap ends the words, never the scene.
+- **It only says what is true, in numbers:** how rare it was ("1 IN 217"), what a purchase gives. It never says a pass makes a player stronger; only Titan Fuel raises stat gains (+50%) and only that one says so.
+- **GOLD NAME:** anyone who bought something has a gold name for everybody, over the head and in the chat. It gives nothing else.
+- **The server hears of it:** one quiet line for the other players when somebody unboxes a MYTHIC, spins MYTHIC LUCK or buys something.
