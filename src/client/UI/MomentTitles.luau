@@ -15,7 +15,6 @@
 		Titan      empty letters that fill with fuel from the bottom
 		Mythic     so big it stands in the gym BEHIND the lifter
 		Luck       a number that counts up, bigger with every step
-		SkipSpin, ExtraPan, StrongmanAlert   the small passes: spun in, tossed in a pan, an alarm
 
 		MomentTitles.show(style, context) -> leave      `leave` yields until it is off the screen (a third of a second)
 
@@ -565,66 +564,6 @@ function STYLES.Luck(c: Context): Leave
 		end
 		fadeAll(c.stage, 0.3)
 	end
-end
-
--- The small passes: letters in one after another, each in its own way
-local function small(c: Context, font: Font, size: number, gap: number, colours: { Color3 }, enter: (Letter, number) -> (), wait: number): Leave
-	local y = c.high * 0.78
-	local made, _, real = letters(c, font, size, c.wide - 2 * c.side - 160, c.wide / 2, y, gap, function(holder, ch, _, high)
-		glyph(holder, ch, font, high, INK, 6, 7, 10)
-		glyph(holder, ch, font, high, colours[(#c.stage:GetChildren() % #colours) + 1], 0, 0, 11)
-	end)
-	for _, one in ipairs(made) do
-		one.box.Visible = false
-	end
-	for i, one in ipairs(made) do
-		one.box.Visible = true
-		enter(one, i)
-		c.tick(i)
-		task.wait(wait)
-	end
-	c.slam()
-	under(c, font, 32, WHITE, INK)
-	return function()
-		fadeAll(c.stage, 0.3)
-	end
-end
-
-function STYLES.SkipSpin(c: Context): Leave
-	return small(c, face("TitilliumWeb", Enum.FontWeight.Heavy, true), 170, 0.01, { c.colour, WHITE }, function(one)
-		one.box.Rotation = -540
-		one.scale.Scale = 0.1
-		tween(one.box, 0.34, { Rotation = 0 }, E.Quad)
-		tween(one.scale, 0.3, { Scale = 1 }, E.Back)
-	end, 0.04)
-end
-
-function STYLES.ExtraPan(c: Context): Leave
-	return small(c, face("FredokaOne"), 170, 0.02, { c.colour, rgb(255, 214, 120) }, function(one, i)
-		-- (tossed: up, over and down, as out of a pan)
-		one.box.Position = UDim2.fromOffset(one.at.X, c.high + 100)
-		one.box.Rotation = -200
-		tween(one.box, 0.26, { Position = UDim2.fromOffset(one.at.X, one.at.Y - 150 - 12 * (i % 3)), Rotation = -40 }, E.Quad)
-		task.delay(0.26, function()
-			tween(one.box, 0.42, { Position = UDim2.fromOffset(one.at.X, one.at.Y), Rotation = 0 }, E.Bounce)
-		end)
-	end, 0.06)
-end
-
-function STYLES.StrongmanAlert(c: Context): Leave
-	-- (two slow swells of colour, like an alarm lamp turning; never a flicker)
-	local lamp = box(c.stage, "Lamp", 0, 0, c.wide, c.high, c.colour, 2)
-	lamp.BackgroundTransparency = 1
-	task.spawn(function()
-		for _ = 1, 3 do
-			tween(lamp, 0.3, { BackgroundTransparency = 0.55 }, E.Sine).Completed:Wait()
-			tween(lamp, 0.4, { BackgroundTransparency = 1 }, E.Sine).Completed:Wait()
-		end
-	end)
-	return small(c, face("SpecialElite"), 120, 0.02, { WHITE }, function(one)
-		one.scale.Scale = 1.5
-		tween(one.scale, 0.06, { Scale = 1 }, E.Linear)
-	end, 0.055)
 end
 
 function MomentTitles.has(style: string): boolean

@@ -32,7 +32,7 @@ local SettingsMenu = {}
 
 local PHONE = UIStyle.isTouchOnly()
 local COLUMNS = if PHONE then 2 else 1
-local ROW_H = if PHONE then 166 else 82
+local ROW_H = if PHONE then 126 else 82
 local GAP, MARGIN, TOP = 10, 20, 26
 local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(780, TOP + #SettingsConfig.List * (ROW_H + GAP) + 14)
 local NAME, TEXT = if PHONE then 38 else 26, if PHONE then 27 else 19
@@ -96,9 +96,9 @@ function SettingsMenu.start()
 		UIFancy.corner(row, UDim.new(0, 14))
 		local edge = UIFancy.outline(row, 2, C.white, 0.75)
 		local textW = UDim2.new(1, -SWITCH.X - 56, 0, NAME + 8)
-		local name = words(row, "Name", UDim2.fromOffset(20, if PHONE then 26 else 11), textW, NAME, 2, WHITE, UIStyle.heading())
+		local name = words(row, "Name", UDim2.fromOffset(20, if PHONE then 10 else 11), textW, NAME, 2, WHITE, UIStyle.heading())
 		name.Text, name.TextXAlignment = setting.name, Enum.TextXAlignment.Left
-		local about = words(row, "About", UDim2.fromOffset(20, if PHONE then 76 else 45), UDim2.new(1, -SWITCH.X - 56, 0, if PHONE then 64 else 26), TEXT, 0, SOFT)
+		local about = words(row, "About", UDim2.fromOffset(20, if PHONE then 56 else 45), UDim2.new(1, -SWITCH.X - 56, 0, if PHONE then 64 else 26), TEXT, 0, SOFT)
 		about.TextXAlignment, about.TextYAlignment = Enum.TextXAlignment.Left, if PHONE then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 		about.TextWrapped, about.TextScaled = true, true
 		make("UITextSizeConstraint", { MaxTextSize = TEXT, Parent = about })
@@ -115,7 +115,8 @@ function SettingsMenu.start()
 		UIFancy.outline(knob, 2)
 
 		local function has(): boolean
-			return setting.pass == nil or player:GetAttribute(StoreConfig.attribute(setting.pass)) == true
+			local needs = if setting.pass then StoreConfig.attribute(setting.pass) else setting.attribute
+			return needs == nil or player:GetAttribute(needs) == true
 		end
 		local function draw(glide: boolean)
 			local mine = has()
@@ -138,8 +139,9 @@ function SettingsMenu.start()
 		player:GetAttributeChangedSignal(attributeOf(setting.id)):Connect(function()
 			draw(holder.Visible)
 		end)
-		if setting.pass then
-			player:GetAttributeChangedSignal(StoreConfig.attribute(setting.pass)):Connect(function()
+		local needs = if setting.pass then StoreConfig.attribute(setting.pass) else setting.attribute
+		if needs then
+			player:GetAttributeChangedSignal(needs):Connect(function()
 				draw(false)
 			end)
 		end

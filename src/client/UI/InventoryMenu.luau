@@ -120,6 +120,16 @@ local function placeText(place: number): string
 	return if place == 1 then "GOLD" elseif place == 2 then "SILVER" else "BRONZE"
 end
 
+InventoryMenu._openOn = nil :: ((string) -> ())?
+
+-- Opens it on one of its groups, "CRATES" (UI/PurchaseCard).
+function InventoryMenu.openOn(category: string)
+	local open = InventoryMenu._openOn
+	if open then
+		open(category)
+	end
+end
+
 function InventoryMenu.start()
 	if started then
 		return
@@ -1327,6 +1337,12 @@ function InventoryMenu.start()
 		if holder.Visible then
 			holder.Visible = false
 		else
+			task.spawn(open)
+		end
+	end
+	InventoryMenu._openOn = function(name: string)
+		category, slotFilter = name, nil
+		if not holder.Visible then
 			task.spawn(open)
 		end
 	end

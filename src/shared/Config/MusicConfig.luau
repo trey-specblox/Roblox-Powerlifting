@@ -48,6 +48,8 @@ MusicConfig.WChewsStuds = 700
 -- Under the sounds and the voices, never over them; but never silence either: a meet has its music before, during and after
 -- every lift (user 2026-12-26: "why would it be just silence while the lifter lifts ... it cant just be a silence anytime").
 MusicConfig.Volume = 0.22
+-- On the player (their own screen only) while a scene plays music of its own (client Meet/ShowMoves): the Scene share.
+MusicConfig.OwnMusicAttribute = "SceneMusic"
 MusicConfig.Shares = {
 	Meet = 1,
 	Talk = 0.4, -- somebody is speaking to the player

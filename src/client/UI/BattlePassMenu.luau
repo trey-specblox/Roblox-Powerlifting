@@ -673,6 +673,7 @@ function BattlePassMenu.start()
 				.. (if state == "Claimed" then "  ·  CLAIMED" elseif state == "Soon" then "  ·  SOON" else "")
 		else
 			whyNot.Visible = state ~= "Claim"
+			previewBlurb.Size = UDim2.fromOffset(540, if crate then 32 else 62) -- (one line over WHAT'S INSIDE, never under it)
 		end
 		local waiting = if view then view.waiting else 0
 		claimAllButton.Visible = waiting > 0

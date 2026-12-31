@@ -133,7 +133,7 @@ end
 
 -- Whether a full menu is open (its screen's Panel or Screen).
 local FULL_MENUS = { "Shop", "Store", "Settings", "Ranks", "Pass", "Stats", "Gear", "Teleport", "Luck", "Kitchen", "EmoteWheel", "MeetPicker",
-	"Quests", "Index", "DailyRewards", "AdminPanel" }
+	"Quests", "Index", "DailyRewards", "AdminPanel", "PurchaseCard" }
 function MenuKeys.menuOpen(): boolean
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, name in ipairs(FULL_MENUS) do

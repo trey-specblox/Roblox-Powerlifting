@@ -12,7 +12,7 @@
 		PremiumOffer.close() / isOpen()
 		PremiumOffer.price(kind, found)      found(text) once: "\u{E002} 399", or nil when Roblox doesn't say
 		PremiumOffer.celebrate(kind, view)   premium has just come on: a big moment over the screen, once nothing else is up
-		PremiumOffer.moment(moment, after)   that moment for anything bought (the STORE's cards use it too)
+		PremiumOffer.moment(moment, got)     that moment for anything bought, then the card that says where it all is (UI/PurchaseCard)
 		PremiumOffer.priceOf(id, infoType, found)    the price of any pass or product, the same way
 		PremiumOffer.window(up)              Roblox's buying window was asked for, or none came up
 
@@ -43,7 +43,8 @@ local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
-local GymRecordAnnouncer = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("GymRecordAnnouncer"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
+local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local make = UIFancy.make
 
 local PremiumOffer = {}
@@ -417,14 +418,33 @@ function PremiumOffer.celebrate(kind: string, view: View)
 	if product.crates > 0 then
 		table.insert(has, string.format("%d GOLDEN CRATES", product.crates))
 	end
-	table.insert(has, "GOLD NAME")
+	if PurchaseCard.goldIsNew() then
+		table.insert(has, "GOLD NAME")
+	end
+	local look = LOOKS[kind] or LOOKS.Premium
+	local function openPass()
+		HudBar.press("Pass")
+	end
+	local rows: { PurchaseCard.Row } = {}
+	local claims = if view.waiting == 1 then "1 REWARD IS WAITING" else string.format("%d REWARDS ARE WAITING", view.waiting)
+	table.insert(rows, { picture = look.badge, big = if view.waiting > 0 then claims else "A PREMIUM REWARD EVERY LEVEL",
+		small = if view.waiting > 0 then "They are in the PASS. Open it and press CLAIM ALL." else "Training and meets raise your PASS level. Claim each reward in the PASS.",
+		button = "OPEN THE PASS", press = openPass })
+	if product.crates > 0 then
+		local gold = PlateDesignConfig.crate(BattlePassConfig.Season.goldCrate) :: PlateDesignConfig.Crate
+		table.insert(rows, { picture = gold.picture, big = string.format("%d GOLDEN CRATES", product.crates),
+			small = if view.owed > 0 then "They come when your INVENTORY has room. Then open them there, page CRATES." else "They are in your INVENTORY, page CRATES. Open them there.",
+			button = "OPEN INVENTORY", press = function()
+				(require(script.Parent:WaitForChild("InventoryMenu")) :: any).openOn("CRATES")
+			end })
+	end
 	PremiumOffer.moment({ style = "Premium", word = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", name = table.concat(has, "  +  "),
-		colour = (LOOKS[kind] or LOOKS.Premium).colour, show = kind },
-		if product.crates > 0 and view.owed > 0 then "Your Golden Crates come when your INVENTORY has room." elseif view.waiting > 0 then "Open the PASS to claim your premium rewards." else nil)
+		colour = look.colour, show = kind },
+		{ title = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", colour = look.colour, deep = look.deep, rows = rows })
 end
 
--- `after`: what to do with it, a quiet line at the top once the moment is over.
-function PremiumOffer.moment(moment: BigMoment.Moment, after: string?)
+-- `got`: what they have now and where it is, once the moment is over.
+function PremiumOffer.moment(moment: BigMoment.Moment, got: PurchaseCard.Got)
 	task.spawn(function()
 		local function inTheWay(): boolean
 			local camera = Workspace.CurrentCamera
@@ -434,10 +454,12 @@ function PremiumOffer.moment(moment: BigMoment.Moment, after: string?)
 		while inTheWay() do
 			task.wait(0.5)
 		end
+		PurchaseCard.close()
 		BigMoment.play(moment)
-		if after then
-			GymRecordAnnouncer.note(after)
+		while inTheWay() or MenuKeys.menuOpen() do
+			task.wait(0.3)
 		end
+		PurchaseCard.open(got)
 	end)
 end
 

@@ -31,7 +31,10 @@ local GAP_SECONDS = 0.9
 -- (server MeetEntrance.gymTheme: a gym rack's theme is faint)
 local IN_GYM = "SetThemeInGym"
 
-type Playing = { keepUntil: number, reach: number, root: BasePart }
+-- (server PurchaseShow: the scene of something they just bought)
+local BOUGHT = "ShowKind"
+
+type Playing = { keepUntil: number, reach: number, root: BasePart, fade: number, ending: boolean? }
 local playing: { [Model]: Playing } = {}
 
 local function run(figure: Model, root: BasePart, mine: Playing, theme: SetThemeConfig.Theme, startedAt: number)
@@ -83,10 +86,15 @@ local function run(figure: Model, root: BasePart, mine: Playing, theme: SetTheme
 		task.wait(0.1)
 	end
 	if sound.Parent then
-		TweenService:Create(sound, TweenInfo.new(SetThemeConfig.FadeOutSeconds), { Volume = 0 }):Play()
-		-- (called up again while it fades: the new one takes over)
-		playing[figure] = nil
-		task.wait(SetThemeConfig.FadeOutSeconds)
+		TweenService:Create(sound, TweenInfo.new(mine.fade, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = 0 }):Play()
+		-- (called up again while it fades: the new one takes over; the game's own music comes back once most of it is gone)
+		mine.ending = true
+		local slow = math.max(mine.fade - SetThemeConfig.FadeOutSeconds, 0) * 0.7
+		task.wait(slow)
+		if playing[figure] == mine then
+			playing[figure] = nil
+		end
+		task.wait(mine.fade - slow)
 	end
 	sound:Destroy()
 end
@@ -101,15 +109,19 @@ function SetTheme.keep(figure: Model, person: string?, startedAt: number, second
 	local theme = SetThemeConfig.Themes[if typeof(marked) == "string" then marked else person or ""]
 	local root = figure:FindFirstChild("HumanoidRootPart")
 	local keepUntil = os.clock() + math.max(0, seconds - (Workspace:GetServerTimeNow() - startedAt)) + GAP_SECONDS
+	local bought = figure:GetAttribute(BOUGHT) ~= nil
+	if bought then
+		keepUntil += SetThemeConfig.BoughtHoldSeconds
+	end
 	local now = playing[figure]
-	if now then
+	if now and not now.ending then
 		now.keepUntil = math.max(now.keepUntil, keepUntil)
 		return
 	end
 	if theme == nil or root == nil or not root:IsA("BasePart") then
 		return
 	end
-	local mine: Playing = { keepUntil = keepUntil, root = root,
+	local mine: Playing = { keepUntil = keepUntil, root = root, fade = if bought then SetThemeConfig.BoughtFadeSeconds else SetThemeConfig.FadeOutSeconds,
 		reach = if figure:GetAttribute(IN_GYM) == true then SetThemeConfig.InGymFar else CelebrationConfig.SoundFar }
 	playing[figure] = mine
 	local since = figure:GetAttribute(SINCE)

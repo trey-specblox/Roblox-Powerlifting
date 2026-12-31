@@ -34,6 +34,10 @@ SetThemeConfig.InGymOthersShare = 0.3
 SetThemeConfig.InGymNear, SetThemeConfig.InGymFar = 14, 55
 SetThemeConfig.ChangeSeconds = 1.2
 SetThemeConfig.FadeOutSeconds = 1.4
+-- After something was bought (server PurchaseShow) it plays on over the card that says what they got, and goes slowly
+-- (user 2026-12-30: "have the sound fade go slower because the sound just stops way too soon").
+SetThemeConfig.BoughtHoldSeconds = 2
+SetThemeConfig.BoughtFadeSeconds = 7
 
 -- Where in the theme it is, `since` seconds after it began.
 function SetThemeConfig.at(theme: Theme, since: number): number

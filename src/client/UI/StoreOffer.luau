@@ -34,6 +34,7 @@ local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local PremiumOffer = require(script.Parent:WaitForChild("PremiumOffer"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
 local make = UIFancy.make
 
 local StoreOffer = {}
@@ -261,7 +262,8 @@ function StoreOffer.open(item: StoreConfig.Item, state: string)
 	UIMotion.stagger(tiles, 0.06, 0.7)
 end
 
--- It is theirs now: the card goes and the big moment plays (once nothing else has the screen).
+-- It is theirs now: the card goes and its scene plays (once nothing else has the screen), then what they got and where it is.
+-- The small passes have no scene (user 2026-12-30: "these three do not need a cutscene ... just let them know they bought it").
 function StoreOffer.bought(key: string)
 	local item = StoreConfig.find(key)
 	if item == nil then
@@ -271,10 +273,24 @@ function StoreOffer.bought(key: string)
 		StoreOffer.close()
 	end
 	local scene = StoreConfig.Shows[key]
+	if scene == nil then
+		PurchaseCard.note(item.name, item.picture, item.colour, item.deep, item.thanks or item.short)
+		return
+	end
 	local word = string.gsub(item.name, "^DLC %d+: ", "")
-	PremiumOffer.moment({ style = if scene then scene.style else key, word = word, colour = item.colour,
-		name = (if item.person then "3 NEW MOVES  +  A QUEST LINE" else string.upper(item.short)) .. "  +  GOLD NAME",
-		show = if scene then key else nil, flex = StoreConfig.Flexes[key] }, item.thanks)
+	-- (what they are called, not "3 new moves")
+	local gives: { string } = {}
+	local quest = if item.person then GymQuestConfig.Lines[item.person] else nil
+	if quest then
+		for _, move in ipairs(quest.rolls) do
+			table.insert(gives, string.upper(move.name))
+		end
+	else
+		table.insert(gives, string.upper(item.short))
+	end
+	PremiumOffer.moment({ style = scene.style, word = word, colour = item.colour, name = table.concat(gives, "  +  "), show = key },
+		{ title = item.name, colour = item.colour, deep = item.deep, person = item.person,
+			rows = { { picture = item.picture, big = string.upper(item.short), small = item.thanks or "" } } })
 end
 
 MenuKeys.onCloseMenus(StoreOffer.close)

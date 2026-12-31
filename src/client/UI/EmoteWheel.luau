@@ -1312,8 +1312,33 @@ function EmoteWheel.isOpen(): boolean
 	return frame ~= nil and frame.Visible
 end
 
--- Opens the wheel on `onPage` (else the page it was left on), asking the server what is theirs.
-function EmoteWheel.open(onPage: string?)
+-- Shows where `id` is on the open page: scrolled to, its edge gold and growing a few times, and what to do with it on the display.
+local function pointAt(id: string)
+	local list = grid
+	for _, cell in ipairs(cells) do
+		if list and cell.item.id == id then
+			-- (an AbsolutePosition and a CanvasPosition both count screen pixels)
+			local button, record = cell.button, cell.record
+			task.wait()
+			local down = button.AbsolutePosition.Y - list.AbsolutePosition.Y + list.CanvasPosition.Y
+			list.CanvasPosition = Vector2.new(0, math.max(0, down - (list.AbsoluteSize.Y - button.AbsoluteSize.Y) / 2))
+			local on: { string } = {}
+			for slot, worn in ipairs(slotIds[page]) do
+				if worn == id then
+					table.insert(on, ({ "1ST", "2ND", "3RD" })[slot])
+				end
+			end
+			setHub(if #on > 0 then string.format("%s\nIT IS ON: attempt %s.\nPick another attempt, then tap it", string.upper(cell.item.name), table.concat(on, " and "))
+				else string.format("%s\nTAP IT: it goes on your\n%s", string.upper(cell.item.name), LoadoutConfig.SlotNames[selectedSlot]), rarityColour(cell.item.rarity))
+			record.ring.Color = GOLD_TOP
+			TweenService:Create(record.ring, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 5, true), { Thickness = 9 }):Play()
+			return
+		end
+	end
+end
+
+-- Opens the wheel on `onPage` (else the page it was left on), asking the server what is theirs. `show`: one of that page's, pointed out.
+function EmoteWheel.open(onPage: string?, show: string?)
 	local frame = wheel
 	if frame == nil or CelebrationViewer.isOpen() then
 		return
@@ -1337,6 +1362,9 @@ function EmoteWheel.open(onPage: string?)
 		if ok and typeof(view) == "table" and EmoteWheel.isOpen() then
 			takeView(view)
 			showPage(page)
+			if show and page == onPage then
+				pointAt(show)
+			end
 		end
 	end)
 end

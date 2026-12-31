@@ -78,7 +78,8 @@ local function shareNow(player: Player): number
 	if wokenUp(player) then
 		return shares.Talk
 	elseif step == "Dream" or player:GetAttribute("LoadingScreen") == true or (playerGui and playerGui:FindFirstChild("Dream"))
-		or (treadmill and treadmill:IsA("ScreenGui") and treadmill.Enabled) or SetTheme.isPlaying() or MenuKeys.inScene("Suit") then
+		or (treadmill and treadmill:IsA("ScreenGui") and treadmill.Enabled) or SetTheme.isPlaying() or MenuKeys.inScene("Suit")
+		or player:GetAttribute(MusicConfig.OwnMusicAttribute) == true then
 		return shares.Scene
 	elseif CoachVoice.isTalking() or MenuKeys.inScene("Kitchen") or MenuKeys.inScene("Luck") then
 		return shares.Talk

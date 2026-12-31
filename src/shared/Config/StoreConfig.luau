@@ -29,7 +29,7 @@ export type Item = {
 	picture: string, colour: Color3, deep: Color3,
 	person: string?,
 	points: { { string } }?, -- three facts for its card: big words, small words (a pack shows its moves instead)
-	thanks: string, -- under its name once it is theirs
+	thanks: string?, -- once it is theirs: what it does now and where (a pack's card says that for each move, client UI/PurchaseCard)
 }
 
 local RunService = game:GetService("RunService")
@@ -45,25 +45,21 @@ StoreConfig.Items = {
 		key = "PackSenpu", kind = "Pass", id = 2134419659, where = "Store", person = "Senpu", name = "DLC 1: HARUKI SENPU",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
 		picture = "rbxassetid://86342731817276", colour = rgb(255, 146, 40), deep = rgb(160, 66, 8),
-		thanks = "Pick the moves in EMOTES. Haruki has a quest for you!",
 	},
 	{
 		key = "PackWukong", kind = "Pass", id = 2134761155, where = "Store", person = "Wukong", name = "DLC 2: SUN WUKONG",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
 		picture = "rbxassetid://136798246088465", colour = rgb(250, 196, 40), deep = rgb(170, 84, 10),
-		thanks = "Pick the moves in EMOTES. Wukong has a quest for you!",
 	},
 	{
 		key = "PackRyo", kind = "Pass", id = 2134379733, where = "Store", person = "Ryo", name = "DLC 3: RYO TACHI",
 		short = "His 3 moves and his quest line", about = string.format(PACK_ABOUT, "his"),
 		picture = "rbxassetid://91928742343729", colour = rgb(120, 124, 170), deep = rgb(34, 34, 58),
-		thanks = "Pick the moves in EMOTES. Ryo has a quest for you!",
 	},
 	{
 		key = "PackBrunhild", kind = "Pass", id = 2134774982, where = "Store", person = "Brunhild", name = "DLC 4: BRUNHILD",
 		short = "Her 3 moves and her quest line", about = string.format(PACK_ABOUT, "her"),
 		picture = "rbxassetid://99225290965631", colour = rgb(226, 74, 110), deep = rgb(116, 20, 52),
-		thanks = "Pick the moves in EMOTES. Brunhild has a quest for you!",
 	},
 	{
 		-- (GAME_DESIGN §40.3, decided 2026-11-19: only the basic openings; the first time a cutscene comes it always plays)
@@ -71,7 +67,7 @@ StoreConfig.Items = {
 		short = "See what you won at once", about = "Crates and Hype Man's spins show what you won at once. A Legendary's cutscene still plays the first time you get it.",
 		picture = "rbxassetid://95599503509689", colour = rgb(90, 170, 250), deep = rgb(26, 74, 160),
 		points = { { "CRATES", "Open and show what you won at once" }, { "SPINS", "Land at once" }, { "CUTSCENES", "Still play the first time you get a Legendary" } },
-		thanks = "Crates and spins finish at once from now on.",
+		thanks = "Crates and spins show what you won at once. Turn it on or off in SETTINGS.",
 	},
 	{
 		-- (GAME_DESIGN §41.5: more food at once, never a bigger boost)
@@ -79,27 +75,27 @@ StoreConfig.Items = {
 		short = "Cook two things at the same time", about = "The chef at W Chews cooks two things for you at the same time, like steaks and meet meals. Your boosts stay the same size.",
 		picture = "rbxassetid://130315068209236", colour = rgb(236, 96, 60), deep = rgb(130, 30, 14),
 		points = { { "2 PANS", "Cook two things at the same time" }, { "MIX THEM", "Steaks on one, meet meals on the other" }, { "SAME BOOSTS", "More food, never a bigger boost" } },
-		thanks = "Talk to the chef at W Chews: he has two pans for you.",
+		thanks = "Go to the chef at W Chews. He cooks two things at once for you now.",
 	},
 	{
 		key = "StrongmanAlert", kind = "Pass", id = 2134683224, where = "Store", name = "STRONGMAN ALERT",
 		short = "Know when he comes, and teleport to him", about = "The Wandering Strongman comes for 10 minutes and sells flasks that raise the stats you gain. You get a message when he comes, or when you join while he is here, with a button that takes you to him.",
 		picture = "rbxassetid://129447860715035", colour = rgb(170, 100, 240), deep = rgb(70, 26, 130),
 		points = { { "A MESSAGE", "When he comes, or when you join while he is here" }, { "A GO BUTTON", "Takes you straight to him" }, { "10 MINUTES", "Then he is gone again" } },
-		thanks = "You get a message the moment he comes.",
+		thanks = "A message comes up when the strongman is here. Press GO on it and you are with him.",
 	},
 	{
 		key = "TitanFuel", kind = "Product", id = 3754955533, where = "Bag", name = "TITAN FUEL",
 		short = "+50% to all stat gains, forever", about = "You gain 50% more Competition Number and technique from racks and meets, forever. It adds to steaks, meet meals and flasks. Only sold here.",
 		picture = "rbxassetid://92507390126091", colour = rgb(250, 206, 36), deep = rgb(150, 84, 6),
 		points = { { "+50% FROM RACKS", "Competition Number and technique" }, { "+50% FROM MEETS", "Competition Number and technique" }, { "FOREVER", "It never runs out" } },
-		thanks = "+50% to all stats you gain, forever.",
+		thanks = "It is on already and never runs out: racks and meets give 50% more Competition Number and technique.",
 	},
 } :: { Item }
 
 --[[
 	What happens on the buyer's own body when it is theirs (server Economy/PurchaseShow, client UI/BigMoment): `move` (CelebrationConfig),
-	`style` = the hand its name is written in (client UI/MomentTitles), `titleAt` = when, in seconds, and `titleTo` = when it goes (else just before the end). Without a `move`: a flex (EmoteConfig).
+	`style` = the hand its name is written in (client UI/MomentTitles), `titleAt` = when, in seconds, and `titleTo` = when it goes (else just before the end). Not on this list: no scene, only a small card (client UI/PurchaseCard).
 ]]
 StoreConfig.Shows = {
 	PackSenpu = { move = "TheWholeGale", style = "Senpu", titleAt = 2.2 },
@@ -112,7 +108,6 @@ StoreConfig.Shows = {
 } :: { [string]: { move: string, style: string, titleAt: number, titleTo: number? } }
 -- Where the body a buyer of Titan Fuel swells up to waits (server Economy/TitanBody, client Meet/ShowMoves).
 StoreConfig.TitanBodies = "TitanBodies"
-StoreConfig.Flexes = { SkipSpin = "TrapSlap", ExtraPan = "BeltTighten", StrongmanAlert = "DoubleBiceps" } :: { [string]: string }
 
 -- The attribute of anyone who bought anything at all: a gold name for everybody (client UI/GoldName).
 StoreConfig.GoldName = "GoldName"

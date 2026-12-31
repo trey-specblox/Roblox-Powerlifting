@@ -34,6 +34,7 @@ local MeetPlacing = require(Shared:WaitForChild("Meet"):WaitForChild("MeetPlacin
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local RankLook = require(script.Parent:WaitForChild("RankLook"))
+local GoldName = require(script.Parent:WaitForChild("GoldName"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
@@ -386,6 +387,7 @@ function RanksMenu.start()
 		RankLook.emblem(preview, "Emblem", UDim2.fromOffset(210, 32), 54, current.rank)
 		local nameText = UIFancy.words(preview, "Name", UDim2.fromOffset(244, 4), UDim2.fromOffset(400, 28), 24, 2)
 		nameText.Text = player.DisplayName
+		nameText.TextColor3 = if GoldName.has(player) then GoldName.Colour else C.white
 		nameText.TextXAlignment = Enum.TextXAlignment.Left
 		local titleText = UIFancy.words(preview, "Title", UDim2.fromOffset(244, 32), UDim2.fromOffset(400, 24), 18, 1.5)
 		titleText.TextXAlignment = Enum.TextXAlignment.Left
@@ -395,7 +397,31 @@ function RanksMenu.start()
 			titleText.Text = RankLook.rankText(current.rank)
 			titleText.TextColor3 = Color3.fromRGB(190, 192, 200)
 		end
-		local y = 80
+		-- The colour of their name (user 2026-12-30: "where do we equipt gold name"): white, or the gold that comes with anything bought.
+		local colours = make("Frame", { Name = "NameColour", BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, -16, 0, 50), Parent = list })
+		UIFancy.corner(colours, UDim.new(0, 12))
+		UIFancy.outline(colours, 2, C.muted)
+		local coloursLabel = UIStyle.text(colours, "Label", UDim2.fromOffset(14, 0), UDim2.fromOffset(170, 50), SIZES.small, C.muted)
+		coloursLabel.Text = "NAME COLOUR"
+		local mine, wears = GoldName.owns(player), GoldName.has(player)
+		for index, choice in ipairs({ { gold = false, text = "WHITE", colour = C.white }, { gold = true, text = "GOLD", colour = GoldName.Colour } }) do
+			local picked = wears == choice.gold
+			local pick = make("TextButton", { Name = if choice.gold then "Gold" else "White", AutoButtonColor = mine, BackgroundColor3 = if picked then C.navy else C.ink, BorderSizePixel = 0,
+				Position = UDim2.fromOffset(200 + (index - 1) * 132, 7), Size = UDim2.fromOffset(124, 36), FontFace = UIStyle.heading(), TextSize = 18,
+				TextColor3 = choice.colour, TextTransparency = if mine or picked then 0 else 0.45, Text = choice.text, Parent = colours })
+			UIFancy.corner(pick, UDim.new(0, 10))
+			-- (its edge: on a button with words an outline goes round the letters otherwise)
+			UIFancy.outline(pick, if picked then 3 else 2, if picked then C.yellow else C.muted).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			pick.Activated:Connect(function()
+				if mine and wears ~= choice.gold then
+					GoldName.wear(choice.gold)
+				end
+			end)
+		end
+		local coloursNote = UIStyle.text(colours, "Note", UDim2.fromOffset(474, 0), UDim2.new(1, -482, 1, 0), SIZES.small, C.muted)
+		coloursNote.TextWrapped = true
+		coloursNote.Text = if mine then "Everybody sees it" elseif phone then "GOLD: buy anything in the STORE" else "GOLD comes with anything from the STORE"
+		local y = 138
 		local columns = if phone then 2 else 3
 		local groups = { "Feats", "Clubs", "Meets", "Coaches" }
 		if BattlePassConfig.open() then
@@ -555,6 +581,14 @@ function RanksMenu.start()
 			end
 			if name == "Titles" then
 				markSeen()
+			end
+		end)
+	end
+
+	for _, attribute in ipairs({ GoldName.Attribute, GoldName.OffAttribute }) do
+		player:GetAttributeChangedSignal(attribute):Connect(function()
+			if holder.Visible and page == "Titles" then
+				redraw()
 			end
 		end)
 	end

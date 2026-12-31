@@ -10,7 +10,7 @@
 
 		a pack, premium, Titan Fuel    their own body does it (StoreConfig.Shows; server Economy/PurchaseShow, so everybody near sees it):
 		                               a pack's own celebration with its music, the gold belt, a loaded bar in one hand
-		the small passes, the wheel    a flex of their own, the camera going round them
+		the wheel                      a flex, the camera going round them (the small passes have no scene: UI/PurchaseCard)
 		a mythic                       on the unlock's own camera (LegendaryReveal)
 
 	and its name is written in its own hand (UI/MomentTitles) with one line under it: what they have now, only what is true.

@@ -414,6 +414,15 @@ function HudBar.own(id: string, button: GuiButton)
 	owned[id] = button
 end
 
+-- Opens menu `id` as its button does (never shuts it).
+function HudBar.press(id: string)
+	for _, entry in ipairs(entries) do
+		if entry.options.id == id and not (entry.options.isOpen and entry.options.isOpen()) then
+			entry.options.onPress()
+		end
+	end
+end
+
 -- The button for menu `id` (e.g. "Inventory"), or nil.
 function HudBar.button(id: string): GuiButton?
 	for _, entry in ipairs(entries) do

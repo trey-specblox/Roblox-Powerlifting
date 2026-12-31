@@ -19,10 +19,12 @@
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
+local MusicConfig = require(Config:WaitForChild("MusicConfig"))
 local LiftJuiceConfig = require(Config:WaitForChild("LiftJuiceConfig"))
 local StoreConfig = require(Config:WaitForChild("StoreConfig"))
 local ShopRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Economy"):WaitForChild("ShopRemotes"))
@@ -40,20 +42,36 @@ local ease, clamp01, mix = Tools.ease, Tools.clamp01, Tools.mix
 local during = SenpuKit.during
 local GOLD = rgb(255, 200, 70)
 local PREMIUM_CHIME = "rbxassetid://100303701387145"
+-- Premium's own music, from the belt going up until the scene is over, then slowly away (user 2026-12-30: "it should last until the
+-- animation ends then fade out slowly"). Its file is 16 seconds long.
+local PREMIUM_THEME, THEME_VOLUME, THEME_FADE = "rbxassetid://127638317898616", 0.8, 5
+local THEME_REACH = 60 -- studs: whoever is this near hears it instead of the gym's music
 
 local ShowMoves = {}
 
-local function sound(root: BasePart, id: string, volume: number, speed: number?, group: string?)
+local function sound(root: BasePart, id: string, volume: number, speed: number?, group: string?): Sound
 	local made = Instance.new("Sound")
 	made.Name = "ShowSound"
 	PlayerSettings.put(made, group or "Celebrations")
 	made.SoundId, made.Volume, made.PlaybackSpeed = id, volume, speed or 1
 	made.RollOffMode, made.RollOffMinDistance, made.RollOffMaxDistance = Enum.RollOffMode.InverseTapered, 14, 110
 	made.Parent = root
-	made:Play()
-	task.delay(8, function()
+	-- (always to its own end: the ring of a chime goes on after the scene)
+	made.Ended:Once(function()
 		made:Destroy()
 	end)
+	made:Play()
+	task.delay(30, function()
+		made:Destroy()
+	end)
+	return made
+end
+
+-- The game's own music makes room for a scene's (World/MusicPlayer), or comes back.
+local function roomForMusic(at: Vector3, on: boolean)
+	local camera = Workspace.CurrentCamera
+	local hears = camera ~= nil and (camera.CFrame.Position - at).Magnitude < THEME_REACH and not PlayerSettings.isOff("Celebrations")
+	Players.LocalPlayer:SetAttribute(MusicConfig.OwnMusicAttribute, if on and hears then true else nil)
 end
 
 -- The room's own light goes down round them and only the lamp on them is left: on their own screen only.
@@ -168,6 +186,7 @@ function ShowMoves.TheGoldBelt(context: any): any
 	local lamp = lampOver(figure, folder, base, k, rgb(255, 243, 220))
 	local sparkAt, sparks = glitter(folder, k, GOLD)
 	local dust = SenpuKit.dust(folder, k)
+	local theme: Sound? = nil
 	local crates: { Model } = {}
 	if figure:GetAttribute("ShowKind") == "PremiumPlus" then
 		for _ = 1, #SPOTS do
@@ -248,12 +267,15 @@ function ShowMoves.TheGoldBelt(context: any): any
 			sound(root, GearStatsConfig.Sounds.Tick, 1, 0.7)
 			SceneCamera.shake(0.5, 0.3, base.Position)
 		end)
+		once("hush", t >= HIGH - 0.6, function()
+			roomForMusic(base.Position, true)
+		end)
 		once("high", t >= HIGH, function()
 			sparks:Emit(110)
 			dust(base.Position, 40)
-			-- (its own chime, user 2026-12-30: "accomplished and luxurious"; no yell and no breathing.)
-			sound(root, PREMIUM_CHIME, 1.3)
-			sound(root, MeetSoundConfig.Cues.CrowdCheer.id, 0.6, 1, "Crowd")
+			-- (its own chime, user 2026-12-30: "accomplished and luxurious"; no yell, no breathing and no "boring stupid cheering")
+			sound(root, PREMIUM_CHIME, 1)
+			theme = sound(root, PREMIUM_THEME, THEME_VOLUME)
 			SceneCamera.shake(1.2, 0.6, base.Position)
 		end)
 		for index, one in ipairs(crates) do
@@ -286,6 +308,15 @@ function ShowMoves.TheGoldBelt(context: any): any
 			SceneCamera.black(0)
 		end
 		SceneFigure.face(face, "calm", "calm", 0)
+		local music = theme
+		theme = nil
+		if music and music.Parent then
+			TweenService:Create(music, TweenInfo.new(THEME_FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Volume = 0 }):Play()
+			task.delay(THEME_FADE, function()
+				music:Destroy()
+			end)
+		end
+		task.delay(if music then THEME_FADE * 0.7 else 0, roomForMusic, base.Position, false)
 	end }
 end
 

@@ -8,14 +8,15 @@
 	order. Everything starts ON; what is saved is only what a player turned OFF (PlayerProfileSchema `settings.off`, server
 	SettingsService). MUSIC is the note button's own choice (MusicConfig), the same one on both.
 
-	Each switch only changes what THIS player sees and hears. To add one: a row here, then ask PlayerSettings.isOff(id) or give
+	Each switch only changes what THIS player sees and hears (GOLD NAME is the exception: how others see their name). To add one: a row here, then ask PlayerSettings.isOff(id) or give
 	its sounds to PlayerSettings.put(sound, id) (client World/PlayerSettings). An id is saved: never rename or reuse one.
 ]]
 
 local SettingsConfig = {}
 
 -- `pass`: it does something only for who has that game pass (StoreConfig).
-export type Setting = { id: string, name: string, text: string, pass: string?, needs: string? }
+-- `attribute`: the same for what an attribute on the player says they have.
+export type Setting = { id: string, name: string, text: string, pass: string?, attribute: string?, needs: string? }
 
 SettingsConfig.List = {
 	{ id = "Skip", name = "SKIP OPENINGS", text = "Crates and spins show what you won at once", pass = "SkipSpin", needs = "Comes with SKIP SPIN in the STORE" },
@@ -23,6 +24,8 @@ SettingsConfig.List = {
 	{ id = "SetSongs", name = "THEME SONGS", text = "The song that plays while someone wears a full anime set" },
 	{ id = "Celebrations", name = "CELEBRATION SONGS", text = "Celebrations, fails, walk-outs and emotes" },
 	{ id = "Voices", name = "VOICES", text = "Coaches, the announcer and people in the gym" },
+	-- (the one switch other players see too: also on RANKS > TITLES, and on the card after buying)
+	{ id = "GoldName", name = "GOLD NAME", text = "Everybody sees your name in gold, over your head and in the chat", attribute = "GoldName", needs = "Comes with anything you buy in the STORE" },
 	{ id = "Crowd", name = "CROWD", text = "Cheers and chants. You always hear the referee" },
 } :: { Setting }
 

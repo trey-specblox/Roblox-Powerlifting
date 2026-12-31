@@ -623,6 +623,25 @@ end
 
 -- ------------------------------------------------------------------------------------------------------------ the screen
 
+local openSets: (() -> ())? = nil
+
+-- Opens it on GEAR SETS (UI/PurchaseCard).
+function QuestsMenu.openSets()
+	if openSets then
+		openSets()
+	end
+end
+
+-- "WARM-UP & MOBILITY": where a person of GymPeopleConfig stands.
+function QuestsMenu.placeOf(id: string): string
+	for _, person in ipairs(GymPeopleConfig.People) do
+		if person.id == id then
+			return roomOf(id, person)
+		end
+	end
+	return ""
+end
+
 function QuestsMenu.start()
 	if started then
 		return
@@ -826,16 +845,22 @@ function QuestsMenu.start()
 			holder.Visible = false
 		end
 	end)
+	local function open(onPage: string)
+		page = onPage
+		list.CanvasPosition = Vector2.zero
+		redraw()
+		holder.Visible = true
+	end
 	tab.Activated:Connect(function()
 		if holder.Visible then
 			holder.Visible = false
 			return
 		end
-		page = if #myCards() > 0 then "Mine" else "Today"
-		list.CanvasPosition = Vector2.zero
-		redraw()
-		holder.Visible = true
+		open(if #myCards() > 0 then "Mine" else "Today")
 	end)
+	openSets = function()
+		open("Sets")
+	end
 
 	gui.Parent = player:WaitForChild("PlayerGui")
 end

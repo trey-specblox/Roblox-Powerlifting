@@ -94,7 +94,7 @@ local function add(player: Player)
 	local tag: Tag = { gui = gui, player = player, connections = {} }
 	tags[player] = tag
 	build(tag)
-	for _, attribute in ipairs({ "RankIndex", "TitleId", "TitleCount", GoldName.Attribute }) do
+	for _, attribute in ipairs({ "RankIndex", "TitleId", "TitleCount", GoldName.Attribute, GoldName.OffAttribute }) do
 		table.insert(tag.connections, player:GetAttributeChangedSignal(attribute):Connect(function()
 			build(tag)
 		end))

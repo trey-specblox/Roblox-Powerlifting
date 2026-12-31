@@ -7,6 +7,14 @@
    "ids": {
     "audio": "rbxassetid://100303701387145"
    }
+  },
+  "Premium_Theme": {
+   "about": "Premium, Premium Plus: a short luxury victory theme (low hit, golden brass, strings, hip hop drums, E major like the chime), from the gold belt going up to the end of the scene, then faded out. No crowd, no voice. Picked by the user 2026-12-30.",
+   "file": "art/sounds/premium_theme.mp3",
+   "license": "ElevenLabs (paid plan), eleven_music_v2_5, 2026-12-30",
+   "ids": {
+    "audio": "rbxassetid://127638317898616"
+   }
   }
  }
 }
