@@ -59,9 +59,9 @@ export type Item = {
 	skin: string?,
 	-- A gift that can only be earned once: never scrapped (GearService refuses, the menu shows no button).
 	keep: boolean?,
-	-- An accessory's one small boost: `technique` more on `lift` (nil = every lift), or `jobCoins` more coins (0.03 = 3%)
+	-- An accessory's one small boost: `technique` more on `lift` (nil = every lift), or `jobGains` more stats (0.03 = 3%)
 	-- from the gym people's jobs; `text` says it on the menus. Only the worn accessory's counts (there is one slot).
-	boost: { text: string, technique: number?, lift: string?, jobCoins: number? }?,
+	boost: { text: string, technique: number?, lift: string?, jobGains: number? }?,
 	-- Solid things it puts on the body (WornPropConfig), and an outfit's long coat (server MuscleCoat).
 	props: { string }?,
 	under: Color3?, -- (an outfit that is a glow, not a coat: the shirt and shoes under it go this colour)
@@ -209,7 +209,7 @@ ShopConfig.Items = {
 		colours = { Black = LACQUER, Red = LACQUER, Trim = LACQUER, Patch = LACQUER, Shorts = LACQUER, ShortsRed = LACQUER } },
 	{ id = "drum_key", name = "Drum Key", category = "ACCESSORIES", model = "DrumKey", price = 0, set = "Drum",
 		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "DrumKey" },
-		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		boost = { text = "+3% stats from every gym job", jobGains = 0.03 },
 		colours = { Disc = DRUMBRASS, Marks = LACQUER } },
 	{ id = "drum_ears", name = "Ear Defenders", category = "ACCESSORIES", model = "EarCup", price = 0, set = "Drum",
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "EarCup" },
@@ -233,7 +233,7 @@ ShopConfig.Items = {
 		colours = { Black = BANDAGE, Red = SHADOW, Trim = SHADOW, Patch = BANDAGE, Shorts = SHADOW, ShortsRed = SHADOW } },
 	{ id = "ryo_badge", name = "Oath Badge", category = "ACCESSORIES", model = "OathBadge", price = 0, set = "Ryo",
 		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "OathBadge" },
-		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		boost = { text = "+3% stats from every gym job", jobGains = 0.03 },
 		colours = { Disc = rgb(120, 68, 30), Marks = SHADOW } },
 	{ id = "ryo_mask", name = "Bound Face Wrap", category = "ACCESSORIES", model = "HalfMask", price = 0, set = "Ryo",
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "FaceWrap" },
@@ -313,7 +313,7 @@ ShopConfig.Items = {
 		colours = { Black = WAX, Red = WAX, Trim = WAX, Patch = WAX, Shorts = WAX, ShortsRed = WAX } },
 	{ id = "hive_charm", name = "Bee Charm", category = "ACCESSORIES", model = "BeeCharm", price = 0, set = "Hive",
 		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "BeeCharm" },
-		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		boost = { text = "+3% stats from every gym job", jobGains = 0.03 },
 		colours = { Disc = HONEY, Marks = LINEN } },
 	{ id = "hive_hat", name = "Keeper's Veil Hat", category = "ACCESSORIES", model = "KeeperHat", price = 0, set = "Hive",
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "KeeperHat" },
@@ -352,7 +352,7 @@ ShopConfig.Items = {
 		colours = { Body = SAILCLOTH, Stripes = ROPE, Accent = PLANK } },
 	{ id = "ferry_token", name = "Ferry Token", category = "ACCESSORIES", model = "FerryToken", price = 0, set = "Ferry",
 		rewardOnly = true, onlyRarity = "Rare", keep = true, props = { "FerryToken" },
-		boost = { text = "Extra coins from every gym job (+3%)", jobCoins = 0.03 },
+		boost = { text = "+3% stats from every gym job", jobGains = 0.03 },
 		colours = { Disc = LANTERN, Marks = OILCLOTH } },
 	{ id = "ferry_mask", name = "Otter Half Mask", category = "ACCESSORIES", model = "OtterMask", price = 0, set = "Ferry",
 		rewardOnly = true, onlyRarity = "Legendary", keep = true, props = { "OtterMask" },

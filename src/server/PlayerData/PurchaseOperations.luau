@@ -12,6 +12,8 @@
 		                                 says whether it was given now
 		givePass(data, passId, kind)     the same for a season's premium bought as a GAME PASS: each pass once, for ever
 		giveTitan(data, purchaseId)      TITAN FUEL (StoreConfig): +50% to all stat gains for good
+		giveLuckSpin(data, purchaseId)   one more spin of the Wheel of Luck: it waits in `purchases.spins` until it is used
+		giveQuestReset(data, purchaseId, nowUnix)   RESET DAILY QUESTS: used at once when it can be, else it waits (QuestReset)
 		usePass(data, running)           turns a paid premium into this season's premium (PassOperations.setPremium), with
 		                                 its levels, and writes its crates down as owed. One paid for while premium is already on, or after the season's end,
 		                                 waits for the next season: money is never taken for nothing
@@ -19,7 +21,7 @@
 		handOver(data, nowUnix)          puts the owed crates in the inventory, as many as fit; the rest stay owed
 		owed(data)                       how many crates are still owed
 
-	SECURITY BOUNDARY: only ReceiptService calls give and giveTitan, with a receipt Roblox sent, and only PassService givePass,
+	SECURITY BOUNDARY: only ReceiptService calls give, giveTitan, giveLuckSpin and giveQuestReset, with a receipt Roblox sent, and only PassService givePass,
 	once Roblox says they own it. No client value reaches here.
 ]]
 
@@ -29,6 +31,7 @@ local BattlePassConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitFo
 local PlayerProfileSchema = require(script.Parent:WaitForChild("PlayerProfileSchema"))
 local PassOperations = require(script.Parent:WaitForChild("PassOperations"))
 local ProfileOperations = require(script.Parent:WaitForChild("ProfileOperations"))
+local QuestReset = require(script.Parent:WaitForChild("QuestReset"))
 
 type ProfileData = PlayerProfileSchema.ProfileData
 
@@ -109,6 +112,31 @@ function PurchaseOperations.giveTitan(data: ProfileData, purchaseId: string): (b
 	boosts.titan = true
 	writeDown(bought, purchaseId)
 	return true, true
+end
+
+-- One more of something that is bought again and again (`field` of `purchases`).
+local function giveOne(data: ProfileData, purchaseId: string, field: string): (boolean, boolean)
+	local bought = usable(data)
+	if bought == nil or typeof(bought[field]) ~= "number" or purchaseId == "" then
+		return false, false
+	elseif PurchaseOperations.has(data, purchaseId) then
+		return true, false
+	end
+	bought[field] += 1
+	writeDown(bought, purchaseId)
+	return true, true
+end
+
+function PurchaseOperations.giveLuckSpin(data: ProfileData, purchaseId: string): (boolean, boolean)
+	return giveOne(data, purchaseId, "spins")
+end
+
+function PurchaseOperations.giveQuestReset(data: ProfileData, purchaseId: string, nowUnix: number): (boolean, boolean)
+	local inTheSave, now = giveOne(data, purchaseId, "questResets")
+	if now then
+		QuestReset.use(data, nowUnix)
+	end
+	return inTheSave, now
 end
 
 function PurchaseOperations.kept(data: any): number

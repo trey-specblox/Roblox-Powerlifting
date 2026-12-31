@@ -7,8 +7,8 @@
 	look for these '3 moves' 'quest', and what gold name, where do we equipt gold name"). Once the scene of something bought is over:
 
 		PurchaseCard.open(got)    one card. Each thing has its picture, where it is, and a button that goes there: a move is pointed out in
-		                          EMOTES, golden arrows on the floor lead to the character with the quest line, the gold name is
-		                          switched on or off right on the card. Open until they close it
+		                          EMOTES, golden arrows on the floor lead to the character with the quest line, PREMIUM's gold or
+		                          rainbow name is switched on or off right on the card. Open until they close it
 		PurchaseCard.note(...)    the small passes, which "do not need a cutscene": what they have now, in one small card at the top that
 		                          goes by itself and never takes their controls
 		PurchaseCard.close() / isOpen()
@@ -45,7 +45,8 @@ local PurchaseCard = {}
 
 -- One thing they got: `press` = its button.
 export type Row = { picture: string, big: string, small: string, button: string?, press: (() -> ())? }
-export type Got = { title: string, colour: Color3, deep: Color3, person: string?, rows: { Row }? }
+export type Got = { title: string, colour: Color3, deep: Color3, person: string?, rows: { Row }?,
+	name: string? } -- the coloured name it gives: "Gold" or "Rainbow" (UI/GoldName)
 
 local W = 1240
 local HEAD, GAP, SIDE = 100, 18, 20
@@ -58,6 +59,7 @@ local LEFT = Enum.TextXAlignment.Left
 local MOVE_WORDS = { Entrance = "WALK-OUT", Celebration = "CELEBRATION", Fail = "FAIL" } :: { [string]: string }
 -- (LiftJuice's reward sound: a deep boom and a rising sparkle)
 local NOTE_SOUND = "rbxassetid://121784300908637"
+PurchaseCard.Chime = NOTE_SOUND -- (also when it shows on its own screen: LuckMenu, QuestsMenu)
 local NOTE_SECONDS = 8
 
 local player = Players.LocalPlayer
@@ -72,22 +74,6 @@ function PurchaseCard.close()
 		gui:Destroy()
 		gui = nil
 	end
-end
-
--- Whether what they just bought is the first thing of all: only then is the gold name new.
-function PurchaseCard.goldIsNew(): boolean
-	local count = 0
-	for _, item in ipairs(StoreConfig.Items) do
-		if player:GetAttribute(StoreConfig.attribute(item.key)) == true then
-			count += 1
-		end
-	end
-	for _, kind in ipairs({ "Premium", "PremiumPlus" }) do
-		if player:GetAttribute(StoreConfig.attribute(kind)) == true then
-			count += 1
-		end
-	end
-	return count <= 1
 end
 
 -- ------------------------------------------------------------------------------------------------------------ the way there
@@ -160,31 +146,33 @@ local function tileAt(parent: Instance, name: string, x: number, y: number, wide
 	return tile
 end
 
--- Their own name in gold, and the switch.
-local function goldTile(panel: Instance, x: number, y: number, wide: number, high: number): Frame
-	local tile = tileAt(panel, "GoldName", x, y, wide, high, GoldName.Colour)
+-- Their own name the way everybody sees it now (`look`: "Gold" or "Rainbow"), and the switch.
+local function nameTile(panel: Instance, look: string, x: number, y: number, wide: number, high: number): Frame
+	local tile = tileAt(panel, "ColouredName", x, y, wide, high, GoldName.Colour)
 	local buttonW = 170
-	line(tile, "Big", 26, 14, wide - buttonW - 66, 36, 30, YELLOW, "GOLD NAME", true)
-	local name = line(tile, "Name", 26, 52, wide - buttonW - 66, 48, 42, GoldName.Colour, player.DisplayName, true)
+	line(tile, "Big", 26, 14, wide - buttonW - 66, 36, 30, YELLOW, GoldName.Words[look], true)
+	local name = line(tile, "Name", 26, 52, wide - buttonW - 66, 48, 42, WHITE, player.DisplayName, true)
 	line(tile, "Small", 26, 104, wide - 52, high - 114, 26, SOFT, "Everybody sees it over your head and in the chat. Change it any time in RANKS, TITLES.")
-	local press, fill, label = UIFancy.button(tile, "Gold", "", UDim2.fromOffset(wide - buttonW - 20, 20), UDim2.fromOffset(buttonW, 76), GREEN, GREEN_DEEP, 34, function()
-		GoldName.wear(not GoldName.has(player))
+	local press, fill, label = UIFancy.button(tile, "Wear", "", UDim2.fromOffset(wide - buttonW - 20, 20), UDim2.fromOffset(buttonW, 76), GREEN, GREEN_DEEP, 34, function()
+		GoldName.wear(if GoldName.look(player) then nil else look)
 	end)
 	local function draw()
-		local on = GoldName.has(player)
+		local on = GoldName.look(player)
 		label.Text = if on then "ON" else "OFF"
 		fill.Color = if on then ColorSequence.new(GREEN, GREEN_DEEP) else ColorSequence.new(GREY, GREY_DEEP)
-		name.TextColor3 = if on then GoldName.Colour else WHITE
+		GoldName.paint(name, on, WHITE)
 	end
 	draw()
-	local changed = player:GetAttributeChangedSignal(GoldName.OffAttribute):Connect(draw)
+	local changed = GoldName.connect(player, draw)
 	press.Destroying:Connect(function()
-		changed:Disconnect()
+		for _, connection in ipairs(changed) do
+			connection:Disconnect()
+		end
 	end)
 	return tile
 end
 
--- A pack: its three moves, each with the page it is on, then the quest line and the gold name.
+-- A pack: its three moves, each with the page it is on, then the quest line.
 local function packParts(panel: Instance, got: Got, tiles: { GuiObject }): number
 	local quest = GymQuestConfig.Lines[got.person :: string]
 	local who
@@ -214,8 +202,7 @@ local function packParts(panel: Instance, got: Got, tiles: { GuiObject }): numbe
 	end
 	y += high + GAP
 
-	local gold = PurchaseCard.goldIsNew()
-	local questW, questH = if gold then (W - 2 * SIDE - GAP) // 2 else W - 2 * SIDE, 190
+	local questW, questH = W - 2 * SIDE, 190
 	local tile = tileAt(panel, "Quest", SIDE, y, questW, questH, got.colour)
 	local shows = PersonFace.of(got.person :: string)
 	local textX = 26
@@ -252,9 +239,6 @@ local function packParts(panel: Instance, got: Got, tiles: { GuiObject }): numbe
 		end
 	end)
 	table.insert(tiles, tile)
-	if gold then
-		table.insert(tiles, goldTile(panel, SIDE + questW + GAP, y, questW, questH))
-	end
 	return y + questH + SIDE
 end
 
@@ -276,8 +260,8 @@ local function rowParts(panel: Instance, got: Got, tiles: { GuiObject }): number
 		table.insert(tiles, tile)
 		y += high + GAP
 	end
-	if PurchaseCard.goldIsNew() then
-		table.insert(tiles, goldTile(panel, SIDE, y, W - 2 * SIDE, 156))
+	if got.name then
+		table.insert(tiles, nameTile(panel, got.name, SIDE, y, W - 2 * SIDE, 156))
 		y += 156 + GAP
 	end
 	return y - GAP + SIDE
@@ -331,8 +315,7 @@ local function showNote(name: string, picture: string, colour: Color3, deep: Col
 	noted = screen
 	local camera = Workspace.CurrentCamera
 	local space = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
-	local gold = PurchaseCard.goldIsNew()
-	local wide, high = 720, if gold then 172 else 140
+	local wide, high = 720, 140
 	-- (under the news line at the top)
 	local at, away = UDim2.new(0.5, 0, 0.13, 0), UDim2.new(0.5, 0, 0, -high - 40)
 	local card = make("TextButton", { Name = "Card", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = away, Size = UDim2.fromOffset(wide, high), BackgroundColor3 = BODY, BorderSizePixel = 0, Parent = screen })
@@ -345,9 +328,6 @@ local function showNote(name: string, picture: string, colour: Color3, deep: Col
 	make("ImageLabel", { Name = "Picture", BackgroundTransparency = 1, Image = picture, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(8, 8), Size = UDim2.new(1, -16, 1, -16), Parent = box })
 	line(card, "Big", 146, 14, wide - 164, 44, 38, WHITE, name .. " IS YOURS", true)
 	line(card, "Small", 146, 60, wide - 164, 62, 26, SOFT, text)
-	if gold then
-		line(card, "Gold", 146, 126, wide - 164, 32, 25, GoldName.Colour, "Your name is gold now. Change it in RANKS, TITLES.")
-	end
 	screen.Parent = player:WaitForChild("PlayerGui")
 	local sound = make("Sound", { Name = "PurchaseNote", SoundId = NOTE_SOUND, Volume = 0.7, Parent = SoundService })
 	sound.Ended:Once(function()

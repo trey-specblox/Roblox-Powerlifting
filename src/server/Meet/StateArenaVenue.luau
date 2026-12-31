@@ -419,6 +419,11 @@ function StateArenaVenue.build(): (Venue?, string?)
 		ring("Walkway_" .. k, turn, WALK_R0, WALK_R1, 0, WALK_Y)
 		ring("WalkStep_" .. k, turn, WALK_R1 - 1.5, WALK_R1, WALK_Y, WALK_STEP_Y)
 		slope("UpperTier_" .. k, turn, UPPER_SLOPE[1], UPPER_SLOPE[2])
+		-- (the upper stand's upright front, behind whoever stands on the walkway: the camera slipped in under the seats there and
+		--  the whole picture was dark concrete, Studio 2026-12-30. Only for the camera: nobody is stopped by it.)
+		local front = ring("UpperFront_" .. k, turn, WALK_R1, WALK_R1 + 1, WALK_Y, UPPER_SLOPE[1].Y)
+		front.CanCollide = false
+		stopsCamera(front)
 		stopsCamera(ring("Suites_" .. k, turn, SUITE_R0, SUITE_R1, 0, SUITE_TOP))
 		stopsCamera(ring("OuterWall_" .. k, turn, WALL_R0, WALL_R1, 0, WALL_TOP))
 	end

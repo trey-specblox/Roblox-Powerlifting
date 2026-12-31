@@ -10,7 +10,7 @@
 		  or worse. It lasts LuckHours.
 		- The wheel has good results and a bad one (0.8x, "so there is risk"), on every spin.
 		- One FREE spin a day (UTC day). Beating the cow at a game earns a spin; each game costs one of the day's
-		  tries (GameTriesPerDay), never luck, spins or coins. A Robux SPIN NOW is planned (SpinProductId, off at 0).
+		  tries (GameTriesPerDay), never luck, spins or coins. One more spin can be bought (StoreConfig.Extras).
 
 	NOTHING IS EVER BET. Roblox bans simulated gambling: no coins, items or Robux are staked on a game or a spin; the
 	cow's games are skill games with a fixed reward; the wheel is a free daily reward. Once a spin can be BOUGHT the
@@ -100,8 +100,7 @@ LuckConfig.GameTriesPerDay = 3
 LuckConfig.MaxBankedSpins = 5
 -- A meet's rare suit drop takes luck only up to this much (10x on the rarest thing in the game would flood it).
 LuckConfig.SuitLuckCap = 3
--- The Robux SPIN NOW Developer Product (the user creates it on the Creator Dashboard). 0 = not sold: no button.
-LuckConfig.SpinProductId = 0
+-- (one more spin for Robux: StoreConfig.Extras.LuckSpin)
 -- Spinning and playing need the lifter in the back room: this close to the wheel (studs).
 LuckConfig.Reach = 90
 

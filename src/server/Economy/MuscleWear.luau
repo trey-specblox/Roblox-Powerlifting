@@ -34,6 +34,7 @@ local Players = game:GetService("Players")
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local CoachBodyConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachBodyConfig"))
 
+local FarBody = require(script.Parent:WaitForChild("FarBody"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleCoat = require(script.Parent:WaitForChild("MuscleCoat"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
@@ -234,6 +235,8 @@ local function markBare(character: Model)
 	character:SetAttribute(ClothesConfig.BareAttribute, true)
 end
 
+MuscleWear.markBare = markBare
+
 -- (what each character was last asked to wear: MuscleWear.warm makes the same for the body it is about to get)
 local lastWant: { [Model]: Want } = {}
 
@@ -244,6 +247,7 @@ function MuscleWear.clear(character: Model)
 	-- (every screen hears that the clothes are about to go BEFORE they go: sent together, the clothes were gone a frame
 	-- before the news, and the body stood bare for it, Studio 2026-12-23, 2 frames in 16 changes)
 	task.wait(CLEAR_NOTICE)
+	FarBody.clear(character)
 	for _, child in ipairs(character:GetChildren()) do
 		if child.Name == ClothesConfig.FolderName or child.Name == ClothesConfig.OldFolderName then
 			child:Destroy()
@@ -1103,9 +1107,37 @@ function MuscleWear.dress(character: Model, want: Want): boolean
 			end)
 		end
 	end
+	-- (what belongs to it, for every screen to wait for: ClothesConfig.PiecesAttribute)
+	local function tell()
+		local names = {}
+		for _, p in ipairs(folder:GetChildren()) do
+			if p:IsA("MeshPart") and p:GetAttribute("Solid") ~= true then
+				table.insert(names, p.Name)
+			end
+		end
+		table.sort(names)
+		folder:SetAttribute(ClothesConfig.PiecesAttribute, table.concat(names, ","))
+	end
+	tell()
+	folder.ChildAdded:Connect(tell)
+	folder.ChildRemoved:Connect(tell)
+	-- (one of the game's own lifters comes to a screen whole, never limb by limb)
+	if character.ModelStreamingMode == Enum.ModelStreamingMode.Default and Players:GetPlayerFromCharacter(character) == nil then
+		character.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end
 	CollectionService:AddTag(folder, ClothesConfig.OutfitTag)
 	folder.Parent = character
-	character:SetAttribute(ClothesConfig.BareAttribute, nil)
+	-- (a moment later: the word "dressed" reached the screens before the clothes did, and the body was seen bare for a frame or
+	--  two, Studio 2026-12-30)
+	task.delay(0.6, function()
+		if folder.Parent == character then
+			character:SetAttribute(ClothesConfig.BareAttribute, nil)
+		end
+	end)
+	-- (what everybody far away sees of them: one light mesh)
+	if t then
+		FarBody.dressed(character, t.rest, t.body.Name, folder)
+	end
 	return true
 end
 

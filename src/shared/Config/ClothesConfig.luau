@@ -176,6 +176,13 @@ ClothesConfig.FolderName = "Outfit"
 --   * a body with no clothes on yet (just spawned, just grown) carries BareAttribute = true and FigureTag, and is
 --     kept out of sight until its first outfit is drawn.
 ClothesConfig.OldFolderName = "OutfitOld"
+-- On an outfit: the names of all its garments, so a screen knows when they have ALL come (they are sent piece by piece, and an outfit
+-- of which only the wraps had come was taken for a whole one: "some npcs spawned with no cloths", user 2026-12-30).
+ClothesConfig.PiecesAttribute = "Pieces"
+-- A dressed body's light twin for far away (server Economy/FarBody makes it, client World/FarBodies shows it).
+ClothesConfig.FarBodyName = "FarBody"
+ClothesConfig.FarBodyTag = "FarBody"
+ClothesConfig.FarBodyKeeps = "Keeps" -- (on the twin: the names of the pieces that stay themselves)
 -- Clothes a player's lifter will need at one exact moment (Brunhild's plain singlet when she misses) are sent to the players'
 -- games long before it, in a folder of this name in ReplicatedStorage, one child per player (named by UserId): a piece that is
 -- lost on the way is found and made again before anybody waits for it (server MuscleWear.sendAhead, client MuscleWearGate).

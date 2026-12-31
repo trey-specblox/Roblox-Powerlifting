@@ -56,7 +56,8 @@ end
 local function nameOf(key: any): string?
 	local item = StoreConfig.find(key)
 	local premium = if typeof(key) == "string" then BattlePassConfig.Products[key] else nil
-	return if item then item.name elseif premium then premium.name else nil
+	local extra = if typeof(key) == "string" then StoreConfig.Extras[key] else nil
+	return if item then item.name elseif premium then premium.name elseif extra then extra.name else nil
 end
 
 -- What buying `key` put in the save, out again.
@@ -65,6 +66,11 @@ local function takeSaved(player: Player, key: string)
 	PlayerDataService.update(player, function(data: any)
 		if key == TITAN then
 			data.boosts.titan = false
+		elseif key == "LuckSpin" then
+			data.purchases.spins = 0
+		elseif key == "QuestReset" then
+			data.purchases.questResets = 0
+			data.dailyQuests.paidResetDayKey = ""
 		elseif item and item.person then
 			ProfileOperations.adminResetSet(data, item.person)
 		elseif BattlePassConfig.Products[key] then
@@ -88,7 +94,7 @@ local function take(player: Player, key: string)
 		for kind in pairs(BattlePassConfig.Products) do
 			passes.testForget(player, kind)
 		end
-	elseif key ~= TITAN then
+	elseif key ~= TITAN and StoreConfig.Extras[key] == nil then
 		passes.testForget(player, key)
 	end
 end
@@ -103,16 +109,14 @@ local function owned(player: Player): { [string]: boolean }
 	end
 	local data = PlayerDataService.getData(player) :: any
 	out[TITAN] = data ~= nil and data.boosts.titan == true
+	out.LuckSpin = data ~= nil and data.purchases.spins >= 1
+	out.QuestReset = data ~= nil and data.purchases.questResets >= 1
 	return out
 end
 
--- Their screens show it at once: the STORE, the PASS and the gold name.
+-- Their screens show it at once: the STORE, the PASS and their name's colour.
 local function show(player: Player)
-	local gold = false
-	for _, has in pairs(owned(player)) do
-		gold = gold or has
-	end
-	player:SetAttribute(StoreConfig.GoldName, if gold then true else nil)
+	economy("PassService").nameLook(player)
 	economy("StoreService").push(player)
 	economy("BattlePassService").push(player)
 end
@@ -123,6 +127,9 @@ local function takeAll(player: Player)
 		take(player, item.key)
 	end
 	take(player, "Premium")
+	for key in pairs(StoreConfig.Extras) do
+		take(player, key)
+	end
 end
 
 function AdminBuy.view(player: Player): { [string]: boolean }?
@@ -159,6 +166,8 @@ function AdminBuy.run(player: Player, value: any): (boolean, string)
 	end
 	if key == TITAN then
 		economy("StoreService").testTitan(player)
+	elseif StoreConfig.Extras[key] then
+		economy("ExtraService").test(player, key)
 	elseif not economy("PassService").prompt(player, key) then
 		return false, name .. " couldn't be bought."
 	end

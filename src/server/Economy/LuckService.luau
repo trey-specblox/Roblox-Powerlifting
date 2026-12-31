@@ -18,9 +18,8 @@
 	GameTriesPerDay spins a day on a free wheel. Every request is rate limited and needs the lifter in the back room.
 	Nothing is staked, anywhere (Roblox bans simulated gambling).
 
-	NOT BUILT: the Robux SPIN NOW (LuckConfig.SpinProductId is 0). It needs the user's Developer Product, a
-	ReceiptService.sell for it (the game's one receipt handler), and PolicyCheck before it is offered (a paid random item);
-	ProfileOperations.addLuckSpins(..., false) is the operation it will call.
+	ONE MORE SPIN FOR ROBUX (user 2026-12-30, 50): ExtraService sells it, StoreConfig.Extras.LuckSpin; the view's `buy` says
+	whether it can be offered to this player. It is spun here like any other spin, with the same odds.
 
 	PERFORMANCE: no loop; one small record per player while a game is being played.
 ]]
@@ -36,6 +35,7 @@ local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfi
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
+local ExtraService = require(script.Parent:WaitForChild("ExtraService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 
@@ -75,9 +75,20 @@ local function inRoom(player: Player): boolean
 	return (root.Position - wheel).Magnitude <= LuckConfig.Reach
 end
 
+LuckService.inRoom = inRoom
+
+-- The luck view for their screen, with whether a spin can be bought.
+local function viewFor(player: Player): any
+	local view = PlayerDataService.getLuck(player) :: any
+	if view then
+		view.buy = ExtraService.luckState(player)
+	end
+	return view
+end
+
 -- Writes the player's luck onto their attributes (for the screens that show odds).
 local function publish(player: Player): any
-	local view = PlayerDataService.getLuck(player)
+	local view = viewFor(player)
 	if view then
 		player:SetAttribute(LuckConfig.MultiplierAttribute, view.multiplier)
 		player:SetAttribute(LuckConfig.EndsAtAttribute, if view.multiplier ~= 1 then os.time() + view.secondsLeft else 0)
@@ -104,7 +115,7 @@ function LuckService.start()
 			return { outcome = "Busy" }
 		end
 		if not inRoom(player) then
-			return { outcome = "TooFar", view = PlayerDataService.getLuck(player) }
+			return { outcome = "TooFar", view = viewFor(player) }
 		end
 		-- Every wedge is as likely as any other: a band's chance is its wedges / WedgeCount, as the wheel shows. Then
 		-- one of the band's results, by its shares (5x to 10x are MYTHIC, far rarer than the rest).
@@ -141,11 +152,11 @@ function LuckService.start()
 		end
 		games[player] = nil
 		if not inRoom(player) then
-			return { outcome = "TooFar", view = PlayerDataService.getLuck(player) }
+			return { outcome = "TooFar", view = viewFor(player) }
 		end
 		local outcome = PlayerDataService.startCowGame(player)
 		if outcome ~= "Started" then
-			return { outcome = outcome or "Rejected", view = PlayerDataService.getLuck(player) }
+			return { outcome = outcome or "Rejected", view = viewFor(player) }
 		end
 		-- Where the steak starts, and every swap (two of the three places change over); the steak rides its cloche.
 		local shuffle = LuckConfig.Shuffle
@@ -166,29 +177,29 @@ function LuckService.start()
 		end
 		local now = os.clock()
 		games[player] = { final = at, earliest = now + show - EARLY_ALLOWED, latest = now + show + shuffle.AnswerSeconds + LATE_ALLOWED }
-		return { outcome = "Started", start = start, swaps = swaps, view = PlayerDataService.getLuck(player) }
+		return { outcome = "Started", start = start, swaps = swaps, view = viewFor(player) }
 	end
 
 	set.gameFinish.OnServerInvoke = function(player: Player, pick: any): any
 		local running = games[player]
 		games[player] = nil
 		if running == nil or tooSoon(player) then
-			return { outcome = "Rejected", view = PlayerDataService.getLuck(player) }
+			return { outcome = "Rejected", view = viewFor(player) }
 		end
 		local now = os.clock()
 		if now > running.latest then
-			return { outcome = "TooLate", final = running.final, view = PlayerDataService.getLuck(player) }
+			return { outcome = "TooLate", final = running.final, view = viewFor(player) }
 		end
 		-- An answer before the swaps could have been watched, or one that isn't a cloche: the try is spent, no spin.
 		if now < running.earliest or typeof(pick) ~= "number" or (pick ~= 1 and pick ~= 2 and pick ~= 3) then
-			return { outcome = "Rejected", final = running.final, view = PlayerDataService.getLuck(player) }
+			return { outcome = "Rejected", final = running.final, view = viewFor(player) }
 		end
 		if pick ~= running.final then
-			return { outcome = "Lost", final = running.final, view = PlayerDataService.getLuck(player) }
+			return { outcome = "Lost", final = running.final, view = viewFor(player) }
 		end
 		local spins = PlayerDataService.addLuckSpins(player, 1, true)
 		print(string.format("[LuckService] %s beat the cow at the shuffle: %s spins waiting", player.Name, tostring(spins)))
-		return { outcome = "Won", final = running.final, view = PlayerDataService.getLuck(player) }
+		return { outcome = "Won", final = running.final, view = viewFor(player) }
 	end
 
 	local function joined(player: Player)

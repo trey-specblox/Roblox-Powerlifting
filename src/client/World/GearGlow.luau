@@ -8,7 +8,8 @@
 	character near the camera.
 
 	PERFORMANCE: ten times a second, only within NEAR studs, one number a part; embers on the belt and the singlet alone, a
-	couple a second each, and none further off.
+	couple a second each, and none further off. The flames, the cloak and Brunhild's aura only for the nearest few, and calm
+	while their wearer walks (AuraPace).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -17,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 
+local AuraPace = require(script.Parent:WaitForChild("AuraPace"))
 local ChakraCloak = require(script.Parent:WaitForChild("ChakraCloak"))
 local QueenAura = require(script.Parent:WaitForChild("QueenAura"))
 local SetSceneFetch = require(script.Parent:WaitForChild("SetSceneFetch"))
@@ -95,7 +97,6 @@ local OUTLINE = {
 -- jade sparks snapping over the body now and then.
 local BLADE, SPARK = "rbxassetid://105078005637084", "rbxassetid://117973839154526" -- (art/ui/wukong/skyfire_flame.png, skyfire_bolt.png, four in one each)
 local SPARKS_ON = { MuscleSinglet = 4.5, LeftKneeSleeve = 0.9, RightKneeSleeve = 0.9, LeftWristWrap = 0.7, RightWristWrap = 0.7 } :: { [string]: number }
-local FAR = 45 -- (further than this half as many)
 local function galeOn(part: BasePart, how: Aura): ParticleEmitter
 	local e = smokeOn(part)
 	e.Name = "Gale"
@@ -171,6 +172,28 @@ local function let(e: ParticleEmitter, rate: number)
 	end
 end
 
+-- (whose body a piece is on: looked up once a piece)
+local owners: { [Instance]: Model } = setmetatable({}, { __mode = "k" }) :: any
+local function ownerOf(part: Instance): Model?
+	local known = owners[part]
+	if known and part:IsDescendantOf(known) then
+		return known
+	end
+	local figure = part:FindFirstAncestorOfClass("Model")
+	while figure and figure:FindFirstChild("UpperTorso") == nil do
+		figure = figure:FindFirstAncestorOfClass("Model")
+	end
+	owners[part] = figure :: any
+	return figure
+end
+-- A flame of an aura: as many as its wearer gets now.
+local function flame(e: ParticleEmitter, rate: number, figure: Model)
+	local share = AuraPace.tune(e, figure)
+	if share > 0 then
+		let(e, rate * share)
+	end
+end
+
 -- THE SLIM AURA (WornPropConfig `aura`): the same flames close round the whole body, up and off it. Made on this player's
 -- screen for every wearer near the camera, gone with what they wear.
 -- (user 2026-12-25, of this very one: "if a character has aura, lets make it more visible": taller, denser, head to feet, and
@@ -206,10 +229,12 @@ local function stepAuras(eye: Vector3)
 		local there = worn:IsDescendantOf(Workspace) and worn:IsA("BasePart")
 		local on = there and (worn :: BasePart).Transparency < 1 and (worn :: BasePart).LocalTransparencyModifier < 1
 			and ((worn :: BasePart).Position - eye).Magnitude < NEAR
+		local figure = if on then ownerOf(worn) else nil
+		local out = figure ~= nil and isOut(worn)
 		for _, e in ipairs(list) do
 			if there and e.Parent then
-				if on and not isOut(e.Parent) then
-					let(e, (AURA_ON[e.Parent.Name] or 0) * (if ((worn :: BasePart).Position - eye).Magnitude < FAR then 1 else 0.5))
+				if figure and not out then
+					flame(e, AURA_ON[e.Parent.Name] or 0, figure)
 				end
 			else
 				e:Destroy()
@@ -241,9 +266,8 @@ local function stepOutlines(worn: { [Model]: Worn }, eye: Vector3)
 				end
 				outlines[singlet] = list
 			end
-			local share = if (singlet.Position - eye).Magnitude < FAR then 1 else 0.5
-			for _, flame in ipairs(list) do
-				let(flame.e, flame.rate * share)
+			for _, lit in ipairs(list) do
+				flame(lit.e, lit.rate, figure)
 			end
 			if one.skin.gale then
 				ChakraCloak.keep(figure, singlet, one.pieces)
@@ -252,8 +276,8 @@ local function stepOutlines(worn: { [Model]: Worn }, eye: Vector3)
 	end
 	for singlet, list in pairs(outlines) do
 		if not singlet:IsDescendantOf(Workspace) then
-			for _, flame in ipairs(list) do
-				flame.e:Destroy()
+			for _, lit in ipairs(list) do
+				lit.e:Destroy()
 			end
 			outlines[singlet] = nil
 		end
@@ -287,20 +311,13 @@ function GearGlow.start()
 								breaths += 1
 							end
 						end
+						local figure = if skin and near then ownerOf(part) else nil
 						if skin and near and part.Name == "MuscleSinglet" then
-							local figure = part:FindFirstAncestorOfClass("Model")
-							while figure and figure:FindFirstChild("UpperTorso") == nil do
-								figure = figure:FindFirstAncestorOfClass("Model")
-							end
 							if figure then
 								SetSceneFetch.near(part:GetAttribute(GearSkinConfig.SkinAttribute), figure)
 							end
 						end
 						if skin and near and (skin.gale or skin.surge or skin.smoke) then
-							local figure = part:FindFirstAncestorOfClass("Model")
-							while figure and figure:FindFirstChild("UpperTorso") == nil do
-								figure = figure:FindFirstAncestorOfClass("Model")
-							end
 							if figure then
 								local one = worn[figure] or { singlet = nil, skin = skin, pieces = {} }
 								worn[figure] = one
@@ -313,12 +330,10 @@ function GearGlow.start()
 							end
 						end
 						if skin and skin.regal and near and part.Name == "MuscleSinglet" and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
-							local figure = part:FindFirstAncestorOfClass("Model")
-							while figure and figure:FindFirstChild("UpperTorso") == nil do
-								figure = figure:FindFirstAncestorOfClass("Model")
-							end
-							if figure then
-								QueenAura.keep(figure, part, if (part.Position - eye).Magnitude < FAR then 1 else 0.5, STEP_SECONDS)
+							local share = if figure then AuraPace.share(figure) else 0
+							if figure and share > 0 then
+								local how = AuraPace.how(figure)
+								QueenAura.keep(figure, part, if how == "still" then share else share * 0.45, STEP_SECONDS, how ~= "still")
 							end
 						end
 						local smokeRate = SMOKE_ON[part.Name]
@@ -329,7 +344,9 @@ function GearGlow.start()
 							end
 							if smoke and smoke:IsA("ParticleEmitter") then
 								if near and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
-									let(smoke, smokeRate)
+									if figure then
+										flame(smoke, smokeRate, figure)
+									end
 								end
 							end
 						end
@@ -337,16 +354,17 @@ function GearGlow.start()
 						if gale and skin and skin.gale and near then
 							local flames = part:FindFirstChild("Gale") or galeOn(part, gale)
 							if flames:IsA("ParticleEmitter") and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
-								let(flames, if (part.Position - eye).Magnitude < FAR then gale.rate else gale.rate * 0.5)
+								if figure then
+									flame(flames, gale.rate, figure)
+								end
 							end
 						end
-						if gale and skin and skin.surge and near and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
-							local close = (part.Position - eye).Magnitude < FAR
+						if gale and skin and skin.surge and figure and near and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
 							if part.Name ~= "MuscleBelt" then
-								let((part:FindFirstChild("Surge") or surgeOn(part, gale)) :: ParticleEmitter, if close then gale.rate else gale.rate * 0.5)
+								flame((part:FindFirstChild("Surge") or surgeOn(part, gale)) :: ParticleEmitter, gale.rate, figure)
 							end
 							local sparks = SPARKS_ON[part.Name]
-							if sparks and close then
+							if sparks and AuraPace.share(figure) >= 0.8 then
 								let((part:FindFirstChild("Sparks") or sparksOn(part)) :: ParticleEmitter, sparks)
 							end
 						end

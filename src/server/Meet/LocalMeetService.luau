@@ -2803,6 +2803,9 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 	waitUntil(MeetLiftAnimation.unrack(lifter.liftAnim), function()
 		return not stillLifting(lifter)
 	end)
+	MeetLiftAnimation.settle(lifter.liftAnim, 8, function()
+		return not stillLifting(lifter)
+	end)
 	if not stillLifting(lifter) then
 		return
 	end

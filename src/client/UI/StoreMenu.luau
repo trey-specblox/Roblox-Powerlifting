@@ -64,9 +64,9 @@ local CHIN = 0.63 -- how far down in it the faces end
 
 type Tile = { key: string, name: string, short: string, picture: string, colour: Color3, deep: Color3, item: StoreConfig.Item? }
 local PREMIUM: { Tile } = {
-	{ key = "Premium", name = "PREMIUM PASS", short = "Every premium reward this season", picture = BattlePassConfig.Icons.PremiumBadge,
+	{ key = "Premium", name = "PREMIUM PASS", short = "Every premium reward, and a gold name", picture = BattlePassConfig.Icons.PremiumBadge,
 		colour = Color3.fromRGB(204, 142, 18), deep = Color3.fromRGB(110, 70, 8) },
-	{ key = "PremiumPlus", name = "PREMIUM PLUS", short = string.format("Premium, %d levels, %d golden crates", BattlePassConfig.Products.PremiumPlus.levels, BattlePassConfig.Products.PremiumPlus.crates),
+	{ key = "PremiumPlus", name = "PREMIUM PLUS", short = string.format("Premium, %d levels, %d crates, rainbow name", BattlePassConfig.Products.PremiumPlus.levels, BattlePassConfig.Products.PremiumPlus.crates),
 		picture = BattlePassConfig.Icons.PremiumPlusBadge, colour = Color3.fromRGB(196, 36, 44), deep = Color3.fromRGB(90, 10, 16) },
 }
 

@@ -2544,7 +2544,8 @@ end
 ]]
 
 -- `taken`: the player asked that coach for it today. `resetIn`: seconds until today's quests reset (the UTC day).
-export type QuestLiftView = { goodLifts: number, needed: number, done: boolean, taken: boolean, resetIn: number }
+-- `gainKg`: what it adds to that lift's Competition Number now (nil in a class where nothing does).
+export type QuestLiftView = { goodLifts: number, needed: number, done: boolean, taken: boolean, resetIn: number, gainKg: number? }
 export type QuestProgress = {
 	lift: string,
 	added: number,
@@ -2590,14 +2591,18 @@ function ProfileOperations.getDailyQuests(data: ProfileData, nowUnix: number): {
 	local taken = if not fresh and typeof(quests.taken) == "table" then quests.taken else {}
 	local resetIn = if isFiniteNumber(nowUnix) and nowUnix >= 0 then 86400 - math.floor(nowUnix) % 86400 else 86400
 	local view: { [string]: QuestLiftView } = {}
+	local classKey, build = ProfileOperations.getActiveClassKey(data), ProfileOperations.getActiveBuild(data)
 	for _, lift in ipairs(QUEST_LIFTS) do
 		local count = if fresh then 0 else quests.goodLifts[lift]
+		local award = if classKey and build then CompetitionNumberReward.calculateTrainingAward(lift, classKey, (build.competitionNumber :: any)[lift],
+			QuestConfig.RewardTrainingDays * ProgressionConfig.DailyTraining.DailyCapEV / #QUEST_LIFTS) else nil
 		view[lift] = {
 			goodLifts = if isFiniteNumber(count) and count >= 0 then count else 0,
 			needed = QuestConfig.GoodLiftsNeeded,
 			done = not fresh and quests.done[lift] == true,
 			taken = taken[lift] == true,
 			resetIn = resetIn,
+			gainKg = if award then award.deltaCN else nil,
 		}
 	end
 	return view
@@ -2986,7 +2991,7 @@ export type LuckView = {
 	-- The multiplier in force (1 = none) and its seconds left.
 	multiplier: number,
 	secondsLeft: number,
-	-- Whether today's free spin is still unused, and spins won and waiting.
+	-- Whether today's free spin is still unused, and spins waiting (won and bought).
 	freeSpin: boolean,
 	spins: number,
 	-- The cow's games: tries left today.
@@ -3027,6 +3032,12 @@ function ProfileOperations.luckMultiplier(data: ProfileData, nowUnix: number): n
 	return wheel
 end
 
+-- Spins paid for and not used yet (PurchaseOperations.giveLuckSpin).
+local function boughtSpins(data: ProfileData): number
+	local bought = (data :: any).purchases
+	return if typeof(bought) == "table" and isFiniteNumber(bought.spins) then math.floor(math.max(bought.spins, 0)) else 0
+end
+
 -- Luck for the wheel's screen and the luck chip. Reads only.
 function ProfileOperations.getLuck(data: ProfileData, nowUnix: number): LuckView
 	local view: LuckView = { multiplier = 1, secondsLeft = 0, freeSpin = false, spins = 0, triesLeft = 0 }
@@ -3038,7 +3049,7 @@ function ProfileOperations.getLuck(data: ProfileData, nowUnix: number): LuckView
 	view.multiplier = ProfileOperations.luckMultiplier(data, nowUnix)
 	view.secondsLeft = if view.multiplier ~= 1 or luck.endsAt > nowUnix then math.max(0, luck.endsAt - nowUnix) else 0
 	view.freeSpin = luck.freeDayKey ~= today
-	view.spins = math.floor(luck.spins)
+	view.spins = math.floor(luck.spins) + boughtSpins(data)
 	local used = if luck.gameDayKey == today then luck.gameTries else 0
 	view.triesLeft = math.max(0, LuckConfig.GameTriesPerDay - math.floor(used))
 	return view
@@ -3046,7 +3057,7 @@ end
 
 --[[
 	Spins the wheel onto wedge `wedge` and its band's result `multiplier` (both rolled by the server): uses today's
-	free spin if it is unused, else one won spin. Sets the multiplier (replacing the one in force) for its hours
+	free spin if it is unused, else one won spin, else one bought spin. Sets the multiplier (replacing the one in force) for its hours
 	(LuckConfig.hoursFor: 24, or 2 for bad luck).
 	Returns "Spun" with the multiplier and whether the free spin paid for it. Nothing is written otherwise, nor when
 	the multiplier isn't one of that wedge's band.
@@ -3059,13 +3070,15 @@ function ProfileOperations.spinLuckWheel(data: ProfileData, wedge: number, multi
 	end
 	local today = DayKey.fromUnix(nowUnix)
 	local free = luck.freeDayKey ~= today
-	if not free and luck.spins < 1 then
+	if not free and luck.spins < 1 and boughtSpins(data) < 1 then
 		return "NoSpins", nil, nil
 	end
 	if free then
 		luck.freeDayKey = today
-	else
+	elseif luck.spins >= 1 then
 		luck.spins = math.floor(luck.spins) - 1
+	else
+		(data :: any).purchases.spins = boughtSpins(data) - 1
 	end
 	luck.multiplier = multiplier
 	-- (bad luck, below 1x, lasts BadLuckHours; anything else LuckHours)
@@ -3274,6 +3287,7 @@ function ProfileOperations.adminSkipCooldowns(data: ProfileData, nowUnix: number
 	local quests = profile.dailyQuests
 	if typeof(quests) == "table" then
 		quests.dayKey = DayKey.UNSTAMPED
+		quests.paidResetDayKey = ""
 		for _, field in ipairs({ "goodLifts", "done", "taken" }) do
 			if typeof(quests[field]) == "table" then
 				for _, lift in ipairs(ProgressionConfig.Lifts) do
@@ -4929,7 +4943,7 @@ end
 	=====================================================================================================================
 	Take a job, do it (counted by the server only: addGymJobProgress), get paid once. SECURITY BOUNDARY: which job a
 	person offers, what counts and what it pays all come from the server; GymQuestService checks where the player stands.
-	Never pays Competition Number or technique.
+	Each pays one stat: a lift's Competition Number or a technique stat (JobPay; user 2026-12-30).
 ]]
 -- `has` (set quests only): which of the character's own moves the player owns, by id.
 export type GymJobView = { job: number, progress: number, state: string, has: { [string]: boolean }? }
@@ -5191,10 +5205,15 @@ function ProfileOperations.addGymJobProgress(data: ProfileData, kind: string, wh
 	return moved, ready
 end
 
--- Pays `personId`'s finished job once. Returns "Paid" and what it paid, or why not ("NotReady", "Full", "Rejected").
-function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUnix: number): (string, { any }?)
+-- (asked for when used: this file has no room for many more names of its own)
+local function jobPay(): any
+	return require(script.Parent:WaitForChild("JobPay") :: any)
+end
+
+-- Pays `personId`'s finished job once. Returns "Paid" and what it added (JobPay.Result), or why not ("NotReady", "Rejected").
+function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUnix: number): (string, any?)
 	local quests = usableGymQuests(data)
-	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 or walletOf(data) == nil then
+	if quests == nil or not isFiniteNumber(nowUnix) or nowUnix < 0 then
 		return "Rejected", nil
 	end
 	rollGymDay(quests, DayKey.fromUnix(nowUnix))
@@ -5203,33 +5222,25 @@ function ProfileOperations.payGymJob(data: ProfileData, personId: string, nowUni
 	if job == nil or entry.state ~= "Ready" then
 		return "NotReady", nil
 	end
-	local grants = job.pays :: any
-	-- (the worn accessory's own boost: the Ferry Token's 3% more coins)
-	local more = GearStats.jobCoins((data :: any).inventory)
-	if more > 0 then
-		local list = {}
-		for index, grant in ipairs(grants) do
-			local copy = table.clone(grant)
-			if copy.kind == "Coins" and typeof(copy.amount) == "number" then
-				copy.amount = math.ceil(copy.amount * (1 + more))
-			end
-			list[index] = copy
-		end
-		grants = list
-	end
-	if not grantsUsable(grants) or usableDailyRewards(data) == nil then
+	local paid = jobPay().give(data, ProfileOperations.getActiveClassKey(data) or "", ProfileOperations.getActiveBuild(data), job.pays[1],
+		GearStats.jobGains((data :: any).inventory))
+	if paid == nil then
 		return "Rejected", nil
 	end
-	if not roomForItems(data, itemGrantsIn(grants)) then
-		return "Full", nil
-	end
-	giveGrants(data, grants, nowUnix)
 	entry.state = "Paid"
 	quests.paid += 1
 	if job.kind == "Deliver" then
 		ProfileOperations.addGymJobProgress(data, "Carry", nil, 1, nowUnix)
 	end
-	return "Paid", grants
+	return "Paid", paid
+end
+
+-- What `personId`'s job number `index` would add to this lifter now (the quest page and the talk show it), or nil. Writes nothing.
+function ProfileOperations.gymJobGain(data: ProfileData, personId: string, index: number): GymQuestConfig.Gain?
+	local job = if GymQuestConfig.Jobs[personId] then GymQuestConfig.job(personId, index) else nil
+	local result = if job then jobPay().gain(data, ProfileOperations.getActiveClassKey(data) or "", ProfileOperations.getActiveBuild(data),
+		job.pays[1], GearStats.jobGains((data :: any).inventory)) else nil
+	return if result then result.gain else nil
 end
 
 --[[

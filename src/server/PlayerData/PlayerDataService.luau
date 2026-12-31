@@ -833,22 +833,17 @@ function PlayerDataService.useCookSkip(player: Player, which: number?): (string?
 	return outcome, left
 end
 
--- Pays a gym person's finished job (ProfileOperations.payGymJob); its coins show on the player's screens.
-function PlayerDataService.payGymJob(player: Player, personId: string): (string?, { any }?)
+-- Pays a gym person's finished job (ProfileOperations.payGymJob). Returns the outcome and what it added (JobPay.Result).
+function PlayerDataService.payGymJob(player: Player, personId: string): (string?, any?)
 	local data = activeData(player, "payGymJob")
 	if data == nil then
 		return nil, nil
 	end
-	local outcome, grants = ProfileOperations.payGymJob(data, personId, os.time())
-	if outcome == "Paid" and grants then
-		print(string.format("[PlayerDataService] %s was paid for %s's job", player.Name, personId))
-		for _, grant in ipairs(grants) do
-			if grant.kind == "Coins" then
-				coinsChanged(player, grant.amount, ProfileOperations.getCoins(data), "Gym job")
-			end
-		end
+	local outcome, paid = ProfileOperations.payGymJob(data, personId, os.time())
+	if outcome == "Paid" and paid then
+		print(string.format("[PlayerDataService] %s was paid for %s's job: %s %.3f -> %.3f", player.Name, personId, paid.gain.stat, paid.before, paid.after))
 	end
-	return outcome, grants
+	return outcome, paid
 end
 
 -- Pays a set quest's finished step (ProfileOperations.paySetQuest). Returns the outcome and what was paid.

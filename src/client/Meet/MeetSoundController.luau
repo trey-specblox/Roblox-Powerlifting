@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local LiftWorldFx = require(script.Parent:WaitForChild("LiftWorldFx"))
+local SoundZones = require(script.Parent:WaitForChild("SoundZones"))
 local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local MeetSoundController = {}
@@ -135,6 +136,10 @@ local function play(name: string, at: Vector3, volume: number?)
 	end
 	local distance = (at - listener).Magnitude
 	if distance > config.far then
+		return
+	end
+	-- (each platform is a sound zone: what happens at another one is not played at all)
+	if not SoundZones.hears(at) then
 		return
 	end
 	local isOwn = distance <= OWN_PLATFORM_STUDS

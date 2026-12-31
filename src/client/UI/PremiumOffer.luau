@@ -40,6 +40,7 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
+local GoldName = require(script.Parent:WaitForChild("GoldName"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
@@ -238,7 +239,7 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 		table.insert(cells, { picture = look.badge, words = string.format("%d LEVELS", product.levels), small = "RIGHT AWAY", now = true })
 		table.insert(cells, { picture = goldCrate.picture, words = string.format("%d %sS", product.crates, goldCrate.name), small = "RIGHT AWAY", now = true })
 	end
-	-- (the big one: twice as wide as the rest)
+	-- (`wide`: twice as wide as the rest)
 	table.insert(cells, { picture = goldCrate.picture, words = string.format("%d %s%sS", totals.Golden, if plus then "MORE " else "", goldCrate.name), wide = true, chances = function()
 		CrateInside.show(goldCrate, nil)
 	end })
@@ -256,6 +257,9 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 			break
 		end
 	end
+	-- (their own name the way everybody will see it)
+	local nameLook = if plus then "Rainbow" else "Gold"
+	table.insert(cells, { card = Players.LocalPlayer.DisplayName, look = nameLook, words = GoldName.Words[nameLook], small = "Everybody sees it. Yours for good", now = plus, wide = true })
 	table.insert(cells, { picture = BattlePassConfig.Icons.Coins, words = "BONUS LEVELS", small = string.format("Past level %d", BattlePassConfig.Tiers) })
 	local GAP = 14
 	local columns = math.ceil((#cells + 1) / 2)
@@ -279,6 +283,9 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 			UIFancy.outline(plate, 3, YELLOW)
 			local name = UIFancy.words(plate, "Name", UDim2.fromOffset(12, 6), UDim2.new(1, -24, 1, -12), 28, 0, YELLOW, UIStyle.heading())
 			name.Text, name.TextScaled = cell.card, true
+			if cell.look then
+				GoldName.paint(name, cell.look)
+			end
 		else
 			-- (the wide tile: a row of them, the middle one in front)
 			for _, side in ipairs(if cell.wide then { -1, 1, 0 } else { 0 }) do
@@ -418,9 +425,8 @@ function PremiumOffer.celebrate(kind: string, view: View)
 	if product.crates > 0 then
 		table.insert(has, string.format("%d GOLDEN CRATES", product.crates))
 	end
-	if PurchaseCard.goldIsNew() then
-		table.insert(has, "GOLD NAME")
-	end
+	local nameLook = if kind == "PremiumPlus" then "Rainbow" else "Gold"
+	table.insert(has, GoldName.Words[nameLook])
 	local look = LOOKS[kind] or LOOKS.Premium
 	local function openPass()
 		HudBar.press("Pass")
@@ -440,7 +446,7 @@ function PremiumOffer.celebrate(kind: string, view: View)
 	end
 	PremiumOffer.moment({ style = "Premium", word = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", name = table.concat(has, "  +  "),
 		colour = look.colour, show = kind },
-		{ title = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", colour = look.colour, deep = look.deep, rows = rows })
+		{ title = if product.levels > 0 then "PREMIUM PLUS" else "PREMIUM", colour = look.colour, deep = look.deep, rows = rows, name = nameLook })
 end
 
 -- `got`: what they have now and where it is, once the moment is over.

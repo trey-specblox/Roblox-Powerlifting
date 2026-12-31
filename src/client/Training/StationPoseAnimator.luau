@@ -180,7 +180,7 @@ local RACKS_FOLDER = "GymRacks"
 local MEET_LIFT_ATTRIBUTE = "MeetLift"
 local MEET_RACK_VALUE = "MeetRack"
 local MEET_BAR_HELD_ATTRIBUTE = "MeetBarHeld"
-local COMPUTER_LIFTERS_FOLDER = "LocalMeetComputerLifters"
+local LIFTER_FOLDERS = { "LocalMeetComputerLifters", "FilmActors" }
 local FADE_SECONDS = 0.2
 
 local localPlayer = Players.LocalPlayer
@@ -391,6 +391,11 @@ local function holdingBar(character: Model, lift: string): boolean?
 		if animation and (table.find(ids, animation.AnimationId) or muscleTestIds[animation.AnimationId]) then
 			return StationAnimationConfig.isBarHeld(lift, track.TimePosition)
 		end
+	end
+	-- (a meet lifter past the set-up whose rep has not reached this screen: a squat or a bench has the bar from here on, and
+	--  it must not stay in the rack while they lift. User 2026-12-30: "didnt even unrack the bar just did the motion")
+	if lift ~= "Deadlift" and character:GetAttribute(MEET_LIFT_ATTRIBUTE) == lift then
+		return true
 	end
 	return nil
 end
@@ -721,9 +726,10 @@ local function updateBars(dt: number)
 			followMeetLifter(character, active, dt)
 		end
 	end
-	local computerLifters = Workspace:FindFirstChild(COMPUTER_LIFTERS_FOLDER)
-	if computerLifters then
-		for _, body in ipairs(computerLifters:GetChildren()) do
+	-- (and the admin's own film actors: their folder was not looked at, so a filmed star squatted while the bar stayed in the rack, 2026-12-30)
+	for _, name in ipairs(LIFTER_FOLDERS) do
+		local folder = Workspace:FindFirstChild(name)
+		for _, body in ipairs(if folder then folder:GetChildren() else {}) do
 			if body:IsA("Model") then
 				followMeetLifter(body, active, dt)
 			end

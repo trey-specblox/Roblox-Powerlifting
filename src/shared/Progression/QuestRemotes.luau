@@ -22,7 +22,7 @@ QuestRemotes.NEWS = "QuestNews"
 QuestRemotes.TAKE = "TakeQuest"
 
 -- `taken`: asked that coach today; `resetIn`: seconds until the daily reset (server clock).
-export type QuestView = { goodLifts: number, needed: number, done: boolean, taken: boolean, resetIn: number }
+export type QuestView = { goodLifts: number, needed: number, done: boolean, taken: boolean, resetIn: number, gainKg: number? }
 export type RemoteSet = { get: RemoteFunction, news: RemoteEvent, take: RemoteFunction }
 
 local function child(folder: Instance, name: string, className: string): Instance

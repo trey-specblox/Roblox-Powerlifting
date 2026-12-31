@@ -25,6 +25,8 @@ local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
 local StateArenaConfig = require(ConfigFolder:WaitForChild("StateArenaConfig"))
 local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
+local SoundZones = require(script.Parent:WaitForChild("SoundZones"))
+
 local MeetCallerVoice = {}
 
 local HEARING_STUDS = 150
@@ -92,6 +94,10 @@ local function hears(caller: Model): boolean
 				return other == caller
 			end
 		end
+	end
+	-- (the platform they are watching: the same one every other sound comes from)
+	if SoundZones.current() then
+		return SoundZones.hears(caller:GetPivot().Position)
 	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")

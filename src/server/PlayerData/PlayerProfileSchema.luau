@@ -74,9 +74,10 @@ local PlayerProfileSchema = {}
 	and the battle pass (`battlePass`: a save without one gets the template's, by Reconcile); version 48: what was bought
 	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`); version 50: the second
 	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`); version 51: the settings page's
-	switches (`settings.off`)).
+	switches (`settings.off`); version 52: luck spins and quest resets bought with Robux and not used yet (`purchases.spins`,
+	`purchases.questResets`)).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 51
+PlayerProfileSchema.CURRENT_VERSION = 52
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -689,10 +690,12 @@ export type BattlePass = {
 		crates        crate id -> how many paid ones are still owed (the inventory was full)
 		passes        (version 50) a season's premium bought as a GAME PASS: Roblox's id of the pass -> true once it was
 		              given, so owning it for ever gives that one season once
+		spins         (version 52) spins of the Wheel of Luck paid for and not used yet (the ones won are in `luck.spins`)
+		questResets   (version 52) RESET DAILY QUESTS paid for and not used yet (QuestReset)
 	NEVER CLEAR THESE in a data reset: players paid for them.
 ]]
 export type Purchases = { receipts: { string }, premium: number, plus: number, crates: { [string]: number },
-	passes: { [string]: boolean } }
+	passes: { [string]: boolean }, spins: number, questResets: number }
 
 -- The plate designs and bar skins (PlateDesignConfig, PlateOperations): id -> when it was given, and the plates and the bar
 -- worn ("" = CENTRAL's own).
@@ -996,7 +999,7 @@ local template: ProfileData = {
 	gymQuests = { dayKey = "", paid = 0, jobs = {} },
 	-- season 0: not started; the first pass XP starts the season in BattlePassConfig.
 	battlePass = { season = 0, xp = 0, premium = false, free = {}, paid = {}, bonus = 0, dayKey = "", trainXp = 0, metToday = false, waiting = 0 },
-	purchases = { receipts = {}, premium = 0, plus = 0, crates = {}, passes = {} },
+	purchases = { receipts = {}, premium = 0, plus = 0, crates = {}, passes = {}, spins = 0, questResets = 0 },
 	plates = { owned = {}, worn = "", bar = "" },
 	setQuests = {},
 	spinPity = {},
@@ -2876,6 +2879,23 @@ migrations[50] = function(data: ProfileData)
 	for id, off in pairs(settings.off) do
 		if typeof(id) ~= "string" or off ~= true then
 			settings.off[id] = nil
+		end
+	end
+end
+
+--[[
+	Version 51 -> 52: luck spins and quest resets bought with Robux (2026-12-30). None were on sale before, so everyone starts with
+	none. Nothing else in `purchases` is touched. REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[51] = function(data: ProfileData)
+	local bought = (data :: any).purchases
+	if typeof(bought) ~= "table" then
+		return -- (the template's own, by Reconcile)
+	end
+	for _, field in ipairs({ "spins", "questResets" }) do
+		local n = bought[field]
+		if typeof(n) ~= "number" or n ~= n or n < 0 or n == math.huge then
+			bought[field] = 0
 		end
 	end
 end

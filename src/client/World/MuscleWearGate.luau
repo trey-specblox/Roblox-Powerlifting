@@ -39,6 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local FarBodies = require(script.Parent:WaitForChild("FarBodies"))
 local FarLettering = require(script.Parent:WaitForChild("FarLettering"))
 local FigureShadows = require(script.Parent:WaitForChild("FigureShadows"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
@@ -89,7 +90,7 @@ local MuscleWearGate = {}
 -- (on an outfit that can be drawn, whether it is shown yet or waits for its moment)
 MuscleWearGate.READY = "MuscleWearReady"
 
-type Outfit = { folder: Instance, figure: Instance?, shown: boolean, added: RBXScriptConnection? }
+type Outfit = { folder: Instance, figure: Instance?, shown: boolean, added: RBXScriptConnection?, lost: { string }, watch: { RBXScriptConnection } }
 type Body = { since: number, added: RBXScriptConnection }
 local outfits: { [Instance]: Outfit } = {}
 local bodies: { [Instance]: Body } = {} -- the figures kept out of sight
@@ -100,6 +101,9 @@ local everRead, neverRead = false, 0
 
 local function hide(d: Instance)
 	-- (again when the server wrote its Transparency meanwhile: that write brought it back on this screen)
+	if d.Name == ClothesConfig.FarBodyName then
+		return -- (the light twin: World/FarBodies)
+	end
 	if (d:IsA("BasePart") or d:IsA("Decal")) and (d:GetAttribute(WAS) == nil or (d :: any).Transparency < 1) then
 		d:SetAttribute(WAS, (d :: any).Transparency)
 		;(d :: any).Transparency = 1
@@ -260,17 +264,60 @@ local function readable(part: MeshPart): boolean
 	return false
 end
 
+-- READING A MESH COPIES IT, so it costs. With 40 lifters arriving at once every piece of every one was read again each frame, most of
+-- the long stops of 2026-12-30: now a piece is read once it can be and never again while its outfit waits (`known`), and only a few
+-- are read each frame by everybody together; this player's own clothes never wait for their turn.
+local READS_A_FRAME = 6
+local readsLeft = READS_A_FRAME
+RunService.Heartbeat:Connect(function()
+	readsLeft = READS_A_FRAME
+end)
+
+-- The garments of an outfit that are not here (yet): they come one by one, and go when the figure is far away.
+local function absent(folder: Instance): { string }
+	local list = folder:GetAttribute(ClothesConfig.PiecesAttribute)
+	if typeof(list) ~= "string" or list == "" then
+		return {}
+	end
+	local here: { [string]: number } = {}
+	for _, p in ipairs(folder:GetChildren()) do
+		here[p.Name] = (here[p.Name] or 0) + 1
+	end
+	local out: { string } = {}
+	for name in string.gmatch(list, "[^,]+") do
+		local n = here[name] or 0
+		if n > 0 then
+			here[name] = n - 1
+		else
+			table.insert(out, name)
+		end
+	end
+	return out
+end
+
 -- One try at every piece, all at once: whether they can all be drawn, and whether any could be read.
-local function allReadable(folder: Instance): (boolean, boolean, { string })
+local function allReadable(folder: Instance, known: { [Instance]: boolean }?): (boolean, boolean, { string })
+	local own = folder.Parent == Players.LocalPlayer.Character
 	local left, good, some = 0, true, false
 	local missing: { string } = {}
 	for _, p in ipairs(folder:GetChildren()) do
 		-- (a mask or an oar is an uploaded model, never readable here and never cloth: it is not waited for)
 		if p:IsA("MeshPart") and p:GetAttribute("Solid") ~= true then
+			if known and known[p] then
+				some = true
+				continue
+			end
 			left += 1
 			task.spawn(function()
+				while not own and readsLeft <= 0 do
+					task.wait()
+				end
+				readsLeft -= 1
 				if readable(p) then
 					some = true
+					if known then
+						known[p] = true
+					end
 				else
 					good = false
 					table.insert(missing, p.Name)
@@ -280,10 +327,15 @@ local function allReadable(folder: Instance): (boolean, boolean, { string })
 		end
 	end
 	if left == 0 and good and not some then
-		return false, false, missing -- (its pieces have not come yet)
+		return false, false, absent(folder) -- (its pieces have not come yet)
 	end
 	while left > 0 do
 		task.wait()
+	end
+	-- (the ones that have not come at all: waited for like the rest, never asked for again: they are on their way)
+	for _, name in ipairs(absent(folder)) do
+		good = false
+		table.insert(missing, name)
 	end
 	return good, some, missing
 end
@@ -296,8 +348,14 @@ local function askGap(figure: Instance?): number
 end
 local missingRemote: RemoteEvent? = nil
 -- (only when other pieces of the outfit could be read: where none can, it is this device and not the sending)
-local function askAgain(folder: Instance, names: { string })
+local function askAgain(folder: Instance, all: { string })
 	local figure = folder.Parent
+	local names: { string } = {}
+	for _, name in ipairs(all) do
+		if folder:FindFirstChild(name) then
+			table.insert(names, name)
+		end
+	end
 	if missingRemote and figure and #names > 0 and folder.Name == ClothesConfig.FolderName then
 		askedFor[figure] = (askedFor[figure] or 0) + 1
 		missingRemote:FireServer(figure, names)
@@ -332,6 +390,38 @@ local function paint(figure: Instance?, missing: { string })
 			end
 		end
 	end
+end
+
+-- The stand-in colour where a garment of the outfit on show is lost or not here: looked at whenever one comes or goes, and when
+-- a limb comes back.
+local function repaint(o: Outfit)
+	local figure = o.folder.Parent
+	if outfits[o.folder] ~= o or not o.shown or figure == nil or o.folder.Name ~= ClothesConfig.FolderName then
+		return
+	end
+	local names = absent(o.folder)
+	for _, name in ipairs(o.lost) do
+		table.insert(names, name)
+	end
+	paint(figure, names)
+end
+local function keepPainted(o: Outfit, missing: { string })
+	o.lost = {}
+	for _, name in ipairs(missing) do
+		if o.folder:FindFirstChild(name) then
+			table.insert(o.lost, name)
+		end
+	end
+	repaint(o)
+	local figure = o.folder.Parent
+	if #o.watch > 0 or figure == nil then
+		return
+	end
+	local function look()
+		repaint(o)
+	end
+	o.watch = { o.folder.ChildAdded:Connect(look), o.folder.ChildRemoved:Connect(look), figure.ChildAdded:Connect(look),
+		o.folder:GetAttributeChangedSignal(ClothesConfig.PiecesAttribute):Connect(look) }
 end
 
 local pictures: { [string]: boolean } = {} -- (each set's look seen so far: whether it can be drawn)
@@ -447,7 +537,7 @@ local function onOutfit(folder: Instance)
 	if outfits[folder] then
 		return
 	end
-	local o: Outfit = { folder = folder, figure = folder.Parent, shown = false }
+	local o: Outfit = { folder = folder, figure = folder.Parent, shown = false, lost = {}, watch = {} }
 	outfits[folder] = o
 	local figure = folder.Parent
 	if folder:GetAttribute(SHOWN) == true then
@@ -478,7 +568,12 @@ local function onOutfit(folder: Instance)
 		if everRead == false and neverRead >= 3 then
 			keepOut()
 			task.wait(FALLBACK_WAIT)
+			local waited = os.clock()
+			while #absent(folder) > 0 and folder.Parent ~= nil and os.clock() - waited < READY_MAX_FIGURE do
+				task.wait(0.2)
+			end
 			reveal(o)
+			keepPainted(o, {})
 			return
 		end
 		-- (out of sight from the start, so its pieces do not turn up one by one over the clothes still on; also while they
@@ -494,7 +589,8 @@ local function onOutfit(folder: Instance)
 		-- (a figure that waits outside the world, a scene's giant or a coach's original, is never drawn, so its meshes are not
 		--  sent yet and none of them can be read: they are not lost)
 		local inWorld = figure ~= nil and figure:IsDescendantOf(Workspace)
-		local good, some, missing = allReadable(folder)
+		local known: { [Instance]: boolean } = {}
+		local good, some, missing = allReadable(folder, known)
 		if not good then
 			local over = false
 			for other, was in pairs(outfits) do
@@ -505,10 +601,14 @@ local function onOutfit(folder: Instance)
 			local most = if over then READY_MAX_OVER_OLD
 				elseif figure and inWorld and figure:IsA("Model") and Players:GetPlayerFromCharacter(figure) == nil and (everRead or neverRead == 0) then READY_MAX_FIGURE
 				else READY_MAX
+			local gap = 0
 			while not good and folder.Parent ~= nil and os.clock() - from < most do
-				task.wait()
+				task.wait(gap)
+				if figure ~= Players.LocalPlayer.Character then
+					gap = math.min(gap + 0.03, 0.3)
+				end
 				local now, any
-				now, any, missing = allReadable(folder)
+				now, any, missing = allReadable(folder, known)
 				good, some = now, some or any
 				-- (none of them readable here, on a device that has read others: all of them were lost)
 				if not good and (some or (everRead and inWorld)) and mayAsk() then
@@ -545,21 +645,24 @@ local function onOutfit(folder: Instance)
 			askedFor[figure] = nil
 		end
 		if figure and o.figure and folder.Name == ClothesConfig.FolderName and folder.Parent == figure then
-			paint(figure, if good or not canRead then {} else missing)
+			-- (also where nothing can be read here, a phone out of room for one: the dark cloth lies under the clothes and is seen
+			--  only if they never come. It was left bare then, user 2026-12-30: "some npcs spawned with no cloths")
+			paint(figure, if good then {} else missing)
 		end
 		reveal(o)
+		keepPainted(o, if good then {} else missing)
 		-- (shown without a piece all the same: it is still asked for)
 		while not good and canRead and (if figure then askedFor[figure] or 0 else 0) < askMost and outfits[folder] == o do
 			askAt = os.clock() + askGap(figure)
 			while os.clock() < askAt and outfits[folder] == o do
 				task.wait(1)
-				good, _, missing = allReadable(folder)
+				good, _, missing = allReadable(folder, known)
 				if good then
 					break
 				end
 			end
 			if outfits[folder] == o and figure and folder.Name == ClothesConfig.FolderName then
-				paint(figure, if good then {} else missing)
+				keepPainted(o, if good then {} else missing)
 				if not good then
 					askAgain(folder, missing)
 				elseif figure then
@@ -570,12 +673,17 @@ local function onOutfit(folder: Instance)
 	end)
 end
 
+local lateSince: { [Instance]: number } = {} -- (since when a garment has been on its way)
 local function onOutfitGone(folder: Instance)
 	local o = outfits[folder]
 	if o == nil then
 		return
 	end
 	outfits[folder] = nil
+	lateSince[folder] = nil
+	for _, connection in ipairs(o.watch) do
+		connection:Disconnect()
+	end
 	if o.added then
 		o.added:Disconnect()
 	end
@@ -613,6 +721,106 @@ local function onFigureGone(figure: Instance)
 	end
 end
 
+--[[
+	CLOTHES THAT ARE LOST WHILE THEY ARE WORN (user 2026-12-30, walking about in the live game: "i just randomly got naked"; the
+	singlet, shirt, belt and shoes were still on, their flames burned, but the screen no longer had their shapes and drew nothing).
+	Until then clothes were only looked at when they were put on and after a big jump. Now one garment is looked at every
+	LOOK_EVERY seconds for as long as the game runs: this player's own cloth first, then the rest of what they wear, then the
+	cloth of whoever is near. A lost one: the body wears dark cloth there at once, and the server makes the garment anew.
+	PERFORMANCE: one mesh read every LOOK_EVERY seconds, however many people there are.
+]]
+local LOOK_EVERY = 0.3
+local LOOK_NEAR = 70
+local LATE = 5 -- seconds a garment may be on its way before it is asked for
+local COVERS = { MuscleSinglet = true, MuscleShorts = true, MuscleJoggers = true, MuscleTop = true, MuscleBenchShirt = true }
+local function keepLooking()
+	local turn, ownAt, coverAt, otherAt = 0, 0, 0, 0
+	local function garments(o: Outfit, coversOnly: boolean): { MeshPart }
+		local list = {}
+		for _, p in ipairs(o.folder:GetChildren()) do
+			if p:IsA("MeshPart") and p:GetAttribute("Solid") ~= true and (not coversOnly or COVERS[p.Name]) then
+				table.insert(list, p)
+			end
+		end
+		return list
+	end
+	local function look(o: Outfit, p: MeshPart)
+		if readable(p) then
+			local at = table.find(o.lost, p.Name)
+			if at then
+				table.remove(o.lost, at)
+				repaint(o)
+			end
+			return
+		end
+		task.wait(0.1)
+		if p.Parent ~= o.folder or outfits[o.folder] ~= o or readable(p) then
+			return
+		end
+		if not table.find(o.lost, p.Name) then
+			table.insert(o.lost, p.Name)
+			warn("[MuscleWearGate] lost while worn: " .. p.Name)
+		end
+		keepPainted(o, o.lost)
+		askAgain(o.folder, { p.Name })
+	end
+	while true do
+		task.wait(LOOK_EVERY)
+		if not everRead then
+			continue
+		end
+		local me = Players.LocalPlayer.Character
+		local folder = me and me:FindFirstChild(ClothesConfig.FolderName)
+		local mine = if folder then outfits[folder] else nil
+		turn += 1
+		if mine and mine.shown and turn % 3 ~= 0 then
+			local list = garments(mine, turn % 3 == 1)
+			if turn % 3 == 1 then
+				coverAt += 1
+			else
+				ownAt += 1
+			end
+			local p = list[((if turn % 3 == 1 then coverAt else ownAt) - 1) % math.max(#list, 1) + 1]
+			if p then
+				look(mine, p)
+			end
+			-- (one that never came at all)
+			local gone = absent(mine.folder)
+			if #gone == 0 then
+				lateSince[mine.folder] = nil
+			else
+				local since = lateSince[mine.folder] or os.clock()
+				lateSince[mine.folder] = since
+				if os.clock() - since > LATE and missingRemote and me then
+					lateSince[mine.folder] = os.clock()
+					repaint(mine)
+					missingRemote:FireServer(me, gone)
+				end
+			end
+		else
+			local root = me and me:FindFirstChild("HumanoidRootPart")
+			local near: { { o: Outfit, p: MeshPart } } = {}
+			if root and root:IsA("BasePart") then
+				for other, o in pairs(outfits) do
+					local figure = other.Parent
+					local chest = figure and figure:FindFirstChild("UpperTorso")
+					if o.shown and figure ~= me and other.Name == ClothesConfig.FolderName and chest and chest:IsA("BasePart") and chest:IsDescendantOf(Workspace)
+						and (chest.Position - root.Position).Magnitude < LOOK_NEAR then
+						for _, p in ipairs(garments(o, true)) do
+							table.insert(near, { o = o, p = p })
+						end
+					end
+				end
+			end
+			otherAt += 1
+			local one = near[(otherAt - 1) % math.max(#near, 1) + 1]
+			if one then
+				look(one.o, one.p)
+			end
+		end
+	end
+end
+
 function MuscleWearGate.start()
 	if started then
 		return
@@ -622,6 +830,7 @@ function MuscleWearGate.start()
 		missingRemote = ClothesRemotes.waitForClient(ReplicatedStorage).missing
 	end)
 	task.spawn(FigureShadows.start)
+	task.spawn(FarBodies.start)
 	task.spawn(FarLettering.start)
 	CollectionService:GetInstanceAddedSignal(ClothesConfig.OutfitTag):Connect(onOutfit)
 	CollectionService:GetInstanceRemovedSignal(ClothesConfig.OutfitTag):Connect(onOutfitGone)
@@ -677,6 +886,7 @@ function MuscleWearGate.start()
 			task.spawn(look, folder)
 		end
 	end)
+	task.spawn(keepLooking)
 	-- AFTER A BIG JUMP ACROSS THE MAP this player's own clothes are looked at again (user 2026-12-28, out of the Kitchen: "now im
 	-- naked"): a piece this screen no longer has is made anew, and the body is dark there meanwhile, never bare.
 	task.spawn(function()
@@ -764,6 +974,8 @@ function MuscleWearGate.start()
 				dropStandIn(figure)
 			elseif now - body.since > (if Players:GetPlayerFromCharacter(figure :: Model) then BARE_MAX else BARE_MAX_FIGURE) then
 				gaveUp[figure] = true
+				-- (no clothes came at all: dark cloth on the body, never bare skin)
+				paint(figure, { "MuscleSinglet" })
 				showBody(figure)
 			end
 		end

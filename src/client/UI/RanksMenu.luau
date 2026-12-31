@@ -387,7 +387,7 @@ function RanksMenu.start()
 		RankLook.emblem(preview, "Emblem", UDim2.fromOffset(210, 32), 54, current.rank)
 		local nameText = UIFancy.words(preview, "Name", UDim2.fromOffset(244, 4), UDim2.fromOffset(400, 28), 24, 2)
 		nameText.Text = player.DisplayName
-		nameText.TextColor3 = if GoldName.has(player) then GoldName.Colour else C.white
+		GoldName.paint(nameText, GoldName.look(player), C.white)
 		nameText.TextXAlignment = Enum.TextXAlignment.Left
 		local titleText = UIFancy.words(preview, "Title", UDim2.fromOffset(244, 32), UDim2.fromOffset(400, 24), 18, 1.5)
 		titleText.TextXAlignment = Enum.TextXAlignment.Left
@@ -397,31 +397,36 @@ function RanksMenu.start()
 			titleText.Text = RankLook.rankText(current.rank)
 			titleText.TextColor3 = Color3.fromRGB(190, 192, 200)
 		end
-		-- The colour of their name (user 2026-12-30: "where do we equipt gold name"): white, or the gold that comes with anything bought.
-		local colours = make("Frame", { Name = "NameColour", BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, -16, 0, 50), Parent = list })
+		-- The colour of their name (user 2026-12-30: "where do we equipt gold name"): white, PREMIUM's gold or PREMIUM PLUS's rainbow.
+		local colours = make("Frame", { Name = "NameColour", BackgroundColor3 = C.navyDeep, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 72), Size = UDim2.new(1, -16, 0, if phone then 84 else 50), Parent = list })
 		UIFancy.corner(colours, UDim.new(0, 12))
 		UIFancy.outline(colours, 2, C.muted)
 		local coloursLabel = UIStyle.text(colours, "Label", UDim2.fromOffset(14, 0), UDim2.fromOffset(170, 50), SIZES.small, C.muted)
 		coloursLabel.Text = "NAME COLOUR"
-		local mine, wears = GoldName.owns(player), GoldName.has(player)
-		for index, choice in ipairs({ { gold = false, text = "WHITE", colour = C.white }, { gold = true, text = "GOLD", colour = GoldName.Colour } }) do
-			local picked = wears == choice.gold
-			local pick = make("TextButton", { Name = if choice.gold then "Gold" else "White", AutoButtonColor = mine, BackgroundColor3 = if picked then C.navy else C.ink, BorderSizePixel = 0,
-				Position = UDim2.fromOffset(200 + (index - 1) * 132, 7), Size = UDim2.fromOffset(124, 36), FontFace = UIStyle.heading(), TextSize = 18,
-				TextColor3 = choice.colour, TextTransparency = if mine or picked then 0 else 0.45, Text = choice.text, Parent = colours })
+		local best, wears = GoldName.best(player), GoldName.look(player)
+		for index, choice in ipairs({ { text = "WHITE" }, { look = "Gold", text = "GOLD" }, { look = "Rainbow", text = "RAINBOW" } } :: { { look: string?, text: string } }) do
+			local picked = wears == choice.look
+			local mine = choice.look == nil or best == "Rainbow" or best == choice.look
+			local pick = make("TextButton", { Name = choice.look or "White", AutoButtonColor = mine, BackgroundColor3 = if picked then C.navy else C.ink, BorderSizePixel = 0,
+				Position = UDim2.fromOffset(200 + (index - 1) * 132, 7), Size = UDim2.fromOffset(124, 36), Text = "", Parent = colours })
+			local pickWords = make("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = UIStyle.heading(), TextSize = 18,
+				TextTransparency = if mine then 0 else 0.45, Text = choice.text, Parent = pick })
+			GoldName.paint(pickWords, choice.look, C.white)
 			UIFancy.corner(pick, UDim.new(0, 10))
 			-- (its edge: on a button with words an outline goes round the letters otherwise)
 			UIFancy.outline(pick, if picked then 3 else 2, if picked then C.yellow else C.muted).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			pick.Activated:Connect(function()
-				if mine and wears ~= choice.gold then
-					GoldName.wear(choice.gold)
+				if mine and wears ~= choice.look then
+					GoldName.wear(choice.look)
 				end
 			end)
 		end
-		local coloursNote = UIStyle.text(colours, "Note", UDim2.fromOffset(474, 0), UDim2.new(1, -482, 1, 0), SIZES.small, C.muted)
+		-- (a phone has no room beside the three: under them)
+		local coloursNote = UIStyle.text(colours, "Note", if phone then UDim2.fromOffset(14, 48) else UDim2.fromOffset(606, 0),
+			if phone then UDim2.new(1, -28, 0, 32) else UDim2.new(1, -614, 1, 0), SIZES.small, C.muted)
 		coloursNote.TextWrapped = true
-		coloursNote.Text = if mine then "Everybody sees it" elseif phone then "GOLD: buy anything in the STORE" else "GOLD comes with anything from the STORE"
-		local y = 138
+		coloursNote.Text = if best == "Rainbow" then "Everybody sees it" elseif best then "RAINBOW: PREMIUM PLUS" else "PREMIUM: GOLD. PREMIUM PLUS: RAINBOW"
+		local y = if phone then 172 else 138
 		local columns = if phone then 2 else 3
 		local groups = { "Feats", "Clubs", "Meets", "Coaches" }
 		if BattlePassConfig.open() then
@@ -585,13 +590,11 @@ function RanksMenu.start()
 		end)
 	end
 
-	for _, attribute in ipairs({ GoldName.Attribute, GoldName.OffAttribute }) do
-		player:GetAttributeChangedSignal(attribute):Connect(function()
-			if holder.Visible and page == "Titles" then
-				redraw()
-			end
-		end)
-	end
+	GoldName.connect(player, function()
+		if holder.Visible and page == "Titles" then
+			redraw()
+		end
+	end)
 
 	local function open()
 		local answer = ask(remotes.get)

@@ -46,6 +46,8 @@ local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
+local ExtraBuy = require(script.Parent:WaitForChild("ExtraBuy"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local SoftFollow = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("SoftFollow"))
 
@@ -251,9 +253,14 @@ function LuckMenu.start()
 	UIStyle.exitButton(body, "Back", "BACK", UDim2.fromOffset(46, 466), function()
 		closeCard()
 	end)
-	local spinButton = UIStyle.button(body, "Spin", "SPIN!", UDim2.new(1, -412, 0, 450), UDim2.fromOffset(376, 72), "primary", function()
-		task.spawn(spin)
+	local buySpin: () -> ()
+	local buying = false
+	local spinButton = UIStyle.button(body, "Spin", "SPIN!", UDim2.new(1, -412, 0, 446), UDim2.fromOffset(376, 72), "primary", function()
+		task.spawn(if buying then buySpin else spin)
 	end)
+	-- (under it while a spin can be bought: what it does to the luck they have, and the free way)
+	local underLine = text(body, "Under", CARD.X - 36 - 500, 521, 500, 26, if BIG > 22 then 23 else 17, Color3.fromRGB(200, 206, 226))
+	underLine.TextXAlignment = Enum.TextXAlignment.Right
 	-- (a tall button: its arrows need more room than the usual, or they run over its edge)
 	local room, arrows = spinButton:FindFirstChildOfClass("UIPadding"), spinButton:FindFirstChild("Slashes")
 	if room and arrows and arrows:IsA("Frame") then
@@ -362,6 +369,11 @@ function LuckMenu.start()
 		end
 	end
 
+	-- One more spin for Robux (StoreConfig.Extras.LuckSpin): only with no spin left, and only where it may be sold. Its chances are the
+	-- card's own rows, the same as any spin's.
+	local spinPrice: string? = nil
+	local asking = false
+	local told, toldAt = "", 0
 	local function canSpin(): boolean
 		return view ~= nil and (view.freeSpin == true or view.spins >= 1)
 	end
@@ -381,9 +393,32 @@ function LuckMenu.start()
 		if view.freeSpin then
 			spinButton.Text, spinButton.BackgroundColor3 = "FREE SPIN!", C.yellow
 		elseif view.spins >= 1 then
-			spinButton.Text, spinButton.BackgroundColor3 = string.format("SPIN!  (%d WON)", view.spins), C.yellow
+			spinButton.Text, spinButton.BackgroundColor3 = string.format("SPIN!  (%d LEFT)", view.spins), C.yellow
+		elseif view.buy == "Open" and spinPrice then
+			spinButton.Text, spinButton.BackgroundColor3 = if asking then "..." else "SPIN AGAIN  " .. spinPrice, C.yellow
 		else
 			spinButton.Text, spinButton.BackgroundColor3 = "BEAT THE BOSS FOR A SPIN", C.muted
+		end
+		buying = not canSpin() and view.buy == "Open" and spinPrice ~= nil
+		underLine.Text = if os.clock() - toldAt < 6 and told ~= "" then told elseif not buying then ""
+			elseif view.multiplier ~= 1 and left > 0 then "It replaces the luck you have now. Or beat the Boss to win one."
+			else "Or beat the Boss to win one."
+	end
+	buySpin = function()
+		if asking or busy then
+			return
+		end
+		asking = true
+		drawCard()
+		local why = ExtraBuy.ask("LuckSpin", function(paid)
+			asking = false
+			told, toldAt = if paid then "Roblox is sending it. One moment." else "", os.clock()
+			drawCard()
+		end)
+		if why then
+			asking = false
+			told, toldAt = why, os.clock()
+			drawCard()
 		end
 	end
 
@@ -406,6 +441,20 @@ function LuckMenu.start()
 		end)
 	end
 	MenuKeys.onCloseMenus(closeCard) -- (a meet needs the screen)
+	task.spawn(ExtraBuy.price, "LuckSpin", function(price: string?)
+		spinPrice = price
+	end)
+	task.spawn(ExtraBuy.onBought, "LuckSpin", function(): boolean
+		asking = false
+		fetch()
+		if not cardOpen then
+			return false
+		end
+		told, toldAt = "It's yours. Spin when you're ready.", os.clock()
+		drawCard()
+		playSound(PurchaseCard.Chime, 0.7)
+		return true
+	end)
 
 	------------------------------------------------------------------ the spin: the real wheel turns to the server's wedge
 	local function wheelAngle(wheel: Model, axis: CFrame): number
@@ -789,7 +838,7 @@ function LuckMenu.start()
 			elseif view and view.spins >= 1 then
 				say("You've got a spin coming. The wheel's waiting.")
 			else
-				say("You want another spin? Beat me at my game first.")
+				say(if view and view.buy == "Open" and spinPrice then "You want another spin? Beat me at my game, or buy one at the wheel." else "You want another spin? Beat me at my game first.")
 			end
 			do
 				local choice = ask({

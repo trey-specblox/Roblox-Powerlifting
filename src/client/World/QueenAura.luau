@@ -49,7 +49,7 @@ local RIBBONS = {
 type Ribbon = { part: Part, trail: Trail, angle: number, up: number }
 type Ring = { bodyAt: Part, strands: { ParticleEmitter }, head: BasePart?, stand: number, low: boolean?, centre: Part, flat: { ParticleEmitter }, rates: { number }, pulse: ParticleEmitter, flash: ParticleEmitter, sparkAt: Part, sparks: ParticleEmitter,
 	glintAt: Part, glints: ParticleEmitter, featherAt: Part, feather: ParticleEmitter, ribbons: { Ribbon }, mode: string?, hips: BasePart?, floorY: number?,
-	radius: number, share: number, till: number, late: number, owed: number, shine: number, beat: number, second: boolean, params: RaycastParams }
+	radius: number, share: number, calm: boolean?, calmWas: boolean?, till: number, late: number, owed: number, shine: number, beat: number, second: boolean, params: RaycastParams }
 local rings: { [BasePart]: Ring } = {}
 
 local function numbers(...: { number }): NumberSequence
@@ -154,7 +154,8 @@ local function dress(ring: Ring, mode: string)
 end
 
 -- Every step of GearGlow, for one wearer that shows: `share` 0..1 of it, `dt` since the last one.
-function QueenAura.keep(figure: Model, singlet: BasePart, share: number, dt: number)
+-- `calm`: she is on the move (AuraPace): what streams off her is short and small, never a cloud behind her.
+function QueenAura.keep(figure: Model, singlet: BasePart, share: number, dt: number, calm: boolean?)
 	local hips = figure:FindFirstChild("LowerTorso")
 	local root = figure:FindFirstChild("HumanoidRootPart")
 	if not (hips and hips:IsA("BasePart") and root and root:IsA("BasePart")) then
@@ -193,6 +194,7 @@ function QueenAura.keep(figure: Model, singlet: BasePart, share: number, dt: num
 	local head = figure:FindFirstChild("Head")
 	ring.head = if head and head:IsA("BasePart") then head else nil
 	ring.hips, ring.floorY, ring.share, ring.till = hips, floor.Y, share, os.clock() + dt * 2.5
+	ring.calm = calm == true
 	ring.radius = RADIUS * math.clamp(hips.Size.X / 2.2, 0.8, 1.3)
 	QueenAura.run()
 end
@@ -219,11 +221,12 @@ local SIZES = { { 3.4, 5.0, 4.4 }, { 3.0, 4.4, 3.8 }, { 2.4, 3.6, 3.0 } }
 local STRANDS = { 11, 15, 12 } -- (a second)
 local function tall(ring: Ring, low: boolean, scale: number)
 	ring.low = low
+	ring.calmWas = ring.calm
 	for i, emitter in ipairs(ring.strands) do
-		local s, by = SIZES[i], scale * (if low then 0.36 else 1)
+		local s, by = SIZES[i], scale * (if low then 0.36 elseif ring.calm then 0.55 else 1)
 		emitter.Size = numbers({ 0, s[1] * by }, { 0.4, s[2] * by }, { 1, s[3] * by })
 		emitter.Speed = if low then NumberRange.new(0.6, 1.2) else NumberRange.new(2.4, 4.2)
-		emitter.Lifetime = if low then NumberRange.new(0.35, 0.55) else NumberRange.new(0.42, 0.68)
+		emitter.Lifetime = if low then NumberRange.new(0.35, 0.55) elseif ring.calm then NumberRange.new(0.2, 0.32) else NumberRange.new(0.42, 0.68)
 	end
 end
 
@@ -247,7 +250,7 @@ local function step(ring: Ring, floor: Vector3, now: number, dt: number)
 	end
 	local stand = ring.stand
 	local low = stand < 0.5
-	if ring.low ~= low then
+	if ring.low ~= low or ring.calmWas ~= ring.calm then
 		tall(ring, low, scale)
 	end
 	if low then

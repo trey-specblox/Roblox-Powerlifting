@@ -31,19 +31,22 @@
 	singlet"): their walk-out, celebration and fail (`rolls`) are won at Hype Man's spin (LoadoutConfig.spinPool), and the
 	line only opens to a player who owns all of them. A step already taken before this rule stays taken.
 
-	A job never pays Competition Number, technique or anything else a lifter has to earn: coins, luck spins, a coin boost,
-	a Stat Gain Booster (better training gains for a while). NEVER a cook skip (user 2026-12-28: "cook skip might be too much for
-	this daily quest. players can just forever get a 24hour buff"): those come from the battle pass only. The coaches' daily quests (QuestConfig) are
-	apart from these and stay the only ones that pay strength.
+	A DAILY JOB PAYS STATS ONLY (user 2026-12-30: "alot of these quest are just coins. make them just give stats, split them
+	between competition number and technique stats"): one lift's Competition Number, or one technique stat (server JobPay). No
+	coins, spins, flasks or boosts, and NEVER a cook skip (user 2026-12-28). A set quest pays its gear.
 
-	[PROVISIONAL] amounts and times. A finished meet pays 5,000 to 10,000 coins and the smallest booster costs 7,500, so the
-	jobs are capped: MaxActive at once, MaxPaidPerDay.
+	[PROVISIONAL] sizes. The jobs are capped: MaxActive at once, MaxPaidPerDay.
 ]]
 
 local CoinConfig = require(script.Parent:WaitForChild("CoinConfig"))
 local MeetLevelConfig = require(script.Parent:WaitForChild("MeetLevelConfig"))
+local TrainingStationConfig = require(script.Parent:WaitForChild("TrainingStationConfig"))
 
-export type Grant = { kind: string, amount: number?, count: number?, size: string?, minutes: number?, factor: number?, meets: number? }
+export type Grant = { kind: string, amount: number?, count: number?, size: string?, minutes: number?, factor: number?, meets: number?,
+	lift: string?, days: number?, stat: string?, raw: number? }
+-- What a daily job adds to THIS lifter now, worked out by the server (JobPay). `kind`: "Number" or "Technique"; `amount` in kg,
+-- or in the number the STATS screen shows.
+export type Gain = { kind: string, lift: string, stat: string, amount: number }
 export type Piece = { slot: string, rarity: string, look: string, name: string }
 export type Move = { kind: string, id: string, name: string }
 export type Job = {
@@ -85,6 +88,7 @@ GymQuestConfig.MaxPaidPerDay = 4
 -- How close to a person the server wants a player who takes a job or is paid (their prompt reaches less).
 GymQuestConfig.TalkStuds = 22
 
+-- (what the last steps of a set quest pay beside their gear)
 local function coins(amount: number): Grant
 	return { kind = "Coins", amount = amount }
 end
@@ -92,131 +96,144 @@ local function spins(count: number): Grant
 	return { kind = "Spins", count = count }
 end
 local BOOSTER: Grant = { kind = "Booster", size = "Small", minutes = 120 } -- (10 minutes until 2026-12-28: shorter than one meet)
-local COIN_BOOST: Grant = { kind = "CoinBoost", factor = 1.25, meets = 1 }
+
+-- What each daily job pays (user 2026-12-30: "make them just give stats, split them between competition number and technique
+-- stats"): one stat, half of the jobs a lift's Competition Number and half a technique stat, bigger for the harder jobs.
+-- [PROVISIONAL] In days of that lift's training: a coach's quest is 1. Four middle jobs a day are about 7% more than a whole
+-- day of racks, meets and coaches gives. RawPerDay: technique points for one such day (a good meet lift gives 4).
+GymQuestConfig.RawPerDay = 24
+local SMALL, MIDDLE, BIG = 0.35, 0.5, 0.75
+local LIFT_OF = { SquatControl = "Squat", DepthAwareness = "Squat", StartControl = "Bench", PressPower = "Bench", Lockout = "Deadlift" }
+local function number(lift: string, days: number): Grant
+	return { kind = "Number", lift = lift, days = days }
+end
+local function technique(stat: string, days: number): Grant
+	return { kind = "Technique", lift = (LIFT_OF :: any)[stat], stat = stat, raw = days * GymQuestConfig.RawPerDay }
+end
 
 GymQuestConfig.Jobs = {
 	FrontDesk = {
 		{ kind = "Deliver", need = 1, to = "SpaDesk", task = "Take Riley's key cards to Wren at the spa",
 			ask = "These key cards belong to Wren at the spa desk. Could you run them over?", done = "",
-			received = "My key cards! I've been locked out of my own towel room.", pays = { coins(1500) } },
+			received = "My key cards! I've been locked out of my own towel room.", pays = { number("Squat", SMALL) } },
 		{ kind = "Train", need = 180, task = "Train anything for 3 minutes",
 			ask = "Visitors are coming and nobody is lifting. Can you train for 3 minutes so this looks like a gym?",
-			done = "They signed up! All of them! That was you.", pays = { coins(2000) } },
+			done = "They signed up! All of them! That was you.", pays = { technique("PressPower", MIDDLE) } },
 		{ kind = "GoodLifts", need = 3, task = "Make 3 good lifts in a meet",
 			ask = "I need a photo of someone from here doing well. Get me 3 good lifts in a meet?",
-			done = "That one's going on the front desk. Look at you!", pays = { spins(1), coins(1500) } },
+			done = "That one's going on the front desk. Look at you!", pays = { number("Deadlift", BIG) } },
 	},
 	Barista = {
 		{ kind = "Deliver", need = 1, to = "FrontDesk", task = "Take Marlo's coffee to Riley at the front desk",
 			ask = "Riley ordered this ten minutes ago and I can't leave the counter. Take it over before it's cold?", done = "",
-			received = "Is that my coffee? You just saved my whole morning.", pays = { coins(1500) } },
+			received = "Is that my coffee? You just saved my whole morning.", pays = { technique("StartControl", SMALL) } },
 		{ kind = "Cook", need = 1, task = "Start a cook with the chef at W Chews",
 			ask = "The chef at W Chews says nobody cooks before training. Go put something on the pan and prove him wrong?",
-			done = "Ha! He took it well. He gave me this for you: buy yourself something good for that pan.",
-			pays = { coins(2500) } },
+			done = "Ha! He took it well. A lifter who eats first benches better, you know.",
+			pays = { number("Bench", MIDDLE) } },
 		{ kind = "Train", need = 240, task = "Train anything for 4 minutes",
 			ask = "I'm testing a new roast. Drink this, train for 4 minutes, and tell me how it was.",
-			done = "No shaking hands? Perfect. That one goes on the menu. Here's your share.",
-			pays = { coins(2500) } },
+			done = "No shaking hands? Perfect. That one goes on the menu. And your squats looked good on it.",
+			pays = { technique("SquatControl", MIDDLE) } },
 	},
 	CafeGuest = {
 		{ kind = "Deliver", need = 1, to = "Curler", task = "Take Dez's old lifting straps to Big Otis",
 			ask = "I borrowed Big Otis's straps. In March. Bring them back for me? I'm resting.", done = "",
-			received = "My straps! I've been blaming Marlo for months.", pays = { coins(1500) } },
+			received = "My straps! I've been blaming Marlo for months.", pays = { number("Deadlift", SMALL) } },
 		{ kind = "Train", need = 180, lift = "Squat", task = "Train squat for 3 minutes",
 			ask = "Do my squats for me. Three minutes. I'll feel it from here, I promise.",
-			done = "I think my legs got bigger. Thanks, we did great.", pays = { BOOSTER } },
+			done = "I think my legs got bigger. Thanks, we did great.", pays = { number("Squat", MIDDLE) } },
 		{ kind = "Room", need = 45, room = "Cafe", task = "Relax in the cafe for 45 seconds",
 			ask = "Nobody here knows how to rest. Stay in the cafe for 45 seconds. No lifting. Can you do that?",
-			done = "See? That's recovery. You're a natural.", pays = { coins(1200) } },
+			done = "See? That's recovery. You're a natural.", pays = { technique("DepthAwareness", SMALL) } },
 	},
 	SupplementBar = {
 		{ kind = "Deliver", need = 1, to = "BikeRider", task = "Take Koa's shake to Pim on the bike",
 			ask = "This one's for Pim, on the bikes. If they stop pedalling they'll fall off, so take it over?", done = "",
-			received = "Put it... in the... holder... thank you...", pays = { coins(1500) } },
+			received = "Put it... in the... holder... thank you...", pays = { technique("Lockout", SMALL) } },
 		{ kind = "Train", need = 180, lift = "Bench", task = "Train bench for 3 minutes",
 			ask = "New mix. I need someone to bench on it for 3 minutes and not fall asleep.",
-			done = "You're still standing. It works! Take a proper one with you.", pays = { BOOSTER } },
+			done = "You're still standing. It works! And your bench moved up.", pays = { number("Bench", MIDDLE) } },
 		{ kind = "Cardio", need = 90, task = "Spend 90 seconds on any cardio machine",
 			ask = "This one's meant for cardio. Ninety seconds on any machine and tell me if it stays down.",
-			done = "It stayed down! Best review I've had all week.", pays = { coins(1800) } },
+			done = "It stayed down! Best review I've had all week.", pays = { technique("SquatControl", SMALL) } },
 	},
 	ShopKeeper = {
 		{ kind = "Deliver", need = 1, to = "SaunaGuest", task = "Take a towel to Bruno in the sauna",
 			ask = "Bruno left without the towel he paid for. He's in the sauna. He's always in the sauna.", done = "",
-			received = "My towel! I've been sitting on the bench like an animal.", pays = { coins(1500) } },
+			received = "My towel! I've been sitting on the bench like an animal.", pays = { number("Bench", SMALL) } },
 		{ kind = "GoodLifts", need = 2, task = "Make 2 good lifts in a meet",
 			ask = "Nothing sells gear like a white-light day. Get me 2 good lifts in a meet?",
-			done = "Someone just asked what you were wearing. Here's your cut.", pays = { COIN_BOOST, coins(1000) } },
+			done = "Someone just asked what you were wearing. And your bench starts looked sharp.", pays = { technique("StartControl", BIG) } },
 		{ kind = "Train", need = 180, lift = "Deadlift", task = "Train deadlift for 3 minutes",
 			ask = "I want to know how our gear holds up. Deadlift for 3 minutes and don't be gentle.",
-			done = "Not one loose stitch. I'm putting that on the sign.", pays = { coins(2000) } },
+			done = "Not one loose stitch. I'm putting that on the sign.", pays = { number("Deadlift", MIDDLE) } },
 	},
 	BikeRider = {
 		{ kind = "Cardio", need = 60, machine = "ExerciseBike", task = "Ride a bike for 60 seconds",
 			ask = "Race me... sixty seconds... any bike...", done = "You... won... don't tell... anyone...",
-			pays = { coins(1500) } },
+			pays = { technique("DepthAwareness", SMALL) } },
 		{ kind = "Cardio", need = 90, machine = "Treadmill", task = "Run on a treadmill for 90 seconds",
-			ask = "Show me... how the treadmill... is done... ninety seconds...", done = "Okay... that was... fast. Here.",
-			pays = { spins(1) } },
+			ask = "Show me... how the treadmill... is done... ninety seconds...", done = "Okay... that was... fast. Your legs... are getting strong.",
+			pays = { number("Squat", SMALL) } },
 		{ kind = "Deliver", need = 1, to = "ColdPlunger", task = "Ask Sunny to save Pim a place in the cold plunge",
 			ask = "Tell Sunny... in the cold plunge... I'm next... I'm so hot...", done = "",
-			received = "P-P-Pim wants in? Tell them it's n-n-nice and warm. Hee hee.", pays = { coins(1500) } },
+			received = "P-P-Pim wants in? Tell them it's n-n-nice and warm. Hee hee.", pays = { technique("PressPower", SMALL) } },
 	},
 	Curler = {
 		{ kind = "Train", need = 240, task = "Train anything for 4 minutes",
 			ask = "I don't do small talk with people who don't lift. Four minutes at a rack, then we talk.",
-			done = "Now we're talking. Take this and go again.", pays = { BOOSTER } },
+			done = "Now we're talking. That goes straight into your bench.", pays = { number("Bench", MIDDLE) } },
 		{ kind = "Deliver", need = 1, to = "Barista", task = "Tell Marlo that Big Otis needs six eggs",
 			ask = "Tell Marlo I need six eggs. No. Eight. I can't stop, I'm on fourteen.", done = "",
-			received = "Eight eggs?! He had eight an hour ago. Fine. Here, for the walk.", pays = { coins(1500) } },
+			received = "Eight eggs?! He had eight an hour ago. Fine. All that carrying, your lockout must be getting good.", pays = { technique("Lockout", SMALL) } },
 		{ kind = "GoodLifts", need = 4, task = "Make 4 good lifts in meets",
 			ask = "Anybody can train. Go get 4 good lifts at a meet and come back with your head up.",
-			done = "That's a lifter. Respect.", pays = { BOOSTER, coins(1500) } },
+			done = "That's a lifter. Respect.", pays = { number("Squat", BIG) } },
 	},
 	SaunaGuest = {
 		{ kind = "Room", need = 60, room = "Sauna", task = "Sit in the sauna for 60 seconds",
 			ask = "Everyone leaves after ten seconds. Stay in here for a full minute. I dare you.",
-			done = "Look at you, red as a plate. That's how it's done.", pays = { BOOSTER } },
+			done = "Look at you, red as a plate. That's how it's done.", pays = { technique("PressPower", SMALL) } },
 		{ kind = "Deliver", need = 1, to = "Physio", task = "Book Bruno a massage with Noor",
 			ask = "Go ask Noor if there's a free massage. If I stand up I'll faint.", done = "",
-			received = "Bruno again? Tell him tomorrow. And tell him to drink some water!", pays = { coins(1500) } },
+			received = "Bruno again? Tell him tomorrow. And tell him to drink some water!", pays = { number("Deadlift", SMALL) } },
 		{ kind = "Room", need = 45, room = "Recovery", task = "Stay by the cold plunge for 45 seconds",
 			ask = "Go stand by the cold plunge for 45 seconds and tell me if Sunny is still alive in there.",
-			done = "Still alive? Tough one. I'd have been out in two seconds.", pays = { coins(1300) } },
+			done = "Still alive? Tough one. I'd have been out in two seconds.", pays = { technique("SquatControl", SMALL) } },
 	},
 	ColdPlunger = {
 		{ kind = "Room", need = 60, room = "Recovery", task = "Stay in the recovery room for 60 seconds",
 			ask = "K-k-keep me company? One m-m-minute. Then I'm allowed out.",
-			done = "W-w-we did it! You're a real friend.", pays = { coins(1500) } },
+			done = "W-w-we did it! You're a real friend.", pays = { number("Bench", SMALL) } },
 		{ kind = "Deliver", need = 1, to = "SupplementBar", task = "Ask Koa for something hot for Sunny",
 			ask = "Ask K-K-Koa for something hot. Anything. P-p-please.", done = "",
-			received = "Hot? I only do cold shakes. I'll put this one in the microwave. Don't tell anyone.", pays = { coins(1500) } },
+			received = "Hot? I only do cold shakes. I'll put this one in the microwave. Don't tell anyone.", pays = { technique("DepthAwareness", SMALL) } },
 		{ kind = "Train", need = 180, task = "Train anything for 3 minutes",
 			ask = "Go get w-w-warm for me. Three minutes of training. I'll imagine it.",
-			done = "I felt that! I think. I can't feel m-m-much.", pays = { BOOSTER } },
+			done = "I felt that! I think. I can't feel m-m-much.", pays = { number("Deadlift", MIDDLE) } },
 	},
 	Physio = {
 		{ kind = "Room", need = 60, room = "Massage", task = "Rest in the massage room for 60 seconds",
 			ask = "You're all shoulders and stress. Stay in here for a minute and just breathe.",
-			done = "Better. You'll lift more tomorrow for that. Take this too.", pays = { BOOSTER } },
+			done = "Better. Your back is loose again, so you'll finish your deadlifts.", pays = { technique("Lockout", SMALL) } },
 		{ kind = "Deliver", need = 1, to = "Curler", task = "Take Noor's elbow cream to Big Otis",
 			ask = "Big Otis won't come see me about his elbows. Would you take him this cream?", done = "",
-			received = "Cream? My elbows are fine. ...Leave it there. Don't tell Dez.", pays = { coins(1500) } },
+			received = "Cream? My elbows are fine. ...Leave it there. Don't tell Dez.", pays = { number("Squat", SMALL) } },
 		{ kind = "Cardio", need = 60, task = "Warm up on cardio for 60 seconds",
 			ask = "Half my work is people who never warm up. Do a minute of cardio for me, please.",
-			done = "Thank you. That's one body I won't have to fix.", pays = { coins(1500) } },
+			done = "Thank you. That's one body I won't have to fix.", pays = { technique("StartControl", SMALL) } },
 	},
 	SpaDesk = {
 		{ kind = "Deliver", need = 1, to = "ShopKeeper", task = "Ask Jules for more towels for Wren",
 			ask = "We're nearly out of towels. Could you ask Jules in the shop to send some up?", done = "",
-			received = "More towels? I swear Bruno eats them. They're on the way.", pays = { coins(1500) } },
+			received = "More towels? I swear Bruno eats them. They're on the way.", pays = { number("Bench", SMALL) } },
 		{ kind = "Room", need = 60, room = "Sauna", task = "Enjoy the sauna for 60 seconds",
 			ask = "You look like you've had a day. A minute in the sauna, on the house. Go on.",
-			done = "There's the glow. Come back any time.", pays = { coins(1500) } },
+			done = "There's the glow. Come back any time.", pays = { technique("PressPower", SMALL) } },
 		{ kind = "GoodLifts", need = 3, task = "Make 3 good lifts in a meet",
 			ask = "I tell people the spa makes them stronger. Get 3 good lifts in a meet so it's true?",
-			done = "I knew it. It's the towels. This one is from all of us.", pays = { BOOSTER, spins(1) } },
+			done = "I knew it. It's the towels. You finish every deadlift now.", pays = { technique("Lockout", BIG) } },
 	},
 } :: { [string]: { Job } }
 
@@ -577,8 +594,23 @@ function GymQuestConfig.stillClean(competitionNumber: number, history: { any }, 
 	return true
 end
 
--- Which of a person's jobs a player is offered on a day: random, but the same all that day.
-function GymQuestConfig.offer(personId: string, userId: number, dayNumber: number): number
+-- The people with daily jobs in a fixed order: every second one pays Competition Number on a day and the others technique, the
+-- other way round the next day (user 2026-12-30: "split them between competition number and technique stats").
+local dailyPlace: { [string]: number } = {}
+do
+	local ids = {}
+	for id in pairs(GymQuestConfig.Jobs) do
+		table.insert(ids, id)
+	end
+	table.sort(ids)
+	for index, id in ipairs(ids) do
+		dailyPlace[id] = index
+	end
+end
+
+-- Which of a person's jobs a player is offered on a day: random among the ones that pay that day's kind, but the same all that
+-- day. `again`: after RESET DAILY QUESTS, always another one than before it (it pays the other kind).
+function GymQuestConfig.offer(personId: string, userId: number, dayNumber: number, again: boolean?): number
 	local jobs = GymQuestConfig.Jobs[personId]
 	if jobs == nil or #jobs == 0 then
 		return 0
@@ -587,12 +619,40 @@ function GymQuestConfig.offer(personId: string, userId: number, dayNumber: numbe
 	for i = 1, #personId do
 		seed = (seed * 33 + string.byte(personId, i)) % 2147483647
 	end
-	return Random.new(seed):NextInteger(1, #jobs)
+	local kind = if (dailyPlace[personId] + math.abs(userId) + dayNumber + (if again then 1 else 0)) % 2 == 0 then "Number" else "Technique"
+	local fitting = {}
+	for index, job in ipairs(jobs) do
+		if job.pays[1].kind == kind then
+			table.insert(fitting, index)
+		end
+	end
+	local random = Random.new(seed)
+	return if #fitting > 0 then fitting[random:NextInteger(1, #fitting)] else random:NextInteger(1, #jobs)
 end
 
--- A reward in words: "150 coins + 1 luck spin".
--- Everything a job pays, in words: its pay, then its gear.
-function GymQuestConfig.payOf(job: Job): string
+-- A stat gain's number: "+1.2 kg", "+0.08 kg", "+24", "+0.6".
+function GymQuestConfig.gainNumber(gain: Gain): string
+	local size = gain.amount
+	if gain.kind == "Number" then
+		return string.format(if size >= 0.095 then "+%.1f kg" elseif size >= 0.0095 then "+%.2f kg" else "+%.3f kg", size)
+	end
+	return string.format(if size >= 9.95 then "+%.0f" elseif size >= 0.095 then "+%.1f" else "+%.2f", size)
+end
+
+-- The stat's name: "Squat Competition Number", "Press Power (bench technique)".
+function GymQuestConfig.statName(grant: { kind: string, lift: string?, stat: string? }): string
+	if grant.kind == "Number" then
+		return tostring(grant.lift) .. " Competition Number"
+	end
+	local name = (TrainingStationConfig.TechniqueStatNames :: any)[grant.stat] or tostring(grant.stat)
+	return string.format("%s (%s technique)", name, string.lower(tostring(grant.lift)))
+end
+
+-- Everything a job pays, in words: its pay, then its gear. `gain`: what the server says it adds to this player.
+function GymQuestConfig.payOf(job: Job, gain: Gain?): string
+	if gain then
+		return GymQuestConfig.gainNumber(gain) .. " " .. GymQuestConfig.statName(gain)
+	end
 	local parts = {}
 	if #job.pays > 0 then
 		table.insert(parts, GymQuestConfig.payText(job.pays))
@@ -609,7 +669,9 @@ end
 function GymQuestConfig.payText(pays: { Grant }): string
 	local parts = {}
 	for _, grant in ipairs(pays) do
-		if grant.kind == "Coins" then
+		if grant.kind == "Number" or grant.kind == "Technique" then
+			table.insert(parts, "more " .. GymQuestConfig.statName(grant))
+		elseif grant.kind == "Coins" then
 			table.insert(parts, CoinConfig.format(grant.amount or 0) .. " coins")
 		elseif grant.kind == "Spins" then
 			table.insert(parts, if grant.count == 1 then "1 luck spin" else string.format("%d luck spins", grant.count or 0))

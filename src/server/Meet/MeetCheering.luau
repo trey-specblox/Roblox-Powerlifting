@@ -211,6 +211,9 @@ local function tick(dt: number)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local zone = if root and root:IsA("BasePart") then zoneAt(root.Position) else nil
+		if zone ~= true then
+			player:SetAttribute(CheerConfig.CheeringForAttribute, nil)
+		end
 		local turn: Turn? = nil
 		local choice, choices = 0, 0
 		if zone == true then
@@ -276,6 +279,8 @@ local function onChoose(player: Player, step: unknown)
 	end
 	local _, index = pickedTurn(player)
 	pickedRack[player] = list[(index - 1 + (step :: number)) % #list + 1].rack
+	-- (that platform is the one they hear, till they leave the area: client Meet/SoundZones)
+	player:SetAttribute(CheerConfig.CheeringForAttribute, pickedRack[player])
 end
 
 --[[

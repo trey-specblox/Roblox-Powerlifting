@@ -244,7 +244,7 @@ end
 ------------------------------------------------------------------------------------------------------------------------
 -- A lifter's head
 
-local COMPUTER_LIFTERS = "LocalMeetComputerLifters"
+local LIFTER_FOLDERS = { "LocalMeetComputerLifters", "FilmActors" }
 
 -- The body of a lifter in this meet, by their name on the standings.
 local function bodyOf(name: string): Model?
@@ -253,9 +253,14 @@ local function bodyOf(name: string): Model?
 			return player.Character
 		end
 	end
-	local folder = Workspace:FindFirstChild(COMPUTER_LIFTERS)
-	local body = folder and folder:FindFirstChild(name)
-	return if body and body:IsA("Model") then body else nil
+	for _, folderName in ipairs(LIFTER_FOLDERS) do
+		local folder = Workspace:FindFirstChild(folderName)
+		local body = folder and folder:FindFirstChild(name)
+		if body and body:IsA("Model") then
+			return body
+		end
+	end
+	return nil
 end
 
 export type Head = { holder: Frame, set: (name: string?) -> () }

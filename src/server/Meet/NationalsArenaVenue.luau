@@ -485,6 +485,7 @@ local function buildHall(origin: CFrame): (Model, { Stage }, CFrame, BasePart, B
 		if platformRack then
 			-- No rack on a meet's deadlift, so the bar lies in the platform's middle (as LocalMeetVenue.platformGear).
 			platformRack:SetAttribute("DeadliftAtCentre", true)
+			CollectionService:AddTag(platformRack, CheerConfig.PlatformTag) -- (its own sound zone)
 		end
 		for _, sx in ipairs({ -1, 1 }) do
 			place(holder, "PlateTree", at(origin, x + sx * 10.4, 15.5, STAGE_H, 180))

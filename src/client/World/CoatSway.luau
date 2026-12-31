@@ -16,7 +16,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 
 local TAG = "MuscleGearSway"
-local FAR = 150
+local FAR = 70 -- (150 until 2026-12-30)
 local STIFF, DAMP = 62, 8.5 -- the spring (per second squared, per second): swings past once, then settles
 local TRAIL = 0.050 -- radians for every stud a second it moves
 local OUT_MOST, IN_MOST = 1.05, 0.10 -- radians a level may stand out, and lean in
@@ -165,11 +165,12 @@ function CoatSway.start()
 	RunService.PreRender:Connect(function(dt)
 		local camera = workspace.CurrentCamera
 		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		local look = if camera then camera.CFrame.LookVector else Vector3.zAxis
 		local now = os.clock()
 		for hips, coat in pairs(coats) do
 			if hips.Parent == nil then
 				coats[hips] = nil
-			elseif coat.ready and (hips.Position - eye).Magnitude < FAR then
+			elseif coat.ready and (hips.Position - eye).Magnitude < FAR and ((hips.Position - eye):Dot(look) > 0 or (hips.Position - eye).Magnitude < 12) then
 				step(coat, math.max(dt, 1e-3), now)
 			else
 				coat.last = nil

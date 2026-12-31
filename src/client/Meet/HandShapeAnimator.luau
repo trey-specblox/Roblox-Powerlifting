@@ -19,6 +19,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -168,8 +169,17 @@ local function watch(character: Model, folder: Instance)
 	end)
 end
 
+local frames = 0
 local function step()
+	-- (other people's hands are looked at every third frame, a third of the people each time: 2026-12-30)
+	frames += 1
+	local own = Players.LocalPlayer.Character
+	local count = 0
 	for character, w in pairs(watched) do
+		count += 1
+		if character ~= own and (count + frames) % 3 ~= 0 then
+			continue
+		end
 		if w.folder.Parent ~= character then
 			watched[character] = nil
 			gripping[character] = nil

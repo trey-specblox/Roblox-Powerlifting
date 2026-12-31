@@ -164,8 +164,8 @@ local function take(fresh: any)
 	end
 end
 
--- Asks `personId` for today's job, or to be paid for it. Returns the server's outcome.
-local function ask(remote: RemoteFunction, personId: string, good: string, sound: Sound): string
+-- Asks `personId` for today's job, or to be paid for it. Returns the server's outcome, and what a daily job gave.
+local function ask(remote: RemoteFunction, personId: string, good: string, sound: Sound): (string, GymQuestConfig.Gain?)
 	local ok, answer = pcall(function()
 		return remote:InvokeServer(personId)
 	end)
@@ -176,15 +176,29 @@ local function ask(remote: RemoteFunction, personId: string, good: string, sound
 	if answer.outcome == good then
 		sound:Play()
 	end
-	return tostring(answer.outcome)
+	return tostring(answer.outcome), answer.gain
 end
 
 function GymJobs.take(personId: string): string
-	return if remotes then ask(remotes.take, personId, "Taken", takenSound) else "Rejected"
+	return if remotes then (ask(remotes.take, personId, "Taken", takenSound)) else "Rejected"
 end
 
-function GymJobs.finish(personId: string): string
-	return if remotes then ask(remotes.finish, personId, "Paid", paidSound) else "Rejected"
+function GymJobs.finish(personId: string): (string, GymQuestConfig.Gain?)
+	if remotes == nil then
+		return "Rejected", nil
+	end
+	return ask(remotes.finish, personId, "Paid", paidSound)
+end
+
+-- Asks the server for the list again (after RESET DAILY QUESTS). Yields.
+function GymJobs.refresh()
+	local set = remotes
+	local ok, fresh = pcall(function()
+		return if set then set.get:InvokeServer() else nil
+	end)
+	if ok then
+		take(fresh)
+	end
 end
 
 function GymJobs.start()

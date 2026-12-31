@@ -34,7 +34,13 @@ local PHONE = UIStyle.isTouchOnly()
 local COLUMNS = if PHONE then 2 else 1
 local ROW_H = if PHONE then 126 else 82
 local GAP, MARGIN, TOP = 10, 20, 26
-local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(780, TOP + #SettingsConfig.List * (ROW_H + GAP) + 14)
+local SHOWN: { SettingsConfig.Setting } = {}
+for _, setting in ipairs(SettingsConfig.List) do
+	if not setting.hidden then
+		table.insert(SHOWN, setting)
+	end
+end
+local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(780, TOP + #SHOWN * (ROW_H + GAP) + 14)
 local NAME, TEXT = if PHONE then 38 else 26, if PHONE then 27 else 19
 local SWITCH = if PHONE then Vector2.new(150, 72) else Vector2.new(100, 46)
 local GREEN, GREEN_DEEP = Color3.fromRGB(70, 214, 96), Color3.fromRGB(30, 150, 60)
@@ -88,7 +94,7 @@ function SettingsMenu.start()
 
 	local rows: { GuiObject } = {}
 	local wide = (SIZE.X - 2 * MARGIN - (COLUMNS - 1) * GAP) // COLUMNS
-	for index, setting in ipairs(SettingsConfig.List) do
+	for index, setting in ipairs(SHOWN) do
 		local column, line = (index - 1) % COLUMNS, (index - 1) // COLUMNS
 		-- (the whole row is the button: easy to hit on a phone)
 		local row = make("TextButton", { Name = setting.id, Text = "", AutoButtonColor = false, Position = UDim2.fromOffset(MARGIN + column * (wide + GAP), TOP + line * (ROW_H + GAP)),
@@ -116,7 +122,7 @@ function SettingsMenu.start()
 
 		local function has(): boolean
 			local needs = if setting.pass then StoreConfig.attribute(setting.pass) else setting.attribute
-			return needs == nil or player:GetAttribute(needs) == true
+			return needs == nil or player:GetAttribute(needs) ~= nil
 		end
 		local function draw(glide: boolean)
 			local mine = has()

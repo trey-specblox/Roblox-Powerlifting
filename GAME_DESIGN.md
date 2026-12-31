@@ -8467,10 +8467,10 @@ doesn't cover it. To settle while designing:
 - The reward lands the moment the meet saves, on the gain display (source "Quest").
 
 **Paid reset (user, 2026-11-19):** ~~an instant reset that doubles in price each time (800, 1,600, 3,200 Robux...)~~
-**one paid reset a day** (after Claude flagged that unlimited resets buy strength directly). **Price: [TBD]** (the user
-suggested 800 Robux; Claude suggested about 149, since a daily repeatable at 800 would rarely sell). Not built: it
-needs a Developer Product the user creates on the Creator Hub; the save already has a field for it
-(`dailyQuests.paidResetDayKey`).
+**one paid reset a day** (after Claude flagged that unlimited resets buy strength directly). **Price: 250 Robux (user, 2026-12-30:
+"add a 'reset daily quest' for 250 Robux Players can only reset it once a day"). BUILT 2026-12-30:** RESET DAILY QUESTS under QUESTS >
+TODAY. The coaches' finished quests and the gym jobs done today start over; a quest still going keeps its progress; each gym person then
+has another job than before. It can only be bought once something is done today. A reset paid for and not usable at once waits, never lost.
 
 **How it's built (2026-11-19):** save version 29 adds `dailyQuests` (day key, good lifts and done per lift);
 `ProfileOperations.addQuestGoodLifts` adds a meet's good lifts in the meet's own save write (only with a total) and
@@ -8763,8 +8763,10 @@ can fit"):**
     - **The cloche shuffle** ("follow the steak"): the Boss hides a steak under one of three cloches and swaps them
       nine times, faster and faster; pick the right one for **one spin** (at most 5 can wait). **3 tries a day**; a
       try is all a game ever costs. Nothing is staked, ever.
-    - **Not built yet:** the Robux SPIN NOW (the user creates the Developer Product; then the odds-shown and
-      restricted-country rules above apply), and arm wrestling against the Boss (the table is in the room; it needs
+    - **ONE MORE SPIN FOR ROBUX (user, 2026-12-30: "Add a robux option to buy another Luck spin, make it 50 robux"), BUILT:** SPIN AGAIN on
+      the wheel's card, only when no free or won spin is left. Same odds as every spin (they are on the card, and add up to 100%); not
+      offered where Roblox doesn't allow paid random items. The card says that it replaces the luck they have now.
+    - **Not built yet:** arm wrestling against the Boss (the table is in the room; it needs
       a proper two-figure animation).
   - **[BUILT 2026-11-21, under the user's overnight OK] THE BACK ROOM AND THE MAFIA BOSS COW**: behind the EMPLOYEES
     ONLY door (it swings open as a lifter walks up) is the cow's room: walnut and burgundy, the WHEEL OF LUCK at the
@@ -9427,6 +9429,8 @@ Built 2026-12-19: saved data version 41 (`dailyRewards`), `DailyRewardService` (
 
 **Rules (decided by the user):** every NPC is on a muscle body in real clothes for their job (§35.6), stands in an area of the gym that fits them, and is doing something there: never a standing row. The coaches keep their looks. The emote guy waits for his own new design.
 
+**THE DAILY JOBS PAY STATS, NEVER COINS (user, 2026-12-30: "alot of these quest are just coins. make them just give stats, split them between competition number and technique stats"). BUILT:** every daily gym job gives one thing: Competition Number of one lift, or one technique stat. Every day about half the people pay the one and half the other, and they swap the next day. Sizes (Claude's): 0.35, 0.5 or 0.75 of a training day, through the same formula as a rack, so the closer to the records the less. Four jobs a day are about 7% more than a full day of racks and meets. The list and the person say the exact amount before you start. The gear quests of the anime characters pay what they paid. The accessories that gave "+3% coins from gym jobs" give +3% stats from every gym job.
+
 **Who is where (Claude's picks; names made up, words Claude's draft, text only for now):**
 
 **Their looks (user, 2026-12-23, after the first version: "they shouldnt just have basic hair, give them more to their character give them unique looks, like if its gonna be a girl why would they have a normal button up shirt"):** everyone has their own clothes, hair, and something that is only theirs. No shared polo; the women have their own clothes on a smaller body.
@@ -9777,8 +9781,16 @@ The user: "can you make it more crazy like give players emotion on unlocking ins
   - A MYTHIC: the word stands in the gym behind you, as wide as the screen. MYTHIC LUCK: the number counts up beside you.
   - In a meet, on a seat or posed at a rack: only the words. A tap ends the words, never the scene.
 - **It only says what is true, in numbers:** how rare it was ("1 IN 217"), what a purchase gives. It never says a pass makes a player stronger; only Titan Fuel raises stat gains (+50%) and only that one says so.
-- **GOLD NAME:** anyone who bought something has a gold name for everybody, over the head and in the chat. It gives nothing else. It can be taken off and put on (user: "where do we equipt gold name"): RANKS > TITLES (NAME COLOUR), SETTINGS, and the card after buying. On by default.
+- **COLOURED NAMES (user, 2026-12-30: "premium only gets gold name, and premium plus gets a rainbow name that like switches between colors"):** PREMIUM gives a GOLD name, PREMIUM PLUS a RAINBOW name that keeps changing colour, for good and not for one season. Nothing else sold gives one (before, anything bought gave gold). Everybody sees it, over the head and in the chat. It gives nothing else. RANKS > TITLES has WHITE, GOLD and RAINBOW. It can be taken off and put on (user: "where do we equipt gold name"): RANKS > TITLES (NAME COLOUR), SETTINGS, and the card after buying. On by default.
 - **AFTER THE SCENE, WHAT YOU GOT AND WHERE IT IS** (user: "the '3 moves, + quest, gold name' is too broad, give players indications on where to look"): one card. A pack: each move by its name and picture with the EMOTES page it is on and SHOW ME; the quest character with where they are and SHOW THE WAY (golden arrows on the floor; Wukong at W Chews: TAKE ME THERE); the gold name. Premium: how many rewards wait in the PASS, the Golden Crates in the INVENTORY, each with its button.
 - **The sound goes slowly** (user: "have the sound fade go slower because the sound just stops way too soon"): a theme plays 2 seconds past the scene and fades over 7.
 - **No crowd cheering on PREMIUM** (user: "something better than the boring stupid cheering"): its chime, and a short luxury theme of its own that plays until the scene ends and then fades out slowly (user: "it should last until the animation ends then fade out slowly").
 - **The server hears of it:** one quiet line for the other players when somebody unboxes a MYTHIC, spins MYTHIC LUCK or buys something.
+
+## 62. A full State of 40, sound zones, calmer flames, clothes that stay on (user, 2026-12-30) [LIVE since version 3095]
+
+- **EACH PLATFORM IS ITS OWN SOUND ZONE** (user: "if a player is watching at one zone to watch and spectate a specefic lifter, they shoudnt be hearing the rack noises and sfx from another lifter from another platform, keep the voice chat screams. NOT the lifter built in screams"). In a meet a player hears one platform: the one they lift on; else the one whose watching zone they stand in; else the lifter they picked to cheer for; else the nearest. Rack noises, plates, built-in yells, set themes and the caller of the other platforms are silent. Real voice chat, the hall's background and the hall's music are heard as before. The gym's own racks are not sound zones.
+- **THE FLAMES NEVER HIDE THE PLAYER** (user: "calm down the walking trail, its so much that players cant even see themselves"): full size only standing still and lifting; much smaller while walking, jumping or sitting on the bench.
+- **40 LIFTERS on the CINEMATIC page** (5, 10, 20 or 40), user: "add a 40 player option and test it".
+- **PEOPLE FAR AWAY ARE ONE LIGHT MODEL** (Claude's choice, for the user's "make sure my game is optimized"): the same body, clothes and colours in one piece. The nearest people and whoever is lifting stay in full: 14 on a PC, 5 on a phone. Nobody within 16 studs is ever swapped, nor the player.
+- **NOBODY IS EVER BARE** (user: "some npcs spawned with no cloths"; "i just randomly got naked so make sure that doesnt happen"): clothes are looked at for as long as the game runs. If a screen loses one, dark cloth is shown there at once and the garment is made again.

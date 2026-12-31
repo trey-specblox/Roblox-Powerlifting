@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
+local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
 local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local GymQuestRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("GymQuestRemotes"))
 
@@ -30,7 +31,8 @@ local ServerFolder = script.Parent.Parent
 local PlayerDataFolder = ServerFolder:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperations"))
-local InventoryService = require(PlayerDataFolder:WaitForChild("InventoryService"))
+local GainNews = require(PlayerDataFolder:WaitForChild("GainNews"))
+local QuestReset = require(PlayerDataFolder:WaitForChild("QuestReset"))
 local TrainingStationService = require(ServerFolder:WaitForChild("Training"):WaitForChild("TrainingStationService"))
 local CardioMachineService = require(script.Parent:WaitForChild("CardioMachineService"))
 local BattlePassService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BattlePassService"))
@@ -53,7 +55,8 @@ local function offerTo(player: Player, personId: string, now: number): number
 	if personId == "FrontDesk" and player:GetAttribute(TutorialConfig.StepAttribute) ~= nil then
 		return 1
 	end
-	return GymQuestConfig.offer(personId, player.UserId, now // DAY)
+	local data = PlayerDataService.getData(player)
+	return GymQuestConfig.offer(personId, player.UserId, now // DAY, data ~= nil and QuestReset.usedToday(data, now))
 end
 
 local function viewOf(player: Player): GymQuestRemotes.View?
@@ -67,19 +70,28 @@ local function viewOf(player: Player): GymQuestRemotes.View?
 		if jobs[id] == nil then
 			jobs[id] = { job = offerTo(player, id, now), progress = 0, state = "Offer" }
 		end
+		local entry = jobs[id] :: any
+		if entry.state ~= "Paid" then
+			entry.gain = ProfileOperations.gymJobGain(data, id, entry.job)
+		end
 	end
 	-- (the set quests stand among them; they do not count against the day)
 	for id, entry in pairs(ProfileOperations.getSetQuests(data)) do
 		jobs[id] = entry
 	end
-	return { jobs = jobs, active = active, paid = paid, resetIn = DAY - now % DAY }
+	local reset = QuestReset.state(data, now)
+	if reset == "Open" and not StoreConfig.onSale(StoreConfig.Extras.QuestReset) then
+		reset = "Soon"
+	end
+	return { jobs = jobs, active = active, paid = paid, resetIn = DAY - now % DAY, reset = reset,
+		resetsWaiting = (data :: any).purchases.questResets }
 end
 
 -- The states in one line: when it changes, the client hears at once. What is counted in seconds (BY_SECONDS) is left out,
 -- it goes every NEWS_SECONDS; a count that moves a whole one at a time (good lifts, a meet) is in it.
 local BY_SECONDS = { Train = true, Cardio = true, Room = true }
 local function statesOf(view: GymQuestRemotes.View): string
-	local parts = {}
+	local parts = { view.reset }
 	for id, job in pairs(view.jobs) do
 		local what = GymQuestConfig.job(id, job.job)
 		local count = if what and not BY_SECONDS[what.kind] then string.format(" %d", job.progress) else ""
@@ -265,19 +277,17 @@ function GymQuestService.start()
 		elseif not near(player, job.to or personId) then
 			return { outcome = "TooFar" }
 		end
-		local outcome, grants = PlayerDataService.payGymJob(player, personId)
-		if outcome == "Paid" then
+		local outcome, paid = PlayerDataService.payGymJob(player, personId)
+		if outcome == "Paid" and paid then
 			PlayerDataService.did(player, "Quest") -- (a new player's step is a job done, not one taken: user 2026-12-28, TutorialService)
 			BattlePassService.earn(player, { GymJob = 1 })
-			for _, grant in ipairs(grants or {}) do
-				if grant.kind == "Booster" then
-					InventoryService.changed(player)
-				end
-			end
+			local gain = paid.gain
+			GainNews.send(player, "Quest", { if gain.kind == "Number" then GainNews.strength(gain.lift, gain.amount)
+				else GainNews.technique(gain.stat, gain.lift, paid.before, paid.after) })
 		end
 		local view = viewOf(player)
 		tell(player, view)
-		return { outcome = outcome or "Rejected", view = view }
+		return { outcome = outcome or "Rejected", view = view, gain = if paid then paid.gain else nil }
 	end
 
 	Players.PlayerRemoving:Connect(function(player)

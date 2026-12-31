@@ -267,7 +267,7 @@ function GearStats.setOf(look: string): GearStatsConfig.Set?
 end
 
 -- A look's own small boost (an accessory, ShopConfig `boost`), or nil.
-local function boostOf(look: string?): { text: string, technique: number?, lift: string?, jobCoins: number? }?
+local function boostOf(look: string?): { text: string, technique: number?, lift: string?, jobGains: number? }?
 	local item = if look then ShopConfig.find(look) else nil
 	return if item then item.boost else nil
 end
@@ -278,10 +278,10 @@ function GearStats.accessoryTechnique(looks: { [string]: string }, lift: string)
 	return if boost and boost.technique and (boost.lift == nil or boost.lift == lift) then boost.technique else 0
 end
 
--- What the worn accessory adds to the coins of the gym people's jobs (0.03 = 3% more).
-function GearStats.jobCoins(inventory: any): number
+-- What the worn accessory adds to the stats the gym people's jobs give (0.03 = 3% more; coins until 2026-12-30: jobs pay none now).
+function GearStats.jobGains(inventory: any): number
 	local boost = boostOf(GearStats.wornLooks(inventory).Accessory)
-	return if boost and boost.jobCoins then boost.jobCoins else 0
+	return if boost and boost.jobGains then boost.jobGains else 0
 end
 
 -- Whether a piece may be scrapped: not one that is earned only once (ShopConfig `keep`).

@@ -35,6 +35,7 @@ local PassService = require(script.Parent:WaitForChild("PassService"))
 local PurchaseShow = require(script.Parent:WaitForChild("PurchaseShow"))
 local TitanBody = require(script.Parent:WaitForChild("TitanBody"))
 local ReceiptService = require(script.Parent:WaitForChild("ReceiptService"))
+local ExtraService = require(script.Parent:WaitForChild("ExtraService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local RareStrongman = require(ServerRoot:WaitForChild("World"):WaitForChild("RareStrongman"))
 
@@ -94,8 +95,8 @@ local function viewFor(player: Player): StoreRemotes.View
 	while waiting > 0 and os.clock() - since < 10 do
 		task.wait()
 	end
-	if view.TitanFuel == "Owned" and player.Parent == Players then
-		player:SetAttribute(StoreConfig.GoldName, true) -- (no pass: PassService can't know)
+	if player.Parent == Players then
+		PassService.nameLook(player) -- (their save is loaded now)
 	end
 	return view
 end
@@ -124,6 +125,9 @@ function StoreService.push(player: Player)
 end
 
 local function buy(player: Player, key: any): string
+	if typeof(key) == "string" and StoreConfig.Extras[key] then
+		return ExtraService.buy(player, key)
+	end
 	local item = StoreConfig.find(key)
 	if item == nil or PlayerDataService.getData(player) == nil then
 		return "Rejected"
@@ -154,6 +158,7 @@ function StoreService.start()
 		return
 	end
 	started = true
+	ExtraService.start()
 	for _, item in ipairs(StoreConfig.Items) do
 		if item.kind == "Pass" then
 			local person = item.person

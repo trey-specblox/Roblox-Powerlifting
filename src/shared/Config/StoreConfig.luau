@@ -22,6 +22,8 @@
 	(user 2026-12-28: "lets name the anime character pass or pack, DLC 1, DLC, 2 Etc"): the next character is DLC 5.
 ]]
 
+-- Sold where it is used, not in the STORE (StoreConfig.Extras). `testId`: the Studio test sale's product id, never a real one.
+export type Extra = { id: number, testId: number, name: string, thanks: string, picture: string, colour: Color3, deep: Color3 }
 export type Item = {
 	key: string, kind: "Pass" | "Product", id: number, where: "Store" | "Bag", name: string,
 	short: string, -- on the store's tile: one line
@@ -106,10 +108,28 @@ StoreConfig.Shows = {
 	PremiumPlus = { move = "TheGoldBelt", style = "Premium", titleAt = 3.05 },
 	TitanFuel = { move = "TheTitanFuel", style = "Titan", titleAt = 4.6, titleTo = 7.6 },
 } :: { [string]: { move: string, style: string, titleAt: number, titleTo: number? } }
+--[[
+	SMALL THINGS BOUGHT AGAIN AND AGAIN, on the screen where they are used (user 2026-12-30: "Add a robux option to buy another Luck
+	spin, make it 50 robux ... and add a 'reset daily quest' for 250 Robux Players can only reset it once a day"; server
+	Economy/ExtraService). Developer Products; no scene, only the screen itself, or a small note when that screen is shut.
+	LuckSpin IS A PAID RANDOM ITEM: the server never offers it where that isn't allowed (PolicyCheck).
+]]
+StoreConfig.Extras = {
+	LuckSpin = {
+		id = 3756746222, testId = -4, name = "LUCK SPIN", thanks = "Use it at the Wheel of Luck, in the back room of W Chews.",
+		picture = "rbxassetid://81528373953739", colour = rgb(250, 196, 40), deep = rgb(150, 84, 6),
+	},
+	QuestReset = {
+		id = 3756746231, testId = -5, name = "QUEST RESET", thanks = "Finished daily quests are new again. Press QUESTS, then TODAY.",
+		picture = "rbxassetid://92051820544301", colour = rgb(74, 176, 255), deep = rgb(22, 92, 206),
+	},
+} :: { [string]: Extra }
+
 -- Where the body a buyer of Titan Fuel swells up to waits (server Economy/TitanBody, client Meet/ShowMoves).
 StoreConfig.TitanBodies = "TitanBodies"
 
--- The attribute of anyone who bought anything at all: a gold name for everybody (client UI/GoldName).
+-- The attribute that says what coloured name a player has: "Gold" (PREMIUM) or "Rainbow" (PREMIUM PLUS), for everybody (user
+-- 2026-12-30; client UI/GoldName, server PassService.nameLook). Nothing else that is sold gives one.
 StoreConfig.GoldName = "GoldName"
 
 -- What the attribute on a player is called that says (for their own screens only) that they own `key`.
@@ -118,7 +138,7 @@ function StoreConfig.attribute(key: string): string
 end
 
 -- Whether it can be bought at all: made on Roblox, or the Studio test sale is on.
-function StoreConfig.onSale(item: Item): boolean
+function StoreConfig.onSale(item: { id: number }): boolean
 	return item.id ~= 0 or (RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true)
 end
 

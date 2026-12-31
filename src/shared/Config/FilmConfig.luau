@@ -40,8 +40,8 @@ FilmConfig.Gear = {
 	{ id = "Lava", label = "LAVA" },
 } :: { { id: string?, label: string } }
 
--- A filmed State meet: how many lifters, and what the others wear.
-FilmConfig.StateCounts = { 5, 10, 20 }
+-- A filmed State meet: how many lifters (40: a full server at once, 4 racks of 10; user 2026-12-30), and what the others wear.
+FilmConfig.StateCounts = { 5, 10, 20, 40 }
 FilmConfig.CrowdGear = { "Normal", "Mix", "Sets" }
 FilmConfig.CrowdSets = { "Senpu", "Wukong", "Ryo", "Brunhild", "Lava" }
 -- Their bodies, in turn: a few shapes shared by all, since each new shape takes the server a while to make.

@@ -57,6 +57,10 @@ CheerConfig.HelperSeconds = 2
 -- The zones' tag (invisible parts, StateArenaVenue), the attribute naming a zone's rack, and the one marking the lifters' zone (the
 -- whole meet area), where each picks which rack's lifter to cheer for (user 2026-11-08: "They can only cheer for one lifter").
 CheerConfig.ZoneTag = "CheerZone"
+-- The meet platforms' racks, and (on a player) the rack they picked to cheer for in the lifters' area: each platform is a sound zone
+-- of its own (client Meet/SoundZones, user 2026-12-30).
+CheerConfig.PlatformTag = "MeetPlatform"
+CheerConfig.CheeringForAttribute = "CheerRack"
 CheerConfig.ZoneRackAttribute = "RackIndex"
 CheerConfig.ZoneChoiceAttribute = "CheerChoice"
 

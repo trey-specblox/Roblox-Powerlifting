@@ -10,11 +10,13 @@
 			Today's jobs, for the talk, the marks over their heads and the quest list. Reads only.
 		TakeJob    client -> server (RemoteFunction)  (personId) -> { outcome, view? }
 			Takes the job that person has today. The server picks the job and checks the distance and the limits.
-		FinishJob  client -> server (RemoteFunction)  (personId) -> { outcome, view? }
+		FinishJob  client -> server (RemoteFunction)  (personId) -> { outcome, view?, gain? }
 			Get paid for `personId`'s finished job: at that person, or, for a delivery, at the one it is for.
 		JobNews    server -> one client (RemoteEvent)  (View)
 			The numbers moved (a job counts along, or is ready). Display only.
 ]]
+
+local GymQuestConfig = require(script.Parent.Parent:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
 
 local GymQuestRemotes = {}
 
@@ -26,8 +28,11 @@ GymQuestRemotes.NEWS = "JobNews"
 
 -- `state`: "Offer" (ask them), "Active", "Ready" (go and get paid), "Paid" (done for today), "Locked" (a set quest: the
 -- character's moves come first; `has` says which of them you own, by id).
-export type JobView = { job: number, progress: number, state: string, has: { [string]: boolean }? }
-export type View = { jobs: { [string]: JobView }, active: number, paid: number, resetIn: number }
+export type JobView = { job: number, progress: number, state: string, has: { [string]: boolean }?,
+	gain: GymQuestConfig.Gain? } -- what a daily job adds to this lifter now (server JobPay)
+-- `reset`: RESET DAILY QUESTS now (server QuestReset.state): "Open", "Waiting", "Nothing", "Used", or "Soon" (not on sale).
+export type View = { jobs: { [string]: JobView }, active: number, paid: number, resetIn: number, reset: string,
+	resetsWaiting: number } -- resets paid for and not used yet
 export type RemoteSet = { get: RemoteFunction, take: RemoteFunction, finish: RemoteFunction, news: RemoteEvent }
 
 local function child(folder: Instance, name: string, className: string): Instance

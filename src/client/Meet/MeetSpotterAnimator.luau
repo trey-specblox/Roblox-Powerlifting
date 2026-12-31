@@ -48,7 +48,7 @@ local Workspace = game:GetService("Workspace")
 local MeetSpotterAnimator = {}
 
 local TAG = "MeetSpotter"
-local COMPUTER_LIFTERS_FOLDER = "LocalMeetComputerLifters"
+local LIFTER_FOLDERS = { "LocalMeetComputerLifters", "FilmActors" } -- (FilmActors: the admin's film star lifts too)
 local MEET_LIFT_ATTRIBUTE = "MeetLift"
 local MEET_RACK_VALUE = "MeetRack"
 local MEET_BAR_HELD_ATTRIBUTE = "MeetBarHeld"
@@ -231,7 +231,11 @@ local function turn(rig: Rig, name: string, angle: number)
 	end
 	local rotation = CFrame.Angles(angle, 0, 0)
 	if joint.attachment and joint.attachmentRest then
-		joint.attachment.CFrame = joint.attachmentRest * rotation
+		-- (already there: left alone. Twelve spotters standing still cost 2 ms a frame, 2026-12-30)
+		local to = joint.attachmentRest * rotation
+		if not to:FuzzyEq(joint.attachment.CFrame, 0.0015) then
+			joint.attachment.CFrame = to
+		end
 	elseif joint.c0 and joint.joint:IsA("Motor6D") then
 		joint.joint.C0 = joint.c0 * rotation
 	end
@@ -350,9 +354,9 @@ local function liftersByRack(): { [Instance]: Model }
 	for _, player in ipairs(Players:GetPlayers()) do
 		add(player.Character)
 	end
-	local computers = Workspace:FindFirstChild(COMPUTER_LIFTERS_FOLDER)
-	if computers then
-		for _, body in ipairs(computers:GetChildren()) do
+	for _, name in ipairs(LIFTER_FOLDERS) do
+		local folder = Workspace:FindFirstChild(name)
+		for _, body in ipairs(if folder then folder:GetChildren() else {}) do
 			if body:IsA("Model") then
 				add(body)
 			end
@@ -501,9 +505,11 @@ local function groundAt(floor: CFrame, point: Vector2): number
 			table.insert(skip, player.Character)
 		end
 	end
-	local computers = Workspace:FindFirstChild(COMPUTER_LIFTERS_FOLDER)
-	if computers then
-		table.insert(skip, computers)
+	for _, name in ipairs(LIFTER_FOLDERS) do
+		local folder = Workspace:FindFirstChild(name)
+		if folder then
+			table.insert(skip, folder)
+		end
 	end
 	params.FilterDescendantsInstances = skip
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -619,8 +625,9 @@ local function apply(state: State, model: Model)
 		turn(rig, side .. "Shoulder", state.arms)
 	end
 	turn(rig, "Waist", -state.lean)
-	if state.root then
-		model:PivotTo(state.root)
+	local root = state.root
+	if root and not root:FuzzyEq(model:GetPivot(), 0.0015) then
+		model:PivotTo(root)
 	end
 end
 

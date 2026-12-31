@@ -432,6 +432,7 @@ function LocalMeetVenue.platformGear(parent: Instance, platformCentre: Vector3, 
 	-- No rack on a meet's deadlift (rackFor), so the bar lies in the platform's middle (StationLayout.deadliftZ).
 	local platformRack = gear:FindFirstChild("CompetitionRack")
 	if platformRack then
+		CollectionService:AddTag(platformRack, "MeetPlatform") -- (CheerConfig.PlatformTag: its own sound zone)
 		platformRack:SetAttribute("DeadliftAtCentre", true)
 	end
 	--[[

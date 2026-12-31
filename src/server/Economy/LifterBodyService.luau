@@ -1169,6 +1169,7 @@ function LifterBodyService.prepareMuscleFigure(figure: Model, build: string, bod
 	if muscle == nil or not swapBody(figure, build, figure.Name, muscle) then
 		return false
 	end
+	MuscleWear.markBare(figure) -- (before it is in the world: it was seen bare for a frame or two on arriving, 2026-12-30)
 	local singlet = if worn.Singlet then ShopConfig.find(worn.Singlet) else nil
 	local want: MuscleWear.Want = if singlet then singletWant(singlet)
 		else { cut = "singlet", main = plain, panel = plain, piping = plain:Lerp(Color3.new(1, 1, 1), 0.5) }
@@ -1177,13 +1178,21 @@ function LifterBodyService.prepareMuscleFigure(figure: Model, build: string, bod
 	-- (MuscleWear dresses only a figure in the world, and the caller puts it there next: with the fit already made the
 	--  dress ran before that and gave up, a computer lifter in no clothes at all, Studio 2026-12-15)
 	task.spawn(function()
-		local deadline = os.clock() + 30
+		-- (2026-12-30: it gave up when the figure was not in the world within 30 seconds, and tried only once. With 20 lifters
+		--  made at the same time some took longer, and those stood there with no clothes: user, "some npcs spawned with no
+		--  cloths". Now it waits as long as it takes, and tries again until the clothes are on)
+		local deadline = os.clock() + 600
 		while figure.Parent == nil and os.clock() < deadline do
 			task.wait(0.1)
 		end
-		if figure.Parent ~= nil then
-			LifterBodyService.dressFigure(figure, want)
+		for try = 1, 12 do
+			if figure.Parent == nil or LifterBodyService.dressFigure(figure, want)
+				or figure:FindFirstChild(ClothesConfig.FolderName) ~= nil then
+				return
+			end
+			task.wait(math.min(0.5 * try, 4))
 		end
+		warn("[LifterBodyService] could not dress " .. figure.Name)
 	end)
 	return true
 end

@@ -283,7 +283,7 @@ local STRENGTH: Page = {
 	entries = {
 		{
 			name = "COMPETITION NUMBER",
-			text = "How much you can lift right now, in kilos. Squat, bench and deadlift each have their own, called CN for short. It goes up with training, meets and coach jobs. It never drops from a miss.",
+			text = "How much you can lift right now, in kilos. Squat, bench and deadlift each have their own, called CN for short. It goes up with training, meets, coach jobs and jobs from gym people. It never drops from a miss.",
 			facts = { fact("EVERYONE STARTS", string.format("%d kg on each lift", StartingValuesConfig.Forecasted.Squat)) },
 			where = "STATS button",
 		},
@@ -733,7 +733,7 @@ local GEAR: Page = {
 			facts = {
 				fact("ACCESSORIES", "One at a time"),
 				fact("LEGENDARY ONES", "+15 technique on one lift"),
-				fact("RARE ONES", "Extra coins from every gym job (+3%)"),
+				fact("RARE ONES", "+3% stats from every gym job"),
 			},
 			where = "Inventory (" .. INVENTORY_KEY .. ")",
 			icon = BattlePassConfig.Icons.GearCrate,
@@ -894,11 +894,11 @@ local COACH_PAGE: Page = {
 		},
 		{
 			name = "JOBS FROM GYM PEOPLE",
-			text = "People in the gym need a hand. A yellow ! over someone means they have a job for you, a green ? means you are done: go there to get paid. Everyone has a new job every day.",
+			text = "People in the gym need a hand. A yellow ! over someone means they have a job for you, a green ? means you are done: go there to get paid. Every job raises one stat, and QUESTS shows which one and by how much. Everyone has a new job every day.",
 			facts = {
 				fact("AT ONE TIME", string.format("%d jobs", GymQuestConfig.MaxActive)),
 				fact("EVERY DAY", string.format("Up to %d jobs", GymQuestConfig.MaxPaidPerDay)),
-				fact("THEY PAY", "Coins, luck spins, boosts"),
+				fact("THEY PAY", "A lift's Competition Number, or one technique stat"),
 			},
 			where = "Ask them: Need a hand?",
 		},
@@ -1169,7 +1169,7 @@ local HELP: Page = {
 		},
 		{
 			name = "I NEED COINS",
-			text = "Meets pay the most, even if you come last, as long as you make one good lift in each. Ranks, daily rewards, playtime rewards and jobs from gym people pay too.",
+			text = "Meets pay the most, even if you come last, as long as you make one good lift in each. Ranks, daily rewards and playtime rewards pay too.",
 			facts = { fact("LOCAL MEET", finishPay("Local")), fact("REGIONAL MEET", finishPay("Regional")) },
 			icon = BattlePassConfig.Icons.Coins,
 		},

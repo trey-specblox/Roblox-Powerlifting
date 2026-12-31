@@ -64,8 +64,8 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 	if work == "Delivery" then
 		local from, job = GymJobs.deliveryFor(personId)
 		if from and job then
-			local outcome = GymJobs.finish(from)
-			say(if outcome == "Paid" then string.format("%s You got %s.", job.received or "Thank you!", GymQuestConfig.payOf(job))
+			local outcome, gain = GymJobs.finish(from)
+			say(if outcome == "Paid" then string.format("%s You got %s.", job.received or "Thank you!", GymQuestConfig.payOf(job, gain))
 				else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 		end
 		return
@@ -89,9 +89,9 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 		return
 	end
 	if work == "Ready" then
-		local outcome = GymJobs.finish(personId)
+		local outcome, gain = GymJobs.finish(personId)
 		-- (a set quest: this is the first time it is called by its name)
-		say(if outcome == "Paid" then string.format(if job.pieces then "%s It's yours: %s." else "%s You got %s.", job.done, job.gives or GymQuestConfig.payOf(job))
+		say(if outcome == "Paid" then string.format(if job.pieces then "%s It's yours: %s." else "%s You got %s.", job.done, job.gives or GymQuestConfig.payOf(job, gain))
 			else (REFUSED :: any)[outcome] or "Hold on, something went wrong. Ask me again.")
 	elseif work == "Active" then
 		local task_ = string.gsub(job.task, "^%w+: ", "") -- (a set quest's task starts with their name, for the list)
@@ -119,7 +119,7 @@ local function talkWork(personId: string, work: string, say: (string, boolean?) 
 			end
 		else
 			say(job.ask) -- (the pay is a line of its own: together they ran over to a page with one word)
-			say(string.format("I'll give you %s.", job.gives or GymQuestConfig.payOf(job)))
+			say(string.format(if entry.gain then "It gives you %s." else "I'll give you %s.", job.gives or GymQuestConfig.payOf(job, entry.gain)))
 			answer = ask({ { text = "I'm on it!", value = "Yes" }, { text = "Not now.", value = "No" } })
 		end
 		if answer ~= "Yes" then

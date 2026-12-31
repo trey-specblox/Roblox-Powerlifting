@@ -22,6 +22,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -39,7 +40,9 @@ local RareStrongmanConfig = require(Config:WaitForChild("RareStrongmanConfig"))
 local StarterGymConfig = require(Config:WaitForChild("StarterGymConfig"))
 local CoinConfig = require(Config:WaitForChild("CoinConfig"))
 
+local ExtraBuy = require(script.Parent:WaitForChild("ExtraBuy"))
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
 local QuestTracker = require(script.Parent:WaitForChild("QuestTracker"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
@@ -158,11 +161,14 @@ local function personOf(id: string): any
 end
 
 -- What a job gives, each with its picture.
-local function paysOf(job: GymQuestConfig.Job, earned: boolean?): { Pay }
+-- `gain`: what a daily job adds to this lifter now (nil once it is paid).
+local function paysOf(job: GymQuestConfig.Job, earned: boolean?, gain: GymQuestConfig.Gain?): { Pay }
 	local out: { Pay } = {}
 	local secret = job.title ~= nil and not earned
 	for _, grant in ipairs(job.pays) do
-		if grant.kind == "Coins" then
+		if grant.kind == "Number" or grant.kind == "Technique" then
+			table.insert(out, { text = string.upper((if gain then GymQuestConfig.gainNumber(gain) .. " " else "") .. GymQuestConfig.statName(gain or grant)) })
+		elseif grant.kind == "Coins" then
 			table.insert(out, { icon = BattlePassConfig.Icons.Coins, text = CoinConfig.format(grant.amount or 0) .. " COINS" })
 		elseif grant.kind == "Spins" then
 			table.insert(out, { icon = DailyRewardConfig.Icons.LuckWheel,
@@ -254,7 +260,8 @@ local function coachCards(): { Card }
 				need = view.needed, progress = view.goodLifts, unit = "",
 				state = if view.done then "Paid" elseif mine then "Active" else "Offer",
 				says = if view.done then "DONE TODAY" elseif mine then "IN PROGRESS" else "ASK " .. string.upper(firstName(coach.name)),
-				pays = { { text = string.format("+%d DAY OF %s TRAINING", QuestConfig.RewardTrainingDays, string.upper(lift)) } },
+				pays = { { text = if view.gainKg and view.gainKg > 0 and not view.done then string.format("+%.1f KG %s COMPETITION NUMBER", view.gainKg, string.upper(lift))
+					else string.format("%s COMPETITION NUMBER", string.upper(lift)) } },
 			})
 		end
 	end
@@ -284,7 +291,7 @@ local function jobCard(id: string, entry: any): Card?
 	end
 	return {
 		key = id, name = person.name, place = roomOf(id, person), task = taskWords(job.task), need = job.need,
-		progress = if state == "Paid" then job.need else entry.progress, unit = unitOf(job), state = state, says = says, pays = paysOf(job, state == "Paid"),
+		progress = if state == "Paid" then job.need else entry.progress, unit = unitOf(job), state = state, says = says, pays = paysOf(job, state == "Paid", entry.gain),
 	}
 end
 
@@ -356,7 +363,7 @@ local function signature(): string
 	local parts = {}
 	for _, list in ipairs({ coachCards(), jobCards(true), jobCards(false) }) do
 		for _, card in ipairs(list) do
-			table.insert(parts, card.key .. card.task .. card.state .. card.says)
+			table.insert(parts, card.key .. card.task .. card.state .. card.says .. (if card.pays[1] then card.pays[1].text else ""))
 		end
 	end
 	local view = GymJobs.view()
@@ -719,6 +726,67 @@ function QuestsMenu.start()
 		if PHONE then 26 else 18, 2)
 	side.TextXAlignment = Enum.TextXAlignment.Right
 
+	-- RESET DAILY QUESTS (user 2026-12-30: 250 Robux, once a day), under the TODAY page.
+	local RESET_W, RESET_SIZE = if PHONE then 430 else 340, if PHONE then 28 else 21
+	local resetPrice: string? = nil
+	local asking = false
+	local toldAt, told = 0, ""
+	local resetButton: TextButton
+	local resetWords = UIFancy.words(holder, "ResetWords", UDim2.new(0, RESET_W + 16, 1, 14), UDim2.fromOffset(if PHONE then 560 else 500, 52), if PHONE then 24 else 18, 2)
+	resetWords.TextXAlignment = Enum.TextXAlignment.Left
+	resetWords.TextWrapped = true
+	local function say(text: string)
+		told, toldAt = text, os.clock()
+	end
+	local drawReset: () -> ()
+	resetButton = UIStyle.button(holder, "Reset", "RESET DAILY QUESTS", UDim2.new(0, 0, 1, 14), UDim2.fromOffset(RESET_W, 52), "primary", function()
+		local view = GymJobs.view()
+		if asking or view == nil or (view.reset ~= "Open" and view.reset ~= "Waiting") then
+			return
+		end
+		asking = true
+		drawReset()
+		local why = ExtraBuy.ask("QuestReset", function(paid)
+			asking = false
+			say(if paid then "Roblox is sending it. One moment." else "")
+			drawReset()
+		end)
+		if why then
+			asking = false
+			if why ~= "" then
+				say(why)
+			end
+			drawReset()
+		end
+	end)
+	resetButton.TextSize = RESET_SIZE
+	local function finishedToday(): number
+		local count = 0
+		for _, card in ipairs(todayCards()) do
+			count += if card.state == "Paid" then 1 else 0
+		end
+		return count
+	end
+	drawReset = function()
+		local view = GymJobs.view()
+		local state = if view then view.reset else "Soon"
+		local mine = view ~= nil and view.resetsWaiting >= 1
+		local shown = page == "Today" and state ~= "Soon" and (resetPrice ~= nil or mine or state == "Used")
+		resetButton.Visible, resetWords.Visible = shown, shown
+		if not shown then
+			return
+		end
+		local open = state == "Open" or state == "Waiting"
+		resetButton.BackgroundColor3 = if open then C.yellow else C.muted
+		resetButton.Text = if asking then "..." elseif state == "Used" then "RESET USED TODAY" elseif mine then "USE YOUR QUEST RESET"
+			else "RESET DAILY QUESTS  " .. (resetPrice or "")
+		local count = finishedToday()
+		resetWords.Text = if told ~= "" and os.clock() - toldAt < 6 then told
+			elseif state == "Used" then "You can reset them again tomorrow."
+			elseif state == "Nothing" then (if mine then "Your reset is waiting. Finish a quest first." else "Finish a quest first. Once a day.")
+			else string.format("Do today's %s again. Once a day.", if count == 1 then "finished quest" else count .. " finished quests")
+	end
+
 	local redraw: () -> ()
 	local buttons, markTab = UIPhone.tabs(body, SIDE, if PHONE then 20 else 26, if PHONE then Vector2.new(250, 64) else Vector2.new(180, 50),
 		{ { id = "Mine", text = "MY QUESTS" }, { id = "Today", text = "TODAY" }, { id = "Sets", text = "GEAR SETS" } }, function(id: string)
@@ -737,6 +805,7 @@ function QuestsMenu.start()
 
 	local function sideText()
 		local view = GymJobs.view()
+		drawReset()
 		if view == nil then
 			side.Text = ""
 		elseif page == "Sets" then
@@ -813,6 +882,29 @@ function QuestsMenu.start()
 		refresh()
 	end)
 	QuestTracker.onChange(refresh)
+	task.spawn(ExtraBuy.price, "QuestReset", function(price: string?)
+		resetPrice = price
+		drawReset()
+	end)
+	task.spawn(ExtraBuy.onBought, "QuestReset", function(): boolean
+		asking = false
+		QuestTracker.refresh()
+		GymJobs.refresh()
+		if not holder.Visible then
+			return false
+		end
+		local view = GymJobs.view()
+		say(if view and view.reset == "Used" then "Your quests are new again!" else "Your reset is waiting for you here.")
+		local sound = make("Sound", { Name = "QuestReset", SoundId = PurchaseCard.Chime, Volume = 0.7, Parent = SoundService })
+		sound.Ended:Once(function()
+			sound:Destroy()
+		end)
+		sound:Play()
+		page = "Today"
+		redraw()
+		UIMotion.stagger(popList, 0.03)
+		return true
+	end)
 
 	UIScreen.adopt(gui, holder, { title = "QUESTS", accent = BLUE_TOP, personality = "clipboard", sound = "Clap", picture = false,
 		onOpen = function()

@@ -121,6 +121,8 @@ export type Handle = {
 	reached: number,
 	-- The setup animation while it plays (nil once the rep animation has taken over), and when the lifter is ready.
 	setupTrack: AnimationTrack?,
+	-- Ends the set-up now, wherever it is: on the lift's spot, the rep's pose on, the bar in the hands.
+	endSetup: (() -> ())?,
 	readyAt: number?,
 	-- When the setup takes the bar out of the J-cups (os.clock()).
 	barLeavesAt: number?,
@@ -475,6 +477,18 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		end
 	end
 	handle.setupTrack = setupTrack
+	local stood = false -- (at the lift's spot, the set-up playing)
+	handle.endSetup = function()
+		if not stood then
+			stood = true
+			character:PivotTo(frame)
+			if handle.track then
+				handle.track:Play(0, 0.001, 0)
+			end
+			readyRerack(handle)
+		end
+		handOver()
+	end
 	handle.readyAt = os.clock() + walkSeconds + setup.length
 	handle.barLeavesAt = os.clock() + walkSeconds + setup.barHeldAt
 	-- The bar stays where it rests (the J-cups, the floor) until the setup takes it.
@@ -489,6 +503,7 @@ function MeetLiftAnimation.begin(character: Model, rack: Model, lift: string): H
 		if not current() then
 			return
 		end
+		stood = true
 		-- The root part goes to the lift's spot and the setup starts in the same step: its first pose stands the body
 		-- where the walk ended. (No fade in: fading would slide the body between the two spots.)
 		character:PivotTo(frame)
@@ -585,6 +600,18 @@ function MeetLiftAnimation.unrack(handle: Handle?): number
 	return UNRACK_HOLD_SECONDS + WALKOUT_SECONDS + SETTLE_SECONDS
 end
 
+--[[
+	Waits for a set-up that runs behind (a busy server walks a lifter to the rack slower than planned: with 20 lifters the lift
+	was started while the set-up still played, so they did the squat with the bar left in the rack, user 2026-12-30), `most`
+	seconds at the longest; then it is ended. `gone` = the lifter is no longer lifting.
+]]
+function MeetLiftAnimation.settle(handle: Handle?, most: number, gone: () -> boolean)
+	local till = os.clock() + most
+	while handle and handle.setupTrack and os.clock() < till and not gone() do
+		task.wait()
+	end
+end
+
 -- Seconds until the bar comes out of the J-cups (its sound): later with a setup animation, now without one.
 function MeetLiftAnimation.unrackSoundIn(handle: Handle?): number
 	local at = handle and handle.barLeavesAt
@@ -603,6 +630,10 @@ function MeetLiftAnimation.phase(handle: Handle?, index: number, seconds: number
 		return
 	end
 	handle.reached = 0
+	-- (the set-up is over once the lift starts, however slow the server is: never a lift with the bar left in the rack)
+	if handle.setupTrack and handle.endSetup then
+		handle.endSetup()
+	end
 	if driven then
 		stage(handle, stretch[1], stretch[1], 0)
 	else

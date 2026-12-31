@@ -8,7 +8,7 @@
 	order. Everything starts ON; what is saved is only what a player turned OFF (PlayerProfileSchema `settings.off`, server
 	SettingsService). MUSIC is the note button's own choice (MusicConfig), the same one on both.
 
-	Each switch only changes what THIS player sees and hears (GOLD NAME is the exception: how others see their name). To add one: a row here, then ask PlayerSettings.isOff(id) or give
+	Each switch only changes what THIS player sees and hears (COLOURED NAME is the exception: how others see their name). To add one: a row here, then ask PlayerSettings.isOff(id) or give
 	its sounds to PlayerSettings.put(sound, id) (client World/PlayerSettings). An id is saved: never rename or reuse one.
 ]]
 
@@ -16,7 +16,8 @@ local SettingsConfig = {}
 
 -- `pass`: it does something only for who has that game pass (StoreConfig).
 -- `attribute`: the same for what an attribute on the player says they have.
-export type Setting = { id: string, name: string, text: string, pass: string?, attribute: string?, needs: string? }
+-- `hidden`: kept like the rest, but not on the page.
+export type Setting = { id: string, name: string, text: string, pass: string?, attribute: string?, needs: string?, hidden: boolean? }
 
 SettingsConfig.List = {
 	{ id = "Skip", name = "SKIP OPENINGS", text = "Crates and spins show what you won at once", pass = "SkipSpin", needs = "Comes with SKIP SPIN in the STORE" },
@@ -25,7 +26,9 @@ SettingsConfig.List = {
 	{ id = "Celebrations", name = "CELEBRATION SONGS", text = "Celebrations, fails, walk-outs and emotes" },
 	{ id = "Voices", name = "VOICES", text = "Coaches, the announcer and people in the gym" },
 	-- (the one switch other players see too: also on RANKS > TITLES, and on the card after buying)
-	{ id = "GoldName", name = "GOLD NAME", text = "Everybody sees your name in gold, over your head and in the chat", attribute = "GoldName", needs = "Comes with anything you buy in the STORE" },
+	{ id = "GoldName", name = "COLOURED NAME", text = "Everybody sees your gold or rainbow name", attribute = "GoldName", needs = "PREMIUM: gold. PREMIUM PLUS: rainbow" },
+	-- (gold or rainbow for who has both: only on RANKS > TITLES)
+	{ id = "RainbowName", name = "RAINBOW NAME", text = "Rainbow, and not gold", attribute = "GoldName", hidden = true },
 	{ id = "Crowd", name = "CROWD", text = "Cheers and chants. You always hear the referee" },
 } :: { Setting }
 

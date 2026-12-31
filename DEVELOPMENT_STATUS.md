@@ -13,6 +13,21 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+- **40 LIFTERS AT STATE, SOUND ZONES, CALMER FLAMES, CLOTHES THAT STAY ON (user, 2026-12-30). BUILT + STUDIO-TESTED (one player, PC and an emulated phone). LIVE since version 3095, committed.** GAME_DESIGN §62.
+  CLOTHES: a garment made while the game runs reaches each screen on its own and can be lost there. The server names every piece in the outfit's attribute `Pieces` (`ClothesConfig.PiecesAttribute`); `client/World/MuscleWearGate.luau` waits for all of them, and `keepLooking` reads one worn garment every 0.3 s for as long as the game runs (own clothes first). A lost one: dark cloth, then the server makes it anew.
+  BAR LEFT IN THE RACK: `StationPoseAnimator`, `MeetSpotterAnimator`, `MeetPanelParts` did not follow the folder `FilmActors`.
+  SPEED: new `server/Economy/FarBody.luau` (one skinned mesh per dressed person) and `client/World/FarBodies.luau` (when it is shown, how many in full); new `client/World/AuraPace.luau` (how much flame each wearer gets, and how it moves).
+  SOUND: new `client/Meet/SoundZones.luau`; platforms carry the tag `MeetPlatform`; `MeetCheering` sets `CheerRack`.
+  MEASURED (this PC, 40 lifters all in anime sets, the whole State floor in the picture): 31 frames a second before, 53 after (965 to 556 draws, 3.7 to 1.9 million triangles). 20 mixed: 58. An emulated phone at a phone's picture quality: 58, nothing longer than 37 ms. While 40 people are being dressed at once (about 4 minutes) it is slower in Studio, where the server runs on the same PC.
+  ALSO FIXED ON THE WAY: the State stands' walkway, facing the floor, showed only dark concrete (hidden camera wall `UpperFront_` in `StateArenaVenue`). `FarBodies` hides only what the light body stands for (the staff's drawn head is a piece of its own, `HeadShape`).
+  SERVER SIZE: 40 players on Roblox (read with Open Cloud, `serverSize`, 2026-12-30; the user chose 40). Studio's `Players.MaxPlayers` shows 60: ignore it.
+  NOT tested: a real phone, 40 real players on one server, a cheering zone with a real character, Local and Nationals halls for the sound zones, any sound by ear.
+
+- **DAILY JOBS PAY STATS, LUCK SPIN 50 ROBUX, RESET DAILY QUESTS 250 ROBUX, GOLD / RAINBOW NAMES (user, 2026-12-30). BUILT + STUDIO-TESTED (one player, PC and an emulated phone). LIVE since version 3095, committed.** GAME_DESIGN §40.6, §40.7, §48, §61.
+  Jobs: `server/PlayerData/JobPay.luau`, `GymQuestConfig` (`number`, `technique`, `RawPerDay`, `offer` splits the day evenly). Products: `StoreConfig.Extras`, `server/Economy/ExtraService.luau`, `client/UI/ExtraBuy.luau`, `server/PlayerData/QuestReset.luau`. ON ROBLOX: LUCK SPIN = 3756746222 (50), RESET DAILY QUESTS = 3756746231 (250), both on sale, no icon of their own yet. Save version 52 (`purchases.spins`, `purchases.questResets`).
+  Names: `PassService.nameLook` sets the attribute GoldName to "Gold" or "Rainbow"; `client/UI/GoldName.luau`; the hidden setting RainbowName.
+  TESTED: an old save (51 to 52, and 40 to 52) made in code, all 33 jobs, the same receipt twice, a reset with nothing done, once a day, a restricted player, a real delivery job, a bought spin used on the wheel, each name colour reaching the server. NOT tested: a real purchase, a coloured name seen by a second player, the chat's colours, a real old save.
+
 - **BUYING SAYS WHAT YOU GOT AND WHERE, GOLD NAME ON/OFF, SLOW FADES, NO SCENE FOR THE SMALL PASSES (user, 2026-12-30: "these three do not need a cutscene ... have the sound fade go slower ... '3 moves, + quest, gold name' is too broad ... where do we equipt gold name ... better audio for the premium other than the boring stupid cheering"). BUILT + STUDIO-TESTED (one player). LIVE in version 3077 (user: "use it", 2026-12-30), committed and pushed with this entry.** GAME_DESIGN §61.
   New `client/UI/PurchaseCard.luau`: `open(got)` after a scene (`PremiumOffer.moment`), `note(...)` for SKIP SPIN / SECOND PAN / STRONGMAN ALERT. Buttons go to `EmoteWheel.open(page, id)`, `QuestsMenu.openSets()`, `InventoryMenu.openOn("CRATES")`, `HudBar.press("Pass")`; arrows by `TutorialGuide.showPath`. Both wait for any open menu to shut.
   Gold name: setting `GoldName` in `SettingsConfig` (saved in `settings.off`, so no new save version), `GoldName.owns / has / wear`; NAME COLOUR in `RanksMenu`.

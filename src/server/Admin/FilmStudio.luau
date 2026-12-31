@@ -19,7 +19,7 @@
 
 	The actors are figures of the game's, so whoever films can fly round them with the free camera (client Admin/AdminFreecam) and
 	has nothing to play. NOTHING IS SAVED OR PAID: no real player lifts, and no save is touched.
-	PERFORMANCE: a few actors cost what a few lifters at a meet do. A full State (20 lifters) is heavy: for filming on a good PC.
+	PERFORMANCE: a few actors cost what a few lifters at a meet do. A full State (up to 40 lifters) is heavy: for filming on a good PC.
 ]]
 
 local Players = game:GetService("Players")

@@ -244,6 +244,8 @@ MeetWalkView.start()
 -- The meet's sounds: referee claps, the bar, the lights and the crowd (GAME_DESIGN §37.5).
 local MeetSoundController = require(MeetFolder:WaitForChild("MeetSoundController"))
 task.spawn(MeetSoundController.start)
+local SoundZones = require(MeetFolder:WaitForChild("SoundZones"))
+task.spawn(SoundZones.start)
 
 -- The bar's sound in each gym training rep, on the animation. Audio only.
 local StationRepSounds = require(TrainingFolder:WaitForChild("StationRepSounds"))

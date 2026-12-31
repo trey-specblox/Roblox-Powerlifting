@@ -9,6 +9,7 @@
 		BuyStore      client -> server  (key: string) -> outcome   the server checks it and opens Roblox's own buying window
 		ShowPurchase  client -> server  (key: string) -> seconds    plays the scene of what was just bought on their own body (PurchaseShow)
 		StoreChanged  server -> client  (view, bought: string?)    after a purchase (`bought` = its key), or when it changed
+		ExtraBought   server -> client  (key: string)   a luck spin or a quest reset (StoreConfig.Extras) is theirs. BuyStore takes these keys too
 ]]
 
 local StoreRemotes = {}
@@ -17,9 +18,10 @@ StoreRemotes.FOLDER_NAME = "StoreRemotes"
 
 -- Each item's state: "Open" (can be bought), "Owned", "Have" (a pack whose three moves they already won) or "Soon".
 export type View = { [string]: string }
-export type RemoteSet = { get: RemoteFunction, buy: RemoteFunction, show: RemoteFunction, changed: RemoteEvent }
+export type RemoteSet = { get: RemoteFunction, buy: RemoteFunction, show: RemoteFunction, changed: RemoteEvent, extra: RemoteEvent }
 
-local SPEC = { get = { "GetStore", "RemoteFunction" }, buy = { "BuyStore", "RemoteFunction" }, show = { "ShowPurchase", "RemoteFunction" }, changed = { "StoreChanged", "RemoteEvent" } }
+local SPEC = { get = { "GetStore", "RemoteFunction" }, buy = { "BuyStore", "RemoteFunction" }, show = { "ShowPurchase", "RemoteFunction" }, changed = { "StoreChanged", "RemoteEvent" },
+	extra = { "ExtraBought", "RemoteEvent" } }
 
 function StoreRemotes.createOnServer(replicatedStorage: Instance): RemoteSet
 	local folder = replicatedStorage:FindFirstChild(StoreRemotes.FOLDER_NAME)

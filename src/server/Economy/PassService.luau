@@ -112,12 +112,22 @@ local function giveKept(player: Player, pass: Pass): boolean
 	return new
 end
 
+-- Their coloured name: gold with PREMIUM, rainbow with PREMIUM PLUS. Once bought it is theirs for good, not for one season: the save
+-- counts the premiums they bought (`purchases`).
+function PassService.nameLook(player: Player)
+	local data = PlayerDataService.getData(player) :: any
+	local bought = data and data.purchases
+	local function has(kind: string, count: any): boolean
+		return player:GetAttribute(StoreConfig.attribute(kind)) == true or (typeof(count) == "number" and count >= 1)
+	end
+	player:SetAttribute(StoreConfig.GoldName, if has("PremiumPlus", bought and bought.plus) then "Rainbow"
+		elseif has("Premium", bought and bought.premium) then "Gold" else nil)
+end
+
 local function tell(player: Player, key: string, owned: boolean, boughtNow: boolean)
 	if player.Parent == Players then
 		player:SetAttribute(StoreConfig.attribute(key), if owned then true else nil)
-		if owned then
-			player:SetAttribute(StoreConfig.GoldName, true)
-		end
+		PassService.nameLook(player)
 		if boughtNow and passes[key] then
 			GearService.announceLegendary(player, passes[key].name, "Bought")
 		end

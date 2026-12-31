@@ -9,7 +9,7 @@
 		GetLuck      client -> server (RemoteFunction)  -> LuckView?
 			Your multiplier and its time left, whether today's free spin is unused, spins waiting, tries left.
 		Spin         client -> server (RemoteFunction)  -> { outcome, wedge?, multiplier?, free?, view? }
-			Spin the wheel (the free daily spin first, else a won spin). The SERVER rolls the wedge; the client only
+			Spin the wheel (the free daily spin first, else a won spin, else a bought one). The SERVER rolls the wedge; the client only
 			turns the wheel to it. "Spun", "NoSpins", "TooFar" (not in the back room), "Busy", "Rejected".
 		GameStart    client -> server (RemoteFunction)  (game: string) -> { outcome, start?, swaps?, view? }
 			Start one of the cow's games (today: "Shuffle"): uses one of the day's tries. The server decides where the
@@ -40,6 +40,8 @@ export type LuckView = {
 	freeSpin: boolean,
 	spins: number,
 	triesLeft: number,
+	-- One more spin for Robux (server ExtraService.luckState): "Open", "NotHere", "Checking" or "Soon".
+	buy: string?,
 }
 export type RemoteSet = { get: RemoteFunction, spin: RemoteFunction, gameStart: RemoteFunction, gameFinish: RemoteFunction }
 
