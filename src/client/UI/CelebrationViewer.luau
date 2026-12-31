@@ -116,10 +116,10 @@ type Item = {
 local function whose(id: string?): string
 	for _, person in ipairs(GymPeopleConfig.People) do
 		if person.id == id then
-			return string.upper(person.name) .. "'S, " .. (if person.away then "NOT IN THE GYM YET" else "WON AT HYPE MAN")
+			return string.upper(person.name) .. "'S, " .. (if person.away then "NOT IN THE GYM YET" else "WON AT RUSS SWOLE")
 		end
 	end
-	return "WON AT HYPE MAN"
+	return "WON AT RUSS SWOLE"
 end
 
 -- Each list in rarity order (the config's own order within each).

@@ -17,6 +17,10 @@
 	bodies passing through MuscleBody's cache can never push it out.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local MuscleBody = require(script.Parent:WaitForChild("MuscleBody"))
 local MuscleGear = require(script.Parent:WaitForChild("MuscleGear"))
 
@@ -203,6 +207,7 @@ function MuscleOutfit.wear(figure: Model, name: string, rest: { [string]: CFrame
 		return false
 	end
 	part.Name = name .. "Outfit"
+	part:SetAttribute(ClothesConfig.WholeOutfitAttribute, true)
 	if not MuscleGear.attach(figure, part, centre, rest, "LowerTorso", joints) then
 		part:Destroy()
 		return false
@@ -222,6 +227,9 @@ function MuscleOutfit.wear(figure: Model, name: string, rest: { [string]: CFrame
 			bodyPart.CastShadow = false
 		end
 	end
+	-- (every screen looks whether it has got them, like everybody else: client MuscleWearGate. Until 2026-12-31 nobody looked at
+	--  the judges, and a phone that had not got their suits showed heads and hands over their chairs)
+	CollectionService:AddTag(figure, ClothesConfig.FigureTag)
 	return true
 end
 

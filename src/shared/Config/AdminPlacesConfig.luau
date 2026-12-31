@@ -40,7 +40,7 @@ for _, place in ipairs({
 	{ id = "CoachSquat", name = "Squat coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Squat" } },
 	{ id = "CoachBench", name = "Bench coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Bench" } },
 	{ id = "CoachDeadlift", name = "Deadlift coach", where = "Upstairs", path = { "QuestCoaches", "QuestCoach_Deadlift" } },
-	{ id = "HypeMan", name = "Hype Man", where = "Spins for moves", path = { "StarterGym", "Props", "TrainingZone", "CelebrationNpc" } },
+	{ id = "HypeMan", name = "Russ Swole", where = "Spins for moves", path = { "StarterGym", "Props", "TrainingZone", "CelebrationNpc" } },
 	{ id = "MockMeet", name = "Mock Meet", where = "Check-in, upstairs", path = { "StarterGym", "Props", "MockMeet", "CheckInPoint" } },
 } :: { Place }) do
 	table.insert(places, place)

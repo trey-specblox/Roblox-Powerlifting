@@ -4,20 +4,20 @@
 	Server / Admin
 
 	The admin panel's BUY TEST page (user 2026-12-30: "add a robux buy test to the admin panel so i can test buying stuff, i gotta
-	be able to test them in studio"). STUDIO ONLY, and only while Studio saves nothing: outside Studio every call is refused, and no real save is ever touched.
+	be able to test them in studio", and later that day: "make it where i can do a buy test in live game, just dont let my data be
+	saved at all"). In Studio and in the live game. The first press puts the admin on a PRACTICE COPY of their save
+	(PlayerDataService.startPractice): from then until they leave, nothing they do is saved. Nobody else notices anything.
 
-		fresh(player)             turns the test sale on (workspace StudioTestSale) and makes them own nothing, so the STORE, the PASS
-		                          and the strongman's bag sell everything the way a player sees it, for TEST BUY instead of Robux
+		fresh(player)             turns the test sale on (for them alone) and makes them own nothing, so the STORE, the PASS and
+		                          the strongman's bag sell everything the way a player sees it, for TEST BUY instead of Robux
 		run(player, { id, value })  id = a key below, value "Buy" (taken away first, then bought like a real one) or "Take"
-		view(player)              what they own now, or nil outside Studio
+		view(player)              what they own now
 
 	The owner owns every pass of their own game on Roblox, so without this nothing can ever be bought by them. A test purchase goes
 	through the same code as a paid one (PassService for the passes, ReceiptService for Titan Fuel); only Roblox's window is left out.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
@@ -30,16 +30,9 @@ local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperatio
 
 local AdminBuy = {}
 
--- Why it can't be done here, or nil. (With "Studio access to API services" on, Studio uses the REAL saves: then it is refused too.)
-local function whyNot(player: Player): string?
-	if not RunService:IsStudio() then
-		return "Only in Studio."
-	elseif not PlayerDataService.nothingIsSaved() then
-		return "Studio is using your real save, so test buying is off. Turn off Studio access to API services in the game's settings."
-	elseif PlayerDataService.getData(player) == nil then
-		return "Your save hasn't loaded."
-	end
-	return nil
+-- Puts them on the practice copy (once). Why it can't be done, or nil.
+local function begin(player: Player): string?
+	return if PlayerDataService.startPractice(player) then nil else "Your save hasn't loaded."
 end
 
 local TITAN = "TitanFuel"
@@ -49,8 +42,8 @@ local function economy(name: string): any
 	return require(ServerRoot:WaitForChild("Economy"):WaitForChild(name) :: any)
 end
 
-local function isOn(): boolean
-	return Workspace:GetAttribute("StudioTestSale") == true
+local function isOn(player: Player): boolean
+	return StoreConfig.testing(player)
 end
 
 local function nameOf(key: any): string?
@@ -122,7 +115,7 @@ local function show(player: Player)
 end
 
 local function takeAll(player: Player)
-	Workspace:SetAttribute("StudioTestSale", true)
+	player:SetAttribute(StoreConfig.TestSale, true)
 	for _, item in ipairs(StoreConfig.Items) do
 		take(player, item.key)
 	end
@@ -132,30 +125,31 @@ local function takeAll(player: Player)
 	end
 end
 
-function AdminBuy.view(player: Player): { [string]: boolean }?
-	return if RunService:IsStudio() then owned(player) else nil
+function AdminBuy.view(player: Player): { [string]: boolean }
+	return owned(player)
 end
 
 function AdminBuy.fresh(player: Player, _value: any): (boolean, string)
-	local problem = whyNot(player)
+	local problem = begin(player)
 	if problem then
 		return false, problem
 	end
 	takeAll(player)
 	show(player)
-	return true, "You own nothing now. Everything is for sale as TEST BUY."
+	return true, "You own nothing now. Everything is TEST BUY, and nothing is saved until you join again."
 end
 
 function AdminBuy.run(player: Player, value: any): (boolean, string)
 	local key = if typeof(value) == "table" then value.id else nil
 	local name = nameOf(key)
-	local problem = whyNot(player)
-	if problem then
-		return false, problem
-	elseif name == nil then
+	if name == nil then
 		return false, "That isn't for sale."
 	end
-	if isOn() then
+	local problem = begin(player)
+	if problem then
+		return false, problem
+	end
+	if isOn(player) then
 		take(player, key)
 	else
 		takeAll(player)
@@ -171,7 +165,7 @@ function AdminBuy.run(player: Player, value: any): (boolean, string)
 	elseif not economy("PassService").prompt(player, key) then
 		return false, name .. " couldn't be bought."
 	end
-	return true, name .. " bought. No Robux used."
+	return true, name .. " bought. No Robux used, nothing saved."
 end
 
 return AdminBuy

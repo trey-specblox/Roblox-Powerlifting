@@ -161,6 +161,21 @@ function RankNameTags.start()
 		return
 	end
 	started = true
+	-- (this player's own name is never over their own head: with a scene's camera on them it hung there, user 2026-12-30, in the tutorial)
+	local me = Players.LocalPlayer
+	local function noName(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 20)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			humanoid:GetPropertyChangedSignal("DisplayDistanceType"):Connect(function()
+				humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end)
+		end
+	end
+	me.CharacterAdded:Connect(noName)
+	if me.Character then
+		task.spawn(noName, me.Character)
+	end
 	Players.PlayerAdded:Connect(add)
 	Players.PlayerRemoving:Connect(remove)
 	for _, player in ipairs(Players:GetPlayers()) do

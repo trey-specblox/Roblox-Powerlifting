@@ -52,7 +52,7 @@ TutorialConfig.Steps = {
 	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
 		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
 	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
-		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT HYPE MAN", funnel = "Finished a job" },
+		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT RUSS SWOLE", funnel = "Finished a job" },
 	-- (where every question is answered from now on: he stands in his office and opens his Index)
 	{ id = "Office", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
 		giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
@@ -281,6 +281,11 @@ TutorialConfig.ButtonsFrom = {
 } :: { [string]: string }
 TutorialConfig.RackAttribute = "TutorialRack"
 TutorialConfig.DreamAttribute = "TutorialDream"
+-- REPLAY TUTORIAL (the settings page, user 2026-12-30: "Players can replay the tutorial if they didnt finish it But dont let them
+-- get rewards over and over again"): on the Player while they play it again, how far they had got before. Each gift is paid once
+-- ever (the save's `tutorial.best`), so a replay pays only what they never reached; a step that is only about a gift they have had
+-- (the free crate, the free meal) is passed over.
+TutorialConfig.AgainAttribute = "TutorialAgain"
 TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go now)
 
 -- What a client may tell the server (one RemoteEvent). Stats and Chef (their lesson read to its end) are known on the client
@@ -288,7 +293,7 @@ TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go no
 TutorialConfig.RemoteName = "TutorialRequest"
 -- (which crate the free one is: GearStatsConfig.Crates)
 TutorialConfig.CrateId = "Belt"
-TutorialConfig.Requests = { Skip = "Skip", OpenedStats = "OpenedStats", MetChef = "MetChef", AskedOwner = "AskedOwner", DreamNext = "DreamNext", DreamSkip = "DreamSkip" }
+TutorialConfig.Requests = { Skip = "Skip", OpenedStats = "OpenedStats", MetChef = "MetChef", AskedOwner = "AskedOwner", DreamNext = "DreamNext", DreamSkip = "DreamSkip", Replay = "Replay" }
 
 -- The hall's middle door: they are sent to the free rack nearest to it.
 TutorialConfig.Door = Vector3.new(0, 0, -4.4)
@@ -340,7 +345,7 @@ TutorialConfig.Words = {
 	JobReady = "JOB DONE! GO BACK FOR YOUR PAY",
 	Again_ = "AGAIN?",
 	Next = "NEXT",
-	CelebrationHead = "CELEBRATIONS: WIN MORE FROM HYPE MAN",
+	CelebrationHead = "CELEBRATIONS: WIN MORE FROM RUSS SWOLE",
 	GiftHead = "FROM THE GYM OWNER",
 	Skip = "SKIP",
 }
@@ -350,10 +355,13 @@ TutorialConfig.Words = {
 -- `Day`: the first day's card; what is left of its gifts is gone for good. `Dream`: the dream, which costs no gift: they wait
 -- after it, and it says so.
 TutorialConfig.SkipWarning = {
-	Day = { head = "WAIT! YOU'LL LOSE ALL THIS!", text = "You get this for finishing your first day. Skip, and it's gone for good!",
+	Day = { head = "WAIT! YOU'LL LOSE ALL THIS!", text = "You get this for finishing your first day. Skip, and you get none of it! (REPLAY TUTORIAL is in the SETTINGS.)",
 		stay = "KEEP GOING", skip = "SKIP ANYWAY" },
 	Dream = { head = "SKIP THE DREAM?", text = "This is where you learn all three lifts! Your free rewards are still waiting after it:",
 		stay = "KEEP LIFTING", skip = "SKIP DREAM" },
+	-- (a replay, with every gift had already)
+	Again = { head = "STOP THE TUTORIAL?", text = "You can play it again any time from the SETTINGS.", stay = "KEEP GOING", skip = "STOP" },
+	AgainDream = { head = "SKIP THE DREAM?", text = "The rest of the tutorial starts right after it.", stay = "KEEP LIFTING", skip = "SKIP DREAM" },
 	-- What each reward is for, under its number.
 	Coins = "FOR CRATES, FOOD AND NEW LOOKS",
 	Crate = "A BETTER BELT MAKES LIFTS EASIER",
@@ -399,14 +407,24 @@ function TutorialConfig.indexOf(id: string?): number?
 	return nil
 end
 
+-- Whether the gift of step `index` is theirs already, for somebody who had got as far as step `best` (nil: their first time).
+function TutorialConfig.isPaid(index: number, best: number?): boolean
+	local step = TutorialConfig.Steps[index]
+	if best == nil or step == nil then
+		return false
+	end
+	-- (a step that only tells of the next one's gift counts as that one: the chef)
+	return if step.giftAt == "Done" then index < best elseif step.giftAt == "Start" then index <= best else index + 1 <= best
+end
+
 -- Everything the Gym Owner still gives from step `id` on, added up. (A gift given as its step begins is theirs already.)
-function TutorialConfig.giftsLeft(id: string?): Gift
+function TutorialConfig.giftsLeft(id: string?, best: number?): Gift
 	local now = TutorialConfig.indexOf(id)
 	local coins, spins, steak, meal, crate = 0, 0, 0, 0, false
 	for index = now or math.huge, #TutorialConfig.Steps do
 		local step = TutorialConfig.Steps[index]
 		local gift = step.gift
-		if gift and not (index == now and step.giftAt == "Start") then
+		if gift and not (index == now and step.giftAt == "Start") and not TutorialConfig.isPaid(index, best) then
 			coins += gift.coins or 0
 			spins += gift.spins or 0
 			steak += gift.steak or 0

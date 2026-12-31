@@ -80,7 +80,7 @@ local function viewOf(player: Player): GymQuestRemotes.View?
 		jobs[id] = entry
 	end
 	local reset = QuestReset.state(data, now)
-	if reset == "Open" and not StoreConfig.onSale(StoreConfig.Extras.QuestReset) then
+	if reset == "Open" and not StoreConfig.onSale(StoreConfig.Extras.QuestReset, player) then
 		reset = "Soon"
 	end
 	return { jobs = jobs, active = active, paid = paid, resetIn = DAY - now % DAY, reset = reset,

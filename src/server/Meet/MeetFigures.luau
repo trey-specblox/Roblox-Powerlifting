@@ -483,6 +483,38 @@ export type Look = { top: Color3?, trousers: Color3?, tag: string?, build: strin
 	the chest. Call it again after giving a figure a hat. The Caller's tag is sized in studs and is left alone.
 ]]
 local TAG_GAP = 0.45 -- studs of air between the top of the figure and the tag
+-- The slanted black name with a white edge.
+local function nameLabel(billboard: BillboardGui, text: string, size: UDim2)
+	local tag = Instance.new("TextLabel")
+	tag.Name = "Name"
+	tag.AnchorPoint = Vector2.new(0.5, 1)
+	tag.Position = UDim2.fromScale(0.5, 1)
+	tag.Size = size
+	tag.Rotation = -4
+	tag.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
+	tag.Text = text
+	tag.TextColor3 = WHITE
+	tag.TextScaled = true
+	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
+	tag.Parent = billboard
+	local tagEdge = Instance.new("UIStroke")
+	tagEdge.Color = StyledScreen.Colours.white
+	tagEdge.Thickness = 2
+	tagEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	tagEdge.Parent = tag
+end
+-- The same name over somebody who has nothing to say (Economy/RussSwole). Call it while they stand still, arms down.
+function MeetFigures.giveNameTag(figure: Model, text: string, width: number, studs: number)
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "PersonTag"
+	billboard.Size = UDim2.fromOffset(width + 10, 30)
+	billboard.LightInfluence = 0
+	billboard.MaxDistance = studs
+	billboard.Adornee = figure:FindFirstChild("Head") :: BasePart?
+	billboard.Parent = figure
+	nameLabel(billboard, text, UDim2.fromOffset(width, 22))
+	MeetFigures.seatTag(figure)
+end
 function MeetFigures.seatTag(figure: Model)
 	local head = figure:FindFirstChild("Head")
 	if head == nil or not head:IsA("BasePart") then
@@ -523,7 +555,7 @@ local function headwearModel(assetId: number): Model?
 end
 
 -- Welds every piece of the coach's headwear model to his head, where it sat round the model's head marker.
-local function wearHeadwear(figure: Model, head: BasePart,
+function MeetFigures.wearHeadwear(figure: Model, head: BasePart,
 	headwear: { assetId: number, colours: { [string]: Color3 }, fittedHeadScale: number? }, headScale: number?)
 	if headwear.assetId == 0 then
 		return
@@ -611,17 +643,18 @@ end
 	hair, hats, and things on the face, comma lists of ids; a face picture, else the smile); `prepare` puts it on its body and dresses it (before it is in the world). It stands on `at` facing `forward`, or
 	sits there on a seat `seatTop` high with its hands on its thighs. No tag, no clipboard. Nil when it cannot be made.
 ]]
-export type PersonLooks = { hair: string?, hats: string?, onFace: string?, face: string?, fit: { [string]: PieceFit }? }
-export type PieceFit = { move: Vector3, size: Vector3 }
+export type PersonLooks = { hair: string?, hats: string?, onFace: string?, onNeck: string?, face: string?, fit: { [string]: PieceFit }? }
+export type PieceFit = { move: Vector3, size: Vector3, tilt: number? }
 
 -- Catalog pieces are made for many heads: glasses hang low, a beard stands off the cheeks (user 2026-12-23: "his mustache
 -- is over his glasses"). `fit` sets one right, by its mesh id: `size` times its own size, then moved by `move` in the
--- head's directions (up is +Y, into the face is +Z), by the mark it is held on, so it stays held as the head moves.
+-- head's directions (up is +Y, into the face is +Z), by the mark it is held on, so it stays held as the head moves; `tilt`
+-- leans it (degrees, its lower edge toward the back). A chain (`onNeck`) the same way, in the chest's directions.
 -- Only once the figure is in the world: there its Humanoid sets every piece back to its OriginalSize for the head's
 -- scale (measured in Studio 2026-12-23), so that value is changed too.
 local function fitPieces(figure: Model, fit: { [string]: PieceFit })
-	local head = figure:FindFirstChild("Head")
-	if head == nil then
+	local head, chest = figure:FindFirstChild("Head"), figure:FindFirstChild("UpperTorso")
+	if head == nil or chest == nil then
 		return
 	end
 	local left = table.clone(fit)
@@ -631,7 +664,7 @@ local function fitPieces(figure: Model, fit: { [string]: PieceFit })
 		local want = if meshId then fit[meshId] else nil
 		if handle and handle:IsA("MeshPart") and meshId and want then
 			for _, mark in ipairs(handle:GetChildren()) do
-				local theirs = head:FindFirstChild(mark.Name)
+				local theirs = head:FindFirstChild(mark.Name) or chest:FindFirstChild(mark.Name)
 				if mark:IsA("Attachment") and theirs and theirs:IsA("Attachment") then
 					local original = handle:FindFirstChild("OriginalSize")
 					if original and original:IsA("Vector3Value") then
@@ -639,7 +672,7 @@ local function fitPieces(figure: Model, fit: { [string]: PieceFit })
 					end
 					handle.Size *= want.size
 					mark.CFrame = CFrame.new(mark.Position * want.size) * mark.CFrame.Rotation
-						* CFrame.new(-theirs.CFrame:VectorToObjectSpace(want.move))
+						* CFrame.Angles(math.rad(want.tilt or 0), 0, 0) * CFrame.new(-theirs.CFrame:VectorToObjectSpace(want.move))
 					left[meshId] = nil
 					break
 				end
@@ -660,6 +693,7 @@ function MeetFigures.person(parent: Instance, name: string, skin: Color3, looks:
 	description.HairAccessory = looks.hair or ""
 	description.HatAccessory = looks.hats or ""
 	description.FaceAccessory = looks.onFace or ""
+	description.NeckAccessory = looks.onNeck or ""
 	local ok, result = pcall(function()
 		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 	end)
@@ -678,9 +712,20 @@ function MeetFigures.person(parent: Instance, name: string, skin: Color3, looks:
 			piece:Destroy()
 		end
 	end
+	-- (the body builder takes off all that isn't worn on the head: a chain waits outside meanwhile)
+	local chains: { Accessory } = {}
+	for _, piece in ipairs(figure:GetChildren()) do
+		if looks.onNeck and piece:IsA("Accessory") and piece.AccessoryType == Enum.AccessoryType.Neck then
+			piece.Parent = nil
+			table.insert(chains, piece)
+		end
+	end
 	if humanoid == nil or root == nil or not prepare(figure) then
 		figure:Destroy()
 		return nil
+	end
+	for _, piece in ipairs(chains) do
+		humanoid:AddAccessory(piece)
 	end
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local head = figure:FindFirstChild("Head")
@@ -716,7 +761,7 @@ function MeetFigures.coachHead(figure: Model, coachLook: CoachLookConfig.Look)
 	end
 	classicHead(figure, head, "rbxassetid://" .. coachLook.face)
 	if coachLook.headwear then
-		wearHeadwear(figure, head, coachLook.headwear, coachLook.headScale)
+		MeetFigures.wearHeadwear(figure, head, coachLook.headwear, coachLook.headScale)
 	end
 	if coachLook.raise == nil then
 		return
@@ -871,23 +916,7 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 		-- (user 2026-11-28: the caller's "DONE!" showed over the podium cutscene) every screen's film look hides it.
 		CollectionService:AddTag(billboard, "CallerBubble")
 	end
-	local tag = Instance.new("TextLabel")
-	tag.Name = "Name"
-	tag.AnchorPoint = Vector2.new(0.5, 1)
-	tag.Position = UDim2.fromScale(0.5, 1)
-	tag.Size = if kind == "Caller" then UDim2.fromScale(0.3, 0.2) else UDim2.fromOffset(if kind == "Referee" then 110 else 90, 22)
-	tag.Rotation = -4
-	tag.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
-	tag.Text = outfit.tag
-	tag.TextColor3 = WHITE
-	tag.TextScaled = true
-	tag.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
-	tag.Parent = billboard
-	local tagEdge = Instance.new("UIStroke")
-	tagEdge.Color = StyledScreen.Colours.white
-	tagEdge.Thickness = 2
-	tagEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	tagEdge.Parent = tag
+	nameLabel(billboard, outfit.tag, if kind == "Caller" then UDim2.fromScale(0.3, 0.2) else UDim2.fromOffset(if kind == "Referee" then 110 else 90, 22))
 	-- The speech bubble in the game's style: a white slab with an ink edge, a yellow accent bar down its
 	-- left side and a tail pointing at the figure.
 	local bubble = Instance.new("Frame")

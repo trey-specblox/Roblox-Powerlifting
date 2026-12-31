@@ -51,7 +51,7 @@ function ReceiptService.sell(productId: number, product: Product)
 	end
 end
 
--- One receipt. Also called by BattlePassService's Studio-only test sale.
+-- One receipt. Also called for the admin's BUY TEST.
 function ReceiptService.process(receipt: { PlayerId: number, ProductId: number, PurchaseId: string }): Enum.ProductPurchaseDecision
 	local later = Enum.ProductPurchaseDecision.NotProcessedYet
 	local product = products[receipt.ProductId]
@@ -62,6 +62,10 @@ function ReceiptService.process(receipt: { PlayerId: number, ProductId: number, 
 	end
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	if player == nil or PlayerDataService.waitForData(player, WAIT_FOR_SAVE_SECONDS) == nil then
+		return later
+	end
+	-- (paid with real Robux while they practise on a copy: given on their next visit. Test purchases have ids below 0.)
+	if PlayerDataService.isPractising(player) and receipt.ProductId > 0 then
 		return later
 	end
 	local inTheSave, givenNow = false, false

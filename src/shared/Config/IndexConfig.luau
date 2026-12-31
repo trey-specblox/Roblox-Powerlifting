@@ -653,7 +653,7 @@ local GEAR: Page = {
 		},
 		{
 			name = FERRY_SET.name,
-			text = "Halden Reed rows the ferry at night, and he is looking for somebody to hand it on to. He won't say what comes with it. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			text = "Halden Reed rows the ferry at night, and he is looking for somebody to hand it on to. He won't say what comes with it. Win his walk-out, celebration and fail at Russ Swole, then ask him.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Halden.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -665,7 +665,7 @@ local GEAR: Page = {
 		},
 		{
 			name = DRUM_SET.name,
-			text = "Rorik Drumm says a quiet lift is a wasted lift. He keeps a case nobody has seen inside, and it opens one lock at a time. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			text = "Rorik Drumm says a quiet lift is a wasted lift. He keeps a case nobody has seen inside, and it opens one lock at a time. Win his walk-out, celebration and fail at Russ Swole, then ask him.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Rorik.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -677,7 +677,7 @@ local GEAR: Page = {
 		},
 		{
 			name = ECLIPSE_SET.name,
-			text = "Ryo Tachi gave up everything he had for one perfect swing. He won't say what was left of him after. Win his walk-out, celebration and fail at Hype Man, then ask him. It is the hardest line of quests in the gym.",
+			text = "Ryo Tachi gave up everything he had for one perfect swing. He won't say what was left of him after. Win his walk-out, celebration and fail at Russ Swole, then ask him. It is the hardest line of quests in the gym.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Ryo.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -690,7 +690,7 @@ local GEAR: Page = {
 		},
 		{
 			name = GALE_SET.name,
-			text = "Haruki Senpu trains with two copies of himself, and one of them keeps quitting. He says anybody can learn it if they don't stop. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			text = "Haruki Senpu trains with two copies of himself, and one of them keeps quitting. He says anybody can learn it if they don't stop. Win his walk-out, celebration and fail at Russ Swole, then ask him.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Senpu.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -703,7 +703,7 @@ local GEAR: Page = {
 		},
 		{
 			name = KING_SET.name,
-			text = "Sun Wukong eats on a cloud in W Chews and gets bored easily. He says he once stole a king's things for a joke and they fit him. Win his walk-out, celebration and fail at Hype Man, then ask him.",
+			text = "Sun Wukong eats on a cloud in W Chews and gets bored easily. He says he once stole a king's things for a joke and they fit him. Win his walk-out, celebration and fail at Russ Swole, then ask him.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Wukong.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -716,7 +716,7 @@ local GEAR: Page = {
 		},
 		{
 			name = QUEEN_SET.name,
-			text = "Brunhild was a queen in an old poem, and nobody could win her who had not beaten her in three contests. She is still waiting. Win her walk-out, celebration and fail at Hype Man, then ask her.",
+			text = "Brunhild was a queen in an old poem, and nobody could win her who had not beaten her in three contests. She is still waiting. Win her walk-out, celebration and fail at Russ Swole, then ask her.",
 			facts = {
 				fact("QUESTS", string.format("%d", #GymQuestConfig.Lines.Brunhild.steps)),
 				fact("EACH PIECE", string.format("+%s technique, only suits and bench shirts give more", shown(GearStatsConfig.QuestGear.technique))),
@@ -1051,7 +1051,7 @@ local GYM: Page = {
 			where = "Ground floor",
 		},
 		{
-			name = "HYPE MAN",
+			name = "RUSS SWOLE",
 			text = "Pay him to spin for new moves: walk-outs, celebrations, fails and emotes. You keep what you win. Land on one you already have and you get some coins back. The Legendary ones belong to people in the gym: win all three of someone's and their quests open.",
 			facts = {
 				fact("ONE SPIN", coins(CelebrationConfig.Spin.price)),

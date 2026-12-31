@@ -139,6 +139,7 @@ local Once = {
 	ProgressionConfig = require(ConfigFolder:WaitForChild("ProgressionConfig")),
 	CheerConfig = require(ConfigFolder:WaitForChild("CheerConfig")),
 	EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig")),
+	AdminAccounts = require(script.Parent.Parent:WaitForChild("Admin"):WaitForChild("AdminAccounts")),
 	QuestService = require(PlayerDataFolder:WaitForChild("QuestService")),
 	GymQuestConfig = require(ConfigFolder:WaitForChild("GymQuestConfig")),
 	BattlePassService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("BattlePassService")),
@@ -343,6 +344,8 @@ type Hall = {
 	nationals: boolean,
 	-- A room zone's meet is being started in this hall (LocalMeetService.startZoneMeet).
 	starting: boolean?,
+	-- The admin who starts this State meet for themselves (adminStartSolo): one lifter is enough, and they need not have qualified.
+	soloFor: Player?,
 	-- The meet about to start here is a new player's first one (GAME_DESIGN §52): alone with their coach.
 	firstMeet: boolean?,
 }
@@ -430,6 +433,9 @@ local function closesSeconds(hall: Hall?): number
 end
 
 local function minimumLifters(hall: Hall?): number
+	if hall and hall.soloFor then
+		return 1
+	end
 	if hall and hall.state then
 		return if RunService:IsStudio() then StateArenaConfig.StudioMinimumLifters else StateArenaConfig.MinimumLifters
 	end
@@ -583,6 +589,11 @@ end
 local function stateLadder(player: Player): (boolean, string?)
 	if RunService:IsStudio() and Workspace:GetAttribute("StudioStateNeedsQualifying") ~= true then
 		return true, nil
+	end
+	for _, hall in ipairs(halls) do
+		if hall.soloFor == player then
+			return true, nil
+		end
 	end
 	local data = PlayerDataService.getData(player)
 	local classKey = data and ProfileOperations.getActiveClassKey(data)
@@ -999,7 +1010,10 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	-- with a bonus for a perfect meet (every attempt a good lift).
 	local perfect = goodLiftCount(lifter) == #MeetConfig.LiftOrder * MeetConfig.AttemptsPerLift
 	-- A meet with one real player: the finishing points only (§37.2).
-	local ladderPoints = if current.rewards and totalKg then MeetLevelConfig.ladderPointsFor(current.level, place, perfect)
+	-- (The owner's own account earns no qualifying and no champion badge: Admin/AdminAccounts.)
+	local official = not Once.AdminAccounts.isUnofficial(player.UserId)
+	local ladderPoints = if not official then 0
+		elseif current.rewards and totalKg then MeetLevelConfig.ladderPointsFor(current.level, place, perfect)
 		elseif current.solo and totalKg then MeetLevelConfig.ladderPointsFor(current.level, nil, false)
 		else 0
 	if current.solo then
@@ -1009,7 +1023,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	-- A win that counts (1st place among the real lifters, in a meet that pays in full) earns the level's Roblox badge,
 	-- and at State the numbered State Champion badge for this season (GAME_DESIGN §36.4).
 	local wonIt = current.rewards and totalKg ~= nil and place == 1
-	local championSeason = if wonIt and current.level == "State" then MeetLevelConfig.seasonFor(nowUnix) else nil
+	local championSeason = if official and wonIt and current.level == "State" then MeetLevelConfig.seasonFor(nowUnix) else nil
 	local badgeOutcome: ProfileOperations.ChampionBadgeOutcome? = nil
 	-- A top-3 place at a State meet that pays in full is a placing toward Nationals, but never for more than half the
 	-- lifters in the meet (GAME_DESIGN §36.4 "The Nationals spot", MeetLevelConfig.Nationals).
@@ -1019,7 +1033,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 			fieldSize += 1
 		end
 	end
-	local stateTop3 = current.rewards and current.level == "State" and totalKg ~= nil and place ~= nil
+	local stateTop3 = official and current.rewards and current.level == "State" and totalKg ~= nil and place ~= nil
 		and place <= MeetLevelConfig.Nationals.TopPlaces
 	local nationalsCounts = stateTop3 and (place :: number) <= MeetLevelConfig.nationalsPlaces(fieldSize)
 	local nationalsOutcome: ProfileOperations.NationalsOutcome? = nil
@@ -1028,7 +1042,7 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	local ladder: ProfileOperations.LadderView? = nil
 	-- A National Champion (1st in their class at Nationals, GAME_DESIGN §39) earns that class's Worlds spot.
 	local worldsOutcome: ProfileOperations.WorldsOutcome? = nil
-	local earnsWorlds = wonIt and current.level == "Nationals"
+	local earnsWorlds = official and wonIt and current.level == "Nationals"
 	-- RANKS AND TITLES (GAME_DESIGN §41): every real meet finished with a total (computer lifters too, never the Mock
 	-- Meet) scores the total in GL points for the lifter's rank, and checks the feat titles.
 	local rankMeet: ProfileOperations.RankMeet? = nil
@@ -2537,7 +2551,7 @@ local function announceAttempt(current: Meet, lifter: Lifter, lift: string, kg: 
 			claims.Total = total
 		end
 	end
-	local chasing = GymRecords.wouldBreak(lifter.classLabel, claims)
+	local chasing = if Once.AdminAccounts.isUnofficial(player.UserId) then {} else GymRecords.wouldBreak(lifter.classLabel, claims)
 	if #chasing == 0 then
 		return
 	end
@@ -2936,7 +2950,7 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 	local liftOff = lifter.liftOffRound == true
 	if not liftOff then
 		table.insert(lifter.lifts[lift].history, { weightKg = weightKg, result = result })
-		if player then
+		if player and not current.film then
 			Once.GameFunnels.lifted(player, current.level, lift, attemptNumber, good, failedPart)
 		end
 	end
@@ -4658,8 +4672,8 @@ local function finishMeet(current: Meet)
 		local placing = current.places[lifter.key]
 		local player = lifter.player
 		local saved: { string } = {}
-		if not lifter.withdrawn and player and (current :: any).testSkipped then
-			table.insert(saved, "ADMIN TEST SKIP: NOTHING SAVED")
+		if not lifter.withdrawn and player and ((current :: any).testSkipped or current.film) then
+			table.insert(saved, if current.film then "CINEMATIC: NOTHING SAVED" else "ADMIN TEST SKIP: NOTHING SAVED")
 		elseif not lifter.withdrawn and player then
 			saved = saveLifter(current, lifter, result.total, result.best, current.rewardPlaces[lifter.key])
 			if player.Parent then
@@ -5114,7 +5128,9 @@ local function runMeet(current: Meet)
 			stopWarmUps(player)
 			LiftAttemptService.setFreeAttemptsBlocked(player, true)
 			-- (the funnels on Roblox's Creator Dashboard)
-			Once.GameFunnels.meetStarted(player, current.level)
+			if not current.film then
+				Once.GameFunnels.meetStarted(player, current.level)
+			end
 			-- Now in this meet's hall. Held still from here until the meet ends or they withdraw (user 2026-11-04), so
 			-- they can't fall while the hall loads around them.
 			local visit = visits[player]
@@ -5409,6 +5425,49 @@ local function bringToMeet(hall: Hall)
 	end
 end
 
+-- A real player's record in a meet, from what the weigh-in says. (On `Once`: this file is at Luau's 200-local limit.)
+function Once.realLifter(hall: Hall, player: Player, weigh: any, lifts: { [string]: LiftRecord }, platform: LocalMeetVenue.Platform, seat: any,
+	order: number): Lifter
+	return {
+		hall = hall,
+		player = player,
+		key = player.UserId,
+		cpu = nil,
+		body = nil,
+		name = player.DisplayName,
+		platform = platform,
+		-- (STUDIO TEST ONLY: the workspace attribute "StudioStateSeatIndex" sits the first lifter on that seat of the
+		-- rack, e.g. one of the back row's.)
+		seat = seat,
+		order = order,
+		bodyweightKg = weigh.bodyweightKg,
+		classLabel = weigh.classLabel,
+		competitionNumber = weigh.competitionNumber,
+		lifts = lifts,
+		withdrawn = false,
+		choice = nil,
+		chosenKg = nil,
+		defaultKg = nil,
+		readyPressed = false,
+		roundDone = false,
+		lights = nil,
+		currentLift = nil,
+		bestTotalKg = weigh.bestTotalKg,
+		localWins = weigh.localWins,
+		stateQualified = weigh.stateQualified,
+		nationalsPlacings = weigh.nationals.placings,
+		nationalsQualified = weigh.nationals.qualified,
+		nationalsNews = nil,
+		titles = weigh.titles,
+		championBadges = weigh.championBadges,
+		gymRecords = {},
+		boardLines = nil,
+		boardMood = nil,
+		liftsStarted = 0,
+		coinsEarned = 0,
+	}
+end
+
 -- At a hall's timetable start: holds its meet if enough signed-up lifters are ready.
 local function tryStartMeet(hall: Hall)
 	local v = hall.venue
@@ -5503,47 +5562,11 @@ local function tryStartMeet(hall: Hall)
 		local platformIndex = if hall.state then (index - 1) % stateRacks + 1 else index
 		local platform = v.platforms[platformIndex]
 		local seats = platform.seats
-		local lifter: Lifter = {
-			hall = hall,
-			player = player,
-			key = player.UserId,
-			cpu = nil,
-			body = nil,
-			name = player.DisplayName,
-			platform = platform,
-			-- (STUDIO TEST ONLY: the workspace attribute "StudioStateSeatIndex" sits the first lifter on that seat of the
-			-- rack, e.g. one of the back row's.)
-			seat = if seats then seats[(if index == 1 and RunService:IsStudio()
-				and typeof(Workspace:GetAttribute("StudioStateSeatIndex")) == "number"
-				then Workspace:GetAttribute("StudioStateSeatIndex") :: number
-				else (index - 1) // math.max(stateRacks, 1) + 1)] else nil,
-			order = index,
-			bodyweightKg = weigh.bodyweightKg,
-			classLabel = weigh.classLabel,
-			competitionNumber = weigh.competitionNumber,
-			lifts = lifts,
-			withdrawn = false,
-			choice = nil,
-			chosenKg = nil,
-			defaultKg = nil,
-			readyPressed = false,
-			roundDone = false,
-			lights = nil,
-			currentLift = nil,
-			bestTotalKg = weigh.bestTotalKg,
-			localWins = weigh.localWins,
-			stateQualified = weigh.stateQualified,
-			nationalsPlacings = weigh.nationals.placings,
-			nationalsQualified = weigh.nationals.qualified,
-			nationalsNews = nil,
-			titles = weigh.titles,
-			championBadges = weigh.championBadges,
-			gymRecords = {},
-			boardLines = nil,
-			boardMood = nil,
-			liftsStarted = 0,
-			coinsEarned = 0,
-		}
+		local seat = if seats then seats[(if index == 1 and RunService:IsStudio()
+			and typeof(Workspace:GetAttribute("StudioStateSeatIndex")) == "number"
+			then Workspace:GetAttribute("StudioStateSeatIndex") :: number
+			else (index - 1) // math.max(stateRacks, 1) + 1)] else nil
+		local lifter = Once.realLifter(hall, player, weigh, lifts, platform, seat, index)
 		table.insert(current.lifters, lifter)
 		current.byPlayer[player] = lifter
 	end
@@ -6138,7 +6161,7 @@ end
 	started, and why not.
 ]]
 function LocalMeetService.startNationalsMeet(entries: { { player: Player, classKey: string } },
-	onFinished: (places: { [number]: number? }) -> ()): (boolean, string?)
+	onFinished: (places: { [number]: number? }) -> (), alone: boolean?): (boolean, string?)
 	local hall = nationalsHall
 	if hall == nil then
 		return false, "the Nationals hall isn't built"
@@ -6167,7 +6190,8 @@ function LocalMeetService.startNationalsMeet(entries: { { player: Player, classK
 		end
 	end
 	-- (as the gathering decides it: Studio 1; the admins' test Nationals while not Live, TestMeetMinimumLifters)
-	local minimum = if RunService:IsStudio() then 1
+	-- (`alone`: the admin's own Nationals, NationalsService.adminStartSolo)
+	local minimum = if RunService:IsStudio() or alone then 1
 		elseif NationalsConfig.Live then NationalsConfig.MeetMinimumLifters
 		else NationalsConfig.TestMeetMinimumLifters
 	if #ready < minimum then
@@ -6402,15 +6426,18 @@ end
 --[[
 	A FILMED STATE MEET (the admin panel's CINEMATIC page, Admin/FilmStudio; user 2026-12-29: "fill up state with npc lifters or
 	something just for content"): the State arena full of computer lifters, one of them the `star`, for the admin to walk about and
-	film. NO REAL PLAYER LIFTS IN IT, so it saves and pays nothing. Only while no State meet runs and nobody else has signed up.
+	film. IT SAVES AND PAYS NOTHING, also when the admin lifts in it (options.me). Only while no State meet runs and nobody else has signed up.
 
 		plans    the lifters, the first one the star (their bodies may be made beforehand: Plan.body)
 		options  lift    only this lift ("Squat", "Bench", "Deadlift"), nil = all three
 		         result  "Pass" / "Fail" every time, nil = as computer lifters do
 		         only    just the star lifts, everybody else watches from the benches
+		         me      the admin lifts too, as the star: chooses the weights, walks out and plays the lifts (user 2026-12-30: "you
+		                 dont have it in cinema mode that i can play in the cinema fake state")
 	Returns whether it starts and what to tell the admin. SERVER-ONLY: AdminService checks the admin list first.
 ]]
-function LocalMeetService.canFilm(player: Player): (boolean, string)
+-- `withOthers`: other players may have signed up (adminStartSolo: they just lift too).
+function LocalMeetService.canFilm(player: Player, withOthers: boolean?): (boolean, string)
 	local hall: Hall? = nil
 	for _, one in ipairs(halls) do
 		if one.state and not one.nationals then
@@ -6423,19 +6450,30 @@ function LocalMeetService.canFilm(player: Player): (boolean, string)
 	if hall.meet or hall.starting then
 		return false, "A State meet is already running. Stop it or wait for it to end."
 	end
+	if activeLifter(player) then
+		return false, "You are lifting in a meet. Leave it first."
+	end
 	for _, other in ipairs(hall.signUps) do
-		if other ~= player then
+		if other ~= player and not withOthers then
 			return false, "Other players have signed up for State. Film in a private server or in Studio."
 		end
 	end
 	return true, ""
 end
 
-function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Plan }, options: { lift: string?, result: string?, only: boolean? }): (boolean, string)
+function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Plan }, options: { lift: string?, result: string?, only: boolean?, me: boolean? }): (boolean, string)
 	local able, why = LocalMeetService.canFilm(player)
 	if not able then
 		return false, why
 	end
+	local weigh: any, problemNow: string? = nil, nil
+	if options.me then
+		weigh, problemNow = weighIn(player)
+		if weigh == nil then
+			return false, "You can't lift now: " .. (problemNow or "unknown problem") .. "."
+		end
+	end
+	local extra = if options.me then 1 else 0
 	local hall: any, arena = nil, stateArena :: StateArenaVenue.Venue
 	for _, one in ipairs(halls) do
 		if one.state and not one.nationals then
@@ -6456,8 +6494,9 @@ function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Pla
 			return false, problem or "You can't leave what you're doing yet."
 		end
 	end
-	local racks = math.clamp(math.ceil(#plans / StateArenaConfig.LiftersPerRack), 1, StateArenaConfig.MaxRacks)
-	local problem = arena.setFloor(racks, math.ceil(#plans / racks))
+	local lifting = #plans + extra
+	local racks = math.clamp(math.ceil(lifting / StateArenaConfig.LiftersPerRack), 1, StateArenaConfig.MaxRacks)
+	local problem = arena.setFloor(racks, math.ceil(lifting / racks))
 	if problem then
 		arena.setFloor(0, 0)
 		hall.starting = nil
@@ -6467,7 +6506,18 @@ function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Pla
 		solo = false, rewardPlaces = {}, places = {}, level = "State", liftOff = {},
 		film = { lift = options.lift, result = options.result, only = options.only } }
 	local v = hall.venue
-	for index, plan in ipairs(plans) do
+	if options.me then
+		local lifts: { [string]: LiftRecord } = {}
+		for _, lift in ipairs(MeetConfig.LiftOrder) do
+			lifts[lift] = { history = {}, passed = 0 }
+		end
+		local platform = v.platforms[1]
+		local me = Once.realLifter(hall, player, weigh, lifts, platform, if platform.seats then platform.seats[1] else nil, 1)
+		table.insert(current.lifters, me)
+		current.byPlayer[player] = me
+	end
+	for at, plan in ipairs(plans) do
+		local index = at + extra
 		local lifts: { [string]: LiftRecord } = {}
 		for _, lift in ipairs(MeetConfig.LiftOrder) do
 			lifts[lift] = { history = {}, passed = 0 }
@@ -6486,14 +6536,14 @@ function LocalMeetService.startFilm(player: Player, plans: { ComputerLifters.Pla
 	;(current.film :: any).star = current.lifters[1]
 	-- (you, the admin, back behind the barricades if you stood on the floor)
 	local body = bodyOf(player)
-	if body and arena.inMeetArea(body.root.Position) then
+	if body and not options.me and arena.inMeetArea(body.root.Position) then
 		standAt(player, LocalMeetVenue.lobbySpotFor(v, 1), false)
 	end
 	hall.meet = current
 	hall.starting = nil
 	log("%s films a State meet: %d computer lifters on %d racks", player.Name, #plans, racks)
 	task.spawn(runMeet, current)
-	return true, string.format("State is on with %d lifters. Nothing in it is saved.", #plans)
+	return true, string.format("State is on with %d lifters%s. Nothing in it is saved.", lifting, if options.me then ", you too" else "")
 end
 
 -- Ends a filmed State meet: with its medals when all three lifts have been done by somebody, else straight away.
@@ -6530,6 +6580,34 @@ function LocalMeetService.adminStartNow(hallIndex: any): (boolean, string)
 	hall.nextStartAt = now()
 	log("%s started early by the admin panel, %d signed up", name, count)
 	return true, string.format("%s starts now with %d signed up.", name, count)
+end
+
+--[[
+	The admin panel's STATE, JUST ME (user 2026-12-30: "if i want to start state or nationals i can start it solo or whatever i want"):
+	the State meet starts now with `player` in it, qualified or not and however few signed up (anybody who has signed up lifts too).
+	A real State meet otherwise. SERVER-ONLY: AdminService checks the admin list first.
+]]
+function LocalMeetService.adminStartSolo(player: Player): (boolean, string)
+	local able, why = LocalMeetService.canFilm(player, true)
+	if not able then
+		return false, why
+	end
+	local weigh, problem = weighIn(player)
+	if weigh == nil then
+		return false, "You can't lift now: " .. (problem or "unknown problem") .. "."
+	end
+	for _, hall in ipairs(halls) do
+		if hall.state and not hall.nationals then
+			removeSignUp(player)
+			table.insert(hall.signUps, player)
+			hall.soloFor = player
+			hall.nextStartAt = now()
+			log("%s starts State for themselves", player.Name)
+			broadcastLobby()
+			return true, "State starts now, just for you."
+		end
+	end
+	return false, "The State arena isn't open in this server."
 end
 
 --[[
@@ -6886,6 +6964,7 @@ function LocalMeetService.start()
 				-- (A State meet in progress has no next start yet: the wait starts when it finishes.)
 				if now() >= hall.nextStartAt and not (hall.state and hall.meet) then
 					tryStartMeet(hall)
+					hall.soloFor = nil
 					-- Its next meet's sign-ups open now, with its level (a meet that did not start does not keep its level).
 					hall.nextStartAt = startAfter(now(), hall)
 					rollLevel(hall)

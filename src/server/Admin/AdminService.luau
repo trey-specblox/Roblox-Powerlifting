@@ -7,7 +7,7 @@
 	other stuff"; testing on a phone means joining the real game). It works in the live game
 	and changes REAL saves, so:
 
-		- only the accounts in ADMIN_USER_IDS may use it, checked on every call. This list
+		- only the accounts in AdminAccounts may use it, checked on every call. This list
 		  is on the server, where no client can read or change it
 		- a client sends which button, never a coin amount: amounts come from AdminConfig. A
 		  typed stat is clamped to AdminConfig.StatLimits
@@ -63,16 +63,13 @@ local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Meet
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local AdminSpawner = require(script.Parent:WaitForChild("AdminSpawner"))
 local AdminSets = require(script.Parent:WaitForChild("AdminSets"))
+local AdminAccounts = require(script.Parent:WaitForChild("AdminAccounts"))
 local AdminBuy = require(script.Parent:WaitForChild("AdminBuy"))
 local FilmStudio = require(script.Parent:WaitForChild("FilmStudio"))
 local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local BodyRefreshService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
 
 local AdminService = {}
-
-local ADMIN_USER_IDS: { [number]: boolean } = {
-	[127085964] = true, -- treylicious1
-}
 
 local MIN_SECONDS_BETWEEN_ACTIONS = 0.2
 
@@ -91,7 +88,7 @@ local function isAdmin(player: Player): boolean
 	if RunService:IsStudio() and player.UserId <= 0 then
 		return true
 	end
-	return ADMIN_USER_IDS[player.UserId] == true
+	return AdminAccounts.isListed(player.UserId)
 end
 
 -- Whether `player` is on the admin list (for systems open only to admins while being tested live, e.g. Nationals).
@@ -100,8 +97,9 @@ AdminService.isAdmin = isAdmin
 -- START NATIONALS NOW's work, handed over by NationalsService when it starts (it requires this module, so this one can't
 -- require it back). Returns whether it starts and what to tell the admin.
 local nationalsStarter: (() -> (boolean, string))? = nil
-function AdminService.setNationalsStarter(starter: () -> (boolean, string))
-	nationalsStarter = starter
+local nationalsAlone: ((player: Player) -> (boolean, string))? = nil
+function AdminService.setNationalsStarter(starter: () -> (boolean, string), alone: (player: Player) -> (boolean, string))
+	nationalsStarter, nationalsAlone = starter, alone
 end
 -- SPAWN STRONGMAN's work (GAME_DESIGN §45), handed over by RareStrongman when it starts (it requires this module).
 local strongmanSpawner: (() -> (boolean, string))? = nil
@@ -259,6 +257,15 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 	StartMeet = function(_player: Player, value: any): (boolean, string)
 		return LocalMeetService.adminStartNow(value)
 	end,
+	-- LIFT ALONE (user 2026-12-30): State or Nationals for the admin alone, no qualifying and no minimum.
+	StartAlone = function(player: Player, value: any): (boolean, string)
+		if value == "State" then
+			return LocalMeetService.adminStartSolo(player)
+		elseif value == "Nationals" and nationalsAlone then
+			return nationalsAlone(player)
+		end
+		return false, "That isn't running in this server."
+	end,
 	-- START NATIONALS NOW (GAME_DESIGN §39): NationalsService hands over how (setNationalsStarter), as it requires this module.
 	StartNationals = function(_player: Player, _value: any): (boolean, string)
 		if nationalsStarter == nil then
@@ -385,7 +392,7 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 		local ok, message = PlayerDataService.adminRefillDaily(target)
 		return ok, target.Name .. ": " .. message
 	end,
-	-- REPLAY TUTORIAL (2026-12-26, for testing): the player's first day from the start (its coins are paid again).
+	-- REPLAY TUTORIAL (2026-12-26, for testing): the player's first day from the start (each gift is paid once ever).
 	ReplayTutorial = function(_player: Player, value: any): (boolean, string)
 		local target, problem = targetOf(value)
 		if target == nil then

@@ -80,6 +80,7 @@ local TUNNEL = V(0, 1500, 0)
 local TUNNEL_LONG = 300
 local BAR = 0.085 -- (the film bars: this much of the screen, top and bottom)
 local LIGHT_COLOUR = Color3.fromRGB(255, 176, 84)
+local FRESH = Color3.fromRGB(255, 190, 62) -- (the forged piece's fire until it is yours)
 
 -- The surge: how many of its one mesh, how far apart, and where he stops it (along LavaForgeConfig.Run).
 local SURGES, SURGE_GAP = 17, 30
@@ -319,7 +320,8 @@ local SHOTS: { { from: number, view: (t: number, seen: Seen) -> (Vector3, Vector
 		local u = (t - T.Reveal) / (T.Give - T.Reveal)
 		local turn = rad(26 - 46 * (u * (1.35 - 0.35 * u)))
 		local way = seen.giant:VectorToWorldSpace(V(math.sin(turn), 0, -math.cos(turn)))
-		return seen.piece + way * (13.5 - 1.8 * u) + V(0, 2.6 - 1.7 * u, 0), seen.piece, 42, 0
+		-- (a little from above, closing in: the hands it lies on, and who holds it, are always in the picture)
+		return seen.piece + way * (20 - 3.2 * u) + V(0, 3.6 - 1.8 * u, 0), seen.piece + V(0, 0.6, 0), 42, 0
 	end },
 	{ from = T.Give, view = function(t: number, seen: Seen)
 		local gone = math.max(0, seen.hero.Z)
@@ -530,11 +532,14 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 		local giant = SceneFigure.copy(giantFrom, S, folder, GIANT_HEAD)
 		local giantRoot = SceneFigure.rootHeight(giant)
 		giant.root.CFrame = place * CFrame.new(0, 400, 0)
+		local giantLooks: { any } = {} -- (what he wears himself: it goes dark behind the new piece)
 		for _, part in ipairs(giant.model:GetDescendants()) do
 			if part:IsA("BasePart") and CollectionService:HasTag(part, GearSkinConfig.Tag) then
 				local look = part:FindFirstChildOfClass("SurfaceAppearance")
 				if look then
 					look.EmissiveStrength = 1.5
+					table.insert(giantLooks, look)
+					CollectionService:RemoveTag(part, GearSkinConfig.Tag) -- (GearGlow lets it breathe: here the scene lights it)
 				end
 			end
 		end
@@ -565,6 +570,10 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 		forged.WorldPivot = CFrame.new()
 		local widest = 0.1
 		local looks: { any } = {}
+		-- (fresh from the forge: solid gold at first, then a thin gold edge until it is yours. He wears the same lava, and the new
+		-- piece was lost in front of his own, user 2026-12-30: "its too anti clamatic". The lava's picture is red whatever its tint)
+		local fresh: Highlight = make("Highlight", { Name = "Fresh", Adornee = forged, DepthMode = Enum.HighlightDepthMode.Occluded, FillColor = FRESH,
+			OutlineColor = Color3.fromRGB(255, 226, 130), FillTransparency = 1, OutlineTransparency = 1, Parent = forged })
 		for _, part in ipairs(parts) do
 			widest = math.max(widest, (part :: BasePart).Size.X, (part :: BasePart).Size.Y)
 			local look = part:FindFirstChildOfClass("SurfaceAppearance")
@@ -572,7 +581,21 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 				table.insert(looks, look)
 			end
 		end
-		local forgedSize = math.min(1, (if slot == "Singlet" then 6.8 else 8.5) / widest) -- (a whole singlet at his size would hide him)
+		-- (never so big that it hides him or his hands: no wider than 5.6 studs, 8.5 the flat belt, and no taller than 4, the singlet 6.4)
+		local tallest = (parts[1] :: BasePart).Size.Y
+		local forgedSize = math.min(1, (if slot == "Belt" then 8.5 else 5.6) / widest, (if slot == "Singlet" then 6.4 else 4) / tallest)
+		-- HE HOLDS IT (user 2026-12-30: "for some reason has the belt floating"): it lies on his two open palms, which are under its
+		-- two sides. `carry` = how far out each hand is, `lift` = from the middle of a hand to the middle of the piece.
+		local carry, lift = 0.55 * S, 0.75 * S
+		do
+			local first, second = parts[1] :: BasePart?, parts[2] :: BasePart?
+			local palmPart = giant.model:FindFirstChild("RightHand")
+			local thick = if palmPart and palmPart:IsA("BasePart") then math.min(palmPart.Size.X, palmPart.Size.Y, palmPart.Size.Z) / 2 else 0.15 * S
+			if first then
+				carry = if second then 0.625 * first.Size.X * forgedSize elseif slot == "Singlet" then first.Size.X * forgedSize * 0.25 else first.Size.X * forgedSize * 0.44
+				lift = thick + first.Size.Y * forgedSize / 2 - 0.04 * S
+			end
+		end
 
 		-- Sparks, splashes, embers, smoke.
 		local function emitter(at: Vector3, props: { [string]: any }): ParticleEmitter
@@ -633,7 +656,7 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 		end
 		local forgeSpot, forgeLight = light(V(0, 12, -13), COLOURS.Glow, 0, 40)
 		-- (only the piece is sharp while he holds it up)
-		local soft = make("DepthOfFieldEffect", { Name = "LavaForgeSoft", FarIntensity = 0, NearIntensity = 0, FocusDistance = 13, InFocusRadius = 5, Parent = camera })
+		local soft = make("DepthOfFieldEffect", { Name = "LavaForgeSoft", FarIntensity = 0, NearIntensity = 0, FocusDistance = 17, InFocusRadius = 8, Parent = camera })
 
 		-- (its sound is on its way since the crate: a slow connection gets the picture first, and the sound joins in)
 		local soundBy = os.clock() + SOUND_WAIT
@@ -899,6 +922,8 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 				apart = 0.28 + 1.22 * ease(at + 0.06, at + 0.42, t)
 			end
 			local present = if t >= T.Reveal then 1 else 0
+			-- (and he raises it to you, slowly)
+			local offered = (-0.35 + 0.3 * ease(T.Reveal + 0.2, T.Give, t)) * S
 			for _, side in ipairs({ "Right", "Left" }) do
 				local out = if side == "Right" then 1 else -1
 				local x = right * out
@@ -914,7 +939,7 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 				if forging > 0.001 then
 					local grab = seen.giant * V(out * FORGE_OUT, if out > 0 then 5.6 * G else 4.8 * G, -FORGE_AHEAD)
 					local work = hold + x * apart * S
-					local open = hold + x * 0.55 * S - Vector3.yAxis * 0.35 * S
+					local open = hold + x * carry + Vector3.yAxis * offered
 					local spot = work:Lerp(grab, reach):Lerp(open, present)
 					local fingers = (ahead + Vector3.yAxis * 0.35):Lerp(-Vector3.yAxis + ahead, reach):Lerp(ahead + Vector3.yAxis * 0.1, present)
 					local palm = (-x):Lerp(-Vector3.yAxis, reach * 0.6):Lerp(Vector3.yAxis - x * 0.2, present)
@@ -933,26 +958,33 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 				blob.CFrame, rock.CFrame = nowhere, nowhere
 			end
 
-			-- the forged piece: over his open hands, white-hot and cooling; then down out of the air onto you
-			seen.piece = place:PointToObjectSpace(hold + ahead * 0.55 * S + Vector3.yAxis * 0.4 * S)
+			-- the forged piece: on his open hands, white-hot and cooling; then down out of the air onto you
+			seen.piece = place:PointToObjectSpace(hold + Vector3.yAxis * (offered + lift))
 			if forged.Parent then
 				if t < T.Give then
-					forged:ScaleTo(forgedSize * (0.8 + 0.2 * ease(T.Reveal - 0.1, T.Reveal + 0.5, t)))
-					forged:PivotTo(place * CFrame.new(seen.piece + V(0, 0.15 * math.sin(t * 1.8), 0)) * CFrame.Angles(0, -rad(TURNED) + math.pi + 0.3 * math.sin((t - T.Reveal) * 0.9), 0))
+					forged:ScaleTo(forgedSize)
+					forged:PivotTo(place * CFrame.new(seen.piece) * CFrame.Angles(0, -rad(TURNED) + math.pi, 0))
 				else
 					local fly = math.clamp((t - T.Give) / (T.On - T.Give), 0, 1)
 					fly = fly * fly * (1.6 - 0.6 * fly)
 					forged:ScaleTo(1.12 / S * (1 + 0.5 * (1 - fly)))
 					forged:PivotTo(place * CFrame.new(V(0.6, 11.5, -2.6):Lerp(V(0, heroRoot + (LANDS[slot] or 0), 0), fly)) * CFrame.Angles(0, math.pi * (1 + 2 * (1 - fly)), 0))
 				end
+				local mine = ease(T.On - 0.1, T.On + 0.5, t)
+				fresh.FillTransparency = if t < T.Reveal then 1 else math.max(mine, 0.05 + 0.75 * ease(T.Reveal + 0.35, T.Reveal + 1.6, t) + 0.04 * math.sin(t * 5))
+				fresh.OutlineTransparency = if t < T.Reveal then 1 else mine
 				for _, look in ipairs(looks) do
-					look.EmissiveStrength = 1.4 + 5 * (1 - ease(T.Reveal, T.Reveal + 1.8, t)) + 2.5 * ease(T.Give, T.On, t)
+					look.EmissiveStrength = 3.4 + 0.5 * math.sin(t * 5) + 5 * (1 - ease(T.Reveal, T.Reveal + 1.2, t)) + 2 * ease(T.Give, T.On, t)
 				end
+			end
+			local dimmed = ease(T.Reveal, T.Reveal + 0.7, t) * (1 - ease(T.Give - 0.15, T.Give, t))
+			for _, look in ipairs(giantLooks) do
+				look.EmissiveStrength = 1.5 - 1.38 * dimmed
 			end
 			-- (before he comes, it is the eruption's light on your face)
 			local onFace = ease(T.Erupt, T.Scared + 0.4, t) * (if t < T.Block then 1 else 0)
 			forgeSpot.CFrame = if t < T.Block then place * CFrame.new(-1.5, 6, -9) elseif t >= T.Give then place * CFrame.new(0, 4, -5) else CFrame.new(hold)
-			forgeLight.Brightness = GIANT_LAMP * (if t >= T.Give then 0.7 + 3 * flash elseif t > T.Forge then 1.5 + 5 * flash + (if t >= T.GrabAt then 1 else 0) else onFace * (0.7 + 0.2 * math.sin(t * 9)))
+			forgeLight.Brightness = GIANT_LAMP * (if t >= T.Give then 0.7 + 3 * flash elseif t > T.Forge then (1.5 + 5 * flash + (if t >= T.GrabAt then 1 else 0)) * (1 - 0.72 * dimmed) else onFace * (0.7 + 0.2 * math.sin(t * 9)))
 			if t > T.Forge then
 				(sparks.Parent :: BasePart).CFrame = CFrame.new(if t < T.GrabAt + 0.3 then handAt.Right else hold)
 			end
@@ -1004,7 +1036,7 @@ function LavaForge.play(character: Model, slot: string, dressed: () -> Model?, s
 			rivers.Color = COLOURS.River:Lerp(COLOURS.Lava, 0.5 * burning + (0.2 * burning + 0.3 * stirring) * math.sin(t * 6))
 			heat.Brightness = LAMPS * (2.0 + 2.2 * stirring + 3 * burning * (1 - dying) + 4 * ease(T.Boot, T.Hit, t) * (1 - dying))
 			glow.exposure = 0.3 + 0.12 * stirring - 0.22 * ease(T.Hush, T.Hush + 0.15, t) * (1 - burning) + 0.12 * burning * (1 - dying) + 0.5 * flash
-				- 0.3 * (if t >= T.Reveal and t < T.Give then 1 else 0)
+				- 0.3 * (if t >= T.Reveal and t < T.Give then 1 else 0) - 0.55 * dimmed
 			for _, bomb in ipairs(bombs) do
 				local b = t - T.Erupt - bomb.late
 				if b > 0 and b < 5 then

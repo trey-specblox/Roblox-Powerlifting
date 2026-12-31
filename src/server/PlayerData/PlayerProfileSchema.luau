@@ -75,9 +75,10 @@ local PlayerProfileSchema = {}
 	with Robux (`purchases`); version 49: the technique points meets gave today (`meetTechnique`); version 50: the second
 	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`); version 51: the settings page's
 	switches (`settings.off`); version 52: luck spins and quest resets bought with Robux and not used yet (`purchases.spins`,
-	`purchases.questResets`)).
+	`purchases.questResets`); version 53: the furthest step of the first day ever reached (`tutorial.best`), so a replay pays no
+	gift a second time).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 52
+PlayerProfileSchema.CURRENT_VERSION = 53
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -781,7 +782,8 @@ export type ProfileData = {
 	-- sure at CelebrationConfig.Spin.sureWithin.
 	spinPity: { [string]: number },
 	-- The first day (version 47; TutorialConfig.Steps): the step a new player is on, and whether it is over (done or skipped).
-	tutorial: { step: number, done: boolean },
+	-- `best`: the furthest step ever reached. Every gift up to it is paid: replaying the tutorial pays only what is past it.
+	tutorial: { step: number, done: boolean, best: number },
 	-- Raw technique points earned at meets on the UTC day `dayKey` (version 49; ProgressionConfig.MeetTechnique.DailyCapRaw).
 	meetTechnique: { dayKey: string, raw: number },
 	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
@@ -1003,7 +1005,7 @@ local template: ProfileData = {
 	plates = { owned = {}, worn = "", bar = "" },
 	setQuests = {},
 	spinPity = {},
-	tutorial = { step = 1, done = false },
+	tutorial = { step = 1, done = false, best = 1 },
 	meetTechnique = { dayKey = "", raw = 0 },
 	settings = { musicOff = false, burntOutTold = false, off = {} },
 
@@ -2901,6 +2903,22 @@ migrations[51] = function(data: ProfileData)
 end
 
 --[[
+	Version 52 -> 53: the tutorial can be played again from the settings page (2026-12-30), and pays each gift once ever. How far
+	somebody got is the step they are on (one past the last for who finished it; where they pressed SKIP for who did not).
+	REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[52] = function(data: ProfileData)
+	local tutorial = (data :: any).tutorial
+	if typeof(tutorial) ~= "table" then
+		return -- (the template's own, by Reconcile)
+	end
+	local step = if typeof(tutorial.step) == "number" and tutorial.step == tutorial.step then tutorial.step else 1
+	if typeof(tutorial.best) ~= "number" or tutorial.best ~= tutorial.best or tutorial.best < step then
+		tutorial.best = step
+	end
+end
+
+--[[
 	Reads the version from raw saved data.
 
 	Returns 0 when the field is absent, and that matters a great deal. Reconcile
@@ -3052,5 +3070,17 @@ end
 validateTemplate(template, "template")
 
 PlayerProfileSchema.template = template
+
+--[[
+	Nothing QUALIFIES: the State ladders, the Nationals placings and spots and the Worlds spots of every class are empty (the owner's
+	own account on every join, user 2026-12-31: "make my stats save, just don't let me be on any official record ... or qualify for
+	something": Admin/AdminAccounts). Everything else stays as saved, all stats too. Pure; the result is a valid save.
+]]
+function PlayerProfileSchema.clearQualifying(data: ProfileData)
+	local career = (data :: any).career
+	if typeof(career) == "table" then
+		career.ladders, career.nationals, career.worlds = {}, {}, {}
+	end
+end
 
 return PlayerProfileSchema

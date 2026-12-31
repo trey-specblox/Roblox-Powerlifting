@@ -88,7 +88,9 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	if gui then
 		return
 	end
-	local words = if kind == "Dream" then W.Dream else W.Day
+	local tiles = tilesFor(TutorialConfig.giftsLeft(step, Players.LocalPlayer:GetAttribute(TutorialConfig.AgainAttribute) :: number?))
+	local words = if #tiles == 0 then (if kind == "Dream" then W.AgainDream else W.Again) elseif kind == "Dream" then W.Dream else W.Day
+	local high = if #tiles == 0 then BOX.Y - TILE.Y - 8 else BOX.Y -- (a replay with nothing left to miss)
 	local screen = make("ScreenGui", { Name = SCENE, ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 220 }) :: ScreenGui -- (over a lesson and any menu)
 	screen:SetAttribute("StaysInScenes", true)
@@ -97,7 +99,7 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 		Size = UDim2.fromScale(1, 1), Parent = screen })
 	TweenService:Create(dim, TweenInfo.new(0.2), { BackgroundTransparency = 0.25 }):Play()
 
-	local box = make("Frame", { Name = "Box", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(BOX.X, BOX.Y),
+	local box = make("Frame", { Name = "Box", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(BOX.X, high),
 		BackgroundColor3 = C.navy, BorderSizePixel = 0, Active = true, ZIndex = 2, Parent = screen })
 	UIFancy.corner(box, UDim.new(0, 26))
 	UIFancy.outline(box, 5, RED_TOP)
@@ -106,7 +108,7 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	local function whole(): number
 		local size = screen.AbsoluteSize
 		local wanted = if size.Y < 520 then 0.84 else math.clamp(size.Y / 860, 0.8, 1.3)
-		return math.min(wanted, (size.X - 2 * EDGE) / BOX.X, (size.Y - 2 * EDGE) / (BOX.Y + 10))
+		return math.min(wanted, (size.X - 2 * EDGE) / BOX.X, (size.Y - 2 * EDGE) / (high + 10))
 	end
 
 	-- the red band with the warning sign: a yellow road sign that shakes
@@ -132,7 +134,6 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	text.Text, text.ZIndex = words.text, 3
 
 	-- what they would miss
-	local tiles = tilesFor(TutorialConfig.giftsLeft(step))
 	local x = (BOX.X - (#tiles * TILE.X + (#tiles - 1) * GAP)) / 2
 	for index, one in ipairs(tiles) do
 		local tile = make("Frame", { Name = "Tile" .. index, Position = UDim2.fromOffset(x + (index - 1) * (TILE.X + GAP), 158), Size = UDim2.fromOffset(TILE.X, TILE.Y),
@@ -149,11 +150,11 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	end
 
 	-- the two buttons
-	local stay = UIFancy.button(box, "Stay", words.stay, UDim2.fromOffset(BOX.X - 28 - 440, BOX.Y - 76), UDim2.fromOffset(440, 60), Color3.fromRGB(126, 226, 92),
+	local stay = UIFancy.button(box, "Stay", words.stay, UDim2.fromOffset(BOX.X - 28 - 440, high - 76), UDim2.fromOffset(440, 60), Color3.fromRGB(126, 226, 92),
 		Color3.fromRGB(54, 158, 52), 32, function()
 			SkipWarning.close()
 		end)
-	local skip = UIFancy.button(box, "SkipAnyway", words.skip, UDim2.fromOffset(28, BOX.Y - 76), UDim2.fromOffset(306, 60), Color3.fromRGB(120, 130, 170),
+	local skip = UIFancy.button(box, "SkipAnyway", words.skip, UDim2.fromOffset(28, high - 76), UDim2.fromOffset(306, 60), Color3.fromRGB(120, 130, 170),
 		Color3.fromRGB(74, 82, 122), 24, function()
 			SkipWarning.close()
 			onSkip()

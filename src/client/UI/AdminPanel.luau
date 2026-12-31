@@ -21,7 +21,7 @@
 			                LIFT: PLAY IT / AUTO-PASS / AUTO-FAIL (StudioForcePhaseResult)
 		DEV TOOLS page (user 2026-12-14: trailers, and "spawn stuff, fly around, anything I want" after release):
 			FREE CAMERA     on / off (also Shift+F), HIDE UI, speed (client AdminFreecam: only this player's view)
-		BUY TEST: everything sold for Robux, without Robux; Studio only (AdminBuyPage)
+		BUY TEST: everything sold for Robux, without Robux (AdminBuyPage)
 		CINEMATIC: for videos (AdminFilmPage; M opens it from the free camera)
 			FLY             on / off (also Shift+X), speed: the server sets the AdminFly attribute (client AdminFly obeys)
 			SPAWN           a searchable list of the game's props: a copy where the middle of the screen points (server
@@ -223,7 +223,7 @@ function AdminPanel.start()
 	local applyBody: (view: AdminRemotes.AdminView) -> () = function() end
 	-- CINEMATIC: the actors out now.
 	local applyFilm: (names: { string }) -> () = function() end
-	-- BUY TEST (Studio only): what is theirs.
+	-- BUY TEST: what is theirs.
 	local applyBuy: (owned: { [string]: boolean }) -> () = function() end
 
 	local function highlight(buttons: { [string]: TextButton }, chosen: string)
@@ -378,7 +378,7 @@ function AdminPanel.start()
 			CelebrationViewer.open()
 		end)
 		-- GO TO and SETS (user 2026-12-24): on their own row, first.
-		local first = if RunService:IsStudio() then 4 else 3
+		local first = 4
 		position, size = cell(1, first, 52, 42)
 		pageButtons.GoTo = UIStyle.button(body, "GoToPageButton", "GO TO", position, size, "outline", function()
 			showPage("GoTo")
@@ -393,25 +393,21 @@ function AdminPanel.start()
 			showPage("Film")
 			refresh()
 		end)
-		-- BUY TEST (user 2026-12-30): Studio only.
-		if RunService:IsStudio() then
-			position, size = cell(4, first, 52, 42)
-			pageButtons.Buy = UIStyle.button(body, "BuyPageButton", "BUY TEST", position, size, "outline", function()
-				showPage("Buy")
-				refresh()
-			end)
-		end
+		-- BUY TEST (user 2026-12-30), in the live game too.
+		position, size = cell(4, first, 52, 42)
+		pageButtons.Buy = UIStyle.button(body, "BuyPageButton", "BUY TEST", position, size, "outline", function()
+			showPage("Buy")
+			refresh()
+		end)
 	end
 	AdminSetsPages.goTo(goToPage, PAGE_TOP, cell, ask)
 	AdminSetsPages.sets(setsPage, PAGE_TOP, cell, ask)
 	applyFilm = AdminFilmPage.build(filmPage, PAGE_TOP, cell, ask)
-	if RunService:IsStudio() then
-		applyBuy = AdminBuyPage.build(buyPage, PAGE_TOP, cell, ask)
-	end
+	applyBuy = AdminBuyPage.build(buyPage, PAGE_TOP, cell, ask)
 
 	-- ------------------------------------------------------------ MY TOOLS
 	local note = UIStyle.text(toolsPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 24), SIZES.small, C.muted)
-	note.Text = "Only your account can use this. It changes your own real save."
+	note.Text = "Only your account can use this. What you give yourself is saved. Your stats are not: they start new every time you join."
 
 	local coinsTitle = UIStyle.text(toolsPage, "CoinsTitle", UDim2.fromOffset(MARGIN, 138), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body, C.white, UIStyle.heading())
 	coinsTitle.Text = "GIVE COINS"
@@ -512,20 +508,30 @@ function AdminPanel.start()
 			ask("SkipMeetToEnd", entry[1])
 		end)
 	end
-	local sectionHeight = 30 + BUTTON_HEIGHT + 16
+	-- LIFT ALONE (user 2026-12-30).
+	local aloneTitle = UIStyle.text(testSection, "AloneTitle", UDim2.fromOffset(MARGIN, 92), UDim2.new(1, -2 * MARGIN, 0, 28), SIZES.body,
+		C.white, UIStyle.heading())
+	aloneTitle.Text = "LIFT ALONE NOW  (NO QUALIFYING)"
+	for index, entry in ipairs({ { "State", "STATE, JUST ME" }, { "Nationals", "NATIONALS, JUST ME" } }) do
+		local position, size = cell(index, 2, 122)
+		UIStyle.button(testSection, "Alone_" .. entry[1], entry[2], position, size, "outline", function()
+			ask("StartAlone", entry[1])
+		end)
+	end
+	local sectionHeight = 122 + BUTTON_HEIGHT + 16
 	-- STUDIO ONLY: every lift's minigame result forced (the minigames are still played), or played for real.
 	if RunService:IsStudio() then
-		local liftTitle = UIStyle.text(testSection, "LiftTitle", UDim2.fromOffset(MARGIN, 92), UDim2.new(1, -2 * MARGIN, 0, 28),
+		local liftTitle = UIStyle.text(testSection, "LiftTitle", UDim2.fromOffset(MARGIN, 184), UDim2.new(1, -2 * MARGIN, 0, 28),
 			SIZES.body, C.white, UIStyle.heading())
 		liftTitle.Text = "EVERY LIFT  (STUDIO)"
 		local choices = { { NORMAL, "PLAY IT" }, { "Pass", "AUTO-PASS" }, { "Fail", "AUTO-FAIL" } }
 		for index, entry in ipairs(choices) do
-			local position, size = cell(index, #choices, 122)
+			local position, size = cell(index, #choices, 214)
 			forcedButtons[entry[1]] = UIStyle.button(testSection, "Lifts_" .. entry[1], entry[2], position, size, "outline", function()
 				ask("ForceLiftResult", if entry[1] == NORMAL then nil else entry[1])
 			end)
 		end
-		sectionHeight = 122 + BUTTON_HEIGHT + 16
+		sectionHeight = 214 + BUTTON_HEIGHT + 16
 	end
 	testSection.Size = UDim2.new(1, 0, 0, sectionHeight)
 

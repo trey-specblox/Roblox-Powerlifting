@@ -326,7 +326,8 @@ end
 -- One quiet line to everyone else: this player unboxed a Legendary (GAME_DESIGN §40.3). SERVER-ONLY, after it was saved.
 -- `kind`: something else than a Legendary (GearRemotes.SuitDropNews).
 function GearService.announceLegendary(player: Player, itemName: string, kind: string?)
-	if remotesSet == nil or itemName == "" then
+	-- (what the admin buys or opens on a practice copy is no news)
+	if remotesSet == nil or itemName == "" or PlayerDataService.isPractising(player) then
 		return
 	end
 	local news: GearRemotes.SuitDropNews = { name = player.Name, userId = player.UserId, suitName = itemName, crate = kind == nil or kind == "Mythic", kind = kind }

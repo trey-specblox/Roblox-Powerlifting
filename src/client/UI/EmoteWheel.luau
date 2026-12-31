@@ -17,7 +17,7 @@
 		pads         EMOTES · WALK-OUTS · CELEBRATIONS · FAILS across the top as a deck's pads, the open one lit purple
 		speakers     a speaker cabinet each side: a tweeter, a woofer whose cone thumps to a beat, its dust cap the gold
 		             < or > page arrow, and a level meter bouncing under it
-		EMOTES       a spinning record: the ring of eight round buttons on it (the ones you have in their rarity's colour,
+		EMOTES       a spinning record: the ring of round buttons on it (the ones you have in their rarity's colour,
 		             the others dark and locked, "win it at Hype Man"), the record's label in the middle saying what you
 		             point at, a tonearm resting on its edge. Pick one and your character does it for everyone; walking
 		             ends it.
@@ -45,6 +45,7 @@ local EmoteConfig = require(ConfigFolder:WaitForChild("EmoteConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
 local LoadoutConfig = require(ConfigFolder:WaitForChild("LoadoutConfig"))
 local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
+local MusicConfig = require(ConfigFolder:WaitForChild("MusicConfig"))
 local EmoteRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("EmoteRemotes"))
 local CelebrationRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("CelebrationRemotes"))
 
@@ -80,10 +81,10 @@ local EQ_BARS, EQ_W, EQ_GAP, EQ_BOTTOM, EQ_MAX = 5, 18, 8, 504, 150
 local BEAT = 60 / 124
 -- The record (EMOTES): the platter's size and centre, the ring of emotes on it, the label in the middle.
 local PLATTER, PLATTER_Y = 536, 352
-local RADIUS = 186
 local SLOT = 118
--- (the emotes' records, a little bigger than the slots' so the names read)
-local EMOTE_RECORD = 126
+-- (the emotes' records, as big as they can be side by side without touching: eight had 126, eleven have 111)
+local RADIUS = if #EmoteConfig.List <= 8 then 186 else 206
+local EMOTE_RECORD = math.min(126, math.floor(2 * RADIUS * math.sin(math.pi / #EmoteConfig.List)) - 5)
 local HUB = 164
 -- The other pages: the three slots in a row, the collection under them (round cells, five a row, two rows showing, it
 -- scrolls), then the LCD display and WATCH.
@@ -455,6 +456,31 @@ local function slotLine(index: number): string
 	return if page == "Entrance" and LocalMeetConfig.Quick.AtBarAttempts[index] then "Regional and up" else ""
 end
 
+-- A dance with a song (EmoteConfig `looped`) starts on `figure`: whether this screen plays its song. One at a time, none for
+-- somebody who turned the music off or is out of its hearing; the area's own music steps back until it is over (MusicPlayer).
+local DANCE_HEARD = 60
+local dancing = false
+local function danceSong(figure: Model): boolean
+	local player = Players.LocalPlayer
+	local root = figure:FindFirstChild("HumanoidRootPart")
+	local camera = workspace.CurrentCamera
+	if dancing or player:GetAttribute(MusicConfig.OffAttribute) == true or root == nil or not root:IsA("BasePart")
+		or camera == nil or (camera.CFrame.Position - root.Position).Magnitude > DANCE_HEARD then
+		return false
+	end
+	dancing = true
+	player:SetAttribute(MusicConfig.DanceMusicAttribute, true)
+	task.spawn(function()
+		local waited = 0
+		repeat -- (its sound comes with the animation, 2.5 s at the latest, and is gone when they stop)
+			waited += task.wait(0.2)
+		until root.Parent == nil or (root:FindFirstChild("CelebrationSoundtrack") == nil and waited > 3) or waited > 20
+		dancing = false
+		player:SetAttribute(MusicConfig.DanceMusicAttribute, nil)
+	end)
+	return true
+end
+
 -- What the hub says on a slot page when nothing is pointed at.
 local function hubForPage()
 	if page == "Emote" then
@@ -542,7 +568,7 @@ local function refreshLoadout()
 						setHub(string.format("%s\nput it on your\n%s", string.upper(item.name), LoadoutConfig.SlotNames[selectedSlot]),
 							rarityColour(item.rarity))
 					else
-						setHub(string.format("%s\n%s\nwin it at Hype Man", string.upper(item.name), string.upper(item.rarity)),
+						setHub(string.format("%s\n%s\nwin it at Russ Swole", string.upper(item.name), string.upper(item.rarity)),
 							rarityColour(item.rarity))
 					end
 				end)
@@ -663,7 +689,7 @@ local function playEmote(id: string)
 	end
 	if not owned[id] then
 		local emote = EmoteConfig.byId[id]
-		setHub(string.format("%s\nwin it at Hype Man", string.upper(emote.name)), rarityColour(emote.rarity))
+		setHub(string.format("%s\nwin it at Russ Swole", string.upper(emote.name)), rarityColour(emote.rarity))
 		return
 	end
 	asking = true
@@ -1052,7 +1078,7 @@ local function build(): (ScreenGui, Frame)
 		button.ZIndex = 3
 		button.LayoutOrder = index
 		hoverPop(button, function()
-			setHub(string.upper(emote.name) .. (if owned[emote.id] then "" else "\nwin it at Hype Man"), rarityColour(emote.rarity))
+			setHub(string.upper(emote.name) .. (if owned[emote.id] then "" else "\nwin it at Russ Swole"), rarityColour(emote.rarity))
 		end)
 		button.MouseLeave:Connect(hubForPage)
 		button.Activated:Connect(function()
@@ -1408,7 +1434,10 @@ function EmoteWheel.start()
 	set.started.OnClientEvent:Connect(function(id: any, startedAt: any, figure: any)
 		local emote = if typeof(id) == "string" then EmoteConfig.byId[id] else nil
 		if emote and emote.soundtrack and typeof(startedAt) == "number" and typeof(figure) == "Instance" and figure:IsA("Model") then
-			CelebrationFx.playLockedSound(figure, emote.animationId, emote.soundtrack, emote.seconds, startedAt, true)
+			if emote.looped and not danceSong(figure) then
+				return
+			end
+			CelebrationFx.playLockedSound(figure, emote.animationId, emote.soundtrack, emote.seconds, startedAt, true, emote.loudness)
 		end
 	end)
 end

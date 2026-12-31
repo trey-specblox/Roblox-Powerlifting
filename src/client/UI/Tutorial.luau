@@ -274,9 +274,17 @@ function Tutorial.start()
 		end
 		table.insert(pending, one)
 	end
+	-- (a replay: the gifts they have had are not promised or shown again)
+	local function had(index: number): boolean
+		return TutorialConfig.isPaid(index, player:GetAttribute(TutorialConfig.AgainAttribute) :: number?)
+	end
 	-- A step's explanation: his pages, then his words.
 	local function laterStep(step: TutorialConfig.Step)
 		local lesson = step.lesson
+		-- ("look at that belt!": not after a replay that passed the free crate over)
+		if lesson == "Gear" and had(TutorialConfig.indexOf("Crate") or 0) then
+			lesson = nil
+		end
 		if lesson then
 			local pages = table.clone(TutorialConfig.Lessons[lesson])
 			-- (only to somebody who has seen the gold ??? card: a first crate that IS a legendary has no reel)
@@ -325,8 +333,9 @@ function Tutorial.start()
 		end
 		waitFill.Visible = index == 2
 		words.Text = step.words
-		pays.Text = step.giftText or ""
-		giftIcon.Image = iconOf(step)
+		local paid = had(index)
+		pays.Text = if paid then "" else step.giftText or ""
+		giftIcon.Image = if paid then "" else iconOf(step)
 		giftIcon.Visible = giftIcon.Image ~= ""
 		pays.Position = UDim2.fromOffset(TEXT_X + (if giftIcon.Visible then 34 else 0), 44)
 	end
@@ -351,14 +360,14 @@ function Tutorial.start()
 				table.remove(pending, i)
 			end
 		end
-		local earned = if before and (index == before + 1 or (index == nil and before == #TutorialConfig.Steps)) then TutorialConfig.Steps[before] else nil
+		local earned = if before and ((index and index > before) or (index == nil and before == #TutorialConfig.Steps)) then TutorialConfig.Steps[before] else nil
 		if index then
 			table.clear(told)
 			ending = false
 			draw(index)
 		end
 		if earned and not skipped then
-			if earned.gift and earned.giftAt == "Done" and earned.id ~= "Dream" then
+			if earned.gift and earned.giftAt == "Done" and earned.id ~= "Dream" and not had(before :: number) then
 				laterGift(earned)
 			end
 			local step = if index then TutorialConfig.Steps[index] else nil
@@ -370,7 +379,7 @@ function Tutorial.start()
 			end
 			if step then
 				laterStep(step)
-				if step.gift and step.giftAt == "Start" then
+				if step.gift and step.giftAt == "Start" and not had(index :: number) then
 					laterGift(step)
 				end
 			else

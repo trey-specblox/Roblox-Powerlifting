@@ -568,8 +568,9 @@ end
 	(the redress callback: GearService). Returns whether it grew. Yields while a body is built for the first time.
 	`newClothes`: the clothes change with the body, so today's are not made for the new one (waking from the dream made the
 	Golden King's whole set for a beginner's body first, and threw it away: 6 to 16 s, 2026-12-28).
+	`anew`: the same body with new meshes (their screen has lost the old ones: BodyRefreshService.again).
 ]]
-function LifterBodyService.regrow(player: Player, newClothes: boolean?): boolean
+function LifterBodyService.regrow(player: Player, newClothes: boolean?, anew: boolean?): boolean
 	local character = player.Character
 	if character == nil or character:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true
 		or not LifterBodyService.muscleEnabled() then
@@ -582,6 +583,14 @@ function LifterBodyService.regrow(player: Player, newClothes: boolean?): boolean
 	local sq, dl, bn = LifterBodyService.muscleLevels(player)
 	local classKg = LifterBodyService.muscleClass(player)
 	local muscle = MuscleBody.templatesFor(sq, dl, bn, classKg)
+	if anew and muscle then
+		MuscleBody.forget(muscle)
+		-- (ahead of every other body being made: they stand there without one)
+		MuscleBody.rush()
+		local made, fresh = pcall(MuscleBody.templatesFor, sq, dl, bn, classKg, nil, nil, nil, true)
+		MuscleBody.rushDone()
+		muscle = if made then fresh else nil
+	end
 	if muscle == nil or player.Character ~= character or character.Parent == nil then
 		return false
 	end

@@ -358,7 +358,7 @@ end
 	again once it plays and nudged back if it drifted. Removed when it ends or another celebration replaces it.
 ]]
 local function playSoundtrack(root: BasePart, id: string?, seconds: number, clock: () -> number,
-	track: AnimationTrack?, alive: () -> boolean, follow: boolean?)
+	track: AnimationTrack?, alive: () -> boolean, follow: boolean?, loudness: number?)
 	if id == nil then
 		return
 	end
@@ -366,7 +366,7 @@ local function playSoundtrack(root: BasePart, id: string?, seconds: number, cloc
 	sound.Name = "CelebrationSoundtrack"
 	PlayerSettings.put(sound, "Celebrations")
 	sound.SoundId = id
-	sound.Volume = CelebrationConfig.SoundtrackVolume
+	sound.Volume = CelebrationConfig.SoundtrackVolume * (loudness or 1)
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
 	sound.RollOffMinDistance = CelebrationConfig.SoundNear
 	sound.RollOffMaxDistance = CelebrationConfig.SoundFar
@@ -634,7 +634,7 @@ end
 	(an emote cancelled by walking away). Used for walk-out hype moves and emotes (client EmoteWheel).
 ]]
 function CelebrationFx.playLockedSound(figure: Model, animationId: string, soundtrack: string, seconds: number,
-	startedAt: number, stopWithTrack: boolean?)
+	startedAt: number, stopWithTrack: boolean?, loudness: number?)
 	local root = part(figure, "HumanoidRootPart")
 	if root == nil or figure.Parent == nil then
 		return
@@ -655,7 +655,7 @@ function CelebrationFx.playLockedSound(figure: Model, animationId: string, sound
 				return false
 			end
 			return figure.Parent ~= nil
-		end)
+		end, nil, loudness)
 	end)
 end
 

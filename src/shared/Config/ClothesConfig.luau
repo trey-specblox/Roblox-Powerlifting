@@ -183,12 +183,16 @@ ClothesConfig.PiecesAttribute = "Pieces"
 ClothesConfig.FarBodyName = "FarBody"
 ClothesConfig.FarBodyTag = "FarBody"
 ClothesConfig.FarBodyKeeps = "Keeps" -- (on the twin: the names of the pieces that stay themselves)
+ClothesConfig.FarBodyNumber = "Number"
+-- What a player's game sends in place of a garment's name when it is the body itself that it has lost (client MuscleWearGate).
+ClothesConfig.BodyLost = "Body" -- (each one's own: a copy of somebody carries the same)
 -- Clothes a player's lifter will need at one exact moment (Brunhild's plain singlet when she misses) are sent to the players'
 -- games long before it, in a folder of this name in ReplicatedStorage, one child per player (named by UserId): a piece that is
 -- lost on the way is found and made again before anybody waits for it (server MuscleWear.sendAhead, client MuscleWearGate).
 ClothesConfig.AheadFolderName = "WearAhead"
 ClothesConfig.OutfitTag = "MuscleWearOutfit"
 ClothesConfig.FigureTag = "MuscleWearFigure"
+ClothesConfig.WholeOutfitAttribute = "WholeOutfit" -- true on a suit made in one piece with the body left out under it (server MuscleOutfit)
 ClothesConfig.BareAttribute = "MuscleWearBare"
 -- Who a new player sees first (the Gym Owner, the staff of the dream's platform): on a figure, or on the folder a platform's staff
 -- goes in. The server makes their bodies and clothes along with the players' own, before anybody else's (MuscleBody.rush): made in

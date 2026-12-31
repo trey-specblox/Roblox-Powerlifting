@@ -79,8 +79,8 @@ local ADMIT_WAIT_SECONDS = 60
 -- (`gl`, `region`: for the split into Nationals servers, NationalsSplit)
 type SignUp = { round: number, classKey: string, signedAt: number, gl: number?, region: string? }
 -- This server as the Nationals server (or Studio's stand-in): which Nationals, who it is for (UserId -> class).
-type Here = { round: number, lifters: { [string]: string }, count: number }
-type Pending = { tries: number, code: string, round: number, classKey: string, signedAt: number, gl: number?, region: string? }
+type Here = { round: number, lifters: { [string]: string }, count: number, alone: boolean? }
+type Pending = { tries: number, code: string, round: number, classKey: string, signedAt: number, gl: number?, region: string?, alone: boolean? }
 
 local started = false
 local remotes: NationalsRemotes.RemoteSet? = nil
@@ -428,7 +428,7 @@ local function becomeNationals(info: NationalsQueue.ServerInfo)
 	for _ in pairs(info.lifters) do
 		count += 1
 	end
-	here = { round = info.round, lifters = info.lifters, count = count }
+	here = { round = info.round, lifters = info.lifters, count = count, alone = info.alone }
 	Workspace:SetAttribute(NationalsConfig.ServerAttribute, info.round)
 	log("this server is Nationals %d, for %d lifters", info.round, count)
 	if not waitForArena() then
@@ -612,7 +612,7 @@ runTheMeet = function(round: number)
 		log("Nationals %d is over", round)
 		task.wait(NationalsConfig.SendHomeSeconds)
 		sendEveryoneBack()
-	end)
+	end, h.alone)
 	if not started then
 		warn("[NationalsService] the Nationals meet could not start: " .. tostring(why))
 		for player in pairs(atNationals) do
@@ -743,6 +743,11 @@ retryTeleport = function(player: Player, why: string)
 		going[player] = nil
 		status[player] = nil
 		warn(string.format("[NationalsService] %s couldn't be sent to Nationals: %s", player.Name, why))
+		if info.alone then
+			notify(player, "Couldn't get you to your Nationals (" .. why .. "). Try again.")
+			sendView(player)
+			return
+		end
 		signUps[player] = { round = upcoming, classKey = info.classKey, signedAt = info.signedAt, gl = info.gl,
 			region = info.region }
 		carryOver({ player }, "Couldn't get you to Nationals (" .. why .. ").")
@@ -964,6 +969,45 @@ local function adminStartNow(): (boolean, string)
 end
 
 --[[
+	NATIONALS, JUST ME (user 2026-12-30: "if i want to start state or nationals i can start it solo or whatever i want"): a Nationals server
+	of the admin's own, at once, without a spot and without the list, so nobody else's Nationals is touched. In it everything is as
+	in a real one: the walk in, the opening, the lifts, the awards, then back to the game. SERVER-ONLY: AdminService checks the list.
+]]
+local function adminStartSolo(player: Player): (boolean, string)
+	local q = queue
+	if q == nil then
+		return false, "Nationals is still starting up in this server."
+	elseif IS_RESERVED or here then
+		return false, "This server already is a Nationals server."
+	elseif pending[player] or going[player] then
+		return false, "You are on your way to Nationals already."
+	end
+	local classKey = spotFor(player)
+	if classKey == nil then
+		return false, "Your save hasn't loaded."
+	end
+	local round = math.ceil(now())
+	local code, privateId = reserve(round)
+	if code == nil or privateId == nil then
+		return false, "The Nationals server couldn't be opened. Try again."
+	end
+	local key = tostring(player.UserId)
+	local info: NationalsQueue.ServerInfo = { round = round, lifters = { [key] = classKey }, names = { [key] = player.Name },
+		region = regionFor(player), alone = true }
+	LocalMeetService.pullOutForNationals(player)
+	log("%s starts a Nationals of their own (%s)", player.Name, classKey)
+	if IS_STUDIO then
+		becomeNationals(info)
+		task.spawn(admit, player)
+	else
+		q.registerServer(privateId, info)
+		pending[player] = { tries = 1, code = code, round = round, classKey = classKey, signedAt = now(), alone = true }
+		task.spawn(teleportOne, player)
+	end
+	return true, "Your own Nationals is on. Taking you there."
+end
+
+--[[
 	STUDIO TEST ONLY: the admin panel's TEST LIFT-OFF SCENE. Signs `player` up (anyone may, as with the workspace
 	attribute StudioNationalsAnyone), starts Nationals now, and has the meet play the lift-off's judge for its lifters
 	right after the weigh-in (the workspace attribute StudioLiftOffAtStart, LocalMeetService), so the cinematic can be
@@ -1063,7 +1107,7 @@ function NationalsService.start()
 	local set = NationalsRemotes.createOnServer(ReplicatedStorage)
 	remotes = set
 	upcoming = nextStartAfter(now())
-	AdminService.setNationalsStarter(adminStartNow)
+	AdminService.setNationalsStarter(adminStartNow, adminStartSolo)
 	AdminService.setNationalsLiftOffTester(adminTestLiftOff)
 
 	set.signUp.OnServerEvent:Connect(function(player)

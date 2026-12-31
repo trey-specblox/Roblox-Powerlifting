@@ -20,6 +20,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CelebrationConfig = require(Shared:WaitForChild("Config"):WaitForChild("CelebrationConfig"))
 local MeetSoundConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetSoundConfig"))
+local MusicConfig = require(Shared:WaitForChild("Config"):WaitForChild("MusicConfig"))
 local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
 
 local CelebrationStage = {}
@@ -144,6 +145,7 @@ end
 function CelebrationStage.stop(stage: Stage)
 	stage.token += 1
 	clearPlays(stage)
+	Players.LocalPlayer:SetAttribute(MusicConfig.DanceMusicAttribute, nil)
 	if stage.figure and stage.home then
 		(stage.figure :: Model):PivotTo(stage.home :: CFrame)
 	end
@@ -217,8 +219,13 @@ function CelebrationStage.play(stage: Stage, celebration: CelebrationConfig.Cele
 	if animator == nil then
 		return
 	end
-	local loudness = volume or 1
+	-- (an emote that is a dance: it goes round, and its song takes the area's music's place, EmoteConfig)
+	local looped = (celebration :: any).looped == true
+	local loudness = (volume or 1) * ((celebration :: any).loudness or 1)
 	local mine = stage.token
+	if looped then
+		Players.LocalPlayer:SetAttribute(MusicConfig.DanceMusicAttribute, true)
+	end
 	task.spawn(function()
 		while stage.token == mine do
 			if celebration.kind == "Walk" or celebration.kind == "WalkLoop" then
@@ -228,7 +235,7 @@ function CelebrationStage.play(stage: Stage, celebration: CelebrationConfig.Cele
 					walk:Play(0.1, 1, speed)
 				end
 			end
-			local track = load(animator, celebration.animationId, Enum.AnimationPriority.Action, false)
+			local track = load(animator, celebration.animationId, Enum.AnimationPriority.Action, looped)
 			local soundtrack = celebration.soundtrack
 			local sound: Sound? = nil
 			if soundtrack then

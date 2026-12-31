@@ -62,6 +62,7 @@ local SetTheme = require(ClientFolder:WaitForChild("Meet"):WaitForChild("SetThem
 local SceneCamera = require(script.Parent:WaitForChild("SceneCamera"))
 local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 local MuscleWearGate = require(script.Parent:WaitForChild("MuscleWearGate"))
+local MuscleWearGate = require(script.Parent:WaitForChild("MuscleWearGate"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
 local StageClear = require(script.Parent:WaitForChild("StageClear"))
 local TutorialGuide = require(script.Parent:WaitForChild("TutorialGuide"))
@@ -106,6 +107,8 @@ local FIGURE_DRAW_SECONDS = 1.0 -- (a figure's clothes are drawn a little after 
 local BED_SECONDS = 5.6
 local GYM_SECONDS = 3.6
 
+local CANT_TELL = 20 -- seconds
+local STAFF_MOST = 30 -- seconds the loading screen waits for everybody on the platform at most (then World/UnderBody stands in for them)
 local function smooth(t: number): number
 	t = math.clamp(t, 0, 1)
 	return t * t * (3 - 2 * t)
@@ -735,8 +738,20 @@ function DreamScene.start()
 		local visits: { CFrame } = {}
 		local seen: { [Model]: boolean } = {}
 		local now_, nowUntil = 0, 0
+		-- NOBODY IS INVISIBLE HERE (user 2026-12-30, on a phone): dressed is not enough, their body has to have come to this screen.
+		-- A game that has not got one single body after CANT_TELL seconds may be one that cannot tell: it goes on, and the simple
+		-- figures of World/UnderBody stand in for whoever is missing.
+		local began_ = os.clock()
+		local function hasCome(figure: Instance): boolean
+			local whole, can = MuscleWearGate.isWhole(figure)
+			return whole or (not can and os.clock() - began_ > CANT_TELL)
+		end
 		local function staffSeen(): boolean
 			local undressed = 0
+			local me = player.Character
+			if me == nil or not hasCome(me) then
+				undressed += 1
+			end
 			do
 				-- (the staff of their own platform: whose folder stands beside the rack's)
 				local at: Instance? = message.rack
@@ -747,7 +762,7 @@ function DreamScene.start()
 				for _, d in ipairs(if staff then staff:GetDescendants() else {}) do
 					local figure = d.Parent
 					if d:IsA("Humanoid") and figure and figure:IsA("Model") and not seen[figure] then
-						if SceneFigure.isDressed(figure) then
+						if SceneFigure.isDressed(figure) and hasCome(figure) then
 							seen[figure] = true
 							table.insert(visits, figure:GetPivot())
 						else
@@ -787,7 +802,7 @@ function DreamScene.start()
 		while player:GetAttribute("LoadingScreen") == true and running == mine do
 			-- (the loading screen goes once he is really there: first/LoadingScreen)
 			local staffDone = staffSeen()
-			if (TutorialGuide.coachDrawn() and staffDone) or os.clock() - asked_ > 20 then
+			if (TutorialGuide.coachDrawn() and staffDone) or os.clock() - asked_ > STAFF_MOST then
 				if player:GetAttribute("DreamDrawn") ~= true then
 					print(string.format("[DreamScene] ready to be seen after %.1f s: coach %s, staff %s (%d looked at)", os.clock() - asked_,
 						tostring(TutorialGuide.coachDrawn()), tostring(staffDone), #visits))

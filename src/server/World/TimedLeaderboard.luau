@@ -30,6 +30,8 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local AdminAccounts = require(script.Parent.Parent:WaitForChild("Admin"):WaitForChild("AdminAccounts"))
+
 local TimedLeaderboard = {}
 
 local DAY = 86400
@@ -164,7 +166,7 @@ function TimedLeaderboard.new(options: Options): Leaderboard
 		else
 			waitForBudget(Enum.DataStoreRequestType.GetSortedAsync)
 			local ok, result = pcall(function()
-				return DataStoreService:GetOrderedDataStore(store):GetSortedAsync(false, Settings.TopCount):GetCurrentPage()
+				return DataStoreService:GetOrderedDataStore(store):GetSortedAsync(false, Settings.TopCount + 1):GetCurrentPage() -- (one more: the owner's is left out)
 			end)
 			if not ok then
 				warn(string.format("[%s] reading %s failed: %s", logName, store, tostring(result)))
@@ -172,7 +174,7 @@ function TimedLeaderboard.new(options: Options): Leaderboard
 			end
 			for _, item in ipairs(result) do
 				local userId = tonumber(item.key)
-				if userId and typeof(item.value) == "number" then
+				if userId and typeof(item.value) == "number" and not AdminAccounts.isUnofficial(userId) then
 					table.insert(entries, { userId = userId, ticks = item.value })
 				end
 			end
@@ -287,7 +289,7 @@ function TimedLeaderboard.new(options: Options): Leaderboard
 		if userId <= 0 and not RunService:IsStudio() then
 			return
 		end
-		if seconds < Settings.MinSecondsToSave then
+		if seconds < Settings.MinSecondsToSave or AdminAccounts.isUnofficial(userId) then
 			return
 		end
 		local ticks = math.floor(math.min(seconds, options.maxSeconds) * Settings.TicksPerSecond)

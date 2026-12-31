@@ -18,8 +18,6 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
@@ -49,8 +47,8 @@ local started = false
 local remotes: StoreRemotes.RemoteSet? = nil
 local lastAsked: { [Player]: number } = {}
 
-local function testSale(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true
+local function testSale(player: Player): boolean
+	return StoreConfig.testing(player)
 end
 
 local function hasMoves(data: any, person: string): boolean
@@ -69,8 +67,8 @@ local function stateOf(player: Player, item: StoreConfig.Item): string
 		if data and (data :: any).boosts.titan == true then
 			return "Owned"
 		end
-		return if item.id ~= 0 or testSale() then "Open" else "Soon"
-	elseif not PassService.onSale(item.key) then
+		return if item.id ~= 0 or testSale(player) then "Open" else "Soon"
+	elseif not PassService.onSale(item.key, player) then
 		return "Soon"
 	elseif PassService.owns(player, item.key) then
 		return "Owned"
@@ -111,9 +109,9 @@ local function tell(player: Player, bought: string?)
 	end
 end
 
--- STUDIO ONLY: Titan Fuel with a made-up receipt, through the same code as a paid one (also the admin panel's BUY TEST).
+-- BUY TEST only: Titan Fuel with a made-up receipt, through the same code as a paid one (also the admin panel's BUY TEST).
 function StoreService.testTitan(player: Player)
-	if testSale() then
+	if testSale(player) then
 		TitanBody.prepare(player)
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_TITAN_ID, PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 	end
@@ -142,7 +140,7 @@ local function buy(player: Player, key: any): string
 	end
 	-- (the giant they become when they drink it takes some seconds to make: begun while Roblox asks them)
 	TitanBody.prepare(player)
-	if testSale() then
+	if testSale(player) then
 		StoreService.testTitan(player)
 		return "Prompted"
 	end
@@ -185,9 +183,7 @@ function StoreService.start()
 				end,
 			}
 			ReceiptService.sell(item.id, sold)
-			if RunService:IsStudio() then
-				ReceiptService.sell(TEST_TITAN_ID, sold)
-			end
+			ReceiptService.sell(TEST_TITAN_ID, sold)
 		end
 	end
 	PassService.changed(function(player, key, boughtNow)

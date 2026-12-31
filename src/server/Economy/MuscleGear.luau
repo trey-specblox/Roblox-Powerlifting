@@ -103,7 +103,9 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 	for c, name in ipairs(piece.colours) do
 		colourIds[c] = em:AddColor(palette[name] or Color3.new(1, 0, 1), 1)
 	end
+	local used = table.create(#piece.colours, 0)
 	for f = 1, #piece.faces, 4 do
+		used[piece.faces[f + 3] + 1] += 1
 		local face = em:AddTriangle(ids[piece.faces[f] + 1], ids[piece.faces[f + 1] + 1], ids[piece.faces[f + 2] + 1])
 		local c = colourIds[piece.faces[f + 3] + 1]
 		em:SetFaceColors(face, { c, c, c })
@@ -133,6 +135,14 @@ function MuscleGear.build(piece: Piece, palette: Palette, joints: { string }?, b
 	part.Massless = true
 	part.Material = Enum.Material.SmoothPlastic
 	part.Color = Color3.new(1, 1, 1)
+	-- (what colour it mostly is, for the simple figure a slow phone shows until this has come: client World/UnderBody)
+	local most = 1
+	for c, count in ipairs(used) do
+		if count > used[most] then
+			most = c
+		end
+	end
+	part:SetAttribute("ClothColour", palette[piece.colours[most]])
 	return part, centre
 end
 

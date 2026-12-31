@@ -33,6 +33,8 @@ local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("Loca
 local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
 
+local ClothesRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("ClothesRemotes"))
+
 local ServerFolder = script.Parent.Parent
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local LiftAttemptService = require(ServerFolder:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
@@ -54,6 +56,11 @@ local lastRemade: { [Player]: number } = {}
 -- The look each player was last remade for: if the body still doesn't match it afterwards (it couldn't be made), the
 -- same look is never tried again - only a different one.
 local lastTried: { [Player]: string } = {}
+
+-- Players whose own screen has lost their body: made anew once they are free (never more often than AGAIN_SECONDS, longer each time).
+local AGAIN_SECONDS, AGAIN_MOST = 10, 120
+local lostBody: { [Player]: boolean } = {}
+local again: { [Player]: { at: number, times: number } } = {}
 
 local function isFree(player: Player): boolean
 	if player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil or player:GetAttribute(MockMeetConfig.SlotAttribute) ~= nil then
@@ -111,6 +118,31 @@ local function remake(player: Player)
 			connection:Disconnect()
 		end
 		warn("[BodyRefreshService] could not remake " .. player.Name .. ": " .. tostring(problem))
+	end
+end
+
+--[[
+	`player`'s own game says it has lost their body (client World/MuscleWearGate: an outfit with a head and nobody in it, user
+	2026-12-30). A mesh made while the game runs is sent once, and copies of a lost one are lost with it, so the body gets new
+	ones where it stands. Looks only.
+]]
+function BodyRefreshService.again(player: Player)
+	lostBody[player] = true
+end
+
+local function checkLost()
+	for player in pairs(lostBody) do
+		local last = again[player]
+		local wait = if last then math.min(AGAIN_SECONDS * 1.6 ^ last.times, AGAIN_MOST) else 0
+		if player.Parent == nil then
+			lostBody[player] = nil
+		elseif (last == nil or os.clock() - last.at > wait) and isFree(player) then
+			lostBody[player] = nil
+			again[player] = { at = os.clock(), times = if last and os.clock() - last.at < 600 then last.times + 1 else 0 }
+			lastRemade[player] = os.clock()
+			print("[BodyRefreshService] " .. player.Name .. "'s screen lost their body: made anew")
+			task.spawn(LifterBodyService.regrow, player, nil, true)
+		end
 	end
 end
 
@@ -203,7 +235,13 @@ function BodyRefreshService.start()
 			end)
 		end
 	end
+	ClothesRemotes.createOnServer(ReplicatedStorage).missing.OnServerEvent:Connect(function(player: Player, figure: any, names: any)
+		if figure == player.Character and typeof(names) == "table" and names[1] == ClothesConfig.BodyLost then
+			BodyRefreshService.again(player)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
+		lostBody[player], again[player] = nil, nil
 		pending[player] = nil
 		lastRemade[player] = nil
 		lastTried[player] = nil
@@ -212,6 +250,7 @@ function BodyRefreshService.start()
 		while true do
 			task.wait(CHECK_SECONDS)
 			check()
+			checkLost()
 		end
 	end)
 end

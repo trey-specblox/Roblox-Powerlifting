@@ -34,6 +34,8 @@ local PlayerDataFolder = script.Parent.Parent:WaitForChild("PlayerData")
 local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataService"))
 local ProfileOperations = require(PlayerDataFolder:WaitForChild("ProfileOperations"))
 
+local AdminAccounts = require(script.Parent.Parent:WaitForChild("Admin"):WaitForChild("AdminAccounts"))
+
 local ChampionBadges = {}
 
 local SETTINGS = MeetLevelConfig.ChampionBadge
@@ -95,7 +97,8 @@ end
 local function numberOnce(player: Player): ({ [string]: number }, boolean)
 	local given: { [string]: number } = {}
 	local data = PlayerDataService.getData(player)
-	if numbering[player] or data == nil then
+	-- (the owner's wins are not official: no champion number is used up on them)
+	if numbering[player] or data == nil or AdminAccounts.isUnofficial(player.UserId) then
 		return given, false
 	end
 	local pending = ProfileOperations.pendingStateChampionSeasons(data)

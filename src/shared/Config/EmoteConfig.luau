@@ -14,6 +14,9 @@
 		animationId  its uploaded animation
 		soundtrack   its own sound track; nil until made
 		seconds      how long it lasts
+		looped       a dance shorter than `seconds`: it goes round until they are over. Its soundtrack is a song: the area's
+		             own music steps back for it, and only one plays at a time on each screen
+		loudness     of its soundtrack, a share of the others' (songs are recorded louder than sound effects)
 		description  what players read on the spin card
 
 	Display and timing only: who may play which is decided on the server (EmoteService, ProfileOperations).
@@ -28,6 +31,8 @@ export type Emote = {
 	animationId: string,
 	soundtrack: string?,
 	seconds: number,
+	looped: boolean?,
+	loudness: number?,
 	description: string,
 }
 
@@ -83,6 +88,27 @@ EmoteConfig.List = {
 		animationId = "rbxassetid://88139141206809",
 		soundtrack = "rbxassetid://81047702836611",
 		description = "The crab: leans in, fists together, every muscle tensed and shaking.",
+	},
+	-- Russ Swole's dances (user 2026-12-31, with links: "add them to the emote wheel as well"): emotes from the Roblox catalog,
+	-- in order "Pick Up Da Hot Sauce" (138321465711244), "Brazilian Jamal Dancemove" (95206190804018) and "BALENCI WISH NLE"
+	-- (101524261038022); animationId is the animation inside each. Danced to the game's own music (art/sounds/music).
+	{
+		id = "HotSauce", name = "Pick Up Da Hot Sauce", rarity = "Epic", seconds = 9.1, looped = true, loudness = 0.5,
+		animationId = "rbxassetid://96666570375935",
+		soundtrack = "rbxassetid://87106693918848",
+		description = "Russ Swole's hot sauce dance.",
+	},
+	{
+		id = "BrazilianJamal", name = "Brazilian Jamal", rarity = "Epic", seconds = 8.6, looped = true, loudness = 0.5,
+		animationId = "rbxassetid://113964692549602",
+		soundtrack = "rbxassetid://139456040186146",
+		description = "Russ Swole's fast Brazilian footwork.",
+	},
+	{
+		id = "Wish", name = "Balenci Wish", rarity = "Legendary", seconds = 8, looped = true, loudness = 0.5,
+		animationId = "rbxassetid://135620249191140",
+		soundtrack = "rbxassetid://123613712648806",
+		description = "Russ Swole's smoothest dance.",
 	},
 } :: { Emote }
 

@@ -101,7 +101,7 @@ end
 
 -- Whether this player gets the news and its GO button. May yield (it asks Roblox).
 function RareStrongman.alerts(player: Player): boolean
-	return not PassService.onSale("StrongmanAlert") or PassService.owns(player, "StrongmanAlert")
+	return not PassService.onSale("StrongmanAlert", player) or PassService.owns(player, "StrongmanAlert")
 end
 
 local function tellHeIsHere(player: Player)

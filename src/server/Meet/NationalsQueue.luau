@@ -52,7 +52,7 @@ export type Outcome = {
 
 -- What a Nationals server reads about itself. `region` / `label`: its group's region ("NA", "NORTH AMERICA").
 export type ServerInfo = { round: number, lifters: { [string]: string }, names: { [string]: string }, region: string?,
-	label: string? }
+	label: string?, alone: boolean? }
 
 export type Queue = {
 	kind: string,

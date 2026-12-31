@@ -174,9 +174,90 @@ local function hullOf(part: MeshPart): MeshPart?
 	return copy
 end
 
+--[[
+	HEADS OF THEIR OWN (user 2026-12-30: "when players have unique heads it seems like the hair accessory for sun wukong just mega
+	bugs, and gets huge"). Everything on a head was sized by how TALL the head's part is, which is right for Roblox's round block
+	head. A head from the catalog can be narrow like a real one, or have its neck and chest hair in the same part, up to half as
+	tall again: the hair grew with it, nearly twice as wide as the face. Now a head is measured once (its shape, slice by slice):
+	how big a normal head of that width would be, and where it would sit so that both have the same crown. Whatever is worn is
+	fitted to that one (`skullOf`), and fastened to the real head.
+]]
+local NORMAL = 1.02 -- a normal head: so many times as tall as it is wide
+type Measured = { tall: number, lift: number } -- (both as shares of the head part's height)
+local measured: { [string]: Measured } = {}
+local function measure(head: BasePart): Measured
+	local same: Measured = { tall = 1, lift = 0 }
+	if not head:IsA("MeshPart") or head.MeshContent.Uri == nil then
+		return same
+	end
+	local uri = head.MeshContent.Uri :: string
+	if measured[uri] then
+		return measured[uri]
+	end
+	local wrap = hullOf(head)
+	if wrap == nil then
+		return same
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { wrap }
+	local function out(y: number, way: Vector3): number
+		local hit = Workspace:Raycast(head.CFrame * (Vector3.new(0, y, 0) + way * 5), head.CFrame:VectorToWorldSpace(way * -5), params)
+		return if hit then 5 - hit.Distance else 0
+	end
+	local high = head.Size.Y
+	local wide = 0
+	for k = -9, 9 do
+		local y = k / 20 * high
+		local across = out(y, Vector3.xAxis) + out(y, -Vector3.xAxis)
+		local through = out(y, Vector3.zAxis) + out(y, -Vector3.zAxis)
+		wide = math.max(wide, math.sqrt(across * through))
+	end
+	wrap:Destroy()
+	if wide <= 0 then
+		return same -- (nothing found: as before; asked again the next time)
+	end
+	local tall = math.clamp(wide * NORMAL / high, 0.5, 1.4)
+	local one: Measured = if math.abs(tall - 1) < 0.05 then same else { tall = tall, lift = (1 - tall) / 2 }
+	measured[uri] = one
+	return one
+end
+local realOf: { [BasePart]: BasePart } = {} -- (a skull -> whose it is)
+-- A block as big as a normal head of this one's width, where that would sit; the head itself when it is a normal one.
+local function skullOf(head: BasePart): BasePart
+	local one = measure(head)
+	if one.tall == 1 then
+		return head
+	end
+	local skull = Instance.new("Part")
+	skull.Name, skull.Anchored = "Skull", true
+	local side = head.Size.Y * one.tall
+	skull.Size = Vector3.new(side / NORMAL, side, side / NORMAL)
+	skull.CFrame = head.CFrame * CFrame.new(0, one.lift * head.Size.Y, 0)
+	realOf[skull] = head
+	return skull
+end
+-- What was fitted to the skull hangs on the head.
+local function hangOn(folder: Instance, skull: BasePart, head: BasePart)
+	if skull == head then
+		return
+	end
+	local moved = head.CFrame:ToObjectSpace(skull.CFrame)
+	for _, piece in ipairs(folder:GetChildren()) do
+		local weld = piece:FindFirstChildOfClass("Weld")
+		if weld and weld.Part0 == skull then
+			weld.C0 = moved * weld.C0
+			weld.Part0 = head
+		end
+	end
+	realOf[skull] = nil
+	skull:Destroy()
+end
+
 -- Calls `ask` with a ray that finds the outside of the head, hair and hat included: way (head space) -> how far out.
 local function withHead(character: Model, head: BasePart, ask: ((Vector3) -> number, boolean) -> (), bare: boolean?)
-	local list: { Instance } = { head }
+	local real = realOf[head] or head
+	local list: { Instance } = { real }
 	-- (a gym person's pieces are in a collision group that rays pass through: the default one while they are measured)
 	local was: { [BasePart]: { query: boolean, group: string } } = {}
 	for _, child in ipairs(character:GetChildren()) do
@@ -215,7 +296,7 @@ local function withHead(character: Model, head: BasePart, ask: ((Vector3) -> num
 			end
 			table.insert(rough, wrap or part)
 			-- (a bare head is round all over, so its wrapping is its shape; hair is not)
-			exact = exact and wrap ~= nil and part == head
+			exact = exact and wrap ~= nil and part == real
 		end
 	end
 	local params = RaycastParams.new()
@@ -543,10 +624,12 @@ local function hasHair(names: { string }): boolean
 	return false
 end
 
-local function wearOnHead(character: Model, folder: Instance, name: string, scale: number, head: BasePart, ourHair: boolean)
+local function wearOnHead(character: Model, folder: Instance, name: string, scale: number, worn: BasePart, ourHair: boolean)
 	local prop = WornPropConfig.Props[name]
+	local head = skullOf(worn)
 	if prop and prop.place == "Brow" then
 		onBrow(character, folder, name, scale, head, ourHair)
+		hangOn(folder, head, worn)
 		return
 	end
 	if prop and (prop.place == "Hair" or prop.place == "Face") then
@@ -558,6 +641,7 @@ local function wearOnHead(character: Model, folder: Instance, name: string, scal
 	else
 		onHead(character, folder, name, scale, head)
 	end
+	hangOn(folder, head, worn)
 end
 
 -- A tail out of the small of the back: `at` = where it leaves the clothes, in the hips' own space.

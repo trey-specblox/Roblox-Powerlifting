@@ -3,9 +3,9 @@
 	AdminBuyPage
 	Client / UI
 
-	The admin panel's BUY TEST page (user 2026-12-30), only in Studio: START FRESH (own nothing), CALL THE STRONGMAN (Titan Fuel is
+	The admin panel's BUY TEST page (user 2026-12-30): START FRESH (own nothing), CALL THE STRONGMAN (Titan Fuel is
 	sold in his bag), and everything the game sells for Robux with BUY and TAKE BACK. BUY closes the panel, so its scene is seen.
-	Only asks: the server checks the account and that this is Studio (server Admin/AdminBuy).
+	Only asks: the server checks the account, and plays on a copy of the save from the first press (server Admin/AdminBuy).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -27,8 +27,8 @@ function AdminBuyPage.build(page: Instance, top: number, cell: AdminSetsPages.Ce
 	local y = top + 2
 	local note = UIStyle.text(page, "Note", UDim2.fromOffset(MARGIN, y), UDim2.new(1, -2 * MARGIN, 0, 76), SIZES.small, C.white)
 	note.TextYAlignment = Enum.TextYAlignment.Top
-	note.Text = "No Robux is used. BUY gives it to you here and plays its scene. To buy like a player does, press START FRESH, close this, "
-		.. "and use the STORE, the PASS or the strongman's bag."
+	note.Text = "No Robux is used. From your first press here NOTHING YOU DO IS SAVED until you leave and join again. "
+		.. "To buy like a player does, press START FRESH, close this, and use the STORE, the PASS or the strongman's bag."
 	y += 82
 	local position, size = cell(1, 2, y, ROW)
 	UIStyle.button(page, "Fresh", "START FRESH: OWN NOTHING", position, size, "outline", function()

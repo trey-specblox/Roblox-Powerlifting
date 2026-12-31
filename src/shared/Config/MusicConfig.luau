@@ -50,6 +50,8 @@ MusicConfig.WChewsStuds = 700
 MusicConfig.Volume = 0.22
 -- On the player (their own screen only) while a scene plays music of its own (client Meet/ShowMoves): the Scene share.
 MusicConfig.OwnMusicAttribute = "SceneMusic"
+-- The same while a dance with a song (EmoteConfig `looped`) is on near them, or on their spin card: one song at a time.
+MusicConfig.DanceMusicAttribute = "DanceMusic"
 MusicConfig.Shares = {
 	Meet = 1,
 	Talk = 0.4, -- somebody is speaking to the player

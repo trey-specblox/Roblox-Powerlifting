@@ -17,7 +17,6 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -191,7 +190,7 @@ function StoreOffer.open(item: StoreConfig.Item, state: string)
 			end
 		end)
 	end
-	local test = RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true
+	local test = StoreConfig.testing(Players.LocalPlayer)
 	button.Activated:Connect(function()
 		if busy then
 			return

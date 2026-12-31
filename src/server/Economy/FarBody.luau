@@ -27,6 +27,7 @@ local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForCh
 
 local FarBody = {}
 
+local made = 0
 local NAME, TAG, KEEPS = ClothesConfig.FarBodyName, ClothesConfig.FarBodyTag, ClothesConfig.FarBodyKeeps
 local CELL_BODY, CELL_CLOTH, CELL_SMALL = 0.24, 0.21, 0.15
 local COVER, TUCK = 0.2, 0.07 -- skin this near to cloth is drawn in this far
@@ -480,6 +481,8 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Massless, part.CastShadow = false, false, false, false, true, false
 	part.Material, part.Color, part.Transparency = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1), 1
 	part:SetAttribute(KEEPS, table.concat(keeps, ","))
+	made += 1
+	part:SetAttribute(ClothesConfig.FarBodyNumber, made)
 	for name, piece in pairs(body) do
 		if boneIds["Far_" .. name] and piece:FindFirstChild("Far_" .. name) == nil then
 			local joint = Instance.new("Bone")

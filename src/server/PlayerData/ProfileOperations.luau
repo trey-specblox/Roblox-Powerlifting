@@ -3436,7 +3436,7 @@ function ProfileOperations.setLoadoutSlot(data: ProfileData, kind: string, slot:
 		return false, "That isn't a slot."
 	end
 	if typeof(id) ~= "string" or not ProfileOperations.ownsLoadoutItem(data, kind, id) then
-		return false, "You don't have that one yet. Win it at Hype Man."
+		return false, "You don't have that one yet. Win it at Russ Swole."
 	end
 	writeSlots(data, kind, { [slot] = id })
 	return true, "Set."

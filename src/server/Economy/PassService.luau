@@ -8,7 +8,7 @@
 		PassService.add(key, { id, name, give?, after? })   before start(). `give(data)` puts what is KEPT FOR GOOD in the save
 		                                                    and says whether it was new now (a character's moves, premium)
 		PassService.owns(player, key)       may yield. False when Roblox doesn't answer: asked again the next time
-		PassService.onSale(key)             the pass exists on Roblox (or the Studio test sale is on)
+		PassService.onSale(key, player)     the pass exists on Roblox (or they are on BUY TEST)
 		PassService.prompt(player, key)     opens Roblox's buying window. False when it couldn't
 		PassService.changed(function(player, key, boughtNow) end)
 		PassService.start()                 after every add(): everyone who joins gets what their passes give
@@ -17,15 +17,13 @@
 	makes us ask Roblox again: UserOwnsGamePassAsync for what works while they own it, GetPassOwnershipAsync's `Owned` before
 	anything is kept for good.
 
-	STUDIO ONLY, the workspace attribute StudioTestSale = true (the admin panel's BUY TEST sets it): buying gives the pass at once
+	The admin panel's BUY TEST (StoreConfig.testing): buying gives the pass at once
 	until they leave, no Robux, and what they own on Roblox doesn't count.
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local StoreConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("StoreConfig"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
@@ -45,8 +43,8 @@ local listeners: { (player: Player, key: string, boughtNow: boolean) -> () } = {
 local confirmed: { [Player]: { [string]: boolean } } = {}
 local started = false
 
-local function testSale(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true
+local function testSale(player: Player): boolean
+	return StoreConfig.testing(player)
 end
 
 function PassService.add(key: string, pass: Pass)
@@ -58,14 +56,14 @@ function PassService.changed(listener: (player: Player, key: string, boughtNow: 
 	table.insert(listeners, listener)
 end
 
-function PassService.onSale(key: string): boolean
+function PassService.onSale(key: string, player: Player): boolean
 	local pass = passes[key]
-	return pass ~= nil and (pass.id ~= 0 or testSale())
+	return pass ~= nil and (pass.id ~= 0 or testSale(player))
 end
 
 -- true, false, or nil when Roblox didn't answer. `forGood`: really bought, not a free trial.
 local function ask(player: Player, pass: Pass, forGood: boolean): boolean?
-	if pass.id == 0 or testSale() then
+	if pass.id == 0 or testSale(player) then
 		return false -- (the test sale: only what was test-bought is theirs, or the owner of the game could never buy anything)
 	end
 	local ok, answer = pcall(function(): any
@@ -146,10 +144,10 @@ end
 
 function PassService.prompt(player: Player, key: string): boolean
 	local pass = passes[key]
-	if pass == nil or not PassService.onSale(key) then
+	if pass == nil or not PassService.onSale(key, player) then
 		return false
-	elseif testSale() then
-		print(string.format("[PassService] Studio test sale: %s bought %s", player.Name, pass.name))
+	elseif testSale(player) then
+		print(string.format("[PassService] test sale: %s bought %s", player.Name, pass.name))
 		task.spawn(isTheirs, player, key)
 		return true
 	end
@@ -160,9 +158,9 @@ function PassService.prompt(player: Player, key: string): boolean
 	return ok
 end
 
--- STUDIO ONLY, in the test sale: as if they never bought it (Admin/AdminBuy, which takes what it gave out of the save).
+-- In the test sale only: as if they never bought it (Admin/AdminBuy, which takes what it gave out of the save).
 function PassService.testForget(player: Player, key: string)
-	if testSale() and passes[key] then
+	if testSale(player) and passes[key] then
 		if confirmed[player] then
 			confirmed[player][key] = nil
 		end
@@ -182,7 +180,7 @@ local function joined(player: Player)
 					end
 					task.wait(try * 2)
 				end
-				if owned and not testSale() then
+				if owned and not testSale(player) then
 					giveKept(player, pass)
 					tell(player, key, true, false)
 				end

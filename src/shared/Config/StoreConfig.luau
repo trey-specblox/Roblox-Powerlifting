@@ -34,8 +34,6 @@ export type Item = {
 	thanks: string?, -- once it is theirs: what it does now and where (a pack's card says that for each move, client UI/PurchaseCard)
 }
 
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local StoreConfig = {}
 
@@ -66,7 +64,7 @@ StoreConfig.Items = {
 	{
 		-- (GAME_DESIGN §40.3, decided 2026-11-19: only the basic openings; the first time a cutscene comes it always plays)
 		key = "SkipSpin", kind = "Pass", id = 2134813052, where = "Store", name = "SKIP SPIN",
-		short = "See what you won at once", about = "Crates and Hype Man's spins show what you won at once. A Legendary's cutscene still plays the first time you get it.",
+		short = "See what you won at once", about = "Crates and Russ Swole's spins show what you won at once. A Legendary's cutscene still plays the first time you get it.",
 		picture = "rbxassetid://95599503509689", colour = rgb(90, 170, 250), deep = rgb(26, 74, 160),
 		points = { { "CRATES", "Open and show what you won at once" }, { "SPINS", "Land at once" }, { "CUTSCENES", "Still play the first time you get a Legendary" } },
 		thanks = "Crates and spins show what you won at once. Turn it on or off in SETTINGS.",
@@ -137,9 +135,16 @@ function StoreConfig.attribute(key: string): string
 	return "Owns" .. key
 end
 
--- Whether it can be bought at all: made on Roblox, or the Studio test sale is on.
-function StoreConfig.onSale(item: { id: number }): boolean
-	return item.id ~= 0 or (RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true)
+-- The admin's BUY TEST (server Admin/AdminBuy, on their own practice copy of the save): on for this player alone. Only the server sets it,
+-- and what a client writes here never reaches the server.
+StoreConfig.TestSale = "TestSale"
+function StoreConfig.testing(player: Player): boolean
+	return player:GetAttribute(StoreConfig.TestSale) == true
+end
+
+-- Whether this player can buy it at all: made on Roblox, or they are testing.
+function StoreConfig.onSale(item: { id: number }, player: Player): boolean
+	return item.id ~= 0 or StoreConfig.testing(player)
 end
 
 function StoreConfig.find(key: any): Item?

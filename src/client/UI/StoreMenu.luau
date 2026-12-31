@@ -45,11 +45,18 @@ local StoreMenu = {}
 
 local OPEN_KEY = Enum.KeyCode.K
 local PHONE = UIStyle.isTouchOnly()
-local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(1240, 660)
 local SMALL = if PHONE then 26 else 19 -- the tiles' small words
 local NAME = if PHONE then 32 else 26
 local PILL = if PHONE then 48 else 40
-local MARGIN, GAP, TOP = 20, 14, 24
+-- (the line over everything, user 2026-12-30: "add a disclamer at the top saying ALL DLC'S CAN BE UNLOCKED FOR FREE THROUGH RUSS
+-- SWOLE": his spins win each character's three moves, and their quests give the gear; 2026-12-31: "put the disclaimer on top the shop
+-- thing": over the whole shop, above its awning)
+local FREE_LINE = "ALL DLC'S CAN BE UNLOCKED FOR FREE THROUGH RUSS SWOLE"
+local LINE_H = if PHONE then 54 else 42
+local LINE_UP = LINE_H + 104 -- its top over the panel's: clear of the awning and the STORE letters
+local MARGIN, GAP = 20, 14
+local TOP = 24
+local SIZE = (if PHONE then UIPhone.PANEL else Vector2.new(1240, 710)) - Vector2.new(0, LINE_H + 10)
 local ACCENT = Color3.fromRGB(70, 214, 96)
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromRGB(255, 214, 74), Color3.fromRGB(222, 134, 14) -- the button's
 local INK = Color3.fromRGB(24, 20, 12)
@@ -123,7 +130,7 @@ function StoreMenu.start()
 		swell(1)
 	end)
 
-	local holder, body = UIStyle.panel(gui, "Panel", UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(SIZE.X, SIZE.Y))
+	local holder, body = UIStyle.panel(gui, "Panel", UDim2.new(0.5, 0, 0.5, (LINE_H + 10) // 2), UDim2.fromOffset(SIZE.X, SIZE.Y))
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
 	holder.Visible = false
 	UIStyle.titleTag(holder, "Tag", "STORE", UDim2.fromOffset(-18, -30), UDim2.fromOffset(220, 52), nil, "star")
@@ -131,6 +138,15 @@ function StoreMenu.start()
 	status.TextYAlignment = Enum.TextYAlignment.Center
 	local PLAIN = "Pictures show what you get. Prices are in Robux."
 	status.Text = PLAIN
+
+	local band = make("Frame", { Name = "FreeLine", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -LINE_UP),
+		Size = UDim2.new(1, -2 * MARGIN, 0, LINE_H), BackgroundColor3 = WHITE, BorderSizePixel = 0, Parent = holder })
+	UIFancy.corner(band, UDim.new(0, 12))
+	UIFancy.outline(band, 2.5)
+	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(GREEN, GREEN_DEEP), Parent = band })
+	local free = words(band, "Words", UDim2.fromOffset(16, 0), UDim2.new(1, -32, 1, 0), if PHONE then 34 else 25, 2.5, WHITE, UIStyle.heading())
+	free.Text, free.TextScaled = FREE_LINE, true
+	make("UITextSizeConstraint", { MaxTextSize = if PHONE then 34 else 25, Parent = free })
 
 	local states: StoreRemotes.View = {}
 	local pressables: { GuiObject } = {}

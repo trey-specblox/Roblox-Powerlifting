@@ -83,6 +83,7 @@ local GainNews = require(script.Parent.GainNews)
 	into this file, and the minimal types below restore real type checking at our
 	own boundary. We type what we use rather than trusting what it declares.
 ]]
+local AdminAccounts = require(script.Parent.Parent:WaitForChild("Admin"):WaitForChild("AdminAccounts"))
 local ProfileStoreModule = require(script.Parent.Parent.Packages.ProfileStore) :: any
 
 type Connection = { Disconnect: (self: Connection) -> () }
@@ -141,6 +142,7 @@ function PlayerDataService.nothingIsSaved(): boolean
 end
 
 local profiles: { [Player]: Profile } = {}
+local practising: { [Player]: boolean } = {} -- (startPractice)
 local started = false
 -- Told about every coin change (onCoinsChanged): player, change (+/-), new balance, reason.
 local coinListeners: { (Player, number, number, string) -> () } = {}
@@ -210,6 +212,12 @@ local function onPlayerAdded(player: Player)
 	-- A suit test the server went down during: nothing stays on loan. Its wait still counts.
 	ProfileOperations.endSuitTrial(profile.Data, false)
 
+	-- (the owner's own stats are saved as anybody's, but they qualify for nothing)
+	if AdminAccounts.isUnofficial(player.UserId) then
+		PlayerProfileSchema.clearQualifying(profile.Data)
+		log("%s is unofficial: no qualifying", player.Name)
+	end
+
 	profile.OnSessionEnd:Connect(function()
 		profiles[player] = nil
 		log("session ended for %s", player.Name)
@@ -254,6 +262,54 @@ local function onPlayerRemoving(player: Player)
 		profile:EndSession()
 		profiles[player] = nil
 	end
+	practising[player] = nil
+end
+
+--[[
+	PRACTICE (the admin panel's BUY TEST in the live game, user 2026-12-30: "just dont let my data be saved at all"): from now until they
+	leave, this player plays on a COPY of their save. Every system reads and changes the copy; the real one stays as it was at this
+	moment, and is what is saved when they leave. It can't be ended without leaving: half the game would still show the copy.
+	A purchase paid with real Robux meanwhile is left with Roblox for their next visit (ReceiptService).
+]]
+function PlayerDataService.startPractice(player: Player): boolean
+	local real = profiles[player]
+	if practising[player] then
+		return true
+	elseif real == nil or not real:IsActive() then
+		return false
+	end
+	local function copy(value: any): any
+		if typeof(value) ~= "table" then
+			return value
+		end
+		local out = {}
+		for key, inner in pairs(value) do
+			out[key] = copy(inner)
+		end
+		return out
+	end
+	local data = copy(real.Data)
+	profiles[player] = {
+		Data = data,
+		LastSavedData = data, -- (nothing to wait for: savedWith)
+		Save = function() end,
+		OnSessionEnd = real.OnSessionEnd,
+		IsActive = function()
+			return real:IsActive()
+		end,
+		Reconcile = function() end,
+		EndSession = function()
+			real:EndSession()
+		end,
+		AddUserId = function() end,
+	} :: any
+	practising[player] = true
+	log("%s practises on a copy: nothing is saved until they join again", player.Name)
+	return true
+end
+
+function PlayerDataService.isPractising(player: Player): boolean
+	return practising[player] == true
 end
 
 --[[
@@ -549,8 +605,17 @@ end
 
 function PlayerDataService.setTutorialStep(player: Player, step: number, done: boolean): boolean
 	return PlayerDataService.update(player, function(data)
-		(data :: any).tutorial = { step = step, done = done }
+		local was = (data :: any).tutorial
+		local best = if typeof(was) == "table" and typeof(was.best) == "number" then was.best else 1
+		;(data :: any).tutorial = { step = step, done = done, best = math.max(best, step) }
 	end)
+end
+
+-- The furthest step of the tutorial they ever reached: every gift up to it is paid (TutorialConfig.isPaid).
+function PlayerDataService.getTutorialBest(player: Player): number
+	local data = activeData(player, "getTutorialBest")
+	local tutorial = data and (data :: any).tutorial
+	return if typeof(tutorial) == "table" and typeof(tutorial.best) == "number" then tutorial.best else 1
 end
 
 -- The music on/off button's choice (MusicSettingService).

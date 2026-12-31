@@ -965,6 +965,21 @@ end
 ]]
 -- `fatOverride` (0..1): this much fat whatever the levels say (a coach's own build: CoachBodyConfig fat).
 -- `ownWaist`: keep the class's own waist (a coach's base body: the coaches keep the shapes approved for them).
+-- `templatesFor` makes this body anew the next time (its meshes were lost on somebody's screen, and copies of them are lost with them).
+function MuscleBody.forget(t: Templates)
+	for key, have in pairs(cache) do
+		if have == t then
+			cache[key] = nil
+			local at = table.find(cacheOrder, key)
+			if at then
+				table.remove(cacheOrder, at)
+			end
+			have.body:Destroy()
+			return
+		end
+	end
+end
+
 function MuscleBody.templatesFor(squat: number, deadlift: number, bench: number, classKg: number?, light: boolean?,
 	fatOverride: number?, ownWaist: boolean?, forPlayer: boolean?): Templates?
 	local sq, dl, bn = round(squat), round(deadlift), round(bench)

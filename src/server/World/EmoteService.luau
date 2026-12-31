@@ -81,7 +81,7 @@ local function play(player: Player, id: any): (boolean, string)
 	end
 	lastAsked[player] = now
 	if not PlayerDataService.ownsEmote(player, id) then
-		return false, "Win it at Hype Man first."
+		return false, "Win it at Russ Swole first."
 	end
 	local busy = busyReason(player)
 	if busy then
@@ -106,7 +106,7 @@ local function play(player: Player, id: any): (boolean, string)
 	end
 	local track = loaded :: AnimationTrack
 	track.Priority = Enum.AnimationPriority.Action
-	track.Looped = false
+	track.Looped = emote.looped == true -- (stopped below when its seconds are over)
 	track:Play(FADE)
 	playing[player] = track
 	local set = remotes
@@ -154,7 +154,7 @@ function EmoteService.playOnFigure(figure: Model, id: string): AnimationTrack?
 	end
 	local track = loaded :: AnimationTrack
 	track.Priority = Enum.AnimationPriority.Action
-	track.Looped = false
+	track.Looped = emote.looped == true
 	track:Play(FADE)
 	local set = remotes
 	if set and emote.soundtrack then

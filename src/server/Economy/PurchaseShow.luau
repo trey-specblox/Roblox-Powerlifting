@@ -46,7 +46,7 @@ local waiting: { [Player]: boolean } = {}
 local function play(player: Player, key: any): number
 	local show = if typeof(key) == "string" then StoreConfig.Shows[key] else nil
 	local mine = granted[player]
-	if show == nil or waiting[player] or not ((mine and mine[key]) or RunService:IsStudio()) then
+	if show == nil or waiting[player] or not ((mine and mine[key]) or RunService:IsStudio() or StoreConfig.testing(player)) then
 		return 0
 	end
 	if key == TITAN then

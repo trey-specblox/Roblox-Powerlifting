@@ -1,0 +1,11 @@
+{
+ "about": "Russ Swole's singlet (Config/RussSwoleConfig.Wears.print, drawn by art/scripts/make_russ_singlet.py): upload with art/scripts/upload_group_images.py",
+ "images": {
+  "Russ_Singlet": {
+   "file": "art/ui/russ/russ_singlet.png",
+   "ids": {
+    "image": "rbxassetid://96157888830838"
+   }
+  }
+ }
+}

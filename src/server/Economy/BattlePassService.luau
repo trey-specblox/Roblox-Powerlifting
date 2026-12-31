@@ -20,7 +20,7 @@
 	SECURITY BOUNDARY: the client never sends an amount, a reward or its level. Every number is PassOperations' and
 	BattlePassConfig's. A cheater can open Roblox's buying window themselves, but only a real payment makes a receipt.
 
-	STUDIO ONLY, the workspace attribute StudioTestSale = true: the products count as made, and buying gives premium at once
+	The admin's BUY TEST (StoreConfig.testing): the products count as made, and buying gives premium at once
 	with a made-up receipt through the same code, no Robux and no window.
 
 	OFF for players until BattlePassConfig.open(): then nothing starts, nothing is earned and there are no remotes.
@@ -32,11 +32,10 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattlePassConfig = require(Shared:WaitForChild("Config"):WaitForChild("BattlePassConfig"))
+local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
 local BattlePassRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("BattlePassRemotes"))
 
@@ -77,18 +76,18 @@ local function running(): boolean
 	return (endsIn() or 1) > 0
 end
 
-local function testSale(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true
+local function testSale(player: Player): boolean
+	return StoreConfig.testing(player)
 end
 
 -- The product id something is sold with now (0: not on sale).
-local function productId(kind: string): number
-	return if testSale() then TEST_IDS[kind] else BattlePassConfig.Products[kind].id
+local function productId(kind: string, player: Player): number
+	return if testSale(player) then TEST_IDS[kind] else BattlePassConfig.Products[kind].id
 end
 
 -- Whether premium can be bought by this player now (BattlePassRemotes.PassView.sale).
 local function saleFor(player: Player): string
-	if productId("Premium") == 0 and BattlePassConfig.Products.Premium.pass == 0 then
+	if productId("Premium", player) == 0 and BattlePassConfig.Products.Premium.pass == 0 then
 		return "Soon"
 	elseif not running() then
 		return "Over"
@@ -317,7 +316,7 @@ local function buy(player: Player, kind: any): string
 	local view = viewFor(player)
 	if view == nil then
 		return "Rejected"
-	elseif productId(kind) == 0 and BattlePassConfig.Products[kind].pass == 0 then
+	elseif productId(kind, player) == 0 and BattlePassConfig.Products[kind].pass == 0 then
 		return "Soon"
 	elseif not running() then
 		return "Over"
@@ -329,7 +328,7 @@ local function buy(player: Player, kind: any): string
 		return if PolicyCheck.known(player) == nil then "NoAnswer" else "NotHere"
 	end
 	-- (with a game pass made, the test sale goes through PassService below, like a paid one)
-	if testSale() and BattlePassConfig.Products[kind].pass == 0 then
+	if testSale(player) and BattlePassConfig.Products[kind].pass == 0 then
 		GameFunnels.passPriced(player)
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_IDS[kind], PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 		return "Prompted"
@@ -342,7 +341,7 @@ local function buy(player: Player, kind: any): string
 		end
 		return if up then "Prompted" else "NoAnswer"
 	end
-	local ok, problem = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId(kind))
+	local ok, problem = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, productId(kind, player))
 	if not ok then
 		warn("[BattlePassService] the buying window didn't open: " .. tostring(problem))
 		return "NoAnswer"
@@ -365,9 +364,7 @@ function BattlePassService.start()
 				end,
 			}
 			ReceiptService.sell(product.id, sold)
-			if RunService:IsStudio() then
-				ReceiptService.sell(TEST_IDS[kind], sold)
-			end
+			ReceiptService.sell(TEST_IDS[kind], sold)
 			PassService.add(kind, {
 				id = product.pass, name = product.name,
 				give = function(data: any): boolean

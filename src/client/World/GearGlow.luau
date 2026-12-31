@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 
 local AuraPace = require(script.Parent:WaitForChild("AuraPace"))
+local LavaTrail = require(script.Parent:WaitForChild("LavaTrail"))
 local ChakraCloak = require(script.Parent:WaitForChild("ChakraCloak"))
 local QueenAura = require(script.Parent:WaitForChild("QueenAura"))
 local SetSceneFetch = require(script.Parent:WaitForChild("SetSceneFetch"))
@@ -312,6 +313,9 @@ function GearGlow.start()
 							end
 						end
 						local figure = if skin and near then ownerOf(part) else nil
+						if skin and skin.look == "Lava" and figure and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
+							LavaTrail.saw(figure, part.Name)
+						end
 						if skin and near and part.Name == "MuscleSinglet" then
 							if figure then
 								SetSceneFetch.near(part:GetAttribute(GearSkinConfig.SkinAttribute), figure)
@@ -383,6 +387,7 @@ function GearGlow.start()
 					end
 				end
 				stepOutlines(worn, eye)
+				LavaTrail.step(eye)
 				QueenAura.tidy()
 			end
 		end

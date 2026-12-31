@@ -20,6 +20,7 @@
 			"RefillDaily", "GiveCoinsTo" with `id` (a coin button id; coins are never an amount), and
 			"GiveEntrance" with `id` (an EntranceConfig id: gives it and puts it on).
 			"StartMeet" with a meet's number (AdminView.meets) starts it now, with whoever signed up.
+			"StartAlone" with "State" or "Nationals" starts that one for the admin alone.
 			"StartNationals" (no value) starts the next Nationals in NationalsConfig.ForceLeadSeconds, in every server.
 			"SkipMeetToEnd" with a place (1-3, 4 = off the podium) ends the admin's own meet now in that place (saves
 			nothing). "ForceLiftResult" with "Pass", "Fail" or nil (Studio only) forces every lift's result.
@@ -30,7 +31,7 @@
 			"SureSpins" (no value): the next spin of each kind at Hype Man is the sure Legendary.
 			CINEMATIC page (nothing saved, server FilmStudio): "FilmAdd", "FilmAct", "FilmMark", "FilmRemove", "FilmClear",
 			"FilmState" and "FilmStateStop"; values as described there.
-			BUY TEST page (Studio only, server AdminBuy): "BuyTestFresh" (no value); "BuyTest" with { id = a StoreConfig or
+			BUY TEST page (server AdminBuy): "BuyTestFresh" (no value); "BuyTest" with { id = a StoreConfig or
 			BattlePassConfig.Products key, value = "Buy" | "Take" }.
 			DEV TOOLS (the admin's own): "SetFly" with true/false; "Spawn" with { id = a spawnables id, origin = the
 			camera's Vector3, direction = its look Vector3 }; "UndoSpawn"; "ClearSpawned".
@@ -67,7 +68,7 @@ export type AdminView = {
 	bodyPreview: BodyPreviewView?,
 	-- The CINEMATIC page: the actors out now, in order (server FilmStudio).
 	film: { string }?,
-	-- BUY TEST, Studio only: what is theirs of everything sold for Robux (server AdminBuy); nil in the live game.
+	-- BUY TEST: what is theirs of everything sold for Robux (server AdminBuy).
 	bought: { [string]: boolean }?,
 }
 

@@ -251,8 +251,8 @@ function AdminFilmPage.build(page: Instance, top: number, cell: AdminSetsPages.C
 	end
 
 	-- ------------------------------------------------------------ STATE
-	heading("StateTitle", "FILL STATE", "A State meet with only computer lifters, for you to fly around. Whoever is picked under ACTORS is the star and "
-		.. "goes first. Nothing in it is saved. More lifters need a stronger PC.", 3)
+	heading("StateTitle", "FILL STATE", "A State meet full of computer lifters, to fly around or to lift in. I LIFT TOO: you choose your weights, walk out and "
+		.. "lift, first every round. I FILM: the one picked under ACTORS goes first. Nothing in it is saved. More lifters need a stronger PC.", 3)
 	local state: { [string]: any } = {}
 	local counts: { Choice }, lifts: { Choice } = {}, { { label = "ALL THREE", value = nil } }
 	for _, value in ipairs(FilmConfig.StateCounts) do
@@ -261,6 +261,9 @@ function AdminFilmPage.build(page: Instance, top: number, cell: AdminSetsPages.C
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
 		table.insert(lifts, { label = string.upper(lift), value = lift })
 	end
+	choices("Me", "WHAT YOU DO", 2, { { label = "I FILM", value = false }, { label = "I LIFT TOO", value = true } }, 1, function(value)
+		state.me = value
+	end)
 	choices("Count", "HOW MANY", #counts, counts, 2, function(value)
 		state.count = value
 	end)
@@ -275,7 +278,7 @@ function AdminFilmPage.build(page: Instance, top: number, cell: AdminSetsPages.C
 		1, function(value)
 			state.result = value
 		end)
-	choices("Only", "WHO LIFTS", 2, { { label = "EVERYBODY", value = false }, { label = "JUST THE STAR", value = true } }, 1, function(value)
+	choices("Only", "WHO LIFTS", 2, { { label = "EVERYBODY", value = false }, { label = "JUST THE FIRST ONE", value = true } }, 1, function(value)
 		state.only = value
 	end)
 	row("State", {

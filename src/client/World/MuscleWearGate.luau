@@ -43,6 +43,7 @@ local FarBodies = require(script.Parent:WaitForChild("FarBodies"))
 local FarLettering = require(script.Parent:WaitForChild("FarLettering"))
 local FigureShadows = require(script.Parent:WaitForChild("FigureShadows"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
+local UnderBody = require(script.Parent:WaitForChild("UnderBody"))
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local CoachingConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
@@ -85,6 +86,9 @@ local BARE_MAX = 20 -- seconds a player's body with no clothes is kept out of si
 local BARE_MAX_FIGURE = 150 -- ...and one of the game's own: on a fresh server their turn to be dressed can take a while
 
 local WORLD_STUDS = 170 -- (as far as a new arrival sees anybody clearly)
+
+local HAND_SHAPES = "HandShapes"
+local STUDIO = RunService:IsStudio()
 
 local MuscleWearGate = {}
 -- (on an outfit that can be drawn, whether it is shown yet or waits for its moment)
@@ -249,6 +253,9 @@ end
 
 local function readable(part: MeshPart): boolean
 	local content = part.MeshContent
+	if STUDIO and Workspace:GetAttribute("StudioSlowPhone") == true then
+		return content.SourceType == Enum.ContentSourceType.Uri -- (a test: a phone that has got nobody's body)
+	end
 	-- (a mesh made by the server while the game runs reads as "Opaque" here, Studio 2026-12-22; an uploaded mesh has
 	--  an address and is the engine's own loading, not this gate's business)
 	if content.SourceType == Enum.ContentSourceType.Uri then
@@ -498,6 +505,7 @@ local function waitForPictures(folder: Instance, most: number)
 	end
 end
 
+local sweepSoon: ((figure: Instance) -> ())? = nil -- (the body under the clothes: further down)
 local function reveal(o: Outfit)
 	local folder = o.folder
 	if outfits[folder] ~= o or folder.Parent == nil then
@@ -520,6 +528,9 @@ local function reveal(o: Outfit)
 	end
 	o.shown = true
 	folder:SetAttribute(SHOWN, true)
+	if sweepSoon then
+		sweepSoon(figure)
+	end
 	for other, was in pairs(outfits) do
 		if was ~= o and other.Parent == figure then
 			was.shown = false
@@ -714,6 +725,7 @@ local function onFigureGone(figure: Instance)
 	gaveUp[figure] = nil
 	askedFor[figure] = nil
 	dropStandIn(figure)
+	UnderBody.set(figure, false)
 	local body = bodies[figure]
 	if body then
 		body.added:Disconnect()
@@ -733,8 +745,168 @@ local LOOK_EVERY = 0.3
 local LOOK_NEAR = 70
 local LATE = 5 -- seconds a garment may be on its way before it is asked for
 local COVERS = { MuscleSinglet = true, MuscleShorts = true, MuscleJoggers = true, MuscleTop = true, MuscleBenchShirt = true }
+--[[
+	THE BODY ITSELF CAN BE LOST TOO (user 2026-12-30, in the live game: "this bug where u are just invisible"; the whole outfit stood
+	there with a head and no body, arms, legs or hands in it). Everything but the head is a mesh made while the game runs, like the
+	clothes, and only the clothes were watched. Now the body's pieces have their turn as well, and all of them are looked at a moment
+	after somebody is dressed or as soon as anything of theirs is lost. A lost one: the light twin stands in for the whole lifter at
+	once (FarBodies.standIn), and the server makes this player's own body anew (BodyRefreshService.again). For anybody else the twin
+	stays: their body is fine on their own screen.
+]]
+local BODY_LOOKS_AFTER = { 0.4, 2.5 } -- seconds after somebody is dressed
+local ASK_BODY_EVERY = 10
+local lostBody: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local sweeping: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local bodyAskAt = 0
+local function bodyPieces(figure: Instance): { MeshPart }
+	local list = {}
+	local hands = figure:FindFirstChild(HAND_SHAPES)
+	for _, from in ipairs({ figure, hands or figure }) do
+		for _, p in ipairs(from:GetChildren()) do
+			if p:IsA("MeshPart") and p.Name ~= ClothesConfig.FarBodyName and p.Name ~= "Head" and (from == hands or p.Transparency < 1)
+				and p.MeshContent.SourceType ~= Enum.ContentSourceType.Uri and not table.find(list, p) then
+				table.insert(list, p)
+			end
+		end
+	end
+	-- (a suit made in one piece is all there is of a judge but the head and the hands: server MuscleOutfit)
+	local outfit = figure:FindFirstChild(ClothesConfig.FolderName)
+	for _, p in ipairs(if outfit then outfit:GetChildren() else {}) do
+		if p:IsA("MeshPart") and p:GetAttribute(ClothesConfig.WholeOutfitAttribute) == true then
+			table.insert(list, p)
+		end
+	end
+	return list
+end
+-- Whose whole body this screen has been seen to have (until it is lost, or they get another one).
+local whole: { [Instance]: BasePart } = setmetatable({}, { __mode = "k" }) :: any
+local looked: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any -- (since when it is looked for in vain)
+local COMES_IN = 0.8 -- seconds a new body may take before the simple figure stands there
+-- Looks at the whole body of `figure`, a piece a frame.
+local function sweepBody(figure: Instance)
+	if sweeping[figure] or figure:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
+		return
+	end
+	sweeping[figure] = true
+	local gone = false
+	local list = bodyPieces(figure)
+	for _, p in ipairs(list) do
+		if p:IsDescendantOf(Workspace) and not readable(p) then
+			task.wait(0.15)
+			if p:IsDescendantOf(figure) and p:IsDescendantOf(Workspace) and not readable(p) then
+				gone = true
+				break
+			end
+		end
+	end
+	sweeping[figure] = nil
+	local chest = figure:FindFirstChild("UpperTorso")
+	if gone or #list == 0 then
+		looked[figure] = looked[figure] or (if whole[figure] then 0 else os.clock())
+		whole[figure] = nil
+	elseif chest and chest:IsA("BasePart") then
+		whole[figure], looked[figure] = chest, nil
+		everRead = true
+	end
+	if not everRead then
+		return -- (nobody's body could be read on this device yet: it is on its way, not lost)
+	end
+	if gone and not lostBody[figure] then
+		warn("[MuscleWearGate] body lost: " .. figure.Name)
+	end
+	lostBody[figure] = if gone then true else nil
+	FarBodies.standIn(figure, gone)
+	if gone and figure == Players.LocalPlayer.Character and missingRemote and os.clock() > bodyAskAt then
+		bodyAskAt = os.clock() + ASK_BODY_EVERY
+		missingRemote:FireServer(figure, { ClothesConfig.BodyLost })
+	end
+end
+sweepSoon = function(figure: Instance)
+	for _, seconds in ipairs(BODY_LOOKS_AFTER) do
+		task.delay(seconds, sweepBody, figure)
+	end
+end
+
+--[[
+	WHO NEEDS THE SIMPLE FIGURE (World/UnderBody) NOW: whoever stands near the camera and is not known to be drawn. Until 2026-12-30
+	a game that got nobody's body in its first seconds (a phone, in the tutorial's dream) stopped looking for good and showed
+	everybody as if they were there: heads and hands over empty chairs.
+]]
+local UNDER_STUDS = 130
+local HIDDEN_MOST = 0.4 -- seconds somebody whose body is here may be out of sight while they are dressed (one whose body is not: none at all)
+local headShown: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function ofHead(d: Instance): boolean
+	return d.Name == "Head" or d.Name == "HeadShape" or d:FindFirstAncestorOfClass("Accessory") ~= nil or (d.Parent ~= nil and d.Parent.Name == "Head")
+end
+local function isWhole(figure: Instance): boolean
+	local chest = whole[figure]
+	return chest ~= nil and chest.Parent == figure
+end
+local function keepSeen()
+	local at = 0
+	while true do
+		task.wait(0.25)
+		local camera = Workspace.CurrentCamera
+		local eye = if camera then camera.CFrame.Position else Vector3.zero
+		local now = os.clock()
+		local unsure: { { figure: Instance, away: number } } = {}
+		for figure in pairs(watched) do
+			local chest = figure:FindFirstChild("UpperTorso")
+			local need, sure = false, false
+			if figure:GetAttribute(ClothesConfig.MuscleBodyAttribute) == true and chest and chest:IsA("BasePart") and chest:IsDescendantOf(Workspace)
+				and (chest.Position - eye).Magnitude < UNDER_STUDS then
+				local out = bodies[figure]
+				if not isWhole(figure) then
+					table.insert(unsure, { figure = figure, away = (chest.Position - eye).Magnitude })
+				end
+				if out then
+					need, sure = (now - out.since > HIDDEN_MOST or UnderBody.has(figure) or not isWhole(figure)) and standIns[figure] == nil, true
+				elseif not isWhole(figure) and looked[figure] ~= nil and now - looked[figure] > COMES_IN and not FarBodies.isFar(figure) then
+					need = true -- (the thin one: a phone out of memory cannot read a body that is there all the same)
+				end
+				if out and need and not headShown[figure] then
+					headShown[figure] = true
+					for _, d in ipairs(figure:GetDescendants()) do
+						if ofHead(d) then
+							show(d)
+						end
+					end
+				elseif not out then
+					headShown[figure] = nil
+				end
+			end
+			if need ~= UnderBody.has(figure) or need then
+				UnderBody.set(figure, need, sure)
+			end
+		end
+		-- (the nearest is looked at again first; in turn, so one that never comes does not keep the others waiting)
+		if #unsure > 0 then
+			table.sort(unsure, function(a, b)
+				return a.away < b.away
+			end)
+			at = at % math.min(#unsure, 12) + 1
+			task.spawn(sweepBody, unsure[at].figure)
+		end
+	end
+end
+-- Whether this screen has all of `figure`'s body and shows it dressed. `can`: whether it can tell at all yet.
+function MuscleWearGate.isWhole(figure: Instance): (boolean, boolean)
+	if figure:GetAttribute(ClothesConfig.MuscleBodyAttribute) ~= true then
+		return true, true -- (an ordinary body: nothing of it is made while the game runs)
+	end
+	return isWhole(figure) and bodies[figure] == nil, everRead
+end
+
 local function keepLooking()
-	local turn, ownAt, coverAt, otherAt = 0, 0, 0, 0
+	local turn, ownAt, coverAt, otherAt, bodyAt, otherBodyAt = 0, 0, 0, 0, 0, 0
+	-- (one piece of a body; a lost one: the whole body is looked at)
+	local function lookBody(figure: Instance, at: number)
+		local list = bodyPieces(figure)
+		local p = list[(at - 1) % math.max(#list, 1) + 1]
+		if lostBody[figure] or (p and not readable(p)) then
+			sweepBody(figure)
+		end
+	end
 	local function garments(o: Outfit, coversOnly: boolean): { MeshPart }
 		local list = {}
 		for _, p in ipairs(o.folder:GetChildren()) do
@@ -763,6 +935,9 @@ local function keepLooking()
 		end
 		keepPainted(o, o.lost)
 		askAgain(o.folder, { p.Name })
+		if o.figure then
+			task.spawn(sweepBody, o.figure)
+		end
 	end
 	while true do
 		task.wait(LOOK_EVERY)
@@ -773,6 +948,10 @@ local function keepLooking()
 		local folder = me and me:FindFirstChild(ClothesConfig.FolderName)
 		local mine = if folder then outfits[folder] else nil
 		turn += 1
+		if me and turn % 2 == 0 and me:GetAttribute(ClothesConfig.BareAttribute) ~= true then
+			bodyAt += 1
+			task.spawn(lookBody, me, bodyAt)
+		end
 		if mine and mine.shown and turn % 3 ~= 0 then
 			local list = garments(mine, turn % 3 == 1)
 			if turn % 3 == 1 then
@@ -816,6 +995,10 @@ local function keepLooking()
 			local one = near[(otherAt - 1) % math.max(#near, 1) + 1]
 			if one then
 				look(one.o, one.p)
+				if one.o.figure then
+					otherBodyAt += 1
+					lookBody(one.o.figure, otherBodyAt)
+				end
 			end
 		end
 	end
@@ -887,6 +1070,7 @@ function MuscleWearGate.start()
 		end
 	end)
 	task.spawn(keepLooking)
+	task.spawn(keepSeen)
 	-- AFTER A BIG JUMP ACROSS THE MAP this player's own clothes are looked at again (user 2026-12-28, out of the Kitchen: "now im
 	-- naked"): a piece this screen no longer has is made anew, and the body is dark there meanwhile, never bare.
 	task.spawn(function()
@@ -945,13 +1129,14 @@ function MuscleWearGate.start()
 		for _, one in pairs(standIns) do
 			follow(one)
 		end
+		UnderBody.step()
 		for figure in pairs(watched) do
 			if figure:GetAttribute(ClothesConfig.BareAttribute) == true then
 				if bodies[figure] == nil then
 					refresh(figure)
 				else
 					for _, d in ipairs(figure:GetChildren()) do
-						if d:IsA("BasePart") then
+						if d:IsA("BasePart") and not (headShown[figure] and ofHead(d)) then
 							hide(d)
 						end
 					end

@@ -33,10 +33,11 @@ local FULL, FULL_TIGHT = 14, 5
 local CLOSE = 16
 local BACK = 6 -- studs nearer before they are themselves again
 local SWAPS = 5 -- people a step
+local LOOK_AGAIN = 4 -- seconds between two looks at whether a twin that stands there can still be drawn
 local OWED = 60 -- seconds what was hidden here is watched afterwards
 
 type State = { twin: MeshPart, figure: Model, torso: BasePart, outfit: Instance?, mode: string, at: number, hidden: { Instance },
-	ready: boolean, asking: boolean, nextAsk: number, owedTill: number, restTill: number }
+	ready: boolean, asking: boolean, nextAsk: number, owedTill: number, restTill: number, lookAt: number }
 local states: { [MeshPart]: State } = {}
 
 local function look(d: Instance): any
@@ -112,9 +113,18 @@ local function ask(state: State, now: number)
 		if ok and mesh then
 			mesh:Destroy()
 			state.ready = true
+		else
+			state.ready = false
 		end
 		state.asking, state.nextAsk = false, os.clock() + 2
 	end)
+end
+
+-- WHOSE BODY THIS SCREEN HAS LOST (MuscleWearGate): the twin is shown for them however near they are, this player's own lifter too,
+-- until the server has made the body anew.
+local standsIn: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+function FarBodies.standIn(figure: Instance, on: boolean)
+	standsIn[figure] = if on then true else nil
 end
 
 local function step(now: number)
@@ -154,7 +164,8 @@ local function step(now: number)
 		if state.outfit == nil then
 			state.outfit = figure:FindFirstChild(ClothesConfig.FolderName) -- (it can come after the twin)
 		end
-		local seen = figure ~= own and figure:IsDescendantOf(Workspace) and state.torso.Transparency < 1
+		local lost = standsIn[figure] == true
+		local seen = (figure ~= own or lost) and figure:IsDescendantOf(Workspace) and state.torso.Transparency < 1
 			and figure:FindFirstChild(ClothesConfig.FolderName) == state.outfit and twin.LocalTransparencyModifier < 1
 		local away = (state.torso.Position - eye).Magnitude
 		local hero = figure:GetAttribute("MeetLift") ~= nil or figure:GetAttribute("ActedMove") ~= nil
@@ -165,7 +176,13 @@ local function step(now: number)
 		if (place[twin] or 0) > full then
 			limit = math.min(limit, if state.mode == "near" then CLOSE else CLOSE - 3)
 		end
-		local far = seen and away > limit and now > state.restTill
+		local far = seen and (away > limit or lost) and now > state.restTill
+		if state.mode == "far" and now > state.lookAt then
+			-- (a twin can be lost while it stands there too: then they are themselves again, 2026-12-30)
+			state.lookAt = now + LOOK_AGAIN + math.random()
+			state.nextAsk = 0
+			ask(state, now)
+		end
 		if far and not state.ready then
 			ask(state, now)
 			far = false
@@ -209,6 +226,7 @@ local function step(now: number)
 	end
 end
 
+local firsts: { [any]: MeshPart } = {}
 local function add(twin: Instance)
 	local figure = twin.Parent
 	if not (twin:IsA("MeshPart") and figure and figure:IsA("Model")) or states[twin] then
@@ -218,19 +236,45 @@ local function add(twin: Instance)
 	if not (torso and torso:IsA("BasePart")) then
 		return
 	end
+	-- A COPY of somebody (a scene's giant, a celebration, a mirror) never has one: it is not made for another size, and the lava
+	-- scene's giant, 4.6 times as big, was a brown block 129 studs high (user 2026-12-30).
+	local number = twin:GetAttribute(ClothesConfig.FarBodyNumber)
+	local first = if number ~= nil then firsts[number] else nil
+	if (first ~= nil and first ~= twin and states[first] ~= nil) or math.abs(figure:GetScale() - 1) > 0.02 then
+		twin.Transparency = 1
+		task.defer(twin.Destroy, twin)
+		return
+	end
+	if number ~= nil then
+		firsts[number] = twin
+	end
 	twin.Transparency = 1 -- (a copy of somebody made while they were far)
 	states[twin] = { twin = twin, figure = figure, torso = torso, outfit = figure:FindFirstChild(ClothesConfig.FolderName), mode = "near",
-		at = 0, hidden = {}, ready = false, asking = false, nextAsk = 0, owedTill = 0, restTill = 0 }
+		at = 0, hidden = {}, ready = false, asking = false, nextAsk = 0, owedTill = 0, restTill = 0, lookAt = 0 }
 end
 
 local function remove(twin: Instance)
 	local state = states[twin :: MeshPart]
 	if state then
 		states[twin :: MeshPart] = nil
+		local number = twin:GetAttribute(ClothesConfig.FarBodyNumber)
+		if number ~= nil and firsts[number] == twin then
+			firsts[number] = nil
+		end
 		if state.mode == "far" then
 			showPieces(state)
 		end
 	end
+end
+
+-- Whether their twin is what stands there now.
+function FarBodies.isFar(figure: Instance): boolean
+	for _, state in pairs(states) do
+		if state.figure == figure then
+			return state.mode == "far"
+		end
+	end
+	return false
 end
 
 -- How many are swapped now, of how many who have a twin (the performance check asks).

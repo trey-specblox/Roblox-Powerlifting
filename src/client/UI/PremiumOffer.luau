@@ -23,7 +23,6 @@
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -31,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = Shared:WaitForChild("Config")
 local BattlePassConfig = require(Config:WaitForChild("BattlePassConfig"))
+local StoreConfig = require(Config:WaitForChild("StoreConfig"))
 local PlateDesignConfig = require(Config:WaitForChild("PlateDesignConfig"))
 local GearStatsConfig = require(Config:WaitForChild("GearStatsConfig"))
 local MeetSoundConfig = require(Config:WaitForChild("MeetSoundConfig"))
@@ -107,7 +107,7 @@ end
 
 function PremiumOffer.priceOf(id: number, infoType: Enum.InfoType, found: (string?) -> ())
 	local kind = infoType.Name .. id
-	if RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true then
+	if StoreConfig.testing(Players.LocalPlayer) then
 		found("TEST BUY")
 		return
 	elseif prices[kind] then
@@ -350,7 +350,7 @@ function PremiumOffer.open(kind: string, view: View, buy: (string) -> string)
 		buttonWords.Text = "..."
 		windowSince = os.clock()
 		local outcome = buy(kind)
-		if outcome ~= "Prompted" or (RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true) then
+		if outcome ~= "Prompted" or StoreConfig.testing(Players.LocalPlayer) then
 			windowSince = nil -- (no window came up)
 		end
 		if gui == screen and outcome ~= "Prompted" then

@@ -24,6 +24,11 @@ function SceneFigure.copy(source: Model, size: number, parent: Instance, headSiz
 	local was = source.Archivable
 	source.Archivable = true
 	local copy = source:Clone()
+	-- (the light body for far away, World/FarBodies, is only for the people of the world)
+	local light = copy:FindFirstChild(ClothesConfig.FarBodyName)
+	if light then
+		light:Destroy()
+	end
 	source.Archivable = was
 	for _, d in ipairs(copy:GetDescendants()) do
 		if d:IsA("BaseScript") or d:IsA("BillboardGui") or d:IsA("ProximityPrompt") or d:IsA("Sound") or d:IsA("Animator")

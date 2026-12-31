@@ -547,7 +547,7 @@ function KitchenMenu.start()
 						say("Hold on, something went wrong. Ask me again.")
 					elseif choice == "How" then
 						say("One cook skip finishes one pan right now, however long it still needs. You can win them on the battle pass.")
-					elseif StoreConfig.onSale(StoreConfig.find("ExtraPan") :: StoreConfig.Item) then
+					elseif StoreConfig.onSale(StoreConfig.find("ExtraPan") :: StoreConfig.Item, player) then
 						say("One thing on the pan at a time. With a SECOND PAN from the STORE I can cook both.")
 					else
 						say("One thing on the pan at a time. Come back once this is done and I'll cook it.")

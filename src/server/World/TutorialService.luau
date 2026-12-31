@@ -48,6 +48,8 @@ local started = false
 -- The step each player with a tutorial is on.
 local stepOf: { [Player]: number } = {}
 local lastRequest: { [Player]: number } = {}
+local REPLAY_GAP_SECONDS = 30
+local lastReplay: { [Player]: number } = {}
 
 local function log(message: string, ...: any)
 	print("[TutorialService] " .. string.format(message, ...))
@@ -157,19 +159,26 @@ function complete(player: Player, expected: string)
 	if index == nil or step == nil or step.id ~= expected then
 		return
 	end
-	local following = TutorialConfig.Steps[index + 1]
+	local best = PlayerDataService.getTutorialBest(player) -- (each gift once ever, however often they play it: TutorialConfig.isPaid)
+	local nextIndex = index + 1
+	while TutorialConfig.Steps[nextIndex] and TutorialConfig.Steps[nextIndex].giftAt == "Start" and TutorialConfig.isPaid(nextIndex, best) do
+		nextIndex += 1 -- (a replay: only about a gift they have had)
+	end
+	local following = TutorialConfig.Steps[nextIndex]
 	-- (saved first: a step can never be paid twice)
-	if not PlayerDataService.setTutorialStep(player, index + 1, following == nil) then
+	if not PlayerDataService.setTutorialStep(player, nextIndex, following == nil) then
 		return
 	end
-	stepOf[player] = if following then index + 1 else nil
-	if step.gift and step.giftAt == "Done" then
+	stepOf[player] = if following then nextIndex else nil
+	if step.gift and step.giftAt == "Done" and not TutorialConfig.isPaid(index, best) then
 		give(player, step.gift)
 	end
 	if following and following.gift and following.giftAt == "Start" then
 		give(player, following.gift)
 	end
-	funnel(player, FUNNEL_BEFORE_STEPS + index, step.funnel)
+	if best <= index then
+		funnel(player, FUNNEL_BEFORE_STEPS + index, step.funnel) -- (new players only)
+	end
 	log("%s finished %s", player.Name, step.id)
 	show(player)
 end
@@ -218,6 +227,16 @@ local function onRequest(player: Player, request: unknown)
 		TutorialDream.next(player)
 	elseif request == Requests.DreamSkip then
 		TutorialDream.skip(player)
+	elseif request == Requests.Replay then
+		-- (not in a meet, not in a set or a scene: the dream takes them to its own hall)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if player:GetAttribute("LocalMeetHall") == nil and TrainingStationService.rackOf(player) == nil and humanoid and humanoid.Health > 0
+			and now - (lastReplay[player] or -math.huge) > REPLAY_GAP_SECONDS then
+			if TutorialService.restart(player) then
+				lastReplay[player] = now
+			end
+		end
 	end
 end
 
@@ -233,7 +252,9 @@ local function dreamThenDay(player: Player)
 	for _ = 1, DREAM_TRIES do
 		player:SetAttribute(TutorialConfig.DreamAttribute, "Coming")
 		ran, woke, again = pcall(TutorialDream.run, player, function(how: string)
-			funnel(player, DREAM_FUNNEL[how] or 1, how)
+			if player:GetAttribute(TutorialConfig.AgainAttribute) == nil then
+				funnel(player, DREAM_FUNNEL[how] or 1, how)
+			end
 		end)
 		-- (a reset in the middle of it: it begins again, for only SKIP skips anything. User 2026-12-28)
 		if not (ran and not woke and again) then
@@ -288,6 +309,8 @@ local function begin(player: Player)
 		return
 	end
 	stepOf[player] = math.clamp(step, 1, #TutorialConfig.Steps)
+	local best = PlayerDataService.getTutorialBest(player)
+	player:SetAttribute(TutorialConfig.AgainAttribute, if best > step then best else nil) -- (they left in the middle of a replay)
 	-- (saved at this step before the steps changed order on 2026-12-28, so never given its meals; or a Studio test)
 	local now = TutorialConfig.Steps[stepOf[player]]
 	if now.id == "Meal" and now.gift and not PlayerDataService.hasFood(player, "Meal") then
@@ -301,13 +324,15 @@ local function begin(player: Player)
 	dreamThenDay(player)
 end
 
--- From the dream again (the admin panel's REPLAY TUTORIAL). The gifts are given again: only an admin's own test.
+-- From the dream again (REPLAY TUTORIAL on the settings page, and the admin panel's). Every gift is still paid once ever.
 function TutorialService.restart(player: Player): boolean
 	-- (not while a dream is running, or still being set up)
 	if TutorialDream.isDreaming(player) or player:GetAttribute(TutorialConfig.DreamAttribute) ~= nil or not PlayerDataService.setTutorialStep(player, 1, false) then
 		return false
 	end
 	stepOf[player] = 1
+	local best = PlayerDataService.getTutorialBest(player)
+	player:SetAttribute(TutorialConfig.AgainAttribute, if best > 1 then best else nil)
 	DreamBody.wake(player, true)
 	pointAtRack(player)
 	show(player)

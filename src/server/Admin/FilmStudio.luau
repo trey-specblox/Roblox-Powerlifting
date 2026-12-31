@@ -14,11 +14,11 @@
 		mark       moves an actor to where the camera looks (their new mark); turn = they face the camera
 		remove     takes one away; clear = all of them
 		state      THE STATE ARENA FULL: a State meet with nobody in it but computer lifters (LocalMeetService.startFilm), the chosen
-		           actor's double as its star
+		           actor's double as its star, or the admin themselves lifting in it (value.me)
 		stopState  ends it
 
 	The actors are figures of the game's, so whoever films can fly round them with the free camera (client Admin/AdminFreecam) and
-	has nothing to play. NOTHING IS SAVED OR PAID: no real player lifts, and no save is touched.
+	has nothing to play, unless they lift in the State meet too. NOTHING IS SAVED OR PAID, and no save is touched.
 	PERFORMANCE: a few actors cost what a few lifters at a meet do. A full State (up to 40 lifters) is heavy: for filming on a good PC.
 ]]
 
@@ -491,7 +491,7 @@ end
 
 --[[
 	THE STATE ARENA FULL. `value`: { count, star = a spec (who, set, kg, level) or nil, crowd = "Normal" | "Sets" | "Mix",
-	lift, result, only } (FilmConfig).
+	lift, result, only, me } (FilmConfig). `me`: the admin is the star, and plays their lifts.
 ]]
 function FilmStudio.state(player: Player, value: any): (boolean, string)
 	if typeof(value) ~= "table" or not table.find(FilmConfig.StateCounts, value.count) then
@@ -514,6 +514,7 @@ function FilmStudio.state(player: Player, value: any): (boolean, string)
 	end
 	making = true
 	local plans: { ComputerLifters.Plan } = {}
+	local me = value.me == true
 	local ok, problem = pcall(function()
 		local set = star.set or (if FilmConfig.Characters[star.who] then FilmConfig.Characters[star.who].set else nil)
 		local plan = planFor("STAR", star.kg, star.level, set)
@@ -524,7 +525,7 @@ function FilmStudio.state(player: Player, value: any): (boolean, string)
 			end
 			plan.entrance = plan.entrance or PlayerDataService.getEntrance(player, 1)
 		end
-		if star.who ~= "Lifter" then
+		if star.who ~= "Lifter" and not me then
 			-- (made out of sight, under the map, before anything starts)
 			local body, name = make(player, star, CFrame.new(0, -400, 0), "Meet", folder())
 			if body == nil then
@@ -539,7 +540,9 @@ function FilmStudio.state(player: Player, value: any): (boolean, string)
 		else
 			plan.name = LocalMeetConfig.ComputerLifters.Names[1]
 		end
-		table.insert(plans, plan)
+		if not me then
+			table.insert(plans, plan)
+		end
 		local names = table.clone(LocalMeetConfig.ComputerLifters.Names)
 		random:Shuffle(names)
 		for index = 2, value.count do
@@ -555,7 +558,7 @@ function FilmStudio.state(player: Player, value: any): (boolean, string)
 			if one.body == nil then
 				local body = ComputerLifters.spawnBody(one, CFrame.new(index * 6, -400, 0), random)
 				if body then
-					giveMoves(body, if index == 1 then star.set else nil)
+					giveMoves(body, if index == 1 and not me then star.set else nil)
 					for _, wearsSet in ipairs(FilmConfig.CrowdSets) do
 						local worn = wornOf(wearsSet)
 						if one.worn and worn and one.worn.Singlet == worn.Singlet then
@@ -570,7 +573,7 @@ function FilmStudio.state(player: Player, value: any): (boolean, string)
 	making = false
 	local started, message = false, if ok then "" else tostring(problem)
 	if ok then
-		started, message = LocalMeetService.startFilm(player, plans, { lift = value.lift, result = value.result, only = value.only == true })
+		started, message = LocalMeetService.startFilm(player, plans, { lift = value.lift, result = value.result, only = value.only == true, me = me })
 	end
 	if not started then
 		for _, plan in ipairs(plans) do

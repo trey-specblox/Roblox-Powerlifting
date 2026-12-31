@@ -37,6 +37,8 @@ local Settings = require(ConfigFolder:WaitForChild("GymRecordsConfig"))
 local WeightClassConfig = require(ConfigFolder:WaitForChild("WeightClassConfig"))
 local GymRecordRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Meet"):WaitForChild("GymRecordRemotes"))
 
+local AdminAccounts = require(script.Parent.Parent:WaitForChild("Admin"):WaitForChild("AdminAccounts"))
+
 local GymRecords = {}
 
 -- A record and who holds it. `at` is os.time() when it was set.
@@ -95,7 +97,7 @@ local function clean(saved: any): { [string]: ClassRecords }
 		if isClass[classKey] and typeof(classRecords) == "table" then
 			local kept: ClassRecords = {}
 			for record, holder in pairs(classRecords) do
-				if isRecord[record] and typeof(holder) == "table" and isUserId(holder.userId) and isFinite(holder.kg)
+				if isRecord[record] and typeof(holder) == "table" and isUserId(holder.userId) and not AdminAccounts.isUnofficial(holder.userId) and isFinite(holder.kg)
 					and holder.kg > 0 and isFinite(holder.at) then
 					kept[record] = { userId = holder.userId, kg = holder.kg, at = holder.at }
 				end
@@ -261,6 +263,8 @@ end
 function GymRecords.submit(userId: number, classKey: string, claims: { [string]: number }, done: (({ Broken }) -> ())?)
 	if not isUserId(userId) or not isClass[classKey] or typeof(claims) ~= "table" then
 		warn(string.format("[GymRecords] refused a claim (%s, %s)", tostring(userId), tostring(classKey)))
+		return
+	elseif AdminAccounts.isUnofficial(userId) then
 		return
 	end
 	local kept: { [string]: number } = {}

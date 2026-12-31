@@ -8,6 +8,9 @@
 	SettingsConfig, what it is, one line on what it does, and an ON/OFF switch. A change counts at once and is kept with the
 	save (server SettingsService). The cog that opens it is beside the music note, by the coins (World/MusicPlayer's button).
 
+	The last row is a button: REPLAY TUTORIAL (the same day: "add a Replay Tutorial for players who left or something"). It asks
+	"SURE?" first; server World/TutorialService plays it from the dream again and pays each gift once ever.
+
 	One column on PC, two on a phone (UIPhone: a wide, low panel with bigger words).
 ]]
 
@@ -19,6 +22,7 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local SettingsConfig = require(Config:WaitForChild("SettingsConfig"))
 local MusicConfig = require(Config:WaitForChild("MusicConfig"))
 local StoreConfig = require(Config:WaitForChild("StoreConfig"))
+local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIMotion = require(script.Parent:WaitForChild("UIMotion"))
@@ -40,7 +44,7 @@ for _, setting in ipairs(SettingsConfig.List) do
 		table.insert(SHOWN, setting)
 	end
 end
-local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(780, TOP + #SHOWN * (ROW_H + GAP) + 14)
+local SIZE = if PHONE then UIPhone.PANEL else Vector2.new(780, TOP + (#SHOWN + 1) * (ROW_H + GAP) + 14)
 local NAME, TEXT = if PHONE then 38 else 26, if PHONE then 27 else 19
 local SWITCH = if PHONE then Vector2.new(150, 72) else Vector2.new(100, 46)
 local GREEN, GREEN_DEEP = Color3.fromRGB(70, 214, 96), Color3.fromRGB(30, 150, 60)
@@ -166,6 +170,62 @@ function SettingsMenu.start()
 				remote:FireServer(setting.id, off)
 			end
 		end)
+		table.insert(rows, row)
+	end
+
+	-- REPLAY TUTORIAL
+	do
+		local column, line = #SHOWN % COLUMNS, #SHOWN // COLUMNS
+		local row = make("Frame", { Name = "ReplayTutorial", Position = UDim2.fromOffset(MARGIN + column * (wide + GAP), TOP + line * (ROW_H + GAP)),
+			Size = UDim2.fromOffset(wide, ROW_H), BackgroundColor3 = ROW, BorderSizePixel = 0, Parent = body })
+		UIFancy.corner(row, UDim.new(0, 14))
+		UIFancy.outline(row, 2, C.white, 0.75)
+		local buttonW = if PHONE then 176 else 150
+		local name = words(row, "Name", UDim2.fromOffset(20, if PHONE then 10 else 11), UDim2.new(1, -buttonW - 48, 0, NAME + 8), NAME, 2, WHITE, UIStyle.heading())
+		name.Text, name.TextXAlignment = "REPLAY TUTORIAL", Enum.TextXAlignment.Left
+		name.TextScaled = true
+		make("UITextSizeConstraint", { MaxTextSize = NAME, Parent = name })
+		local about = words(row, "About", UDim2.fromOffset(20, if PHONE then 56 else 45), UDim2.new(1, -buttonW - 48, 0, if PHONE then 64 else 26), TEXT, 0, SOFT)
+		about.TextXAlignment, about.TextYAlignment = Enum.TextXAlignment.Left, if PHONE then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+		about.TextWrapped, about.TextScaled = true, true
+		make("UITextSizeConstraint", { MaxTextSize = TEXT, Parent = about })
+		local ABOUT = "From the start again. Each gift is given only once"
+		about.Text = ABOUT
+		local sureTill, saidTill = 0, 0
+		local label: TextLabel
+		local function rest()
+			label.Text = "PLAY"
+			about.Text, about.TextColor3 = ABOUT, SOFT
+		end
+		local request = ReplicatedStorage:WaitForChild(TutorialConfig.RemoteName) :: RemoteEvent
+		local _, _, playLabel = UIFancy.button(row, "Play", "PLAY", UDim2.new(1, -18 - buttonW, 0.5, -SWITCH.Y / 2), UDim2.fromOffset(buttonW, SWITCH.Y), GREEN, GREEN_DEEP,
+			if PHONE then 32 else 24, function()
+				local now = os.clock()
+				if now > sureTill then
+					label.Text = "SURE?"
+					sureTill = now + 3
+				else
+					sureTill = 0
+					rest()
+					request:FireServer(TutorialConfig.Requests.Replay)
+					-- (the server says yes by starting the dream; it says no to somebody at a rack or in a meet)
+					while player:GetAttribute(TutorialConfig.DreamAttribute) == nil and os.clock() - now < 1.5 do
+						task.wait()
+					end
+					if player:GetAttribute(TutorialConfig.DreamAttribute) ~= nil then
+						holder.Visible = false
+						return
+					end
+					about.Text, about.TextColor3 = "Leave your rack or finish your meet first", C.yellow
+					saidTill = os.clock() + 3
+				end
+				task.delay(3.05, function()
+					if os.clock() > sureTill and os.clock() > saidTill then
+						rest()
+					end
+				end)
+			end)
+		label = playLabel
 		table.insert(rows, row)
 	end
 

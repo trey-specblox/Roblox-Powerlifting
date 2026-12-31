@@ -513,7 +513,7 @@ local function ownsSkip(): boolean
 	return Players.LocalPlayer:GetAttribute(StoreConfig.attribute("SkipSpin")) == true
 end
 local function maySkip(): boolean
-	return ownsSkip() or not StoreConfig.onSale(SKIP_PASS)
+	return ownsSkip() or not StoreConfig.onSale(SKIP_PASS, Players.LocalPlayer)
 end
 
 local function setSpinButton()

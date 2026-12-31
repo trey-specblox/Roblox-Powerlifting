@@ -23,8 +23,6 @@ local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StoreConfig = require(Shared:WaitForChild("Config"):WaitForChild("StoreConfig"))
@@ -41,12 +39,12 @@ local ExtraService = {}
 
 local started = false
 
-local function testSale(): boolean
-	return RunService:IsStudio() and Workspace:GetAttribute("StudioTestSale") == true
+local function testSale(player: Player): boolean
+	return StoreConfig.testing(player)
 end
 
 function ExtraService.luckState(player: Player): string
-	if not StoreConfig.onSale(StoreConfig.Extras.LuckSpin) then
+	if not StoreConfig.onSale(StoreConfig.Extras.LuckSpin, player) then
 		return "Soon"
 	end
 	local may = PolicyCheck.known(player)
@@ -62,7 +60,7 @@ end
 
 function ExtraService.test(player: Player, key: string)
 	local extra = StoreConfig.Extras[key]
-	if extra and testSale() then
+	if extra and testSale(player) then
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = extra.testId, PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 	end
 end
@@ -99,9 +97,9 @@ function ExtraService.buy(player: Player, key: string): string
 			return "NotHere"
 		end
 	end
-	if not StoreConfig.onSale(extra) then
+	if not StoreConfig.onSale(extra, player) then
 		return "Soon"
-	elseif testSale() then
+	elseif testSale(player) then
 		ExtraService.test(player, key)
 		return "Prompted"
 	end
@@ -133,9 +131,7 @@ function ExtraService.start()
 			end,
 		}
 		ReceiptService.sell(extra.id, sold)
-		if RunService:IsStudio() then
-			ReceiptService.sell(extra.testId, sold)
-		end
+		ReceiptService.sell(extra.testId, sold)
 	end
 	-- (asked once on joining, so the wheel's card knows)
 	Players.PlayerAdded:Connect(PolicyCheck.mayBuyRandom)

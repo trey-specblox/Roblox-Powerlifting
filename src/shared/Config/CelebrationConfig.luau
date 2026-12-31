@@ -610,7 +610,7 @@ CelebrationConfig.Spin = {
 	-- RoomProps tags the NPC's spot with this; CelebrationSpinService stands the NPC there.
 	spotTag = "CelebrationSpinnerSpot",
 	-- The placeholder NPC (user: "our first npc as a placeholder for now").
-	npcName = "Hype Man",
+	npcName = "Russ Swole",
 	promptText = "Spin celebrations",
 	promptHoldSeconds = 0.5,
 	promptDistanceStuds = 8,
