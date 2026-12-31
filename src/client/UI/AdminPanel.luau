@@ -21,6 +21,7 @@
 			                LIFT: PLAY IT / AUTO-PASS / AUTO-FAIL (StudioForcePhaseResult)
 		DEV TOOLS page (user 2026-12-14: trailers, and "spawn stuff, fly around, anything I want" after release):
 			FREE CAMERA     on / off (also Shift+F), HIDE UI, speed (client AdminFreecam: only this player's view)
+		BUY TEST: everything sold for Robux, without Robux; Studio only (AdminBuyPage)
 		CINEMATIC: for videos (AdminFilmPage; M opens it from the free camera)
 			FLY             on / off (also Shift+X), speed: the server sets the AdminFly attribute (client AdminFly obeys)
 			SPAWN           a searchable list of the game's props: a copy where the middle of the screen points (server
@@ -60,6 +61,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local CelebrationViewer = require(script.Parent:WaitForChild("CelebrationViewer"))
 local AdminSetsPages = require(script.Parent:WaitForChild("AdminSetsPages"))
 local AdminFilmPage = require(script.Parent:WaitForChild("AdminFilmPage"))
+local AdminBuyPage = require(script.Parent:WaitForChild("AdminBuyPage"))
 local AdminFolder = script.Parent.Parent:WaitForChild("Admin")
 local AdminFreecam = require(AdminFolder:WaitForChild("AdminFreecam"))
 local AdminFly = require(AdminFolder:WaitForChild("AdminFly"))
@@ -201,6 +203,7 @@ function AdminPanel.start()
 	local goToPage = page("GoToPage")
 	local setsPage = page("SetsPage")
 	local filmPage = page("FilmPage")
+	local buyPage = page("BuyPage")
 
 	local rarityButtons: { [string]: TextButton } = {}
 	-- START A MEET NOW: each meet's button, by its number, made when the meets list first arrives (a server just started may
@@ -220,6 +223,8 @@ function AdminPanel.start()
 	local applyBody: (view: AdminRemotes.AdminView) -> () = function() end
 	-- CINEMATIC: the actors out now.
 	local applyFilm: (names: { string }) -> () = function() end
+	-- BUY TEST (Studio only): what is theirs.
+	local applyBuy: (owned: { [string]: boolean }) -> () = function() end
 
 	local function highlight(buttons: { [string]: TextButton }, chosen: string)
 		for id, button in pairs(buttons) do
@@ -289,6 +294,7 @@ function AdminPanel.start()
 		applyDev(view)
 		applyBody(view)
 		applyFilm(view.film or {})
+		applyBuy(view.bought or {})
 	end
 
 	local busy = false
@@ -342,6 +348,7 @@ function AdminPanel.start()
 		goToPage.Visible = name == "GoTo"
 		setsPage.Visible = name == "Sets"
 		filmPage.Visible = name == "Film"
+		buyPage.Visible = name == "Buy"
 		highlight(pageButtons, name)
 		status.Text = ""
 	end
@@ -371,24 +378,36 @@ function AdminPanel.start()
 			CelebrationViewer.open()
 		end)
 		-- GO TO and SETS (user 2026-12-24): on their own row, first.
-		position, size = cell(1, 3, 52, 42)
+		local first = if RunService:IsStudio() then 4 else 3
+		position, size = cell(1, first, 52, 42)
 		pageButtons.GoTo = UIStyle.button(body, "GoToPageButton", "GO TO", position, size, "outline", function()
 			showPage("GoTo")
 		end)
-		position, size = cell(2, 3, 52, 42)
+		position, size = cell(2, first, 52, 42)
 		pageButtons.Sets = UIStyle.button(body, "SetsPageButton", "SETS AND MOVES", position, size, "outline", function()
 			showPage("Sets")
 		end)
 		-- CINEMATIC (user 2026-12-29).
-		position, size = cell(3, 3, 52, 42)
+		position, size = cell(3, first, 52, 42)
 		pageButtons.Film = UIStyle.button(body, "FilmPageButton", "CINEMATIC", position, size, "outline", function()
 			showPage("Film")
 			refresh()
 		end)
+		-- BUY TEST (user 2026-12-30): Studio only.
+		if RunService:IsStudio() then
+			position, size = cell(4, first, 52, 42)
+			pageButtons.Buy = UIStyle.button(body, "BuyPageButton", "BUY TEST", position, size, "outline", function()
+				showPage("Buy")
+				refresh()
+			end)
+		end
 	end
 	AdminSetsPages.goTo(goToPage, PAGE_TOP, cell, ask)
 	AdminSetsPages.sets(setsPage, PAGE_TOP, cell, ask)
 	applyFilm = AdminFilmPage.build(filmPage, PAGE_TOP, cell, ask)
+	if RunService:IsStudio() then
+		applyBuy = AdminBuyPage.build(buyPage, PAGE_TOP, cell, ask)
+	end
 
 	-- ------------------------------------------------------------ MY TOOLS
 	local note = UIStyle.text(toolsPage, "Note", UDim2.fromOffset(MARGIN, PAGE_TOP), UDim2.new(1, -2 * MARGIN, 0, 24), SIZES.small, C.muted)

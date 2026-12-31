@@ -328,7 +328,8 @@ local function buy(player: Player, kind: any): string
 	elseif not PolicyCheck.mayBuyRandom(player) then
 		return if PolicyCheck.known(player) == nil then "NoAnswer" else "NotHere"
 	end
-	if testSale() then
+	-- (with a game pass made, the test sale goes through PassService below, like a paid one)
+	if testSale() and BattlePassConfig.Products[kind].pass == 0 then
 		GameFunnels.passPriced(player)
 		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_IDS[kind], PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
 		return "Prompted"

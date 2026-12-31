@@ -17,7 +17,8 @@
 	makes us ask Roblox again: UserOwnsGamePassAsync for what works while they own it, GetPassOwnershipAsync's `Owned` before
 	anything is kept for good.
 
-	STUDIO ONLY, the workspace attribute StudioTestSale = true: buying gives the pass at once until they leave, no Robux.
+	STUDIO ONLY, the workspace attribute StudioTestSale = true (the admin panel's BUY TEST sets it): buying gives the pass at once
+	until they leave, no Robux, and what they own on Roblox doesn't count.
 ]]
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -64,8 +65,8 @@ end
 
 -- true, false, or nil when Roblox didn't answer. `forGood`: really bought, not a free trial.
 local function ask(player: Player, pass: Pass, forGood: boolean): boolean?
-	if pass.id == 0 then
-		return false
+	if pass.id == 0 or testSale() then
+		return false -- (the test sale: only what was test-bought is theirs, or the owner of the game could never buy anything)
 	end
 	local ok, answer = pcall(function(): any
 		if forGood then
@@ -149,6 +150,16 @@ function PassService.prompt(player: Player, key: string): boolean
 	return ok
 end
 
+-- STUDIO ONLY, in the test sale: as if they never bought it (Admin/AdminBuy, which takes what it gave out of the save).
+function PassService.testForget(player: Player, key: string)
+	if testSale() and passes[key] then
+		if confirmed[player] then
+			confirmed[player][key] = nil
+		end
+		tell(player, key, false, false)
+	end
+end
+
 local function joined(player: Player)
 	for key, pass in pairs(passes) do
 		if pass.id ~= 0 then
@@ -161,7 +172,7 @@ local function joined(player: Player)
 					end
 					task.wait(try * 2)
 				end
-				if owned then
+				if owned and not testSale() then
 					giveKept(player, pass)
 					tell(player, key, true, false)
 				end

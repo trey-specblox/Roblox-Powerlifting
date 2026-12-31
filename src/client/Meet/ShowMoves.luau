@@ -39,6 +39,7 @@ local V, UP, rgb = Vector3.new, Vector3.yAxis, Color3.fromRGB
 local ease, clamp01, mix = Tools.ease, Tools.clamp01, Tools.mix
 local during = SenpuKit.during
 local GOLD = rgb(255, 200, 70)
+local PREMIUM_CHIME = "rbxassetid://100303701387145"
 
 local ShowMoves = {}
 
@@ -208,7 +209,6 @@ function ShowMoves.TheGoldBelt(context: any): any
 		local heavy = during(TAKES, TAKES + 0.18, TAKES + 0.18, PULLS + 0.2, t)
 		local gather = during(PULLS, THROWS - 0.05, THROWS - 0.02, HIGH, t)
 		local proud = ease(THROWS, HIGH + 0.1, t)
-		local shout = during(THROWS, HIGH, HIGH + 1.0, HIGH + 1.5, t)
 		body:hips(V(0, -0.10 - 0.34 * heavy - 0.52 * gather - 0.06 * proud, 0) * k, 5 * heavy + 10 * gather - 5 * proud, 0, 0)
 		body:spine(V(-4 * gather + 7 * proud, 0, 0), V(-14 * (1 - ease(0.45, 0.95, t)) + 26 * during(0.45, 0.95, TAKES, PULLS, t) - 10 * during(TAKES + 0.1, PULLS, THROWS - 0.1, HIGH, t) + 12 * proud, 0, 0))
 		body:stand(body.hipOut * mix(1.2, 1.75, ease(TAKES - 0.4, PULLS, t)), 0, 16)
@@ -227,11 +227,7 @@ function ShowMoves.TheGoldBelt(context: any): any
 			body:hand(side, spot, chest:VectorToWorldSpace(V(o, -0.45, 0.35)), fingers.Unit, palm.Unit, 1)
 			body:shape(side, if t > TAKES - 0.1 then "Grip" else nil)
 		end
-		if shout > 0.05 then
-			SceneFigure.face(face, "proud", "scream", shout)
-		else
-			SceneFigure.face(face, "calm", "proud", ease(TAKES, PULLS, t))
-		end
+		SceneFigure.face(face, "calm", "proud", ease(TAKES, PULLS, t))
 		if belt then
 			belt:PivotTo(at)
 			Tools.see(belt, 1 - ease(6.05, 6.25, t)) -- (behind the black, before the hands let go of it)
@@ -249,18 +245,16 @@ function ShowMoves.TheGoldBelt(context: any): any
 			sound(root, GearStatsConfig.Sounds.Drop, 0.7, 0.8)
 		end)
 		once("take", t >= TAKES, function()
-			sound(root, MeetSoundConfig.Cues.BarCaught.id, 1, 1.15)
-			SceneCamera.shake(0.7, 0.3, base.Position)
-		end)
-		once("throw", t >= THROWS + 0.05, function()
-			sound(root, MeetSoundConfig.Cues.RepYell.id, 0.9)
+			sound(root, GearStatsConfig.Sounds.Tick, 1, 0.7)
+			SceneCamera.shake(0.5, 0.3, base.Position)
 		end)
 		once("high", t >= HIGH, function()
 			sparks:Emit(110)
 			dust(base.Position, 40)
-			sound(root, GearStatsConfig.Sounds.Big, 1.1)
-			sound(root, MeetSoundConfig.Cues.CrowdCheer.id, 1.3, 1, "Crowd")
-			SceneCamera.shake(2, 0.8, base.Position)
+			-- (its own chime, user 2026-12-30: "accomplished and luxurious"; no yell and no breathing.)
+			sound(root, PREMIUM_CHIME, 1.3)
+			sound(root, MeetSoundConfig.Cues.CrowdCheer.id, 0.6, 1, "Crowd")
+			SceneCamera.shake(1.2, 0.6, base.Position)
 		end)
 		for index, one in ipairs(crates) do
 			local falls = CRATES + (index - 1) * 0.24
@@ -534,7 +528,7 @@ function ShowMoves.TheTitanFuel(context: any): any
 		if t < LOWERS then
 			SceneFigure.face(shown, "calm", "grit", 0.3 * ease(0, 0.4, t))
 		elseif shout > 0.05 then
-			SceneFigure.face(shown, "grit", "scream", shout)
+			SceneFigure.face(shown, "grit", "proud", shout)
 		elseif t < LEAKS then
 			SceneFigure.face(shown, "calm", "grit", math.max(strain, flex))
 		elseif t < FLAT then
@@ -638,7 +632,6 @@ function ShowMoves.TheTitanFuel(context: any): any
 			sparks:Emit(120)
 			dust(base.Position, 70)
 			sound(root, MeetSoundConfig.Cues.BarThud4.id, 1.2, 0.8)
-			sound(root, MeetSoundConfig.Cues.RepYell.id, 1, 0.8)
 			sound(root, GearStatsConfig.Sounds.Big, 1.1, 0.8)
 			sound(root, MeetSoundConfig.Cues.CrowdCheer.id, 1.3, 1, "Crowd")
 			SceneCamera.shake(3, 1.1, base.Position)

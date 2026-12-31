@@ -134,6 +134,12 @@ local VERBOSE = true
 
 local store: Store = ProfileStoreModule.New(STORE_NAME, PlayerProfileSchema.template)
 
+-- Whether nothing is written to the DataStore here (Studio without API access, the usual case). The admin panel's BUY TEST only
+-- runs then: with API access on, Studio uses the players' REAL saves. False until it is known.
+function PlayerDataService.nothingIsSaved(): boolean
+	return ProfileStoreModule.DataStoreState == "NoAccess"
+end
+
 local profiles: { [Player]: Profile } = {}
 local started = false
 -- Told about every coin change (onCoinsChanged): player, change (+/-), new balance, reason.

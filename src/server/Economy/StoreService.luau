@@ -110,6 +110,19 @@ local function tell(player: Player, bought: string?)
 	end
 end
 
+-- STUDIO ONLY: Titan Fuel with a made-up receipt, through the same code as a paid one (also the admin panel's BUY TEST).
+function StoreService.testTitan(player: Player)
+	if testSale() then
+		TitanBody.prepare(player)
+		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_TITAN_ID, PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
+	end
+end
+
+-- Their STORE again, as it is now.
+function StoreService.push(player: Player)
+	tell(player, nil)
+end
+
 local function buy(player: Player, key: any): string
 	local item = StoreConfig.find(key)
 	if item == nil or PlayerDataService.getData(player) == nil then
@@ -126,7 +139,7 @@ local function buy(player: Player, key: any): string
 	-- (the giant they become when they drink it takes some seconds to make: begun while Roblox asks them)
 	TitanBody.prepare(player)
 	if testSale() then
-		task.spawn(ReceiptService.process, { PlayerId = player.UserId, ProductId = TEST_TITAN_ID, PurchaseId = "TEST-" .. HttpService:GenerateGUID(false) })
+		StoreService.testTitan(player)
 		return "Prompted"
 	end
 	local ok, problem = pcall(MarketplaceService.PromptProductPurchase, MarketplaceService, player, item.id)

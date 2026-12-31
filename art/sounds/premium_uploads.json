@@ -1,0 +1,12 @@
+{
+ "sounds": {
+  "Premium_Chime": {
+   "about": "The gold belt goes up (Premium, Premium Plus): a deep bell and a bright E major chord ringing out. No voice. Picked by the user 2026-12-30.",
+   "file": "art/sounds/premium_chime.mp3",
+   "license": "ElevenLabs (paid plan), eleven_text_to_sound_v3, 2026-12-30",
+   "ids": {
+    "audio": "rbxassetid://100303701387145"
+   }
+  }
+ }
+}

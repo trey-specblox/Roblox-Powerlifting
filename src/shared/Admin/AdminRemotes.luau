@@ -30,6 +30,8 @@
 			"SureSpins" (no value): the next spin of each kind at Hype Man is the sure Legendary.
 			CINEMATIC page (nothing saved, server FilmStudio): "FilmAdd", "FilmAct", "FilmMark", "FilmRemove", "FilmClear",
 			"FilmState" and "FilmStateStop"; values as described there.
+			BUY TEST page (Studio only, server AdminBuy): "BuyTestFresh" (no value); "BuyTest" with { id = a StoreConfig or
+			BattlePassConfig.Products key, value = "Buy" | "Take" }.
 			DEV TOOLS (the admin's own): "SetFly" with true/false; "Spawn" with { id = a spawnables id, origin = the
 			camera's Vector3, direction = its look Vector3 }; "UndoSpawn"; "ClearSpawned".
 			BODY page (the admin's own look, never saved): "SetBodyPreview" with { classKg = an AdminConfig.BodyPreviewClasses
@@ -65,6 +67,8 @@ export type AdminView = {
 	bodyPreview: BodyPreviewView?,
 	-- The CINEMATIC page: the actors out now, in order (server FilmStudio).
 	film: { string }?,
+	-- BUY TEST, Studio only: what is theirs of everything sold for Robux (server AdminBuy); nil in the live game.
+	bought: { [string]: boolean }?,
 }
 
 export type BodyPreviewView = {

@@ -63,6 +63,7 @@ local MeetLevelConfig = require(Shared:WaitForChild("Config"):WaitForChild("Meet
 local CoachingConfig = require(Shared:WaitForChild("Config"):WaitForChild("CoachingConfig"))
 local AdminSpawner = require(script.Parent:WaitForChild("AdminSpawner"))
 local AdminSets = require(script.Parent:WaitForChild("AdminSets"))
+local AdminBuy = require(script.Parent:WaitForChild("AdminBuy"))
 local FilmStudio = require(script.Parent:WaitForChild("FilmStudio"))
 local LifterBodyService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local BodyRefreshService = require(ServerRoot:WaitForChild("Economy"):WaitForChild("BodyRefreshService"))
@@ -196,7 +197,7 @@ local function viewFor(player: Player, targetUserId: any?, withCatalog: boolean?
 		meets = LocalMeetService.adminMeets(), forcedLiftResult = forcedLiftResult(),
 		flying = player:GetAttribute(FLY_ATTRIBUTE) == true, spawnedCount = AdminSpawner.count(),
 		spawnables = if withCatalog then AdminSpawner.catalog() else nil, bodyPreview = bodyPreviewView(player),
-		film = FilmStudio.names() }
+		film = FilmStudio.names(), bought = AdminBuy.view(player) }
 end
 
 -- The PLAYER STATS page's target: the player in this server named by `value.userId`, or nil and why not.
@@ -616,6 +617,9 @@ local actions: { [string]: (Player, any) -> (boolean, string) } = {
 	StartSetOver = AdminSets.startOver,
 	SureSpins = AdminSets.sureSpins,
 	-- CINEMATIC (user 2026-12-29, for videos): actors to film and a State meet full of computer lifters (FilmStudio).
+	-- (BUY TEST, user 2026-12-30, Studio only: buy everything sold for Robux without Robux, AdminBuy)
+	BuyTest = AdminBuy.run,
+	BuyTestFresh = AdminBuy.fresh,
 	FilmAdd = FilmStudio.add,
 	FilmAct = FilmStudio.act,
 	FilmMark = FilmStudio.mark,

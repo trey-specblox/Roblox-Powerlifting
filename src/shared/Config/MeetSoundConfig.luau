@@ -67,7 +67,7 @@ MeetSoundConfig.Cues = {
 	RefPress = cue("rbxassetid://92150912363280", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: PRESS!"),
 	RefDown = cue("rbxassetid://97053135749300", 1.5, 30, 80, 1, 1, "ElevenLabs eleven_v4: DOWN!"),
 	-- A lifter fighting a heavy rep at a gym rack (HerculesHoldConfig's strain, made for this game; StationRepSounds).
-	RepYell = cue("rbxassetid://81158327426974", 0.6, 12, 60, 2, 2, "ElevenLabs Sound Effects: a strained shout"),
+	RepYell = cue("rbxassetid://81158327426974", 0.6, 12, 60, 2, 2, "ElevenLabs Sound Effects: 4 s of strained BREATHING and grunts (made for the Hercules Hold), only for a hard rep: never a cheer or a yell"),
 	BarRack = cue("rbxassetid://86935138704030", 1, 16, 80, 2, 0, "Sonniss layers (Borg Sound, Gym weights), made by make_meet_sounds.py"),
 	-- The plates' hit gets louder and deeper with the weight, and carries further across the hall. All four volumes stay
 	-- equal: the loudness is in the files, so the bar's own noise after the hit sounds the same at every weight.
