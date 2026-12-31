@@ -17,7 +17,8 @@ local BLACK, NAVY, RED = rgb(20, 20, 23), rgb(20, 30, 76), rgb(214, 16, 40)
 
 local RussSwoleConfig = {}
 
-RussSwoleConfig.Skin = rgb(116, 74, 48)
+-- (deep brown, user 2026-12-31: "a little darker"; less red than before, as the gym's warm light turned (116, 74, 48) orange)
+RussSwoleConfig.Skin = rgb(66, 44, 34)
 RussSwoleConfig.Body = { classKg = 93, level = 0.95 }
 RussSwoleConfig.Looks = {
 	-- (a short goatee: "Goatee Chin Beard" by Jazzyx3; the wide white grin the Gym Owner's face picture has too)
