@@ -13,6 +13,25 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+- **A FRIEND'S BODY SWITCHED OUT, FELL OFF THE BENCH, DOORS IN THE WAY (user 2027-01-01, two pictures). FIXED + WATCHED IN STUDIO (filmed, one player, PC and an emulated phone). PUBLISHED as version 3234 on 2027-01-01 (user: "Publish and back up"), together with the COOK SKIP below; committed and pushed in the same commit as this note.** GAME_DESIGN 70.
+  CAUSE OF THE SWITCH: a live client has a memory limit for editable meshes that Studio does not have. `CreateEditableMeshAsync` then returns nil, and `MuscleWearGate` took that for "the body is gone" and swapped it for the torn far-away twin or the round figure, again and again. Likely, not proven on the friend's PC: nobody has read a live log.
+  NOW: `client/World/MeshRead.luau` (new) tells here / gone / nobody can tell. A body is only taken for gone after four plain "gone" looks over 1.7 s; out of memory never counts. The stand-in of `UnderBody` is plain Roblox blocks. The far twin (`FarBody`) keeps shorts and singlets whole and its knees and elbows are finer.
+  A BODY THAT GROWS: the copy of the old body stays on until the new clothes show (it was thrown away at once, so a plain figure showed for 1-2 s). Kept longer, its Humanoid made it solid and threw the lifter 13 studs up: every `SceneFigure.copy` is in the ghosts' collision group now (`ClothesConfig.GhostGroup`).
+  BENCH: lying down was the state FallingDown; let go, everybody fell on their face for 3 s. `LockedStance` turns FallingDown and Ragdoll off for your own character and stands it up.
+  DOORS: all 19 panels never collide (`StarterGymBuilder.neverBlocks`), walked through both ways.
+  FOUND WHILE WATCHING: the coach's back filled the picture for the first 14 s of a meet (`MeetLensClear` fades him in the weigh-in too); a lift cut off by a skip left its empty panel up for good (`MeetCinema`, LIFT_PANELS).
+  TEST IT WITH THE LIMIT: workspace attributes `StudioNoMeshRoom` (out of memory) and `StudioSlowPhone` (meshes really lost). Remove both before publishing.
+  LEFT: a mesh that is REALLY lost still shows the plain block figure for some seconds until the body is made again. Not tested: the friend's PC, a real phone, two players, State and Nationals. Lifters look very pale by the racks (strong light there); not touched.
+  NEXT: ask the friend to play again and look whether the body ever switches. Then the crates plan (pictures of the looks first).
+
+- **COOK SKIP FOR 250 ROBUX (user 2027-01-01). BUILT + STUDIO-TESTED (one player, PC and an emulated phone, Roblox's free test purchases). PUBLISHED as version 3234, 2027-01-01.** GAME_DESIGN §40.7.
+  The chef's answer "Skip the wait  250" (`KitchenMenu`: `skipTheWait`, `buySkip`), `StoreConfig.Extras.CookSkip` (product 3758260460), `ExtraService.buy(player, key, pan)`, `PurchaseOperations.giveCookSkip`, `KitchenConfig.SkipLeastSeconds`. Also in the admin BUY TEST. No new save version (`kitchen.skips` was there).
+  A SAVE RESET must now carry `kitchen.skips` over as well: one may have been bought.
+  Checked: eight rules in code (same receipt twice, second pan, done by itself, no pan, broken save); cancel; buy on PC and phone; one and two pans; food done while paying keeps the skip; an owned skip is used first; under 60 s and an empty pan are refused.
+  FOUND AND FIXED on the way: the "IS YOURS" note and the coach's tip shared one spot (`PurchaseCard.noteShown`); E still opened a talk under the coach's page (`CoachLesson` hides the prompts now).
+  NOT tested: a real purchase in the live game, a real phone. The product has Roblox's default icon (so do LUCK SPIN and RESET DAILY QUESTS).
+  NEXT: more looks in the crates (pictures first).
+
 - **A FRIEND'S THREE COMPLAINTS (too much on the screen after a meet, torn avatars, the W Chews teleport) AND THE TUTORIAL MIXED INTO THE GAME (user 2027-01-01). BUILT + STUDIO-TESTED (one player, an emulated phone and PC). LIVE as version 3220, committed with this entry.** GAME_DESIGN §68, §69.
   SAVE VERSION 56 (`migrations[55]`, the tutorial's steps and tips). Ten kinds of old saves put through it in code: all right, a second pass changes nothing, no gift twice.
   END OF A MEET: `client/Meet/MeetResultsCard.luau` (new). One card (place, total, one gain for each lift, coins, State points), DETAILS behind a button, CONTINUE; then a new rank, then a title, one at a time. The flying numbers and lists that said the same things are gone at meets. A lifter who misses everything gets the coach's page and no card. The podium of a first meet stays 20 s (was 40). The MEETS list and the standings are folded after it on every screen. Titles always wait for the coach's page. The Mock Meet keeps its one MEET OVER panel.

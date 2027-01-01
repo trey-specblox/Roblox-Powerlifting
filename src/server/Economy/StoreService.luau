@@ -122,9 +122,9 @@ function StoreService.push(player: Player)
 	tell(player, nil)
 end
 
-local function buy(player: Player, key: any): string
+local function buy(player: Player, key: any, pan: any): string
 	if typeof(key) == "string" and StoreConfig.Extras[key] then
-		return ExtraService.buy(player, key)
+		return ExtraService.buy(player, key, if pan == 2 then 2 else 1)
 	end
 	local item = StoreConfig.find(key)
 	if item == nil or PlayerDataService.getData(player) == nil then
@@ -206,8 +206,8 @@ function StoreService.start()
 	set.get.OnServerInvoke = function(player: Player): StoreRemotes.View?
 		return if mayAsk(player) and PlayerDataService.getData(player) then viewFor(player) else nil
 	end
-	set.buy.OnServerInvoke = function(player: Player, key: any): string
-		return if mayAsk(player) then buy(player, key) else "Busy"
+	set.buy.OnServerInvoke = function(player: Player, key: any, pan: any): string
+		return if mayAsk(player) then buy(player, key, pan) else "Busy"
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil

@@ -353,6 +353,12 @@ function StateArenaVenue.registerCollisionGroups()
 		end
 	end
 	PhysicsService:CollisionGroupSetCollidable(barrier, competitor, false)
+	-- (a group made after the ghosts' own touches them again: a competitor must not bump into the copy of their own body)
+	if PhysicsService:IsCollisionGroupRegistered(MeetFigures.GhostGroup) then
+		for _, group in ipairs({ barrier, competitor }) do
+			PhysicsService:CollisionGroupSetCollidable(MeetFigures.GhostGroup, group, false)
+		end
+	end
 end
 
 -- Builds the arena once and returns it (later calls return the same one), or nil and the reason.

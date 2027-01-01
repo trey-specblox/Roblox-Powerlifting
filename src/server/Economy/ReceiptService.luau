@@ -32,7 +32,7 @@ local PurchaseOperations = require(PlayerDataFolder:WaitForChild("PurchaseOperat
 
 export type Product = {
 	name: string,
-	give: (data: any, purchaseId: string) -> (boolean, boolean),
+	give: (data: any, purchaseId: string, player: Player) -> (boolean, boolean),
 	after: (player: Player) -> (),
 }
 
@@ -70,7 +70,7 @@ function ReceiptService.process(receipt: { PlayerId: number, ProductId: number, 
 	end
 	local inTheSave, givenNow = false, false
 	PlayerDataService.update(player, function(data)
-		inTheSave, givenNow = product.give(data, purchaseId)
+		inTheSave, givenNow = product.give(data, purchaseId, player)
 	end)
 	if not inTheSave then
 		warn(string.format("[ReceiptService] %s's %s could not be given yet", player.Name, product.name))

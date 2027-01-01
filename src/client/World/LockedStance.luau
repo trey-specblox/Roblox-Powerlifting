@@ -18,7 +18,13 @@
 	So while your root is anchored, this lands the humanoid (Landed -> Running) as
 	soon as it is airborne or still showing Animate's walk, run, jump or fall: Animate
 	then plays its idle under whatever lift, chalk or ritual animation the game puts on
-	top. Visual only: it sends nothing to the server and changes no game state; the
+	top.
+
+	NOBODY EVER FALLS OVER (a friend, 2027-01-01: "getting off the bench flops on u on the floor"). A lifter lying on the bench counts
+	as falling down to Roblox, and was still falling when the bench let go of them: flat on their face for 3 seconds, every time. Your
+	character can't trip or lie limp at all now, in meets too (LocalMeetController did it there only), and stands the moment it is let go.
+
+	Visual only: it sends nothing to the server and changes no game state; the
 	client owns its humanoid's states, so this is the side that can fix them.
 ]]
 
@@ -36,6 +42,7 @@ local AIRBORNE: { [Enum.HumanoidStateType]: boolean } = {
 }
 -- Animate's moving animations (StringValues under the Animate script) that must not show while held.
 local MOVING_ANIMATIONS = { "walk", "run", "jump", "fall", "swim", "swimidle", "climb" }
+local UPRIGHT = 0.97 -- (how straight up somebody let go of must stand already)
 local CHECK_SECONDS = 0.2 -- how often a held character is looked at
 local RELAND_SECONDS = 0.6 -- at most one landing per this long, so it never fights the game
 
@@ -78,6 +85,8 @@ local function watch(character: Model)
 	if root == nil or not root:IsA("BasePart") or humanoid == nil or not humanoid:IsA("Humanoid") then
 		return
 	end
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+	humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
 	local animator = humanoid:WaitForChild("Animator", 10)
 	local ids = movingIdsOf(character)
 	local lastLanded = -math.huge
@@ -100,7 +109,29 @@ local function watch(character: Model)
 		end
 	end
 
-	local anchoredChanged = root:GetPropertyChangedSignal("Anchored"):Connect(check)
+	-- Let go of: on their feet, upright, before anything can tip them.
+	local function stand()
+		if humanoid.Health <= 0 or humanoid.Sit or humanoid.PlatformStand then
+			return
+		end
+		root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+		if root.CFrame.UpVector.Y < UPRIGHT then
+			local ahead = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+			if ahead.Magnitude < 0.1 then -- (lying on their back or face: the way their head or feet point)
+				ahead = root.CFrame.UpVector * Vector3.new(1, 0, 1)
+			end
+			root.CFrame = CFrame.lookAlong(root.Position, ahead.Unit)
+		end
+		humanoid:ChangeState(Enum.HumanoidStateType.Running)
+	end
+
+	local anchoredChanged = root:GetPropertyChangedSignal("Anchored"):Connect(function()
+		if root.Anchored then
+			check()
+		else
+			stand()
+		end
+	end)
 	local beat = RunService.Heartbeat:Connect(function(dt)
 		sinceCheck += dt
 		if sinceCheck >= CHECK_SECONDS then

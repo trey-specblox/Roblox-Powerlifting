@@ -55,7 +55,7 @@ local MeetFigures = {}
 	collision back on for its torso and limbs (the coach blocked the walk back
 	to the warm-up room, 2026-11-01).
 ]]
-MeetFigures.GhostGroup = "MeetFigures"
+MeetFigures.GhostGroup = ClothesConfig.GhostGroup
 -- How tall the coach's clipboard is, in studs.
 local CLIPBOARD_HEIGHT = 1.1
 

@@ -4,10 +4,10 @@
 	Client / UI
 
 	The buying buttons that stand where the thing is used (StoreConfig.Extras): one more spin on the Wheel of Luck's card (LuckMenu)
-	and RESET DAILY QUESTS on the quest page (QuestsMenu).
+	RESET DAILY QUESTS on the quest page (QuestsMenu) and a COOK SKIP from the chef (KitchenMenu).
 
 		ExtraBuy.price(key, found)     its price in Robux from Roblox, or nil (found is called again when it is known)
-		ExtraBuy.ask(key, closed)      asks the server; Roblox's buying window comes up. Returns nil when it did, else words that say why
+		ExtraBuy.ask(key, closed, pan) asks the server; Roblox's buying window comes up. Returns nil when it did, else words that say why
 		                               not ("" when there was nothing to pay: a reset that was waiting). `closed(paid)` when the window is gone
 		ExtraBuy.onBought(key, seen)   it is theirs. `seen()` returns true when its own screen is open and shows it; else a small note
 		                               comes up (PurchaseCard.note)
@@ -35,6 +35,9 @@ local WHY_NOT = {
 	Nothing = "Finish a quest first.",
 	Used = "You did this today already. Again tomorrow.",
 	Soon = "Not for sale yet.",
+	HaveSkip = "You still have a cook skip. Use that one first.",
+	NotCooking = "That one is done already.",
+	AlmostDone = "That one is almost done. Keep your Robux.",
 	NoAnswer = "Roblox didn't answer. Try again.",
 }
 
@@ -44,12 +47,12 @@ function ExtraBuy.price(key: string, found: (string?) -> ())
 	PremiumOffer.priceOf(StoreConfig.Extras[key].id, Enum.InfoType.Product, found)
 end
 
-function ExtraBuy.ask(key: string, closed: (boolean) -> ()): string?
+function ExtraBuy.ask(key: string, closed: (boolean) -> (), pan: number?): string?
 	local id = StoreConfig.Extras[key].id
 	waiting[id] = closed
 	PremiumOffer.window(true)
 	local ok, outcome = pcall(function()
-		return StoreRemotes.waitForClient(ReplicatedStorage).buy:InvokeServer(key)
+		return StoreRemotes.waitForClient(ReplicatedStorage).buy:InvokeServer(key, pan)
 	end)
 	if ok and outcome == "Prompted" then
 		return nil

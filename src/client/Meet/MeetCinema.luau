@@ -178,6 +178,11 @@ function MeetCinema.isOpen(): boolean
 	return held ~= nil
 end
 
+-- A LIFT'S OWN PANELS are never put back by a scene that began over one: no scene begins in the middle of a lift, so the panel was
+-- on its way out (a lift cut off left the empty squat panel over the whole medal ceremony, seen 2027-01-01). One that its own code
+-- turns on during the scene (the lift right after a walk-out) still comes.
+local LIFT_PANELS: { [string]: boolean } = { ControlUI = true, PowerUI = true, TypingUI = true, SkillCheckUI = true }
+
 -- The film look on: bars in, every other screen and the staff's tags and the coach's speech bubble out of the way, the
 -- lens and the soft background. Does nothing if already open.
 function MeetCinema.open()
@@ -192,7 +197,7 @@ function MeetCinema.open()
 	-- Every other screen out of the way (the meet's panels, the menu, coins...), like a film.
 	for _, gui in ipairs(playerGui:GetChildren()) do
 		if gui:IsA("ScreenGui") and gui ~= current.gui and gui.Enabled then
-			guis[gui] = gui.Enabled
+			guis[gui] = LIFT_PANELS[gui.Name] ~= true
 			gui.Enabled = false
 			-- Their own code may turn them back on meanwhile: what it wants is kept for later, and they stay hidden.
 			table.insert(watchers, gui:GetPropertyChangedSignal("Enabled"):Connect(function()

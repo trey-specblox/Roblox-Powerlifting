@@ -375,6 +375,11 @@ function PurchaseCard.note(name: string, picture: string, colour: Color3, deep: 
 	end)
 end
 
+-- Is that note on the screen? (the coach's card at the top makes room for it)
+function PurchaseCard.noteShown(): boolean
+	return noted ~= nil and noted.Parent ~= nil
+end
+
 MenuKeys.onCloseMenus(PurchaseCard.close)
 
 return PurchaseCard

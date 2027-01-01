@@ -24,14 +24,18 @@
 
 	HOW IT TELLS: a piece can be drawn once its mesh can be read back here (AssetService:CreateEditableMeshAsync fails
 	until then; measured in a Studio play test, 2026-12-22). Should that reading never work on some device, it gives up
-	after a few outfits and waits a fixed FALLBACK_WAIT instead.
+	after a few outfits and waits a fixed FALLBACK_WAIT instead. A device that has run out of memory for reading meshes cannot tell
+	at all (World/MeshRead): then everything counts as being here.
+
+	THE REAL BODY IS NEVER TAKEN AWAY ON A GUESS (user 2027-01-01: "I don't know why players bodies get switched out and look
+	ugly"). One that seems lost stays where it is, with a simple figure INSIDE it (World/UnderBody), seen only if the body is really
+	missing, while the server makes it anew. The light twin for far away never stands in for anybody near.
 
 	"Out of sight" is the piece's own Transparency, changed only here on this screen (its real value kept on it in
 	the WAS attribute, so a copy of the body made meanwhile, a mirror or a menu's preview, still knows it). Looks
 	only: nothing is sent to the server.
 ]]
 
-local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
@@ -41,6 +45,7 @@ local Workspace = game:GetService("Workspace")
 
 local FarBodies = require(script.Parent:WaitForChild("FarBodies"))
 local FarLettering = require(script.Parent:WaitForChild("FarLettering"))
+local MeshRead = require(script.Parent:WaitForChild("MeshRead"))
 local FigureShadows = require(script.Parent:WaitForChild("FigureShadows"))
 local SceneFigure = require(script.Parent:WaitForChild("SceneFigure"))
 local UnderBody = require(script.Parent:WaitForChild("UnderBody"))
@@ -61,7 +66,7 @@ local ASK_AFTER = 2.5 -- seconds without a piece before it is asked for again...
 local ASK_EVERY = 7 -- ...and again, at most ASK_MOST times for one outfit
 local ASK_MOST = 3
 local ASK_MOST_OWN = math.huge -- (this player's own clothes: until they are there, however long it takes)
-local ASK_EVERY_MOST = 45 -- (each time takes longer, up to this: the answer is a whole new outfit, made by the server)
+local ASK_EVERY_MOST = 120 -- (each time takes longer, up to this: the answer is a whole new outfit, made by the server)
 -- Clothes shown without a piece that covers the body: the body wears this colour there until the piece comes. Never bare.
 local STAND_IN_CLOTH = Color3.fromRGB(26, 26, 30)
 local STAND_IN_FOR: { [string]: { string } } = {
@@ -88,7 +93,6 @@ local BARE_MAX_FIGURE = 150 -- ...and one of the game's own: on a fresh server t
 local WORLD_STUDS = 170 -- (as far as a new arrival sees anybody clearly)
 
 local HAND_SHAPES = "HandShapes"
-local STUDIO = RunService:IsStudio()
 
 local MuscleWearGate = {}
 -- (on an outfit that can be drawn, whether it is shown yet or waits for its moment)
@@ -203,8 +207,11 @@ local function makeStandIn(figure: Instance)
 	end
 end
 
-local function showBody(figure: Instance)
-	dropStandIn(figure)
+-- `keep`: the stand-in stays ready (the old clothes are still on, but about to go).
+local function showBody(figure: Instance, keep: boolean?)
+	if not keep then
+		dropStandIn(figure)
+	end
 	local body = bodies[figure]
 	if body == nil then
 		return
@@ -241,34 +248,33 @@ end
 -- The body shows whenever an outfit is on show, or none is being made for it.
 local function refresh(figure: Instance)
 	local shown, coming = wearing(figure)
+	local bare = figure:GetAttribute(ClothesConfig.BareAttribute) == true
 	if shown then
 		gaveUp[figure] = nil
 	end
-	if not shown and not gaveUp[figure] and (coming or figure:GetAttribute(ClothesConfig.BareAttribute) == true) then
+	-- (THE STAND-IN STAYS UNTIL NEW CLOTHES ARE ON SHOW. Until 2027-01-01 it was thrown away as soon as it was made, the old clothes
+	--  still being on at that moment, and everybody whose body grew stood there as a plain figure for a second or two)
+	if not shown and not gaveUp[figure] and (coming or bare or standIns[figure] ~= nil) then
 		hideBody(figure)
 	else
-		showBody(figure)
+		showBody(figure, shown and bare)
 	end
 end
 
-local function readable(part: MeshPart): boolean
-	local content = part.MeshContent
-	if STUDIO and Workspace:GetAttribute("StudioSlowPhone") == true then
-		return content.SourceType == Enum.ContentSourceType.Uri -- (a test: a phone that has got nobody's body)
+local readable = MeshRead.here
+-- Whether a piece that was here is really gone: several looks, seconds apart, and every one a plain "not here".
+local GONE_LOOKS = { 0.2, 0.5, 1 }
+local function isGone(part: MeshPart): boolean
+	if MeshRead.look(part) ~= false then
+		return false
 	end
-	-- (a mesh made by the server while the game runs reads as "Opaque" here, Studio 2026-12-22; an uploaded mesh has
-	--  an address and is the engine's own loading, not this gate's business)
-	if content.SourceType == Enum.ContentSourceType.Uri then
-		return true
+	for _, seconds in ipairs(GONE_LOOKS) do
+		task.wait(seconds)
+		if part.Parent == nil or not part:IsDescendantOf(Workspace) or MeshRead.look(part) ~= false then
+			return false
+		end
 	end
-	local ok, mesh = pcall(function()
-		return AssetService:CreateEditableMeshAsync(content)
-	end)
-	if ok and mesh then
-		mesh:Destroy()
-		return true
-	end
-	return false
+	return true
 end
 
 -- READING A MESH COPIES IT, so it costs. With 40 lifters arriving at once every piece of every one was read again each frame, most of
@@ -741,7 +747,7 @@ end
 	cloth of whoever is near. A lost one: the body wears dark cloth there at once, and the server makes the garment anew.
 	PERFORMANCE: one mesh read every LOOK_EVERY seconds, however many people there are.
 ]]
-local LOOK_EVERY = 0.3
+local LOOK_EVERY = 0.5
 local LOOK_NEAR = 70
 local LATE = 5 -- seconds a garment may be on its way before it is asked for
 local COVERS = { MuscleSinglet = true, MuscleShorts = true, MuscleJoggers = true, MuscleTop = true, MuscleBenchShirt = true }
@@ -749,15 +755,15 @@ local COVERS = { MuscleSinglet = true, MuscleShorts = true, MuscleJoggers = true
 	THE BODY ITSELF CAN BE LOST TOO (user 2026-12-30, in the live game: "this bug where u are just invisible"; the whole outfit stood
 	there with a head and no body, arms, legs or hands in it). Everything but the head is a mesh made while the game runs, like the
 	clothes, and only the clothes were watched. Now the body's pieces have their turn as well, and all of them are looked at a moment
-	after somebody is dressed or as soon as anything of theirs is lost. A lost one: the light twin stands in for the whole lifter at
-	once (FarBodies.standIn), and the server makes this player's own body anew (BodyRefreshService.again). For anybody else the twin
-	stays: their body is fine on their own screen.
+	after somebody is dressed or as soon as anything of theirs is lost. A lost one: a simple figure stands inside the body (keepSeen;
+	the light twin did until 2027-01-01, torn at the hips when seen near), and the server makes this player's own body anew
+	(BodyRefreshService.again), each time after a longer wait. For anybody else the figure stays: their body is fine on their own screen.
 ]]
 local BODY_LOOKS_AFTER = { 0.4, 2.5 } -- seconds after somebody is dressed
-local ASK_BODY_EVERY = 10
+local ASK_BODY_EVERY = 10 -- (three times as long after each time)
 local lostBody: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local sweeping: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local bodyAskAt = 0
+local bodyAskAt, bodyAsks = 0, 0
 local function bodyPieces(figure: Instance): { MeshPart }
 	local list = {}
 	local hands = figure:FindFirstChild(HAND_SHAPES)
@@ -791,12 +797,9 @@ local function sweepBody(figure: Instance)
 	local gone = false
 	local list = bodyPieces(figure)
 	for _, p in ipairs(list) do
-		if p:IsDescendantOf(Workspace) and not readable(p) then
-			task.wait(0.15)
-			if p:IsDescendantOf(figure) and p:IsDescendantOf(Workspace) and not readable(p) then
-				gone = true
-				break
-			end
+		if p:IsDescendantOf(Workspace) and isGone(p) and p:IsDescendantOf(figure) then
+			gone = true
+			break
 		end
 	end
 	sweeping[figure] = nil
@@ -815,9 +818,9 @@ local function sweepBody(figure: Instance)
 		warn("[MuscleWearGate] body lost: " .. figure.Name)
 	end
 	lostBody[figure] = if gone then true else nil
-	FarBodies.standIn(figure, gone)
 	if gone and figure == Players.LocalPlayer.Character and missingRemote and os.clock() > bodyAskAt then
-		bodyAskAt = os.clock() + ASK_BODY_EVERY
+		bodyAskAt = os.clock() + ASK_BODY_EVERY * 3 ^ bodyAsks
+		bodyAsks += 1
 		missingRemote:FireServer(figure, { ClothesConfig.BodyLost })
 	end
 end
@@ -862,7 +865,7 @@ local function keepSeen()
 				if out then
 					need, sure = (now - out.since > HIDDEN_MOST or UnderBody.has(figure) or not isWhole(figure)) and standIns[figure] == nil, true
 				elseif not isWhole(figure) and looked[figure] ~= nil and now - looked[figure] > COMES_IN and not FarBodies.isFar(figure) then
-					need = true -- (the thin one: a phone out of memory cannot read a body that is there all the same)
+					need = true -- (the thin one, inside the body: nobody can be sure)
 				end
 				if out and need and not headShown[figure] then
 					headShown[figure] = true
@@ -903,7 +906,7 @@ local function keepLooking()
 	local function lookBody(figure: Instance, at: number)
 		local list = bodyPieces(figure)
 		local p = list[(at - 1) % math.max(#list, 1) + 1]
-		if lostBody[figure] or (p and not readable(p)) then
+		if lostBody[figure] or (p and MeshRead.look(p) == false) then
 			sweepBody(figure)
 		end
 	end
@@ -917,7 +920,7 @@ local function keepLooking()
 		return list
 	end
 	local function look(o: Outfit, p: MeshPart)
-		if readable(p) then
+		if MeshRead.look(p) ~= false then
 			local at = table.find(o.lost, p.Name)
 			if at then
 				table.remove(o.lost, at)
@@ -925,8 +928,7 @@ local function keepLooking()
 			end
 			return
 		end
-		task.wait(0.1)
-		if p.Parent ~= o.folder or outfits[o.folder] ~= o or readable(p) then
+		if not isGone(p) or p.Parent ~= o.folder or outfits[o.folder] ~= o then
 			return
 		end
 		if not table.find(o.lost, p.Name) then

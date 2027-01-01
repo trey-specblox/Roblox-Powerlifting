@@ -14,7 +14,6 @@
 	steps back, and what it hid itself never stays hidden (`owed`).
 ]]
 
-local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local ClothesConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("ClothesConfig"))
 local AuraPace = require(script.Parent:WaitForChild("AuraPace"))
+local MeshRead = require(script.Parent:WaitForChild("MeshRead"))
 
 local FarBodies = {}
 
@@ -107,24 +107,9 @@ local function ask(state: State, now: number)
 	end
 	state.asking = true
 	task.spawn(function()
-		local ok, mesh = pcall(function()
-			return AssetService:CreateEditableMeshAsync(state.twin.MeshContent)
-		end)
-		if ok and mesh then
-			mesh:Destroy()
-			state.ready = true
-		else
-			state.ready = false
-		end
+		state.ready = MeshRead.here(state.twin)
 		state.asking, state.nextAsk = false, os.clock() + 2
 	end)
-end
-
--- WHOSE BODY THIS SCREEN HAS LOST (MuscleWearGate): the twin is shown for them however near they are, this player's own lifter too,
--- until the server has made the body anew.
-local standsIn: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-function FarBodies.standIn(figure: Instance, on: boolean)
-	standsIn[figure] = if on then true else nil
 end
 
 local function step(now: number)
@@ -164,8 +149,7 @@ local function step(now: number)
 		if state.outfit == nil then
 			state.outfit = figure:FindFirstChild(ClothesConfig.FolderName) -- (it can come after the twin)
 		end
-		local lost = standsIn[figure] == true
-		local seen = (figure ~= own or lost) and figure:IsDescendantOf(Workspace) and state.torso.Transparency < 1
+		local seen = figure ~= own and figure:IsDescendantOf(Workspace) and state.torso.Transparency < 1
 			and figure:FindFirstChild(ClothesConfig.FolderName) == state.outfit and twin.LocalTransparencyModifier < 1
 		local away = (state.torso.Position - eye).Magnitude
 		local hero = figure:GetAttribute("MeetLift") ~= nil or figure:GetAttribute("ActedMove") ~= nil
@@ -176,7 +160,7 @@ local function step(now: number)
 		if (place[twin] or 0) > full then
 			limit = math.min(limit, if state.mode == "near" then CLOSE else CLOSE - 3)
 		end
-		local far = seen and (away > limit or lost) and now > state.restTill
+		local far = seen and away > limit and now > state.restTill
 		if state.mode == "far" and now > state.lookAt then
 			-- (a twin can be lost while it stands there too: then they are themselves again, 2026-12-30)
 			state.lookAt = now + LOOK_AGAIN + math.random()

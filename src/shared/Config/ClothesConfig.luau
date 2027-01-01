@@ -182,6 +182,9 @@ ClothesConfig.PiecesAttribute = "Pieces"
 -- A dressed body's light twin for far away (server Economy/FarBody makes it, client World/FarBodies shows it).
 ClothesConfig.FarBodyName = "FarBody"
 ClothesConfig.FarBodyTag = "FarBody"
+-- The collision group of everything that looks like a person but must never be in anyone's way: it touches nothing (made on the
+-- server, Meet/MeetFigures.makeGhost). CanCollide alone is not enough: a Humanoid makes its torso solid again.
+ClothesConfig.GhostGroup = "MeetFigures"
 ClothesConfig.FarBodyKeeps = "Keeps" -- (on the twin: the names of the pieces that stay themselves)
 ClothesConfig.FarBodyNumber = "Number"
 -- What a player's game sends in place of a garment's name when it is the body itself that it has lost (client MuscleWearGate).

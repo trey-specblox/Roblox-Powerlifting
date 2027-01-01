@@ -30,12 +30,17 @@ local FarBody = {}
 local made = 0
 local NAME, TAG, KEEPS = ClothesConfig.FarBodyName, ClothesConfig.FarBodyTag, ClothesConfig.FarBodyKeeps
 local CELL_BODY, CELL_CLOTH, CELL_SMALL = 0.24, 0.21, 0.15
+local CELL_LIMB = 0.13 -- (arms and legs: at 0.24 the knees and elbows were pinched to points)
 -- A TOP AND ITS SLEEVES STAY WHOLE: thinned, their hems were cut into points and the sleeves had holes (a friend's phone,
 -- 2027-01-01: "the avatars glitch"), and it saved next to nothing: they are 1,000 to 2,000 triangles a piece, the muscles under
 -- them 45,000. A top with more triangles than WHOLE is thinned a little.
-local TOPS: { [string]: boolean } = { MuscleTop = true, LeftSleeve = true, RightSleeve = true }
-local WHOLE, CELL_TOP = 2600, 0.07
+-- SHORTS AND A SINGLET TOO (a friend's computer, 2027-01-01: "u can see there is some type of tear ... sticking out"): thinned, the
+-- seat and the legs of the shorts were torn open and the skin stood out of them.
+local TOPS: { [string]: boolean } = { MuscleTop = true, LeftSleeve = true, RightSleeve = true, MuscleShorts = true, MuscleSinglet = true,
+	MuscleJoggers = true, MuscleBenchShirt = true }
+local WHOLE, CELL_TOP = 4200, 0.07
 local CELL_GARMENT = 0.15
+local TUCK_LOW = 0.045 -- (the hips and the thighs, whose cloth has room under it)
 local COVER, TUCK = 0.32, 0.02 -- skin this near to cloth is drawn in this far (0.1 left the sleeves half empty; never left out: an
 -- arm that moves would show the hole)
 local GLOW_MOST = 1.3
@@ -44,7 +49,7 @@ local PRINT = "MusclePrint"
 local KEEP = 260 -- thinned pieces kept
 local STEP = 0.004 -- seconds of work before the frame goes on
 local WAIT = 2.5 -- seconds after they are dressed (a body is often dressed again at once)
-local TRIS_MOST = 8200 -- (armour is dense: its cells are made bigger until the whole twin fits)
+local TRIS_MOST = 10500 -- (armour is dense: its cells are made bigger until the whole twin fits)
 local COARSER = { 1, 1.3, 1.65, 2.1 }
 local BODY = { "LowerTorso", "UpperTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
@@ -365,7 +370,8 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 		laid, keeps = {}, { "Head" }
 		for _, name in ipairs(BODY) do
 			local piece = body[name] :: MeshPart
-			local t = thinned(piece, bodyKey .. "|" .. name, (if name:find("Hand") or name:find("Foot") then CELL_SMALL else CELL_BODY) * coarse)
+			local t = thinned(piece, bodyKey .. "|" .. name, (if name:find("Hand") or name:find("Foot") then CELL_SMALL
+				elseif name:find("Arm") or name:find("Leg") then CELL_LIMB else CELL_BODY) * coarse)
 			if t == nil or gone() then
 				return
 			end
@@ -465,7 +471,7 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 					end
 				end
 				if covered then
-					w -= n * TUCK
+					w -= n * (if one.home == "LowerTorso" or one.home:find("UpperLeg") then TUCK_LOW else TUCK)
 				end
 			end
 			local id = em:AddVertex(w - middle)

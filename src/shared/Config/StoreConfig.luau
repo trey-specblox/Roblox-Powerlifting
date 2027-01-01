@@ -121,6 +121,12 @@ StoreConfig.Extras = {
 		id = 3756746231, testId = -5, name = "QUEST RESET", thanks = "Finished daily quests are new again. Press QUESTS, then TODAY.",
 		picture = "rbxassetid://92051820544301", colour = rgb(74, 176, 255), deep = rgb(22, 92, 206),
 	},
+	-- (user 2027-01-01: "add a skip cook option for players who want to buy and skip the cooking cooldown, make it 250 Robux": from the
+	-- chef at W Chews, while something is cooking. It is the same cook skip the battle pass gives, and it is used at once)
+	CookSkip = {
+		id = 3758260460, testId = -6, name = "COOK SKIP", thanks = "It waits for you. Ask the chef at W Chews to skip the wait.",
+		picture = "rbxassetid://130315068209236", colour = rgb(236, 96, 60), deep = rgb(130, 30, 14),
+	},
 } :: { [string]: Extra }
 
 -- Where the body a buyer of Titan Fuel swells up to waits (server Economy/TitanBody, client Meet/ShowMoves).

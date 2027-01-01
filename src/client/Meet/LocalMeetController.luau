@@ -290,24 +290,7 @@ function LocalMeetController.start()
 	})
 	ui.gui.Parent = player:WaitForChild("PlayerGui")
 
-	--[[
-		While lifting in a meet the character never trips or ragdolls (GAME_DESIGN
-		§37.5: the walk out and the lift on the platform). The client owns its
-		humanoid's states, so this is set here; it is put back after the meet.
-	]]
-	local function holdFooting(lifting: boolean)
-		local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-		if humanoid then
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.FallingDown, not lifting)
-			humanoid:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, not lifting)
-			if lifting then
-				local state = humanoid:GetState()
-				if state == Enum.HumanoidStateType.FallingDown or state == Enum.HumanoidStateType.Ragdoll then
-					humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
-				end
-			end
-		end
-	end
+	-- (the character never trips or ragdolls, here or anywhere: World/LockedStance)
 
 	-- Elsewhere in the game, the MEET button opens the full-screen meet picker (user 2026-12-11, GAME_DESIGN §46; it
 	-- replaced the MEETS list there). In a venue the venue's own screen stays as before.
@@ -325,7 +308,6 @@ function LocalMeetController.start()
 		end
 		ui.setMode(inVenue, lifting, false)
 		ui.drawStandings(standings)
-		holdFooting(lifting)
 		if not lifting then
 			MeetRitualShot.stop()
 			MeetChalkShot.stop(true)

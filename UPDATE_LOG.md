@@ -12,7 +12,26 @@ Nothing yet.
 
 ---
 
-## Live now: January 1, 2027, late afternoon (version 3220)
+## Live now: January 1, 2027, evening (version 3234)
+
+```
+**POWERLIFTING: ROAD TO ELITE | UPDATE**
+
+**ADDED**
+- Don't want to wait for your food? Ask the chef at W Chews to **skip the wait for 250 Robux**. Your food is done right away.
+
+**FIXED**
+- The coach's tips and the "it's yours" note no longer sit on top of each other.
+- You can't start a talk with somebody while the coach is still talking to you.
+- Your body no longer switches to a strange round or torn one. You stay yourself.
+- No more falling flat on the floor when you get off the bench.
+- Doors never block you anymore. Just walk through.
+- At the start of a meet the coach no longer stands in front of your camera.
+```
+
+---
+
+## January 1, 2027, late afternoon (version 3220)
 
 ```
 **POWERLIFTING: ROAD TO ELITE | UPDATE**

@@ -6,10 +6,10 @@
 	The STORE's remotes (StoreConfig, server StoreService). The server creates them in code, the client waits for them.
 
 		GetStore      client -> server  () -> View?       what this player owns and what can be bought. Reads only
-		BuyStore      client -> server  (key: string) -> outcome   the server checks it and opens Roblox's own buying window
+		BuyStore      client -> server  (key: string, pan: number?) -> outcome   the server checks it and opens Roblox's own buying window (`pan`: 2 = a COOK SKIP for the second pan)
 		ShowPurchase  client -> server  (key: string) -> seconds    plays the scene of what was just bought on their own body (PurchaseShow)
 		StoreChanged  server -> client  (view, bought: string?)    after a purchase (`bought` = its key), or when it changed
-		ExtraBought   server -> client  (key: string)   a luck spin or a quest reset (StoreConfig.Extras) is theirs. BuyStore takes these keys too
+		ExtraBought   server -> client  (key: string)   a luck spin, a quest reset or a cook skip (StoreConfig.Extras) is theirs. BuyStore takes these keys too
 ]]
 
 local StoreRemotes = {}

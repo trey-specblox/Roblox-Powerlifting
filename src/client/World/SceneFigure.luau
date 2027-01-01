@@ -36,6 +36,9 @@ function SceneFigure.copy(source: Model, size: number, parent: Instance, headSiz
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.CanCollide, d.CanQuery, d.CanTouch = false, false, false
+			-- (ITS HUMANOID MAKES THE TORSO SOLID AGAIN. The copy that stands in while a body grows stands right inside the lifter, and
+			--  threw them 13 studs up in the air each time, measured 2027-01-01: the ghosts' group touches nothing)
+			d.CollisionGroup = ClothesConfig.GhostGroup
 		end
 	end
 	local humanoid = copy:FindFirstChildOfClass("Humanoid")

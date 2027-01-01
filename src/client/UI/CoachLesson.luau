@@ -31,6 +31,7 @@ local KitchenConfig = require(Config:WaitForChild("KitchenConfig"))
 local ProgressionConfig = require(Config:WaitForChild("ProgressionConfig"))
 local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 
+local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local CoachVoice = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("CoachVoice"))
@@ -374,6 +375,7 @@ end
 
 local function close()
 	open = false
+	PromptController.hide("CoachLesson", false)
 	advance = nil
 	ContextActionService:UnbindAction(ACTION)
 	if screen then
@@ -428,6 +430,7 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 	local s = screen or build()
 	screen = s
 	open = true
+	PromptController.hide("CoachLesson", true) -- (E opened the chef's talk under his page, Studio 2027-01-01)
 	local index = 0
 	local page: Page = pages[1]
 	local openedAt = 0

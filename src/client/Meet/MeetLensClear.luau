@@ -472,7 +472,10 @@ function MeetLensClear.setPhase(phase: string?)
 	walkingOut = phase == "Ready"
 	lifting = phase == "Lifting" or phase == "Result"
 	panelUp = phase == "Lifting"
-	between = phase == "Choose" or phase == "Waiting"
+	-- (the weigh-in too: the coach is put down a moment after the lifter, right where the camera had just been turned to, and his
+	-- back was the whole picture for the first 14 seconds of a meet, seen 2027-01-01. He fades; turning the camera once more
+	-- made it swing to and fro while he was still moving)
+	between = phase == "Choose" or phase == "Waiting" or phase == "WeighIn"
 	if (working or between) and not started then
 		started = true
 		-- (after the cameras have moved)

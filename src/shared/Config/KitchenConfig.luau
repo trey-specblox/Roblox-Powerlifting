@@ -27,6 +27,8 @@ KitchenConfig.SecondsPerSteak = 10
 -- The longest cook, and so the longest boost (user 2026-11-23: "24 hours"). The boost bars drain over this.
 KitchenConfig.BoostHours = 24
 -- The cook lengths the chef offers, in hours (user 2026-11-23: a timer up to 24 hours). The boost lasts as long.
+-- A cook skip is never sold for a pan that is done in less than this (seconds): it would be money for nothing.
+KitchenConfig.SkipLeastSeconds = 60
 KitchenConfig.CookHours = { 0.5, 1, 2, 4, 6, 12, 24 } :: { number }
 -- THE CAP (user 2026-11-23, §41.5: "a heavy grinder is a issue"): no boost goes past this, which 250 of a kind reach.
 KitchenConfig.MaxBoostPercent = 150

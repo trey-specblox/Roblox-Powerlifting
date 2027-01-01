@@ -47,7 +47,7 @@ function AdminBuyPage.build(page: Instance, top: number, cell: AdminSetsPages.Ce
 	for _, item in ipairs(StoreConfig.Items) do
 		table.insert(list, { key = item.key, name = item.name })
 	end
-	for _, key in ipairs({ "LuckSpin", "QuestReset" }) do
+	for _, key in ipairs({ "LuckSpin", "QuestReset", "CookSkip" }) do
 		table.insert(list, { key = key, name = StoreConfig.Extras[key].name })
 	end
 	local states: { [string]: TextLabel } = {}
@@ -77,7 +77,7 @@ function AdminBuyPage.build(page: Instance, top: number, cell: AdminSetsPages.Ce
 
 	return function(owned: { [string]: boolean })
 		for key, state in pairs(states) do
-			-- (the last two are used up: they only show while one waits)
+			-- (the last three are used up: they only show while one waits)
 			state.Text = if StoreConfig.Extras[key] then (if owned[key] then "ONE WAITING" else "NONE WAITING") elseif owned[key] then "YOURS" else "NOT YOURS"
 			state.TextColor3 = if owned[key] then C.yellow else C.muted
 		end

@@ -702,7 +702,7 @@ function Tutorial.start()
 		if step == nil then
 			arrow.hide()
 			TutorialGuide.hidePath()
-			local there = offer ~= nil and not away and not open and not gift.Visible and not menuShown and #pending == 0
+			local there = offer ~= nil and not away and not open and not gift.Visible and not menuShown and #pending == 0 and not PurchaseCard.noteShown()
 			card.Position = UDim2.new(0.5, 0, 0, 8)
 			if there and offer and not card.Visible then
 				if offerSeen == 0 then
@@ -713,7 +713,7 @@ function Tutorial.start()
 				SoundService:PlayLocalSound(chime)
 			end
 			-- (his words come right after the card: it does not blink away for them)
-			card.Visible = there or (card.Visible and offer ~= nil and not away and not open and not gift.Visible and not menuShown)
+			card.Visible = there or (card.Visible and offer ~= nil and not away and not open and not gift.Visible and not menuShown and not PurchaseCard.noteShown())
 			if card.Visible then
 				offerSeen += dt
 				if offerSeen > TutorialConfig.OfferSeconds then
@@ -904,7 +904,7 @@ function Tutorial.start()
 		card.Position = UDim2.new(0.5, 0, 0, if status and seen(status) then 96 else 8)
 		local panel = if menuShown then partOf("TrainingMenu", "Panel") else nil
 		local free = panel == nil or panel.AbsolutePosition.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y + 4
-		card.Visible = not away and not open and free and not gift.Visible
+		card.Visible = not away and not open and free and not gift.Visible and not PurchaseCard.noteShown()
 	end)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	require(script.Parent:WaitForChild("FirstDayButtons")).start()

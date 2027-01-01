@@ -64,6 +64,8 @@ local function takeSaved(player: Player, key: string)
 		elseif key == "QuestReset" then
 			data.purchases.questResets = 0
 			data.dailyQuests.paidResetDayKey = ""
+		elseif key == "CookSkip" then
+			data.kitchen.skips = 0
 		elseif item and item.person then
 			ProfileOperations.adminResetSet(data, item.person)
 		elseif BattlePassConfig.Products[key] then
@@ -104,6 +106,7 @@ local function owned(player: Player): { [string]: boolean }
 	out[TITAN] = data ~= nil and data.boosts.titan == true
 	out.LuckSpin = data ~= nil and data.purchases.spins >= 1
 	out.QuestReset = data ~= nil and data.purchases.questResets >= 1
+	out.CookSkip = data ~= nil and data.kitchen.skips >= 1
 	return out
 end
 

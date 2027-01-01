@@ -1006,14 +1006,13 @@ local function doorPiece(parent: Instance, name: string, item: string, pivot: CF
 	return copy
 end
 
--- A door's panel is no wall to the path finder: it opens as they come near. (Studio 2026-12-27: with the entrance shut there
--- was no way out of the gym, so a new player's path to W Chews never showed; client TutorialGuide.)
-local function noWallToPaths(panel: Instance)
+-- A DOOR NEVER STOPS ANYBODY (user 2027-01-01: "when a door opens players can just walk through it, do no collision on the doors
+-- it keeps blocking players"): its panels are looks only, open or shut, for players, the coaches and the path finder.
+local function neverBlocks(panel: Instance)
 	for _, piece in ipairs(panel:GetDescendants()) do
-		if piece:IsA("BasePart") and piece.CanCollide then
-			local modifier = Instance.new("PathfindingModifier")
-			modifier.PassThrough = true
-			modifier.Parent = piece
+		if piece:IsA("BasePart") then
+			piece.CanCollide = false
+			piece.CanTouch = false
 		end
 	end
 end
@@ -1125,7 +1124,7 @@ local function autoDoor(parent: Instance, name: string, centreX: number, floorY:
 
 			panel.PrimaryPart = glass
 			panel:SetAttribute("ClosedPivot", panel:GetPivot())
-			noWallToPaths(panel)
+			neverBlocks(panel)
 			-- Open: slid out until its inner edge is just past the opening's edge, behind the fixed glass.
 			panel:SetAttribute("OpenOffset", Vector3.new(sign * (half + 0.2 - (index - 1) * step), 0, 0))
 		end
@@ -1268,7 +1267,7 @@ local function swingDoor(parent: Instance, room: BasePart, spec: StarterGymConfi
 			else math.rad(-90)
 		panel.WorldPivot = closed
 		panel:SetAttribute("ClosedPivot", closed)
-		noWallToPaths(panel)
+		neverBlocks(panel)
 		panel:SetAttribute("OpenPivot", closed * CFrame.Angles(0, angle, 0))
 	end
 

@@ -7,7 +7,8 @@
 	NPC dialogue the coaches use (CoachDialogue.converse: the panel, his portrait, typed words, answer bubbles):
 
 		empty pan    "What are we cooking? ..."  Steaks / Meet meals / Bye, each with what it is for (user 2026-12-28)
-		cooking      how long is left, and "Skip the wait" (the Robux skip: not sold yet)
+		cooking      how long is left, and "Skip the wait": with a cook skip they have, or one for Robux (StoreConfig.Extras.CookSkip,
+		             user 2027-01-01). Two pans cooking: they say which one
 		ready        the steak (or meal) is done: go eat it at your pan
 	With the SECOND PAN pass (StoreConfig, 2026-12-28) he cooks on two pans: a free one is offered while the other cooks.
 
@@ -44,6 +45,8 @@ local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local BoostBar = require(script.Parent:WaitForChild("BoostBar"))
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
+local ExtraBuy = require(script.Parent:WaitForChild("ExtraBuy"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
 local PromptController = require(script.Parent:WaitForChild("PromptController"))
 local KitchenScene = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("KitchenScene"))
 local KitchenClocks = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("KitchenClocks"))
@@ -462,6 +465,149 @@ function KitchenMenu.start()
 	end)
 
 	------------------------------------------------------------------ the chef's conversation
+	-- His finished food goes into the inventory (user 2026-11-24, GAME_DESIGN §42: "walk up to the chef and ask for their food then
+	-- it appears in their Inventory").
+	local function handOver(say: any, ask: any)
+		local ok, answer = pcall(function()
+			return remotes.collect:InvokeServer()
+		end)
+		if ok and typeof(answer) == "table" and answer.outcome == "Collected" then
+			if typeof(answer.view) == "table" then
+				BoostBar.show(answer.view)
+			end
+			bigSound:Play()
+			say("Here you go! It's in your INVENTORY. Eat it whenever you're ready.")
+		elseif ok and typeof(answer) == "table" and answer.outcome == "Full" then
+			say("Your inventory is full. Make some room and come back.")
+		else
+			say("Hold on, something went wrong. Ask me again.")
+		end
+		ask({ { text = "Thanks!", value = "Bye" } })
+	end
+
+	-- SKIP THE WAIT: a cook skip from the battle pass, or one for Robux, used on the spot (server Economy/ExtraService).
+	local skipPrice: string? = nil
+	local function askPrice()
+		ExtraBuy.price("CookSkip", function(price: string?)
+			skipPrice = price
+		end)
+	end
+	task.spawn(askPrice)
+	-- (what became of the one being paid for in the talk that is open: "Waiting", "Here", or nil when no talk waits for one)
+	local paying: string? = nil
+	task.spawn(ExtraBuy.onBought, "CookSkip", function(): boolean
+		local ok, fresh = pcall(function()
+			return remotes.get:InvokeServer()
+		end)
+		local used = ok and typeof(fresh) == "table" and fresh.skips < 1
+		if ok and typeof(fresh) == "table" then
+			BoostBar.show(fresh)
+		end
+		if paying == "Waiting" then
+			paying = if used then "Here" else "Kept"
+			return true
+		elseif used then
+			local extra = StoreConfig.Extras.CookSkip
+			PurchaseCard.note(extra.name, extra.picture, extra.colour, extra.deep, "Your food is done. Get it from the chef at W Chews.")
+			return true
+		end
+		return false -- (it waits: the note says so)
+	end)
+	-- Buys one for `which`. True once the food is done.
+	local function buySkip(say: any, which: number): boolean
+		local cancelled, paidAt = false, nil :: number?
+		paying = "Waiting"
+		local why = ExtraBuy.ask("CookSkip", function(paid)
+			cancelled, paidAt = not paid, os.clock()
+		end, which)
+		if why then
+			paying = nil
+			say(why)
+			return false
+		end
+		local dialogue = player:WaitForChild("PlayerGui"):FindFirstChild("CoachDialogue") :: ScreenGui?
+		while paying == "Waiting" and not cancelled and (dialogue == nil or dialogue.Enabled) and (paidAt == nil or os.clock() - (paidAt :: number) < 20) do
+			task.wait(0.1)
+		end
+		local now = paying
+		paying = nil -- (from here on the small note tells it)
+		if now == "Here" then
+			return true
+		elseif now == "Kept" then
+			say("That one just finished by itself! Your cook skip is safe. Use it next time.")
+		elseif cancelled then
+			say("No problem. Good things take time.")
+		else
+			say("Roblox is still sending it. It's yours as soon as it's here.")
+		end
+		return false
+	end
+	local function skipTheWait(say: any, ask: any, view: any)
+		local cooking = {}
+		for which, pan in ipairs({ view, view.second }) do
+			if typeof(pan) == "table" and pan.steaks >= 1 and pan.readyIn > 0 then
+				table.insert(cooking, { which = which, pan = pan })
+			end
+		end
+		local one = cooking[1]
+		if #cooking == 2 then
+			say("Which one do you want right now?")
+			local choices = {}
+			for _, each in ipairs(cooking) do
+				table.insert(choices, { text = string.format("%s\n%s left", steaksText(each.pan.steaks, each.pan.kind), KitchenConfig.clockText(each.pan.readyIn)),
+					value = tostring(each.which) })
+			end
+			table.insert(choices, { text = "I'll wait.", value = "No" })
+			local pick = ask(choices)
+			if pick == nil then
+				return
+			elseif pick == "No" then
+				say("Good things take time.")
+				return
+			end
+			one = if pick == "2" then cooking[2] else cooking[1]
+		end
+		if one == nil then
+			return
+		end
+		local left = view.skips
+		local done = false
+		if left >= 1 then
+			say(string.format("You have %d cook %s. Use one and it's done right now?", left, if left == 1 then "skip" else "skips"))
+			if ask({ { text = "Use a cook skip", value = "Yes" }, { text = "I'll wait.", value = "No" } }) ~= "Yes" then
+				say("Good things take time.")
+				return
+			end
+			local sent, answer = pcall(function()
+				return remotes.skip:InvokeServer(one.which)
+			end)
+			done = sent and typeof(answer) == "table" and answer.outcome == "Skipped"
+			if done and typeof(answer.view) == "table" then
+				BoostBar.show(answer.view)
+			elseif not done then
+				say("Hold on, something went wrong. Ask me again.")
+			end
+		elseif skipPrice == nil then
+			say("You need a cook skip for that. You can win them on the battle pass.")
+		else
+			done = buySkip(say, one.which)
+		end
+		if done then
+			if left >= 1 then
+				bigSound:Play()
+			else
+				-- (bought: the same chime as everything from the STORE)
+				local chime = make("Sound", { Name = "CookSkip", SoundId = PurchaseCard.Chime, Volume = 0.7, Parent = gui })
+				chime:Play()
+				task.delay(8, chime.Destroy, chime)
+			end
+			say(string.format("Done! Your %s %s ready.", string.lower(steaksText(one.pan.steaks, one.pan.kind)), if one.pan.steaks == 1 then "is" else "are"))
+			if ask({ { text = "Can I have my food?", value = "Collect" }, { text = "Later.", value = "Bye" } }) == "Collect" then
+				handOver(say, ask)
+			end
+		end
+	end
+
 	local function talk(prompt: ProximityPrompt)
 		local figure = prompt:FindFirstAncestorOfClass("Model")
 		local converse = CoachDialogue.converse
@@ -476,6 +622,7 @@ function KitchenMenu.start()
 			view = fresh
 			BoostBar.show(fresh)
 		end
+		askPrice() -- (known already, but for the admin's BUY TEST)
 		local wants: string? = nil -- "Steak" or "Meal": the picker to open after the talk
 		-- (user 2027-01-01: he sends whoever asks for more to the boss's wheel of luck, behind the double doors)
 		local function aboutTheBoss(say: any, ask: any)
@@ -496,17 +643,22 @@ function KitchenMenu.start()
 			if steaks >= 1 and pan.readyIn > 0 then
 				say(string.format("Your %s %s on the pan. Ready in %s.", string.lower(steaksText(steaks, kind)),
 					if steaks == 1 then "is" else "are", KitchenConfig.clockText(pan.readyIn)))
+				local skipText = if view.skips < 1 and skipPrice then "Skip the wait  " .. skipPrice else "Skip the wait"
 				-- (the other pan: free for the owner of two, or busy as well)
 				if free then
 					say("Your second pan is free. What goes on it?")
 					local pick = ask({
 						{ text = "Steaks", value = "Steak" },
 						{ text = "Meet meals", value = "Meal" },
+						{ text = skipText, value = "Skip" },
 						{ text = "Nothing now.", value = "No" },
 					})
 					if pick == "Steak" or pick == "Meal" then
 						wants = pick
 						return true
+					elseif pick == "Skip" then
+						skipTheWait(say, ask, view)
+						return
 					elseif pick == nil then
 						return
 					end
@@ -517,7 +669,7 @@ function KitchenMenu.start()
 				end
 				do
 					local choice = ask({
-						{ text = "Skip the wait", value = "Skip" },
+						{ text = skipText, value = "Skip" },
 						if free or (other and other.steaks >= 1) then { text = "What's a skip?", value = "How" }
 							else { text = if kind == "Meal" then "Steaks?" else "Meet meals?", value = "Other" },
 						{ text = "What other boost can you give me?", value = "Boss" },
@@ -529,33 +681,10 @@ function KitchenMenu.start()
 						aboutTheBoss(say, ask)
 						return
 					elseif choice == "Skip" then
-						-- A cook skip won from the people in the gym (GymQuestConfig, user 2026-12-23).
-						local left = if typeof(view.skips) == "number" then view.skips else 0
-						if left < 1 then
-							say("You need a cook skip for that. You can win them on the battle pass.")
-							return
-						end
-						say(string.format("You have %d cook %s. Use one and it's done right now?", left, if left == 1 then "skip" else "skips"))
-						if ask({ { text = "Use a cook skip", value = "Yes" }, { text = "I'll wait.", value = "No" } }) ~= "Yes" then
-							say("Good things take time.")
-							return
-						end
-						local sent, answer = pcall(function()
-							return remotes.skip:InvokeServer(which)
-						end)
-						if sent and typeof(answer) == "table" and answer.outcome == "Skipped" then
-							if typeof(answer.view) == "table" then
-								BoostBar.show(answer.view)
-							end
-							bigSound:Play()
-							say(string.format("Done! Your %s %s ready. Talk to me again and it's yours.", string.lower(steaksText(steaks, kind)),
-								if steaks == 1 then "is" else "are"))
-							ask({ { text = "Thanks!", value = "Bye" } })
-							return
-						end
-						say("Hold on, something went wrong. Ask me again.")
+						skipTheWait(say, ask, view)
+						return
 					elseif choice == "How" then
-						say("One cook skip finishes one pan right now, however long it still needs. You can win them on the battle pass.")
+						say("One cook skip finishes one pan right now, however long it still needs. You can win them on the battle pass" .. (if skipPrice then ", or buy one from me." else "."))
 					elseif StoreConfig.onSale(StoreConfig.find("ExtraPan") :: StoreConfig.Item, player) then
 						say("One thing on the pan at a time. With a SECOND PAN from the STORE I can cook both.")
 					else
@@ -574,21 +703,7 @@ function KitchenMenu.start()
 				if choice == "Boss" then
 					aboutTheBoss(say, ask)
 				elseif choice == "Collect" then
-					local ok, answer = pcall(function()
-						return remotes.collect:InvokeServer()
-					end)
-					if ok and typeof(answer) == "table" and answer.outcome == "Collected" then
-						if typeof(answer.view) == "table" then
-							BoostBar.show(answer.view)
-						end
-						bigSound:Play()
-						say("Here you go! It's in your INVENTORY. Eat it whenever you're ready.")
-					elseif ok and typeof(answer) == "table" and answer.outcome == "Full" then
-						say("Your inventory is full. Make some room and come back.")
-					else
-						say("Hold on, something went wrong. Ask me again.")
-					end
-					ask({ { text = "Thanks!", value = "Bye" } })
+					handOver(say, ask)
 				end
 			else
 				say("What are we cooking? Steaks give you more stats from rack training. Meet meals give you more stats from meets.")

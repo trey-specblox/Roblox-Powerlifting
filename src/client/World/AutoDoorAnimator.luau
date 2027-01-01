@@ -15,9 +15,8 @@
 	closed. Every player's screen works this out by itself from where the
 	characters are, so everyone sees the same thing.
 
-	The server's panels never move: closed, they are solid. Your own character
-	bumps into the panels where YOUR screen shows them, so an open door lets
-	you through.
+	The server's panels never move. Nobody ever bumps into one, open or shut
+	(user 2027-01-01; StarterGymBuilder neverBlocks).
 ]]
 
 local CollectionService = game:GetService("CollectionService")

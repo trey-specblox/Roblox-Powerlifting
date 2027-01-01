@@ -14,6 +14,8 @@
 		giveTitan(data, purchaseId)      TITAN FUEL (StoreConfig): +50% to all stat gains for good
 		giveLuckSpin(data, purchaseId)   one more spin of the Wheel of Luck: it waits in `purchases.spins` until it is used
 		giveQuestReset(data, purchaseId, nowUnix)   RESET DAILY QUESTS: used at once when it can be, else it waits (QuestReset)
+		giveCookSkip(data, purchaseId, nowUnix, pan)   one cook skip, used at once on `pan` (1 or 2); it waits in `kitchen.skips`
+		                                 when that pan is done or empty by then, or when `pan` is nil
 		usePass(data, running)           turns a paid premium into this season's premium (PassOperations.setPremium), with
 		                                 its levels, and writes its crates down as owed. One paid for while premium is already on, or after the season's end,
 		                                 waits for the next season: money is never taken for nothing
@@ -21,7 +23,7 @@
 		handOver(data, nowUnix)          puts the owed crates in the inventory, as many as fit; the rest stay owed
 		owed(data)                       how many crates are still owed
 
-	SECURITY BOUNDARY: only ReceiptService calls give, giveTitan, giveLuckSpin and giveQuestReset, with a receipt Roblox sent, and only PassService givePass,
+	SECURITY BOUNDARY: only ReceiptService calls give, giveTitan, giveLuckSpin, giveQuestReset and giveCookSkip, with a receipt Roblox sent, and only PassService givePass,
 	once Roblox says they own it. No client value reaches here.
 ]]
 
@@ -137,6 +139,21 @@ function PurchaseOperations.giveQuestReset(data: ProfileData, purchaseId: string
 		QuestReset.use(data, nowUnix)
 	end
 	return inTheSave, now
+end
+
+function PurchaseOperations.giveCookSkip(data: ProfileData, purchaseId: string, nowUnix: number, pan: number?): (boolean, boolean)
+	local bought, kitchen = usable(data), (data :: any).kitchen
+	if bought == nil or typeof(kitchen) ~= "table" or typeof(kitchen.skips) ~= "number" or purchaseId == "" then
+		return false, false
+	elseif PurchaseOperations.has(data, purchaseId) then
+		return true, false
+	end
+	kitchen.skips += 1
+	writeDown(bought, purchaseId)
+	if pan then
+		ProfileOperations.useCookSkip(data, nowUnix, pan)
+	end
+	return true, true
 end
 
 function PurchaseOperations.kept(data: any): number
