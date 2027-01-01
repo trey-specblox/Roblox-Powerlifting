@@ -9842,3 +9842,8 @@ The user left the how to Claude ("i have no direct ideas"). Nothing about reward
 - **NO SILENCE AT STATE AND NATIONALS** (user: "make sure it's not just awkward silence and default crowd noises"): the area's music plays all the time, and steps aside only for a set's theme that this player really hears. State and Nationals have their own songs, two each (user: "Yes make the songs").
 - **THE UPDATE LIST** (user: "start adding content changes to a list. I want to update my discord"): `UPDATE_LOG.md`, kept up with every change, ready to paste.
 - **THE BATTLE PASS COUNTDOWN WAITS** (user: "hold on to the battlepass countdown no one is there to buy it"), though the game is released. It starts when the user says so.
+
+## 67. Arriving: you face the racks (user, 2027-01-01: "adjust the lighting, pathways, landmarks and environmental cues until they all agree") [BUILT + STUDIO-TESTED, LIVE version 3198]
+
+- Everybody arrives in the lobby FACING THE RACKS (it was the way out), and both glass doors on the way in are already open for whoever arrives in front of them.
+- **Nothing is laid or hung just to point the way.** A red carpet from the street to the racks was rejected by the user: "it just doesn't make sense", "extremely out of place". Only things a real gym has.

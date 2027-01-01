@@ -1034,7 +1034,7 @@ end
 	and when open they all stack up just past the opening's edge.
 ]]
 local function autoDoor(parent: Instance, name: string, centreX: number, floorY: number, face: number, out: number,
-	width: number, height: number, perSide: number)
+	width: number, height: number, perSide: number, reachIn: number?, reachOut: number?)
 	local cfg = StarterGymConfig
 	local looks = cfg.Looks
 	local t = cfg.WallThicknessStuds
@@ -1082,10 +1082,10 @@ local function autoDoor(parent: Instance, name: string, centreX: number, floorY:
 	end
 
 	-- The zone that opens the doors: the opening and a little past its sides,
-	-- DoorSensorReachStuds out on both sides of the wall.
-	local reach, side = cfg.DoorSensorReachStuds, cfg.DoorSensorSideStuds
-	local sensor = part(door, "Sensor", at(centreX - half - side, floorY, -t - reach), at(centreX + half + side, topY, reach),
-		looks.Glass)
+	-- DoorSensorReachStuds out on both sides of the wall (reachIn: behind the wall, reachOut: on the panels' side).
+	local side = cfg.DoorSensorSideStuds
+	local sensor = part(door, "Sensor", at(centreX - half - side, floorY, -t - (reachIn or cfg.DoorSensorReachStuds)),
+		at(centreX + half + side, topY, reachOut or cfg.DoorSensorReachStuds), looks.Glass)
 	sensor.Transparency = 1
 	sensor.CanCollide = false
 	sensor.CanQuery = false
@@ -1393,10 +1393,10 @@ local function buildDoors(model: Model, plan: StarterGymConfig.Footprint)
 	doors.Parent = model
 	-- The entrance: on the lobby side (+Z) of the glass front.
 	autoDoor(doors, "EntranceDoor", plan.centreX, plan.floorY, plan.frontZ, 1, cfg.EntranceWidthStuds,
-		cfg.EntranceHeightStuds, cfg.EntranceDoorPanelsPerSide)
+		cfg.EntranceHeightStuds, cfg.EntranceDoorPanelsPerSide, cfg.EntranceOpensFromStuds, nil)
 	-- The wide opening into the hall: on the lobby side (-Z) of the front block's glass.
 	autoDoor(doors, "HallDoor", plan.centreX, plan.floorY, plan.hallFrontZ - cfg.WallThicknessStuds, -1,
-		cfg.LobbyOpeningWidthStuds, cfg.LobbyOpeningHeightStuds, cfg.HallDoorPanelsPerSide)
+		cfg.LobbyOpeningWidthStuds, cfg.LobbyOpeningHeightStuds, cfg.HallDoorPanelsPerSide, nil, cfg.HallOpensFromStuds)
 	-- A real swing door in every room's doorway but the open ones (StarterGymConfig.swingDoorFor).
 	local rooms = model:FindFirstChild("Rooms") :: Folder
 	local fronts = model:FindFirstChild("Fronts")

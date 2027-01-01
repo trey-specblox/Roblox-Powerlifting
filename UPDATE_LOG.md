@@ -12,7 +12,14 @@ Nothing yet.
 
 ---
 
-## Live now: January 1, 2027, midday (version 3190)
+## Live now: January 1, 2027, afternoon (version 3198)
+
+- CHANGED: You now arrive in the lobby facing the racks, not the way out.
+- CHANGED: The gym's doors open earlier, so you see the racks from outside.
+
+---
+
+## January 1, 2027, midday (version 3190)
 
 ```
 **POWERLIFTING: ROAD TO ELITE | UPDATE**

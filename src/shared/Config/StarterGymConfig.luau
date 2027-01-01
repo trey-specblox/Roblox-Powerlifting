@@ -260,6 +260,11 @@ StarterGymConfig.EntranceDoorPanelsPerSide = 1
 -- beside it in the lobby when open, so two per side slide over each other.
 StarterGymConfig.HallDoorPanelsPerSide = 2
 StarterGymConfig.DoorSensorReachStuds = 10 -- how far in front of and behind the doors someone opens them
+-- The two doors on a new player's way open sooner from the side they come from (spawn test, 2027-01-01: three testers with every
+-- hint hidden took the closed glass for a locked gym): whoever arrives already sees them open. Not from the other side: the
+-- lobby's arrival spot is 17 studs from the way out, and that door must stay shut behind them.
+StarterGymConfig.EntranceOpensFromStuds = 24 -- from outside (they arrive 21 away)
+StarterGymConfig.HallOpensFromStuds = 56 -- from the lobby and from in front of the gym, so the racks show through both doors
 StarterGymConfig.DoorSensorSideStuds = 2 -- and how far past the entrance's sides
 StarterGymConfig.DoorSlideSeconds = 0.6 -- closed to fully open
 StarterGymConfig.DoorHoldOpenSeconds = 1 -- they stay open this long after the last person has left

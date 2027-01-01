@@ -24,6 +24,7 @@
 ]]
 
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local SpawnHide = {}
 
@@ -76,11 +77,30 @@ function SpawnHide.show(character: Model)
 	end
 end
 
+-- Everybody arrives FACING THE RACKS (spawn test, user 2027-01-01: three testers with every hint hidden all walked out of the
+-- gym, because the place's pad looks at the way out). Here, first of all, and not where the lobby is built: a new server's
+-- first player arrives before that.
+local RACKS = Vector3.zAxis -- (from the lobby, StarterGymConfig)
+local function faceRacks()
+	for _, pad in ipairs(Workspace:GetChildren()) do
+		if pad:IsA("SpawnLocation") then
+			pad.CFrame = CFrame.lookAlong(pad.Position, RACKS)
+		end
+	end
+	for _, player in ipairs(Players:GetPlayers()) do
+		local root = player.Character and player.Character.PrimaryPart
+		if player.Character and root then
+			player.Character:PivotTo(CFrame.lookAlong(root.Position, RACKS))
+		end
+	end
+end
+
 function SpawnHide.start()
 	if started then
 		return
 	end
 	started = true
+	faceRacks()
 	local function track(player: Player)
 		player.CharacterAdded:Connect(SpawnHide.hide)
 		if player.Character then

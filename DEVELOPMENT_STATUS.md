@@ -13,6 +13,17 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+- **THE SPAWN TEST AND 1,000 PRETEND PLAYERS (2027-01-01, side session; the user's two pasted prompts). STUDIO-TESTED, LIVE as version 3198, committed with this entry.**
+  SPAWN: three Sonnet testers saw only pictures with every hint hidden. Before: in the lobby all three walked OUT of the door, outside they split between the gym and the coin hall. Now all three
+  say "into the gym, to a rack, lift" from both starts (65-75 sure outside, 85-88 in the lobby). Changed: `SpawnHide.start` turns the SpawnLocation (and anybody already in) toward the racks at the server's first moment;
+  `StarterGymConfig.EntranceOpensFromStuds` 24 and `HallOpensFromStuds` 56 (the doors are open when a player arrives). A RED CARPET to the racks was tried and REJECTED by the user ("extremely out of place"): fully removed.
+  Checked: a returning player and a brand-new one (dream, SKIP, wake-up with the Gym Owner) on PC. Not checked: a phone, two players.
+  SIMULATION: `tools/simulation/` (README: what is real and what is assumed). Holds whatever players do: two of three crates repeat a look (21 looks in all four gear crates); a lift coach is about 4.5 hours of meets;
+  the tutorial with its first meet takes about 14 minutes. Suggested for the blacksmith update, NOT approved: repeats melt into iron that pays for curses; a strange bar to lift at the forge, new each day.
+  SEEN, not touched: after a big purchase scene (Premium) the camera stays in front of the player.
+  Files: SpawnHide.luau, StarterGymBuilder.luau, StarterGymConfig.luau, UPDATE_LOG.md, GAME_DESIGN §67, tools/simulation/.
+  NEXT: the user's answer on the repeats from crates; the TikTok study (the app refused to start it as a session from here).
+
 - **COMPUTER LIFTERS AT STATE, THE COACH ON 20,000 COINS, NO SILENCE AT THE BIG MEETS, UPDATE LIST (user, 2027-01-01). BUILT + STUDIO-TESTED (one player, PC and an emulated phone). PUBLISHED on the user's yes: LIVE VERSION 3190.** GAME_DESIGN §66.
   SAVE VERSION 55 (`settings.gearTold`, migration 54). Old version-54 saves checked in code: false when missing or broken, kept when true, nothing else changed.
   STATE: `Once.stateFill`, `StateArenaConfig.MinimumLifters` 1 and `FillToLifters` 4; each computer lifter on a rack of their own (sharing the player's rack made a round about 80 s, now 45 s). Seen: 3rd and 4th of 4 alone = State points, no step to Nationals; 1st = "nationals Added 1/10". Podium, medals, standings right. `ForceSoloMeet` is needed in Studio for the alone rules. A solo win's placing was saved inside the "full rewards" block and would have been lost: moved out.
