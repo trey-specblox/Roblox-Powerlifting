@@ -45,6 +45,7 @@ local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local CrateInside = require(script.Parent:WaitForChild("CrateInside"))
 local BigMoment = require(script.Parent:WaitForChild("BigMoment"))
 local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
+local CoachLesson = require(script.Parent:WaitForChild("CoachLesson"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local make = UIFancy.make
 
@@ -454,7 +455,8 @@ function PremiumOffer.moment(moment: BigMoment.Moment, got: PurchaseCard.Got)
 	task.spawn(function()
 		local function inTheWay(): boolean
 			local camera = Workspace.CurrentCamera
-			return MenuKeys.screenBusy() or (camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
+			-- (the coach's pages too: the card opened underneath them, and could not be closed)
+			return MenuKeys.screenBusy() or CoachLesson.isOpen() or (camera ~= nil and camera.CameraType == Enum.CameraType.Scriptable)
 				or (windowSince ~= nil and os.clock() - windowSince < WINDOW_AT_MOST)
 		end
 		while inTheWay() do

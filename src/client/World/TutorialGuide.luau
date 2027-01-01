@@ -665,7 +665,7 @@ function TutorialGuide.say(key: string, noBubble: boolean?): (string, number)
 	if line == nil and written == nil then
 		return "", 0
 	end
-	local said, seconds = if line then line.text else written, if line then line.seconds else 3.5
+	local said, seconds = if line then line.text else written, if line then line.seconds else math.max(3.5, #(written :: string) / 20)
 	if line then
 		CoachVoice.say(CoachingConfig.OwnerId, key)
 	end

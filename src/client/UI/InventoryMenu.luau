@@ -782,7 +782,7 @@ function InventoryMenu.start()
 		asking = true
 		say("Opening...")
 		-- (their first ever: its reel shows what a legendary looks like)
-		local first = player:GetAttribute(TutorialConfig.StepAttribute) == "Crate" or (gearView ~= nil and next(gearView.pieces) == nil)
+		local first = player:GetAttribute(TutorialConfig.TipAttribute) == "Crate" or (gearView ~= nil and next(gearView.pieces) == nil)
 		local ok, done, message, pieceId, piece, crateId, prize = pcall(function()
 			return shopRemotes.openItem:InvokeServer(itemId)
 		end)
@@ -835,7 +835,7 @@ function InventoryMenu.start()
 		end
 		local item = if itemsView then itemsView.items[itemId] else nil
 		local kind = if item then item.crate else nil
-		local teaching = player:GetAttribute(TutorialConfig.StepAttribute) == "Crate"
+		local teaching = player:GetAttribute(TutorialConfig.TipAttribute) == "Crate"
 		local id: string?, why = itemId, nil :: string?
 		while id do
 			local onward

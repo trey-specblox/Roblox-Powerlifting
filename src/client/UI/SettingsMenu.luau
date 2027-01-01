@@ -216,7 +216,7 @@ function SettingsMenu.start()
 						holder.Visible = false
 						return
 					end
-					about.Text, about.TextColor3 = "Leave your rack or finish your meet first", C.yellow
+					about.Text, about.TextColor3 = "Go to the lobby first, away from the racks", C.yellow
 					saidTill = os.clock() + 3
 				end
 				task.delay(3.05, function()

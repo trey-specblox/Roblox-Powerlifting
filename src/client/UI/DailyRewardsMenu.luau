@@ -1013,10 +1013,15 @@ function DailyRewardsMenu.start()
 
 	remotes.changed.OnClientEvent:Connect(setView)
 
-	local function open()
+	-- `stillFree`: it opens by itself, so the screen must still be free once the server has answered (another window came up in
+	-- that moment, and the two stood on top of each other: Studio 2027-01-01). False when it was not.
+	local function open(stillFree: (() -> boolean)?): boolean
 		local answer = ask(remotes.get)
 		if answer then
 			setView(answer)
+		end
+		if stillFree and not stillFree() then
+			return false
 		end
 		redraw()
 		say("")
@@ -1027,6 +1032,7 @@ function DailyRewardsMenu.start()
 		if playedLabel then
 			playedLabel.Text = "PLAYED TODAY: " .. clockText(playedNow())
 		end
+		return true
 	end
 	-- A meet starting closes it (Studio 2026-12-20: left open when the meet began, it was hidden on each lift and came
 	-- back over the final standings and scorecard at the end: screens never overlap).
@@ -1069,11 +1075,11 @@ function DailyRewardsMenu.start()
 		-- (busy: it waits for them, a minute at most; the button's "!" says it either way. Studio 2026-12-21: it opened over
 		-- the treadmill game)
 		local giveUpAt = os.clock() + AUTO_OPEN_WAIT
-		while not free() and os.clock() < giveUpAt do
+		while os.clock() < giveUpAt and anyReady() and not holder.Visible do
+			if free() and open(free) then
+				break
+			end
 			task.wait(1)
-		end
-		if anyReady() and not holder.Visible and free() then
-			task.spawn(open)
 		end
 	end)
 end

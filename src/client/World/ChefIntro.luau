@@ -58,7 +58,7 @@ end
 
 -- Plays it; `done` once the last page is read.
 -- Returns whether it began; `cut`: it broke off before its last page.
-function ChefIntro.play(done: () -> (), cut: () -> ()): boolean
+function ChefIntro.play(pages: { TutorialConfig.Page }, done: () -> (), cut: () -> ()): boolean
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -122,7 +122,7 @@ function ChefIntro.play(done: () -> (), cut: () -> ()): boolean
 	gone = humanoid.Died:Connect(function()
 		CoachLesson.close()
 	end)
-	CoachLesson.play(TutorialConfig.Lessons.Chef, function()
+	CoachLesson.play(pages, function()
 		finish(true)
 	end, true, function(page)
 		local shot = page.shot and SHOTS[page.shot]

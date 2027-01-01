@@ -24,6 +24,7 @@ export type Destination = {
 	group: string,
 	room: string?,
 	inset: number?, -- (with room) how far inside its door, when the camera needs more room behind you than RoomInsetStuds
+	toDoor: boolean?, -- (with room) looking back at its door, not into the room
 	point: Vector3?,
 	face: Vector3?,
 	tag: string?,
@@ -42,7 +43,7 @@ TeleportConfig.LocalMeetId = "LocalMeet"
 
 -- Only the main areas (user 2026-10-30: "Too much areas to tp ... only lobby, Shop, Mock meet desk, and Local meet area").
 TeleportConfig.Destinations = {
-	{ id = "Lobby", label = "LOBBY", group = "MAIN AREAS", room = "Lobby" },
+	{ id = "Lobby", label = "LOBBY", group = "MAIN AREAS", room = "Lobby", toDoor = true }, -- (toward the racks, as everyone arrives)
 	{ id = "Shop", label = "SHOP", group = "MAIN AREAS", room = "Shop" },
 	{ id = "MockMeet", label = "MOCK MEET DESK", group = "MAIN AREAS", room = "MockMeet", inset = 14 },
 	-- (not a tile any more: the MEET button's picker sends players to the meets, user 2026-12-11, GAME_DESIGN §46)

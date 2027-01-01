@@ -27,6 +27,7 @@ local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local CoachLesson = require(UIFolder:WaitForChild("CoachLesson"))
 local RankMoment = require(UIFolder:WaitForChild("RankMoment"))
+local MeetResultsCard = require(script.Parent:WaitForChild("MeetResultsCard"))
 
 local FirstMeetLesson = {}
 
@@ -113,7 +114,23 @@ function FirstMeetLesson.onState(state: any)
 			tell("MeetLights", "ChoosePanel", 20)
 		end
 	elseif state.phase == "Done" then
-		tell("MeetDone", "Card", END_WAIT)
+		-- (what a meet pays, once its own card has been read: one thing at a time)
+		if not told.MeetDone and waiting ~= "MeetDone" then
+			waiting = "MeetDone"
+			turn += 1
+			local mine, till = turn, os.clock() + END_WAIT
+			task.spawn(function()
+				while mine == turn and inHall() and os.clock() < till and not MeetResultsCard.wasRead() do
+					task.wait(0.2)
+				end
+				if mine == turn then
+					waiting = nil
+					if MeetResultsCard.wasRead() and inHall() then
+						FirstMeetLesson.tellEnd()
+					end
+				end
+			end)
+		end
 	else
 		turn += 1
 		waiting = nil

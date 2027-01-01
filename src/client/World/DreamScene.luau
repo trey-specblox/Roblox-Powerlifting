@@ -296,7 +296,7 @@ local function build(onLift: () -> (), onSkip: () -> ()): Screen
 			liftName.Text, liftName.TextColor3, edge.Color = string.upper(lift) .. "  " .. tostring(kg) .. " KG", colour, colour
 			local lines, ends = TutorialConfig.How[lift], TutorialConfig.HowEnds
 			if missed then
-				local tip = TutorialConfig.Tips[lift][missed] or TutorialConfig.Tips.End
+				local tip = TutorialConfig.MissTips[lift][missed] or TutorialConfig.MissTips.End
 				how.Text = told(tip) .. "\n" .. TutorialConfig.Words.Again.easier
 			else
 				how.Text = told(lines) .. "\n" .. told(ends)

@@ -289,6 +289,9 @@ function MeetStrip.build(parent: Instance, name: string): Strip
 			table.clear(waiting)
 			return
 		end
+		if state.phase == "Done" then
+			table.clear(waiting) -- (the meet's own card says what it paid)
+		end
 		drawAttempts(state)
 		local ownTotal = if state.phase == "Done" and state.total then state.total else MeetChoiceMath.total(state)
 		total.Text = MeetPanelParts.kg(ownTotal) .. " KG"

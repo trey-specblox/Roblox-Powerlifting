@@ -53,7 +53,7 @@ local ShopService = {}
 
 local MIN_SECONDS_BETWEEN_ASKS = 0.4
 -- Player attributes of somebody the coach doesn't send shopping now: the first day, a meet, the Mock Meet room.
-local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
+local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.TipAttribute, TutorialConfig.OfferAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
 
 local started = false
 local lastAsked: { [Player]: number } = {}

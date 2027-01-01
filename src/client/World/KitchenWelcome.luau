@@ -82,7 +82,7 @@ function KitchenWelcome.start()
 		local inside = root ~= nil and root:IsA("BasePart") and insideHall(root.Position)
 		-- (not when the Gym Owner is about to introduce him: two people talked at once, his words behind the lesson's card,
 		-- Studio 2026-12-28)
-		local introduced = player:GetAttribute(TutorialConfig.StepAttribute) == "Chef"
+		local introduced = TutorialConfig.lists(player:GetAttribute(TutorialConfig.TipsAttribute), "Chef")
 		if inside and not wasInside and not introduced and os.clock() - lastGreeted > REPEAT_SECONDS and not KitchenScene.isPlaying() then
 			lastGreeted = os.clock()
 			task.wait(0.6) -- (a moment to arrive and look round first)

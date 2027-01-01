@@ -161,6 +161,7 @@ task.spawn(require(WorldFolder:WaitForChild("HerculesHoldController")).start)
 task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
 -- After a move somewhere far off: says when this player's own game has the floor there (server World/SafeArrival).
 task.spawn(require(WorldFolder:WaitForChild("Landing")).start)
+task.spawn(require(WorldFolder:WaitForChild("TripCurtain")).start)
 -- Decor drawn only near it (the strongman beach's filler; performance pass 2026-12-20).
 task.spawn(require(WorldFolder:WaitForChild("NearOnlyDecor")).start)
 -- What the coaches are doing in their upstairs rooms (user 2026-12-23).
@@ -191,6 +192,13 @@ task.spawn(require(MeetFolder:WaitForChild("CoachVoice")).start)
 task.spawn(require(MeetFolder:WaitForChild("MeetEndScene")).start)
 -- (no "TITLE UNLOCKED" card over the end-of-meet scene, the walk or the podium ceremony: it waits for them)
 RankMoment.addBlocker(require(MeetFolder:WaitForChild("MeetEndScene")).isPlaying)
+-- (a new rank was drawn right over the meet's results on a friend's phone, 2027-01-01: first the one, then the other)
+local MeetResultsCard = require(MeetFolder:WaitForChild("MeetResultsCard"))
+MeetResultsCard.waitFor(LocalMeetAwardsForRanks.isPlaying)
+MeetResultsCard.waitFor(require(MeetFolder:WaitForChild("MeetEndScene")).isPlaying)
+RankMoment.addBlocker(MeetResultsCard.isOpen)
+-- (nor behind the coach's page: UI/Tutorial says so only while the first day runs)
+RankMoment.addBlocker(require(script:WaitForChild("UI"):WaitForChild("CoachLesson")).isOpen)
 
 -- The meet's spotters follow the bar and the lifter (GAME_DESIGN §37.5). Visual only.
 local MeetSpotterAnimator = require(MeetFolder:WaitForChild("MeetSpotterAnimator"))

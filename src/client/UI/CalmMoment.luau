@@ -30,7 +30,8 @@ local function covered(): boolean
 	local player = Players.LocalPlayer
 	return os.clock() < takenUntil or MenuKeys.menuOpen() or MenuKeys.screenBusy() or MenuKeys.isOnTurn() or MenuKeys.isLifting()
 		or PurchaseCard.isOpen() or CoachLesson.isOpen() or RankMoment.showing() or RankMoment.heldBack()
-		or player:GetAttribute(TutorialConfig.StepAttribute) ~= nil or player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil
+		or player:GetAttribute(TutorialConfig.StepAttribute) ~= nil or player:GetAttribute(TutorialConfig.TipAttribute) ~= nil
+		or player:GetAttribute(TutorialConfig.OfferAttribute) ~= nil or player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil
 		or player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= nil
 end
 

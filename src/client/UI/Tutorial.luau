@@ -3,26 +3,26 @@
 	Tutorial
 	Client / UI
 
-	A brand-new player's first day, after their dream (World/DreamScene), on their own screen (TutorialConfig.Steps, GAME_DESIGN
-	§52; the server's World/TutorialService owns the steps and the gifts). They simply play; one thing at a time pops up:
+	A brand-new player's start, after their dream (World/DreamScene), on their own screen (TutorialConfig, GAME_DESIGN §52; the
+	server's World/TutorialService owns the steps, the tips and the gifts). First straight to their first meet; from then on the
+	rest comes up while they play (user 2027-01-01: "mixed into the gameplay instead of seeming like just a tutorial"):
 
-	  - the CARD at the top: the Gym Owner's face, what to do now in a few words, what he gives for it, which step it is, SKIP (which asks
-	    first and shows what they would miss, UI/SkipWarning);
-	  - what it is ALL FOR: his short lessons (UI/CoachLesson, TutorialConfig.Lessons) at the rack's panel, over the stats, before
-	    and after the crate, in the meet room, in the first meet (Meet/FirstMeetLesson), with the chef (World/ChefIntro) and about
-	    the people who need a hand; the player turns the pages;
-	  - his voice as a step begins, his words under the card, and his GIFT in big letters, saying what it is good for;
+	  - the CARD at the top: the Gym Owner's face and a few words. On the way to the first meet: what to do, what he gives for it,
+	    SKIP (which asks first, UI/SkipWarning). Later an OFFER ("HUNGRY? MEET THE CHEF AT W CHEWS"): SHOW ME brings the arrows, the X
+	    leaves it, and it goes by itself after TutorialConfig.OfferSeconds;
+	  - what it is ALL FOR: his short lessons (UI/CoachLesson, TutorialConfig.Lessons) the first time a rack's panel or the stats
+	    are opened, before and after the crate, in the meet room, in the first meet (Meet/FirstMeetLesson), with the chef
+	    (World/ChefIntro: whenever they first come up to him) and about the people who need a hand;
+	  - his voice, his words under the card, and his GIFT in big letters, saying what it is good for;
 	  - the way (World/TutorialGuide): a golden path on the floor to wherever it is, himself by the rack for the training, and a
-	    gold arrow at a button or at the free crate or meet meals inside the inventory. Someone still at a rack when the next thing
-	    is elsewhere is shown STOP TRAINING first.
+	    gold arrow at a button or at the free crate or meet meals inside the inventory.
 
-	NOTHING OF IT IS EVER LOST (user 2026-12-28: "make sure the tutorial does not ever just disappear", "they ONLY can skip a
-	step if they PRESS SKIP ONLY"): an explanation or a gift still to be shown waits through a step done quickly, one that was
-	broken off is told again, whoever leaves and comes back hears their step from its beginning, and a press on his face tells it
-	once more.
+	NOTHING OF IT IS EVER LOST (user 2026-12-28: "make sure the tutorial does not ever just disappear"): an explanation or a gift
+	still to be shown waits, one that was broken off is told again, whoever leaves and comes back hears their step from its
+	beginning, a tip left alone comes up once more, and a press on his face tells it once more.
 
 	Everything steps aside during lifts, meets, talks and scenes (MenuKeys' list) and while a full menu is open; what it had to
-	say waits until then. It asks the server for nothing but a skip, and tells it that the stats were opened.
+	say waits until then. It asks the server only to skip, to answer an offer, and tells it that the stats were read.
 ]]
 
 local GuiService = game:GetService("GuiService")
@@ -49,6 +49,7 @@ local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
 local RoadCard = require(script.Parent:WaitForChild("RoadCard"))
+local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
 local SkipWarning = require(script.Parent:WaitForChild("SkipWarning"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
@@ -56,6 +57,7 @@ local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local WhatsNext = require(script.Parent:WaitForChild("WhatsNext"))
 local WorldFolder = script.Parent.Parent:WaitForChild("World")
 local FirstMeetLesson = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("FirstMeetLesson"))
+local MeetResultsCard = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("MeetResultsCard"))
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
 local ChefIntro = require(WorldFolder:WaitForChild("ChefIntro"))
 local KitchenScene = require(WorldFolder:WaitForChild("KitchenScene"))
@@ -74,6 +76,7 @@ local FACE = 92
 local OWNER_TALK = 14.5 -- (studs: "press E" only where his button is there; it reaches 15)
 local AT_RACK = 13 -- (studs from the lifter's spot: "step up", then "hold E", instead of "follow the path")
 local GIFT_SECONDS = 4
+local IDLE_LOOK = 0.2 -- (seconds between two looks while nothing of it is on the screen)
 local CHEF_READY_STUDS = 140 -- (from here on the Gym Owner stands at W Chews' counter)
 -- The Gym Owner stays in front of the gym until they are this far in (Z), then he is at the rack.
 
@@ -81,8 +84,8 @@ function Tutorial.start()
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- (someone who knows the game never builds any of this; the admin's REPLAY can still bring it)
-	while player:GetAttribute(TutorialConfig.StepAttribute) == nil do
-		player:GetAttributeChangedSignal(TutorialConfig.StepAttribute):Wait()
+	while player:GetAttribute(TutorialConfig.StepAttribute) == nil and player:GetAttribute(TutorialConfig.TipsAttribute) == nil do
+		task.wait(0.5)
 	end
 
 	local request = ReplicatedStorage:WaitForChild(TutorialConfig.RemoteName) :: RemoteEvent
@@ -124,16 +127,11 @@ function Tutorial.start()
 		ScaleType = Enum.ScaleType.Fit, Parent = card })
 	local pays = UIFancy.words(card, "Pays", UDim2.fromOffset(TEXT_X + 34, 44), UDim2.fromOffset(280, 26), 20, 2, C.yellow)
 	pays.TextXAlignment = Enum.TextXAlignment.Left
-	-- the steps: a green bar for each one done, the one now in yellow (the dream is behind them)
-	local dots: { Frame } = {}
-	for index = 2, #TutorialConfig.Steps do
-		local dot = make("Frame", { Name = "Step" .. index, Position = UDim2.fromOffset(TEXT_X + (index - 2) * 40, 74), Size = UDim2.fromOffset(34, 7),
-			BackgroundColor3 = C.empty, BorderSizePixel = 0, Parent = card })
-		UIFancy.corner(dot, UDim.new(1, 0))
-		dots[index] = dot
-	end
-	-- the first gain is ten seconds away: the step's own bar fills meanwhile
-	local waitFill = make("Frame", { Name = "Fill", BackgroundColor3 = DONE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = dots[2] })
+	-- (the first gain at a rack is ten seconds away: this bar fills meanwhile)
+	local waitBar = make("Frame", { Name = "Wait", Position = UDim2.fromOffset(TEXT_X, 74), Size = UDim2.fromOffset(300, 7), BackgroundColor3 = C.empty,
+		BorderSizePixel = 0, Visible = false, Parent = card })
+	UIFancy.corner(waitBar, UDim.new(1, 0))
+	local waitFill = make("Frame", { Name = "Fill", BackgroundColor3 = DONE, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), Parent = waitBar })
 	UIFancy.corner(waitFill, UDim.new(1, 0))
 
 	local skippedAt = -math.huge
@@ -143,6 +141,16 @@ function Tutorial.start()
 				skippedAt = os.clock()
 				request:FireServer(TutorialConfig.Requests.Skip)
 			end)
+		end)
+	-- an offer: the way there, or not now (the X also ends the arrows of one they had said yes to)
+	local showMe = UIFancy.button(card, "ShowMe", W.ShowMe, UDim2.fromOffset(CARD.X - 170, 44), UDim2.fromOffset(156, 38), Color3.fromRGB(126, 226, 92),
+		Color3.fromRGB(54, 158, 52), 22, function()
+			request:FireServer(TutorialConfig.Requests.ShowMe)
+		end)
+	local leave = UIFancy.button(card, "Later", "X", UDim2.fromOffset(CARD.X - 46, 5), UDim2.fromOffset(36, 34), Color3.fromRGB(255, 96, 84),
+		Color3.fromRGB(188, 32, 36), 20, function()
+			CoachLesson.close()
+			request:FireServer(TutorialConfig.Requests.Later)
 		end)
 
 	-- his words, under the card
@@ -176,13 +184,15 @@ function Tutorial.start()
 	giftWords.TextScaled = true
 
 	-- A phone gets them bigger for its screen, so the words stay readable; never wider than the screen.
+	local wholeScale = 1
 	local function fit()
 		local size = gui.AbsoluteSize
 		if size.X < 1 then
 			return
 		end
 		local scale = if size.Y < 520 then 0.64 else math.clamp(size.Y / 900, 0.8, 1.15)
-		cardScale.Scale = math.min(scale, (size.X - 40) / (CARD.X + 14))
+		wholeScale = math.min(scale, (size.X - 40) / (CARD.X + 14))
+		cardScale.Scale = wholeScale
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	gui.Parent = playerGui
@@ -245,12 +255,26 @@ function Tutorial.start()
 	end
 	local speaking = 0
 	local talking = false
+	-- A long sentence in two even lines, about as wide as the card. (The label grows by itself, but never downwards for wrapped words.)
+	local function twoLines(text: string): string
+		if #text <= 62 then
+			return text
+		end
+		local best = 0
+		for at in string.gmatch(text, "() ") do
+			local place = at :: any
+			if math.abs(place - #text / 2) < math.abs(best - #text / 2) then
+				best = place
+			end
+		end
+		return if best > 0 then string.sub(text, 1, best - 1) .. "\n" .. string.sub(text, best + 1) else text
+	end
 	local function say(key: string): number
 		-- (not over his head as well: the same words stood twice, and that bubble slid under this card)
 		local line, seconds = TutorialGuide.say(key, true)
 		speaking += 1
 		local mine = speaking
-		bubble.Text, talking = line, true
+		bubble.Text, talking = twoLines(line), true
 		task.delay(seconds + 1.2, function()
 			if mine == speaking then
 				talking = false
@@ -276,30 +300,34 @@ function Tutorial.start()
 		end
 		table.insert(pending, one)
 	end
-	-- (a replay: the gifts they have had are not promised or shown again)
-	local function had(index: number): boolean
-		return TutorialConfig.isPaid(index, player:GetAttribute(TutorialConfig.AgainAttribute) :: number?)
+	-- (the gifts they have had are not promised again)
+	local function had(step: TutorialConfig.Step): boolean
+		local index = TutorialConfig.indexOf(step.id)
+		if index then
+			return TutorialConfig.isPaid(index, player:GetAttribute(TutorialConfig.AgainAttribute) :: number?)
+		end
+		return TutorialConfig.lists(player:GetAttribute(TutorialConfig.PaidAttribute), step.id)
 	end
-	-- A step's explanation: his pages, then his words.
-	local function laterStep(step: TutorialConfig.Step)
-		local lesson = step.lesson
-		-- ("look at that belt!": not after a replay that passed the free crate over)
-		if lesson == "Gear" and had(TutorialConfig.indexOf("Crate") or 0) then
-			lesson = nil
-		end
-		if lesson then
-			local pages = table.clone(TutorialConfig.Lessons[lesson])
-			-- (only to somebody who has seen the gold ??? card: a first crate that IS a legendary has no reel)
-			if lesson == "Gear" and player:GetAttribute(TutorialConfig.SawMysteryAttribute) then
-				table.move(TutorialConfig.Lessons.Mystery, 1, #TutorialConfig.Lessons.Mystery, #pages + 1, pages)
-			end
-			laterLesson(pages)
-		end
-		for _, line in ipairs(step.says or {}) do
+	local function toCome(id: string): boolean
+		return TutorialConfig.lists(player:GetAttribute(TutorialConfig.TipsAttribute), id)
+	end
+	local function laterSay(lines: { string }?)
+		for _, line in ipairs(lines or {}) do
 			later("Say", function(): number?
 				return say(line) + 0.4
 			end)
 		end
+	end
+	-- His words with an offer ("Missed a lift?" only to somebody who did: the training is offered after two clean meets as well).
+	local function callsOf(offer: any): { string }?
+		return if offer.callsMissed and player:GetAttribute(TutorialConfig.MissedAttribute) ~= true then nil else offer.calls
+	end
+	-- A step's explanation: his pages, then his words.
+	local function laterStep(step: TutorialConfig.Step)
+		if step.lesson then
+			laterLesson(TutorialConfig.Lessons[step.lesson])
+		end
+		laterSay(step.says)
 	end
 	local function laterGift(step: TutorialConfig.Step)
 		later("Gift", function(): number?
@@ -308,9 +336,9 @@ function Tutorial.start()
 		end)
 	end
 	-- What a client alone knows (a lesson read), said until the server has taken it: said once and missed, it left them stuck.
-	local function answer(what: string, step: string)
+	local function answer(what: string, tip: string)
 		task.spawn(function()
-			while player:GetAttribute(TutorialConfig.StepAttribute) == step do
+			while toCome(tip) and player.Parent do
 				request:FireServer(what)
 				task.wait(1)
 			end
@@ -325,49 +353,41 @@ function Tutorial.start()
 	local meetIdle = 0
 	local pendingAt = 0
 	local lastStep: string? = nil
-	local ending = false -- (the last words, after the last step)
 	local told: { [string]: boolean } = {} -- (this step's lessons)
+	local taught: { [string]: boolean } = {} -- (what is said where it happens, once each)
+	local offerSeen = 0 -- (seconds the offer has been on the screen)
 
-	local function draw(index: number)
-		local step = TutorialConfig.Steps[index]
-		for i, dot in pairs(dots) do
-			dot.BackgroundColor3 = if i < index then DONE elseif i == index then C.yellow else C.empty
-		end
-		waitFill.Visible = index == 2
-		words.Text = step.words
-		local paid = had(index)
+	local function draw(step: TutorialConfig.Step, headline: string)
+		words.Text = headline
+		local paid = had(step)
 		pays.Text = if paid then "" else step.giftText or ""
 		giftIcon.Image = if paid then "" else iconOf(step)
 		giftIcon.Visible = giftIcon.Image ~= ""
 		pays.Position = UDim2.fromOffset(TEXT_X + (if giftIcon.Visible then 34 else 0), 44)
 	end
 
-	-- His last words, over the whole road to Nationals in one picture: what they work for from now on (user 2027-01-01: "there is
-	-- a deadspace when players are finished the tutorial").
+	-- The whole road to Nationals in one picture, once their first meet is behind them: what they work for from now on (user
+	-- 2027-01-01: "there is a deadspace when players are finished the tutorial").
 	local function lastWords()
 		later("Say", function(): number?
 			local seconds = say(TutorialConfig.LastSays)
-			WhatsNext.openRoad(bubble.Text)
+			WhatsNext.openRoad((string.gsub(bubble.Text, "\n", " ")))
 			return seconds + 0.4
 		end)
 	end
 
-	-- A new step: its gift, his words, then what to do. A skip ends it (the last one still shows the road).
+	-- A new step, or a tip they said SHOW ME to: his words, then what to do.
 	local function changed()
-		local id = player:GetAttribute(TutorialConfig.StepAttribute) :: string?
+		local id = (player:GetAttribute(TutorialConfig.StepAttribute) or player:GetAttribute(TutorialConfig.TipAttribute)) :: string?
 		if id == lastStep then
 			return
 		end
-		local before, index = TutorialConfig.indexOf(lastStep), TutorialConfig.indexOf(id)
+		local joined = lastStep == nil and TutorialConfig.indexOf(id) ~= nil
 		lastStep = id
 		SkipWarning.close() -- (the step was finished under it: what it counts up is no longer right)
-		local skipped = index == nil and os.clock() - skippedAt < 10
-		if skipped then
+		if id == nil and os.clock() - skippedAt < 10 then
 			CoachLesson.close()
 			table.clear(pending)
-			if before == #TutorialConfig.Steps then
-				lastWords()
-			end
 		end
 		-- (his short lines for the step before are over; what he explains and gives is still to come)
 		for i = #pending, 1, -1 do
@@ -375,62 +395,75 @@ function Tutorial.start()
 				table.remove(pending, i)
 			end
 		end
-		local earned = if before and ((index and index > before) or (index == nil and before == #TutorialConfig.Steps)) then TutorialConfig.Steps[before] else nil
-		if index then
+		local step = TutorialConfig.find(id)
+		if step then
 			table.clear(told)
-			ending = false
-			draw(index)
-		end
-		if earned and not skipped then
-			if earned.gift and earned.giftAt == "Done" and earned.id ~= "Dream" and not had(before :: number) then
-				laterGift(earned)
-			end
-			local step = if index then TutorialConfig.Steps[index] else nil
-			if earned.id == "Meet" then
-				later("Lesson", function(): number?
-					FirstMeetLesson.tellEnd() -- (nothing, where the meet's own end has told it)
-					return 0.3
-				end)
-			end
-			if step then
-				laterStep(step)
-				if step.gift and step.giftAt == "Start" and not had(index :: number) then
-					laterGift(step)
-				end
-			else
-				lastWords()
-			end
-		elseif before == nil and index and index > 1 then
-			-- (they left in the middle and are back: where they are, from its beginning)
-			local step = TutorialConfig.Steps[index]
-			if step.id == "Train" then
-				later("Say", function(): number?
-					return say(TutorialConfig.Dream.Says.Gym) + 0.4
-				end)
-			elseif step.id == "Quest" then
+			draw(step, step.words)
+			if step.id == "Back" and joined then
+				-- (they left in the middle and are back)
 				later("Lesson", function(): number?
 					FirstMeetLesson.tellEnd()
 					return 0.3
 				end)
 			end
 			laterStep(step)
-			if step.gift and step.giftAt == "Start" then
-				laterGift(step)
-			end
-		end
-		if index == nil then
+		else
 			arrow.hide()
 			TutorialGuide.hidePath()
-			ending = #pending > 0
-			if not ending then
-				card.Visible = false
-				TutorialGuide.clear()
-				CoachLesson.clear()
+			TutorialGuide.hideCoach()
+		end
+	end
+	-- What the server says was done or given: shown once the screen is theirs.
+	request.OnClientEvent:Connect(function(news: any)
+		if typeof(news) ~= "table" then
+			return
+		end
+		local given = TutorialConfig.find(news.given)
+		if given then
+			laterGift(given)
+			return
+		end
+		local step = TutorialConfig.find(news.done)
+		if step == nil then
+			return
+		elseif step.id == "Meet" then
+			later("Lesson", function(): number?
+				FirstMeetLesson.tellEnd() -- (nothing, where the meet's own end has told it)
+				return 0.3
+			end)
+		elseif step.id == "Back" then
+			lastWords()
+		end
+		if news.gift and step.id ~= "Dream" then
+			laterGift(step)
+		end
+		if step.after then
+			local pages = table.clone(TutorialConfig.Lessons[step.after])
+			-- (only to somebody who has seen the gold ??? card: a first crate that IS a legendary has no reel)
+			if step.after == "Gear" and player:GetAttribute(TutorialConfig.SawMysteryAttribute) then
+				table.move(TutorialConfig.Lessons.Mystery, 1, #TutorialConfig.Lessons.Mystery, #pages + 1, pages)
+			end
+			laterLesson(pages)
+		end
+	end)
+	-- He brings something up.
+	local lastOffer: string? = nil
+	local function offered()
+		local id = player:GetAttribute(TutorialConfig.OfferAttribute) :: string?
+		if id ~= lastOffer then
+			lastOffer, offerSeen = id, 0
+			local tip = TutorialConfig.find(id)
+			if tip and tip.offer then
+				draw(tip, tip.offer)
+				CoachLesson.prepare()
 			end
 		end
 	end
+	player:GetAttributeChangedSignal(TutorialConfig.OfferAttribute):Connect(offered)
+	player:GetAttributeChangedSignal(TutorialConfig.TipAttribute):Connect(changed)
 	player:GetAttributeChangedSignal(TutorialConfig.StepAttribute):Connect(changed)
 	changed()
+	offered()
 	TutorialGuide.preload()
 	CoachLesson.prepare()
 	-- His face: what he said, once more.
@@ -443,14 +476,15 @@ function Tutorial.start()
 	local againWords = UIFancy.words(againTag, "Words", UDim2.fromOffset(4, 0), UDim2.new(1, -8, 1, 0), 16, 0, UIFancy.Ink)
 	againWords.Text, againWords.ZIndex = W.Again_, 8
 	again.Activated:Connect(function()
-		local step = TutorialConfig.Steps[TutorialConfig.indexOf(lastStep) or 0]
-		if step == nil or #pending > 0 or talking or CoachLesson.isOpen() then
+		if #pending > 0 or talking or CoachLesson.isOpen() then
 			return
 		end
-		if step.id == "Train" then
-			say(TutorialConfig.Dream.Says.Gym)
-		else
+		local step = TutorialConfig.find(lastStep)
+		local offer = TutorialConfig.find(lastOffer)
+		if step then
 			laterStep(step)
+		elseif offer then
+			laterSay(callsOf(offer))
 		end
 	end)
 
@@ -511,15 +545,28 @@ function Tutorial.start()
 	-- (a gift and a "TITLE UNLOCKED" card never at once: each waits for the other)
 	local telling = false
 	RankMoment.addBlocker(function()
-		return telling or gift.Visible or CoachLesson.isOpen() or SkipWarning.isOpen() or RoadCard.isOpen()
+		return telling or card.Visible and lastStep == nil and offerSeen < 6 or gift.Visible or CoachLesson.isOpen() or SkipWarning.isOpen() or RoadCard.isOpen()
 	end)
 
+	local statsOpened, statsTaughtAt, statsWasOpen = 0, 0, false
+	local idleFor = 0
 	RunService.RenderStepped:Connect(function(dt)
 		telling = false
-		local index = TutorialConfig.indexOf(lastStep)
-		if index == nil and not ending then
-			return
+		local step = TutorialConfig.find(lastStep)
+		local offer = if step == nil then TutorialConfig.find(lastOffer) else nil
+		if step == nil and offer == nil and #pending == 0 and not talking and not gift.Visible then
+			if card.Visible then
+				card.Visible = false
+				arrow.hide()
+			end
+			-- (nothing of it is on the screen: only now and then a look whether something is opened for the first time)
+			idleFor += dt
+			if player:GetAttribute(TutorialConfig.TipsAttribute) == nil or idleFor < IDLE_LOOK then
+				return
+			end
 		end
+		dt = math.max(dt, idleFor)
+		idleFor = 0
 		local dreaming = lastStep == "Dream" or player:GetAttribute(TutorialConfig.DreamAttribute) ~= nil or player.PlayerGui:FindFirstChild("Dream") ~= nil
 		-- A lift, a meet, a talk, a film or a full menu has the screen.
 		local open = MenuKeys.menuOpen()
@@ -533,10 +580,12 @@ function Tutorial.start()
 		local hallFree = hallList ~= nil and hallList:GetAttribute("Due") == true and listScreen ~= nil and listScreen.Enabled
 		-- (or they gave up in the middle of it and stand there still)
 		meetIdle = if lastStep == "Meet" and hallFree and player:GetAttribute("LocalMeetPlatform") == nil then meetIdle + dt else 0
-		local leaving = index ~= nil and (index > (TutorialConfig.indexOf("Meet") or 0) or meetIdle > 10) and hallFree
-			and not RankMoment.waiting()
-		local away = dreaming or not gui.Enabled or player:GetAttribute("LoadingScreen") == true
-			or (player:GetAttribute("LocalMeetHall") ~= nil and not leaving)
+		local leaving = step ~= nil and (step.id == "Back" or meetIdle > 10) and hallFree and not RankMoment.waiting()
+		local inARoom = player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= nil
+		local away = dreaming or not gui.Enabled or player:GetAttribute("LoadingScreen") == true or MeetResultsCard.isOpen()
+			or (hall ~= nil and not leaving)
+			-- (a tip is for the gym: whoever is in the meet room is where they want to be)
+			or (inARoom and (step == nil or TutorialConfig.indexOf(step.id) == nil))
 			or screenOn("CrateOpening") or screenOn("CrateBurst") or RankMoment.showing() or ChefIntro.isPlaying()
 		telling = #pending > 0 and not away and not open
 		TutorialGuide.film(screenOn("CrateOpening"))
@@ -555,7 +604,7 @@ function Tutorial.start()
 		if #pending > 0 and not away and not open and os.clock() > pendingAt then
 			local one = table.remove(pending, 1) :: Told
 			pendingAt = os.clock() + (one.tell() or 2.2)
-		elseif #pending > 0 and not away and open then
+		elseif #pending > 0 and not away and open and not PurchaseCard.isOpen() then
 			-- (a menu opened before he has explained: the explanation comes first, over it. Behind it, the step was done unheard)
 			for i, one in ipairs(pending) do
 				if one.kind == "Lesson" then
@@ -574,23 +623,15 @@ function Tutorial.start()
 				end)
 			end
 		end
-		if index == nil then
-			-- the last words, then nothing of it is left
-			card.Visible = not away and not open and not gift.Visible -- (the gift's own words stood across it on a phone)
-			words.Text, pays.Text, giftIcon.Visible, skipButton.Visible = "YOUR FIRST DAY IS DONE!", "", false, false
-			for _, dot in pairs(dots) do
-				dot.BackgroundColor3 = DONE
+		-- Said where it happens, the first time.
+		local function teach(name: string, done: (() -> ())?)
+			if not taught[name] then
+				taught[name] = true
+				CoachLesson.play(TutorialConfig.Lessons[name], done, nil, nil, function()
+					taught[name] = nil
+				end)
 			end
-			if #pending == 0 and not talking and not gift.Visible then
-				ending = false
-				card.Visible = false
-				TutorialGuide.clear()
-				CoachLesson.clear()
-			end
-			return
 		end
-		local step = TutorialConfig.Steps[index]
-		skipButton.Visible = true -- (gone on the last card; an admin may play it again)
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local rack = player:GetAttribute(TutorialConfig.RackAttribute)
@@ -598,8 +639,103 @@ function Tutorial.start()
 		local occupying = menu ~= nil and menu.occupying
 		local training = trainingSince ~= nil
 
+		-- the stats, the first time they are opened, and the weight the next time
+		local statsPanel = partOf("Stats", "Panel")
+		local statsOpen = statsPanel ~= nil and seen(statsPanel)
+		if statsOpen and not statsWasOpen then
+			statsOpened += 1
+		end
+		statsWasOpen = statsOpen
+		if statsOpen and not dreaming and hall == nil then
+			if toCome("Stats") then
+				if not taught.Stats then
+					statsTaughtAt = statsOpened
+				end
+				teach("Stats", function()
+					answer(TutorialConfig.Requests.OpenedStats, "Stats")
+				end)
+			elseif toCome("Weight") and statsOpened ~= statsTaughtAt then
+				teach("Weight", function()
+					answer(TutorialConfig.Requests.ReadWeight, "Weight")
+				end)
+			end
+		end
+		-- a rack's panel, the first time it is opened
+		if toCome("Train") and menuShown and not training and not away and not open then
+			local start = partOf("TrainingMenu", "Start")
+			if start and seen(start) then
+				teach("Train")
+			end
+		end
+		-- the chef, whenever they first come up to him (begun, it is told; broken off, it is tried again)
+		if toCome("Chef") and not away and not open and root and root:IsA("BasePart") then
+			local far = (root.Position - (KitchenConfig.HallOrigin * KitchenConfig.ChefSpot).Position).Magnitude
+			if far < CHEF_READY_STUDS then
+				ChefIntro.ready()
+			end
+			if far < TutorialConfig.ChefStuds and not taught.Chef and #pending == 0 and not KitchenScene.isPlaying() then
+				taught.Chef = true
+				-- (his last page is the food: what to do with it before a first meet, or after one; none for who has had it)
+				local pages = table.clone(TutorialConfig.Lessons.Chef)
+				if had(TutorialConfig.find("Chef") :: TutorialConfig.Step) then
+					table.remove(pages)
+				elseif player:GetAttribute(TutorialConfig.StepAttribute) == nil then
+					pages[#pages] = TutorialConfig.Lessons.ChefLater[1]
+				end
+				if not ChefIntro.play(pages, function()
+					answer(TutorialConfig.Requests.MetChef, "Chef")
+				end, function()
+					taught.Chef = nil
+				end) then
+					taught.Chef = nil
+				end
+				return
+			end
+		end
+
+		-- where the card's words end, and its buttons
+		skipButton.Visible = step ~= nil and step.id == "Meet"
+		leave.Visible = step == nil or TutorialConfig.indexOf(step.id) == nil
+		showMe.Visible = offer ~= nil
+		words.Size = UDim2.fromOffset(CARD.X - TEXT_X - (if skipButton.Visible then 112 elseif leave.Visible then 56 else 20), 34)
+		waitBar.Visible = step ~= nil and step.id == "Train" and trainingSince ~= nil
+		if step == nil then
+			arrow.hide()
+			TutorialGuide.hidePath()
+			local there = offer ~= nil and not away and not open and not gift.Visible and not menuShown and #pending == 0
+			card.Position = UDim2.new(0.5, 0, 0, 8)
+			if there and offer and not card.Visible then
+				if offerSeen == 0 then
+					laterSay(callsOf(offer))
+				end
+				cardScale.Scale = wholeScale * 0.7
+				TweenService:Create(cardScale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = wholeScale }):Play()
+				SoundService:PlayLocalSound(chime)
+			end
+			-- (his words come right after the card: it does not blink away for them)
+			card.Visible = there or (card.Visible and offer ~= nil and not away and not open and not gift.Visible and not menuShown)
+			if card.Visible then
+				offerSeen += dt
+				if offerSeen > TutorialConfig.OfferSeconds then
+					offerSeen = -math.huge -- (said once)
+					request:FireServer(TutorialConfig.Requests.Later)
+				end
+			end
+			return
+		end
+
 		-- the way
 		arrow.hide()
+		-- (from inside W Chews every other place is through its door first: its hall is a place of its own)
+		local chewsDoor = (KitchenConfig.HallOrigin * KitchenConfig.ExitSpot).Position
+		local inChews = root ~= nil and root:IsA("BasePart") and (root.Position - chewsDoor).Magnitude < 600
+		-- (they said SHOW ME: one look the way the arrows go, which may start behind them)
+		local function look(place: Vector3)
+			if not told.Look and TutorialConfig.indexOf(step.id) == nil and not away and not open and not gift.Visible and #pending == 0 then
+				told.Look = true
+				TutorialGuide.face(place)
+			end
+		end
 		-- (a path to a place, for this frame; none asked for: it goes)
 		local goal: Vector3? = nil
 		local function feetOf(body: BasePart): Vector3
@@ -619,14 +755,14 @@ function Tutorial.start()
 				if reach then
 					TutorialGuide.hidePath()
 				else
-					TutorialGuide.showPath(feetOf(root), spot)
+					TutorialGuide.showPath(feetOf(root), if inChews then chewsDoor else spot)
+					look(if inChews then chewsDoor else spot)
 				end
 				words.Text = if not near then step.words elseif not reach then W.StepUp elseif touch then W.HoldTouch else Gamepad.say(W.HoldKey)
 			else
 				TutorialGuide.hidePath()
 				local start = if menuShown and gui.Enabled and not open then partOf("TrainingMenu", "Start") else nil
 				if start and seen(start) and not training and not away then
-					lesson("Train")
 					arrow.under(start)
 				end
 				words.Text = if training then W.Training else W.Start
@@ -689,9 +825,12 @@ function Tutorial.start()
 					local door = room and room:FindFirstChild("ExitPoint")
 					if exit and seen(exit) then
 						arrow.under(exit)
-						words.Text = W.LeaveHall
+						words.Text = if step.id == "Back" then W.BackKey else W.LeaveHall
 					elseif door and door:IsA("BasePart") then
 						leaveBy(door.Position, "FaceHallExit")
+						if step.id == "Back" then
+							words.Text = if touch then W.BackTouch else W.BackKey
+						end
 					end
 				end
 			elseif menuShown and not away and not open then
@@ -719,7 +858,7 @@ function Tutorial.start()
 					leaveBy(door.Position, "FaceRoomExit")
 				end
 			elseif not away and not open then
-				local id = if step.id == "Stats" then "Stats" elseif step.id == "Meet" then "Meets" elseif walking then nil else "Inventory"
+				local id = if step.id == "Back" then nil elseif step.id == "Meet" then "Meets" elseif walking then nil else "Inventory"
 				local button = if id then HudBar.button(id) else nil
 				if button and seen(button) then
 					arrow.over(button)
@@ -729,24 +868,9 @@ function Tutorial.start()
 					local far = if root and root:IsA("BasePart") then (root.Position - inside).Magnitude else math.huge
 					goal = if far < 400 then (KitchenConfig.HallOrigin * KitchenConfig.ChefSpot * CFrame.new(TutorialConfig.ChefFront)).Position
 						else TutorialConfig.ChewsDoor
-					if far < CHEF_READY_STUDS then
-						ChefIntro.ready()
-					end
-					if far < TutorialConfig.ChefStuds and not told.Chef and #pending == 0 and not KitchenScene.isPlaying() then
-						-- (begun, it is told; not begun or broken off, it is tried again: they were left there without their food)
-						told.Chef = true
-						if not ChefIntro.play(function()
-							answer(TutorialConfig.Requests.MetChef, "Chef")
-						end, function()
-							told.Chef = nil
-						end) then
-							told.Chef = nil
-						end
-					end
 				elseif step.id == "Quest" and root and root:IsA("BasePart") then
 					-- (out of W Chews first; then the front desk: Riley has a job for everybody)
-					local out = (KitchenConfig.HallOrigin * KitchenConfig.ExitSpot).Position
-					goal = if (root.Position - out).Magnitude < 600 then out else (player:GetAttribute(TutorialConfig.JobAttribute) :: Vector3?)
+					goal = if inChews then chewsDoor else (player:GetAttribute(TutorialConfig.JobAttribute) :: Vector3?)
 					words.Text = jobWords(step)
 				elseif step.id == "Office" and root and root:IsA("BasePart") then
 					-- (the man himself, once he is near enough to be drawn; till then his door)
@@ -757,7 +881,7 @@ function Tutorial.start()
 					local apart = if ownerRoot and ownerRoot:IsA("BasePart") then (ownerRoot.Position - root.Position).Magnitude else math.huge
 					-- (on his own floor: the spa is right above his office, and up there it said PRESS E already, Studio 2026-12-28)
 					local near = apart < 34 and math.abs((ownerRoot :: BasePart).Position.Y - root.Position.Y) < 8
-					goal = if near then (ownerRoot :: BasePart).CFrame:PointToWorldSpace(TutorialConfig.OwnerFront) else TutorialConfig.OfficeDoorAt
+					goal = if inChews then chewsDoor elseif near then (ownerRoot :: BasePart).CFrame:PointToWorldSpace(TutorialConfig.OwnerFront) else TutorialConfig.OfficeDoorAt
 					words.Text = if near and apart < OWNER_TALK then (if touch then W.TalkTouch else Gamepad.say(W.TalkKey)) else step.words
 				end
 			end
@@ -765,6 +889,7 @@ function Tutorial.start()
 
 		if goal and root and root:IsA("BasePart") then
 			TutorialGuide.showPath(feetOf(root), goal)
+			look(goal)
 		elseif step.id ~= "Train" or dreaming then
 			TutorialGuide.hidePath()
 		end
@@ -780,18 +905,6 @@ function Tutorial.start()
 		local panel = if menuShown then partOf("TrainingMenu", "Panel") else nil
 		local free = panel == nil or panel.AbsolutePosition.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y + 4
 		card.Visible = not away and not open and free and not gift.Visible
-
-		-- the stats are only looked at
-		if step.id == "Stats" and not dreaming then
-			local panel = partOf("Stats", "Panel")
-			if panel and seen(panel) then
-				lesson("Stats", function()
-					answer(TutorialConfig.Requests.OpenedStats, "Stats")
-					-- (left open, it hid the next card: a new player had to guess BACK)
-					panel.Visible = false
-				end)
-			end
-		end
 	end)
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fit)
 	require(script.Parent:WaitForChild("FirstDayButtons")).start()

@@ -12,7 +12,30 @@ Nothing yet.
 
 ---
 
-## Live now: January 1, 2027, afternoon (version 3198)
+## Live now: January 1, 2027, late afternoon (version 3220)
+
+```
+**POWERLIFTING: ROAD TO ELITE | UPDATE**
+
+**ADDED**
+- New results card after a meet: your place, your total and what you gained, all in one spot. Tap DETAILS for the rest.
+- Missed a lift? The Gym Owner tells you how to raise your technique: good lifts in meets, or training at a rack.
+
+**CHANGED**
+- The tutorial got way shorter! After the dream you go straight to your first meet. The Gym Owner shows you the rest while you play, and you can say yes or not now.
+- Same free gifts as before: 50 meals and steaks, a crate, coins and spins.
+- After a meet, new ranks and titles come one at a time instead of all at once.
+
+**FIXED**
+- Going to W Chews and other places is smooth now, no more flickering screen.
+- Shirts and sleeves no longer look torn on phones.
+- Teleporting to the lobby now leaves you facing the racks, not the way out.
+- Windows no longer open on top of each other (Daily Rewards, what you just bought, the coach's tips).
+```
+
+---
+
+## January 1, 2027, afternoon (version 3198)
 
 - CHANGED: You now arrive in the lobby facing the racks, not the way out.
 - CHANGED: The gym's doors open earlier, so you see the racks from outside.

@@ -59,7 +59,7 @@ local lastAsked: { [Player]: number } = {}
 local games: { [Player]: Game } = {}
 -- The note at a first luck spin: how long after joining at the earliest, and what it waits for.
 local SETTLE_SECONDS = 25
-local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
+local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.TipAttribute, TutorialConfig.OfferAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
 local since: { [Player]: number } = {}
 
 local function tooSoon(player: Player): boolean

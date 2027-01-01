@@ -9,14 +9,16 @@
 	                            hall roaring, the Gym Owner yelling what to do. One squat, one bench, one deadlift: the three
 	                            minigames. Winning it, the picture goes white: they wake up in bed, late for their first
 	                            day at the gym, jump up, and stand in front of the gym.
-	THE FIRST DAY (Steps)       from then on they simply play, and one small card at a time says what to do next: train,
-	                            look at their stats, open a crate, lift a real meet (alone, with him), meet the chef, eat a
-	                            steak, help somebody out. The Gym Owner EXPLAINS each of them (Lessons, user 2026-12-26:
-	                            "this is a tutorial should be clarification not forcing the lifter to just do what you
-	                            say") and gives something for every one, saying what it is for.
+	THE FIRST MEET (Steps)      straight on to the one thing the game is about: a real meet, alone, with him. Then out of the hall, the road
+	                            to Nationals in one picture, and the game is theirs.
+	WHAT COMES UP (Tips)        the rest is mixed into playing (user 2027-01-01: "the tutorial progresses with their progression like it's
+	                            mixed into the gameplay instead of seeming like just a tutorial", "it's just a indication instead of
+	                            forcing players"). The Gym Owner OFFERS each thing when it fits: the chef after the first meet, a free
+	                            crate once crates are in reach, a rack after a missed lift, the people with a job, his office. SHOW ME
+	                            leads there with arrows; the X leaves it, and he brings it up once more after a later meet. What a rack
+	                            and the stats are is said the first time they are opened. Each has its gift, paid once ever.
 
-	One short instruction at a time, a reward for every step, no other window opening by itself meanwhile, and SKIP always
-	there. The step is saved, so leaving and coming back carries on. Server: World/TutorialService (the steps, the gifts),
+	One short instruction at a time, one tip at a time, and nothing ever lost: the steps and the tips are saved. Server: World/TutorialService (the steps, the gifts),
 	World/TutorialDream (the dream). Client: World/DreamScene, UI/Tutorial.
 ]]
 
@@ -37,26 +39,41 @@ export type Step = { id: string, words: string, gift: Gift?, giftAt: string?, gi
 -- In order; the first is the dream. All amounts [PROVISIONAL].
 TutorialConfig.Steps = {
 	{ id = "Dream", words = "", gift = { coins = 2000 }, giftAt = "Done", giftText = "2,000 COINS", funnel = "Woke up" },
-	{ id = "Train", words = "FOLLOW THE ARROWS TO THE RACK", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
-		giftWhy = "COINS BUY CRATES, FOOD AND NEW LOOKS", funnel = "First training gain" },
-	{ id = "Stats", words = "OPEN YOUR STATS", says = { "DR52" }, gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
-		giftWhy = "A NEW BELT CRATE COSTS 5,000 AT THE SHOP", funnel = "Opened the stats" },
-	{ id = "Crate", words = "OPEN YOUR FREE CRATE", lesson = "Crate", says = { "DR12" }, gift = { crate = true }, giftAt = "Start",
-		giftText = "A FREE BELT CRATE", giftWhy = "A BETTER BELT MAKES EVERY LIFT EASIER",
-		funnel = "Opened a crate" },
-	-- (before the first meet, so that meet already gives more: user 2026-12-28)
-	{ id = "Chef", words = "MEET THE CHEF AT W CHEWS", lesson = "Gear", says = { "DR50" },
-		giftText = "25 MEET MEALS + 25 STEAKS", funnel = "Met the chef" },
-	{ id = "Meal", words = "EAT A MEET MEAL BEFORE YOUR MEET", gift = { meal = TutorialConfig.FreeMeals, steak = TutorialConfig.FreeSteaks }, giftAt = "Start",
-		giftText = "25 MEET MEALS + 25 STEAKS", giftWhy = "+24% STATS FROM MEETS  ·  +24% STATS FROM RACKS", funnel = "Ate a meet meal" },
 	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
 		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
-	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
-		giftText = "5,000 COINS + 3 LUCK SPINS", giftWhy = "FOR THE WHEEL OF LUCK, IN THE BACK OF W CHEWS", funnel = "Finished a job" },
-	-- (where every question is answered from now on: he stands in his office and opens his Index)
-	{ id = "Office", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
-		giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
+	-- (out of the hall, or straight into another meet; then the road to Nationals)
+	{ id = "Back", words = "FOLLOW THE ARROWS TO THE EXIT SIGN", funnel = "Out of the first meet" },
 } :: { Step }
+-- The onboarding funnel's numbers, kept from before the change so the dashboard still compares (the dream's own are 1-4).
+TutorialConfig.Funnel = { Dream = 5, Meet = 11, Back = 14 } :: { [string]: number }
+
+-- WHAT COMES UP, the most fitting first (server World/TutorialService `due` says when). `offer`: the card's words when he brings it up, `calls` his line
+-- then (`callsMissed`: only to somebody who missed a lift in a meet); `words`, `says` and `lesson`: once they pressed SHOW ME. `after`: a lesson once it is done. `inPlace`: never offered, it is said
+-- where it happens (the stats opened). A gift with `giftAt` "Done" is paid whenever they do the thing, offered or not.
+export type Tip = Step & { offer: string?, calls: { string }?, callsMissed: boolean?, after: string?, inPlace: boolean? }
+TutorialConfig.Tips = {
+	{ id = "Chef", offer = "HUNGRY? MEET THE CHEF AT W CHEWS", calls = { "DR14" }, words = "MEET THE CHEF AT W CHEWS", says = { "DR15" },
+		gift = { meal = TutorialConfig.FreeMeals, steak = TutorialConfig.FreeSteaks }, giftAt = "Done", giftText = "25 MEET MEALS + 25 STEAKS",
+		giftWhy = "+24% STATS FROM MEETS  ·  +24% STATS FROM RACKS", funnel = "Met the chef" },
+	{ id = "Crate", offer = "A FREE CRATE FROM THE GYM OWNER", calls = { "DR12" }, words = "OPEN YOUR FREE CRATE", lesson = "Crate", after = "Gear",
+		gift = { crate = true }, giftAt = "Start", giftText = "A FREE BELT CRATE", giftWhy = "A BETTER BELT MAKES EVERY LIFT EASIER", funnel = "Opened a crate" },
+	{ id = "Meal", offer = "EAT A MEET MEAL BEFORE YOUR NEXT MEET", words = "EAT A MEET MEAL", giftText = "+24% STATS FROM MEETS", funnel = "Ate a meet meal" },
+	{ id = "Train", offer = "TRAIN YOUR TECHNIQUE AT A RACK", calls = { "DR54" }, callsMissed = true, words = "FOLLOW THE ARROWS TO THE RACK", gift = { coins = 1000 }, giftAt = "Done",
+		giftText = "1,000 COINS", giftWhy = "COINS BUY CRATES, FOOD AND NEW LOOKS", funnel = "First training gain" },
+	{ id = "Quest", offer = "SOMEBODY IN THE GYM NEEDS A HAND", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 },
+		giftAt = "Done", giftText = "5,000 COINS + 3 LUCK SPINS", giftWhy = "FOR THE WHEEL OF LUCK, IN THE BACK OF W CHEWS", funnel = "Finished a job" },
+	-- (where every question is answered from now on: he stands in his office and opens his Index)
+	{ id = "Office", offer = "ANY QUESTIONS? COME TO MY OFFICE", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done",
+		giftText = "1,000 COINS", giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
+	{ id = "Stats", inPlace = true, words = "", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
+		giftWhy = "A NEW BELT CRATE COSTS 5,000 AT THE SHOP", funnel = "Opened the stats" },
+	{ id = "Weight", inPlace = true, words = "", funnel = "Read about weight" },
+} :: { Tip }
+-- Seconds from one tip to the next, the first one after the first meet, how long an offer stays on the screen, and how often he
+-- brings the same thing up at most (the second time only after another meet).
+TutorialConfig.TipGap, TutorialConfig.FirstTipAfter, TutorialConfig.OfferSeconds, TutorialConfig.OffersMost = 90, 8, 40, 2
+-- (the price of a crate at the Shop: from here on a crate means something to them)
+TutorialConfig.CrateCoins = 5000
 --[[
 	WHAT HE EXPLAINS (user 2026-12-26: "The tutorial explains nothing about the meets at all ... you didnt explain the steaks, or
 	how cooking works either. you didnt explain stats at all, or the goal lifters should be going for"). Each lesson is a few
@@ -83,15 +100,13 @@ TutorialConfig.Lessons = {
 			text = "These are your three lifts! Squat, bench and deadlift. That's the most you can lift today, and training pushes them all up!" },
 		{ head = "YOUR TOTAL", says = "DR20", mark = "Stats/TotalName+Total", fact = "SQUAT + BENCH + DEADLIFT = TOTAL",
 			text = "Add them together and that's your total! In powerlifting, the total is everything!" },
-		{ head = "YOUR TECHNIQUE", says = "DR39", mark = "Stats/Radar+Tab_Technique",
-			text = "This is how well you lift! Better technique makes every lift easier to control, so train it when a weight feels wild!" },
-		-- (user 2026-12-26: "you didnt explain weight")
+	},
+	-- ...and the second time (user 2026-12-26: "you didnt explain weight").
+	Weight = {
 		{ head = "YOUR WEIGHT CLASS", says = "DR41", mark = "Stats/Class+Bodyweight",
 			text = "This is your bodyweight, and that's your weight class! You only go up against lifters your own size, so everybody's got a shot!" },
 		{ head = "GETTING BIGGER", says = "DR42", mark = "Stats/WeightGoal", fact = "PICK A CLASS  >  TRAIN  >  GROW",
 			text = "Want to get bigger? Press this and pick a heavier class! Every time you train, you grow a little. A bigger body can lift a whole lot more!" },
-		{ head = "THE GOAL", says = "DR21", fact = "LOCAL  >  REGIONAL  >  STATE  >  NATIONALS",
-			text = "So here's the goal! Build a bigger total, climb the ranks, get into State, and then? Nationals! Just like your dream!" },
 	},
 	-- Before the free crate, and once it is open.
 	Crate = {
@@ -150,7 +165,7 @@ TutorialConfig.Lessons = {
 	},
 	-- The meet's end.
 	MeetDone = {
-		{ head = "WHAT A MEET PAYS", says = "DR31", mark = "LocalMeet/Card", fact = "GREEN = HOW MUCH YOUR STATS WENT UP",
+		{ head = "WHAT A MEET PAYS", says = "DR31", fact = "FINISHING + YOUR PLACE + 9 GOOD LIFTS",
 			text = "And that's a meet! Finishing pays, winning pays more, and nine good lifts out of nine pays extra!" },
 		-- (user 2026-12-28: "players need to know that they get stats from meets, and for now that is their main source",
 		-- GAME_DESIGN §37.1. Only a good lift above the number raises it.)
@@ -174,6 +189,11 @@ TutorialConfig.Lessons = {
 		{ head = "ON THE HOUSE", says = "DR51", shot = "Owner", button = "THANKS!",
 			text = "Twenty five meet meals and twenty five steaks, all on me! Eat a meet meal now, then go lift in your first meet! Save the steaks for when you train!" },
 	},
+	-- (that last page for somebody who has lifted in a meet already)
+	ChefLater = {
+		{ head = "ON THE HOUSE", says = "DR36", shot = "Owner", button = "THANKS!", fact = "25 MEET MEALS + 25 STEAKS",
+			text = "These twenty five are on me! Eat up, then go train and watch your numbers fly!" },
+	},
 	Quest = {
 		{ head = "HELPING OUT", says = "DR37", fact = "TALK  >  DO THE JOB  >  GO BACK  >  GET PAID",
 			text = "One more thing! See the mark over somebody's head? They need a hand! Talk to them, do the job, and get paid!" },
@@ -188,10 +208,11 @@ TutorialConfig.Lessons = {
 TutorialConfig.SawMysteryAttribute = "SawMysteryCard"
 
 -- His lines that are not recorded yet: only written, in his bubble (World/TutorialGuide.say). [Take a line out once it is in CoachVoiceConfig.]
-TutorialConfig.Unrecorded = {} :: { [string]: string }
+TutorialConfig.Unrecorded = {
+} :: { [string]: string }
 
--- His last words, once every step is done.
-TutorialConfig.LastSays = "DR16"
+-- Over the road to Nationals, once they are out of their first meet.
+TutorialConfig.LastSays = "DR21"
 
 -- WHERE THE PATH ON THE FLOOR ENDS (World/TutorialGuide), for the steps that send them somewhere.
 -- On top of the steps at W Chews' door (its Enter button is in reach there), till they are in the hall; there, in front of the chef's counter
@@ -282,8 +303,7 @@ TutorialConfig.StepAttribute = "TutorialStep"
 -- when the first day is over. OFF until the user says yes (play test 2026-12-29).
 TutorialConfig.ButtonsOneByOne = false
 TutorialConfig.ButtonsFrom = {
-	Admin = "Dream", Stats = "Stats", Inventory = "Crate", Teleport = "Chef", Meets = "Meet", Quests = "Quest", Emotes = "Quest",
-	Invite = "Quest",
+	Admin = "Dream", Meets = "Meet",
 } :: { [string]: string }
 TutorialConfig.RackAttribute = "TutorialRack"
 TutorialConfig.DreamAttribute = "TutorialDream"
@@ -292,6 +312,11 @@ TutorialConfig.DreamAttribute = "TutorialDream"
 -- ever (the save's `tutorial.best`), so a replay pays only what they never reached; a step that is only about a gift they have had
 -- (the free crate, the free meal) is passed over.
 TutorialConfig.AgainAttribute = "TutorialAgain"
+-- The tips, on the Player: the one he brings up now, the one they said SHOW ME to, those still to come, and those whose gift they have
+-- had (the last two as "Chef,Crate,...").
+TutorialConfig.OfferAttribute, TutorialConfig.TipAttribute = "TutorialOffer", "TutorialTip"
+TutorialConfig.MissedAttribute = "TutorialMissed" -- (they have missed a lift in a meet)
+TutorialConfig.TipsAttribute, TutorialConfig.PaidAttribute = "TutorialTips", "TutorialPaid"
 TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go now)
 
 -- What a client may tell the server (one RemoteEvent). Stats and Chef (their lesson read to its end) are known on the client
@@ -299,7 +324,8 @@ TutorialConfig.JobAttribute = "TutorialJob" -- (the job step: the place to go no
 TutorialConfig.RemoteName = "TutorialRequest"
 -- (which crate the free one is: GearStatsConfig.Crates)
 TutorialConfig.CrateId = "Belt"
-TutorialConfig.Requests = { Skip = "Skip", OpenedStats = "OpenedStats", MetChef = "MetChef", AskedOwner = "AskedOwner", DreamNext = "DreamNext", DreamSkip = "DreamSkip", Replay = "Replay" }
+TutorialConfig.Requests = { Skip = "Skip", OpenedStats = "OpenedStats", MetChef = "MetChef", AskedOwner = "AskedOwner", DreamNext = "DreamNext", DreamSkip = "DreamSkip", Replay = "Replay",
+	ShowMe = "ShowMe", Later = "Later", ReadWeight = "ReadWeight" }
 
 -- The hall's middle door: they are sent to the free rack nearest to it.
 TutorialConfig.Door = Vector3.new(0, 0, -4.4)
@@ -348,6 +374,10 @@ TutorialConfig.Words = {
 	Zone = "WALK ONTO A MEET'S FLOOR",
 	ZoneStart = "PRESS START TO LIFT",
 	MeetAgain = "FINISH ONE WHOLE MEET",
+	-- (their first meet is done, and they may as well lift again)
+	BackTouch = "TAP NEXT MEET TO LIFT AGAIN, OR WALK OUT",
+	BackKey = "PRESS NEXT MEET TO LIFT AGAIN, OR EXIT",
+	ShowMe = "SHOW ME",
 	JobReady = "JOB DONE! GO BACK FOR YOUR PAY",
 	Again_ = "AGAIN?",
 	Next = "NEXT",
@@ -363,7 +393,7 @@ TutorialConfig.Words = {
 TutorialConfig.SkipWarning = {
 	-- (over every one of these, user 2027-01-01)
 	Advice = "TUTORIAL IS RECOMMENDED AND BENEFICIAL",
-	Day = { head = "WAIT! YOU'LL LOSE ALL THIS!", text = "You get this for finishing your first day. Skip, and you get none of it! (REPLAY TUTORIAL is in the SETTINGS.)",
+	Day = { head = "SKIP YOUR FIRST MEET?", text = "He explains everything in this one, and nobody rushes you. You get this for finishing it! (REPLAY TUTORIAL is in the SETTINGS.)",
 		stay = "KEEP GOING", skip = "SKIP ANYWAY" },
 	Dream = { head = "SKIP THE DREAM?", text = "This is where you learn all three lifts! Your free rewards are still waiting after it:",
 		stay = "KEEP LIFTING", skip = "SKIP DREAM" },
@@ -393,7 +423,7 @@ TutorialConfig.How = {
 		pad = "Press the buttons as they light up. Don't stop." },
 }
 -- In the dream after a miss, instead of the above: what to do about the part that was missed (1 the game, 2 the press at the end).
-TutorialConfig.Tips = {
+TutorialConfig.MissTips = {
 	Squat = { { key = "Short, quick clicks! Follow the yellow marker with the white bar.", touch = "Short, quick taps! Follow the yellow marker with the white bar.",
 		pad = "Short, quick presses of {A}! Follow the yellow marker with the white bar." } },
 	Bench = { { key = "Click faster! When it says HOLD, press and keep holding.", touch = "Tap faster! When it says HOLD, press and keep holding.",
@@ -421,26 +451,52 @@ function TutorialConfig.isPaid(index: number, best: number?): boolean
 	if best == nil or step == nil then
 		return false
 	end
-	-- (a step that only tells of the next one's gift counts as that one: the chef)
-	return if step.giftAt == "Done" then index < best elseif step.giftAt == "Start" then index <= best else index + 1 <= best
+	return index < best
 end
 
--- Everything the Gym Owner still gives from step `id` on, added up. (A gift given as its step begins is theirs already.)
-function TutorialConfig.giftsLeft(id: string?, best: number?): Gift
-	local now = TutorialConfig.indexOf(id)
-	local coins, spins, steak, meal, crate = 0, 0, 0, 0, false
-	for index = now or math.huge, #TutorialConfig.Steps do
-		local step = TutorialConfig.Steps[index]
-		local gift = step.gift
-		if gift and not (index == now and step.giftAt == "Start") and not TutorialConfig.isPaid(index, best) then
-			coins += gift.coins or 0
-			spins += gift.spins or 0
-			steak += gift.steak or 0
-			meal += gift.meal or 0
-			crate = crate or gift.crate == true
+-- Whether tip `id` is in `list` (TipsAttribute, PaidAttribute).
+function TutorialConfig.lists(list: unknown, id: string): boolean
+	return typeof(list) == "string" and string.find("," .. list .. ",", "," .. id .. ",", 1, true) ~= nil
+end
+
+-- A step or a tip by its id.
+function TutorialConfig.find(id: string?): Tip?
+	for _, list in ipairs({ TutorialConfig.Steps :: { any }, TutorialConfig.Tips :: { any } }) do
+		for _, step in ipairs(list) do
+			if step.id == id then
+				return step
+			end
 		end
 	end
-	return { coins = coins, spins = spins, steak = steak, meal = meal, crate = crate }
+	return nil
+end
+
+-- Everything the Gym Owner still gives from step `id` on, added up; in the dream that is all of it, the tips' gifts too (`paid` =
+-- PaidAttribute).
+function TutorialConfig.giftsLeft(id: string?, best: number?, paid: unknown): Gift
+	local total = { coins = 0, spins = 0, steak = 0, meal = 0, crate = false }
+	local function add(gift: Gift?)
+		if gift then
+			total.coins += gift.coins or 0
+			total.spins += gift.spins or 0
+			total.steak += gift.steak or 0
+			total.meal += gift.meal or 0
+			total.crate = total.crate or gift.crate == true
+		end
+	end
+	for index = TutorialConfig.indexOf(id) or math.huge, #TutorialConfig.Steps do
+		if not TutorialConfig.isPaid(index, best) then
+			add(TutorialConfig.Steps[index].gift)
+		end
+	end
+	if id == "Dream" then
+		for _, tip in ipairs(TutorialConfig.Tips) do
+			if not TutorialConfig.lists(paid, tip.id) then
+				add(tip.gift)
+			end
+		end
+	end
+	return total
 end
 
 return TutorialConfig

@@ -1209,9 +1209,7 @@ local function moveTo(player: Player, spot: CFrame): boolean
 	if character == nil or root == nil or humanoid == nil or root.Anchored then
 		return false
 	end
-	pcall(function()
-		player:RequestStreamAroundAsync(spot.Position, STREAM_TIMEOUT_SECONDS)
-	end)
+	require(script.Parent.Parent.World.SafeArrival).fetch(player, spot.Position, STREAM_TIMEOUT_SECONDS, "")
 	local again, _, nowHumanoid = bodyOf(player)
 	if again ~= character or nowHumanoid == nil then
 		return false

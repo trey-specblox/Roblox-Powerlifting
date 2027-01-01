@@ -1198,8 +1198,15 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		end
 	end
 	for _, lift in ipairs(MeetConfig.LiftOrder) do
-		if cnOutcomes[lift] == "Raised" and cnAfter[lift] then
-			table.insert(lines, string.format("%s CN %.1f → %.1f kg", lift, lifter.competitionNumber[lift], cnAfter[lift]))
+		-- (with what a coach's quest finished by this meet added to it: one number per lift, not two that differ)
+		local after = if cnOutcomes[lift] == "Raised" then cnAfter[lift] else nil
+		for _, step in ipairs(questProgress) do
+			if step.lift == lift and step.finished and step.cnAfter then
+				after = math.max(after or 0, step.cnAfter)
+			end
+		end
+		if after and after > lifter.competitionNumber[lift] then
+			table.insert(lines, string.format("%s CN %.1f → %.1f kg", lift, lifter.competitionNumber[lift], after))
 		end
 		if GainNews.techniqueShown(techniqueGains or {}, lift) >= 0.05 then
 			table.insert(lines, string.format("%s technique +%.1f", lift, GainNews.techniqueShown(techniqueGains or {}, lift)))
@@ -2937,6 +2944,9 @@ local function liftOne(current: Meet, lifter: Lifter, lift: string, attemptNumbe
 	end
 	crowdBehind(lifter, nil)
 	local result: AttemptRules.AttemptResult = if verdict == "GoodLift" then "GoodLift" else "NoLift"
+	if lifter.player and result == "NoLift" then
+		PlayerDataService.did(lifter.player, "Miss") -- (the coach may bring up a rack after it, World/TutorialService)
+	end
 	local wasRecordAttempt = lifter.recordAttempt ~= nil
 	-- The last attempt at this lift, with none made yet: a miss would have been a bomb-out.
 	local wasMustMake = attemptNumber >= MeetConfig.AttemptsPerLift and bestOf(lifter, lift) == nil and not bombed(lifter)
@@ -4944,7 +4954,7 @@ local function finishMeet(current: Meet)
 	if current.hall.nationals then
 		nationalsAwards(current, v, classWalk)
 	else
-		podiumAndAwards(current, v, nil, if current.first then LocalMeetConfig.FirstMeetDoneSeconds else LocalMeetConfig.DoneSeconds)
+		podiumAndAwards(current, v, nil, LocalMeetConfig.DoneSeconds)
 	end
 	finishCleanUp(current, v)
 end
@@ -5734,9 +5744,7 @@ local function leaveVenue(player: Player, sendBack: boolean)
 	if sendBack and body and body.character == visit.character and body.humanoid.Health > 0 then
 		-- (they stay as they are until they are there, and are let go once their own game has the floor: SafeArrival)
 		local position = visit.returnTo.Position
-		pcall(function()
-			player:RequestStreamAroundAsync(position, STREAM_TIMEOUT_SECONDS)
-		end)
+		require(script.Parent.Parent.World.SafeArrival).fetch(player, position, STREAM_TIMEOUT_SECONDS, "THE GYM")
 		if player.Parent and body.character.Parent and body.humanoid.Health > 0 then
 			-- (beside whoever is back already: everyone of a meet returns to the same place)
 			require(script.Parent.Parent.World.SafeArrival).put(player, body.character, visit.returnTo)
@@ -5792,9 +5800,7 @@ enterVenue = function(player: Player, point: BasePart?, toHall: Hall?, at: CFram
 	local returnTo = zoneLink.returnTo[player] or body.root.CFrame
 	zoneLink.returnTo[player] = nil
 	local arrival = at or v.arrival * CFrame.new(0, standingHeight(body), 0)
-	pcall(function()
-		player:RequestStreamAroundAsync(arrival.Position, STREAM_TIMEOUT_SECONDS)
-	end)
+	require(script.Parent.Parent.World.SafeArrival).fetch(player, arrival.Position, STREAM_TIMEOUT_SECONDS, string.upper(meetName(firstHall)))
 	entering[player] = nil
 	local nowBody = bodyOf(player)
 	if player.Parent == nil or nowBody == nil or nowBody.character ~= body.character or nowBody.humanoid.Health <= 0 then
@@ -6040,9 +6046,7 @@ local function spectate(player: Player, hall: Hall)
 	end
 	entering[player] = true
 	local arrival = hall.venue.arrival * CFrame.new(0, standingHeight(body), 0)
-	pcall(function()
-		player:RequestStreamAroundAsync(arrival.Position, STREAM_TIMEOUT_SECONDS)
-	end)
+	require(script.Parent.Parent.World.SafeArrival).fetch(player, arrival.Position, STREAM_TIMEOUT_SECONDS, string.upper(meetName(hall)))
 	entering[player] = nil
 	if player.Parent == nil or visits[player] ~= visit or body.humanoid.Health <= 0 then
 		return

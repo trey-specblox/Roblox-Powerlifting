@@ -8,6 +8,8 @@
 ]]
 
 return {
+	-- The player attribute with the name of the place a trip goes to, from just before the body is moved (client World/TripCurtain).
+	Trip = "TripTo",
 	Attribute = "LandingSpot",
 	Remote = "Landed",
 }

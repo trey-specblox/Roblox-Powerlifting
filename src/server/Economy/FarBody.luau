@@ -30,18 +30,29 @@ local FarBody = {}
 local made = 0
 local NAME, TAG, KEEPS = ClothesConfig.FarBodyName, ClothesConfig.FarBodyTag, ClothesConfig.FarBodyKeeps
 local CELL_BODY, CELL_CLOTH, CELL_SMALL = 0.24, 0.21, 0.15
-local COVER, TUCK = 0.2, 0.07 -- skin this near to cloth is drawn in this far
+-- A TOP AND ITS SLEEVES STAY WHOLE: thinned, their hems were cut into points and the sleeves had holes (a friend's phone,
+-- 2027-01-01: "the avatars glitch"), and it saved next to nothing: they are 1,000 to 2,000 triangles a piece, the muscles under
+-- them 45,000. A top with more triangles than WHOLE is thinned a little.
+local TOPS: { [string]: boolean } = { MuscleTop = true, LeftSleeve = true, RightSleeve = true }
+local WHOLE, CELL_TOP = 2600, 0.07
+local CELL_GARMENT = 0.15
+local COVER, TUCK = 0.32, 0.02 -- skin this near to cloth is drawn in this far (0.1 left the sleeves half empty; never left out: an
+-- arm that moves would show the hole)
 local GLOW_MOST = 1.3
+-- A picture on the chest (CENTRAL on the spotters) stays itself: thinned it was a white smear.
+local PRINT = "MusclePrint"
 local KEEP = 260 -- thinned pieces kept
 local STEP = 0.004 -- seconds of work before the frame goes on
 local WAIT = 2.5 -- seconds after they are dressed (a body is often dressed again at once)
-local TRIS_MOST = 6500 -- (armour is dense: its cells are made bigger until the whole twin fits)
+local TRIS_MOST = 8200 -- (armour is dense: its cells are made bigger until the whole twin fits)
 local COARSER = { 1, 1.3, 1.65, 2.1 }
 local BODY = { "LowerTorso", "UpperTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot" }
 
 -- One piece thinned, in its own space at the size it is worn. `hold` = the names and shares of the bones of each point (garments).
-type Thin = { at: { Vector3 }, way: { Vector3 }, colour: { Vector3 }, hold: { { any } }?, bones: { [string]: CFrame }, tris: { number } }
+type Thin = { at: { Vector3 }, way: { Vector3 }, colour: { Vector3 }, hold: { { any } }?, bones: { [string]: CFrame }, tris: { number },
+	-- (a piece that stays whole keeps its own shading too: three directions for each triangle)
+	turns: { [number]: { Vector3 } } }
 local kept: { [string]: Thin } = {}
 local order: { string } = {}
 
@@ -104,7 +115,7 @@ local function rgb(c: Color3): Vector3
 	return Vector3.new(c.R, c.G, c.B)
 end
 
-local function thin(part: MeshPart, cell: number): Thin?
+local function thin(part: MeshPart, wanted: number, top: boolean?): Thin?
 	local ok, made = pcall(function()
 		return AssetService:CreateEditableMeshAsync(part.MeshContent)
 	end)
@@ -112,6 +123,8 @@ local function thin(part: MeshPart, cell: number): Thin?
 		return nil
 	end
 	local em = made :: EditableMesh
+	local whole = top == true and #em:GetFaces() <= WHOLE
+	local cell = if top then CELL_TOP else wanted
 	local grow = if part.MeshSize.Magnitude > 0 then part.Size / part.MeshSize else Vector3.one
 	-- its colours: the set's picture, a printed picture, or the colours of its points
 	local look = part:FindFirstChildOfClass("SurfaceAppearance")
@@ -139,12 +152,12 @@ local function thin(part: MeshPart, cell: number): Thin?
 	local places = em:BatchGetValues(ids) :: { Vector3 }
 	local cellOf: { [number]: number } = {}
 	local cells: { [number]: number } = {}
-	local out: Thin = { at = {}, way = {}, colour = {}, hold = nil, bones = {}, tris = {} }
+	local out: Thin = { at = {}, way = {}, colour = {}, hold = nil, bones = {}, tris = {}, turns = {} }
 	local count: { number } = {}
 	local first: { number } = {}
 	for i, id in ipairs(ids) do
 		local p = places[i] * grow
-		local key = (math.floor(p.X / cell + 0.5) + 512) * 1048576 + (math.floor(p.Y / cell + 0.5) + 512) * 1024 + math.floor(p.Z / cell + 0.5) + 512
+		local key = if whole then i else (math.floor(p.X / cell + 0.5) + 512) * 1048576 + (math.floor(p.Y / cell + 0.5) + 512) * 1024 + math.floor(p.Z / cell + 0.5) + 512
 		local c = cells[key]
 		if c == nil then
 			c = #out.at + 1
@@ -174,6 +187,8 @@ local function thin(part: MeshPart, cell: number): Thin?
 		end
 	end
 	local weight = table.create(#out.at, 0)
+	-- (which way a point faces: from the triangles that are left. A hem's turned-in edge, gone in the thinning, left blotches)
+	local faces = table.create(#out.at, Vector3.zero)
 	local seen: { [number]: boolean } = {}
 	local most = #out.at + 1
 	for n, face in ipairs(em:GetFaces()) do
@@ -210,6 +225,9 @@ local function thin(part: MeshPart, cell: number): Thin?
 			weight[at] += area
 		end
 		if a ~= b and b ~= c and a ~= c then
+			for _, at in ipairs({ a, b, c }) do
+				faces[at] += across
+			end
 			-- (the same three points once each way round)
 			local x, y, z = a, b, c
 			while x > y or x > z do
@@ -218,13 +236,26 @@ local function thin(part: MeshPart, cell: number): Thin?
 			local key = (x * most + y) * most + z
 			if not seen[key] then
 				seen[key] = true
+				if whole then
+					local turn = {}
+					for k, id in ipairs(em:GetFaceNormals(face)) do
+						turn[k] = em:GetNormal(id) or Vector3.yAxis
+					end
+					if #turn == 3 then
+						out.turns[#out.tris + 1] = turn
+					end
+				end
 				table.insert(out.tris, a)
 				table.insert(out.tris, b)
 				table.insert(out.tris, c)
 			end
 		end
 	end
+	breathe()
 	for c = 1, #out.at do
+		if faces[c].Magnitude > 1e-5 then
+			out.way[c] = faces[c]
+		end
 		out.way[c] = if out.way[c].Magnitude > 1e-9 then out.way[c].Unit else Vector3.yAxis
 		out.colour[c] = if weight[c] > 0 then out.colour[c] / weight[c] * own * tint else own
 	end
@@ -255,12 +286,12 @@ local function thin(part: MeshPart, cell: number): Thin?
 	return out
 end
 
-local function thinned(part: MeshPart, key: string?, cell: number): Thin?
+local function thinned(part: MeshPart, key: string?, cell: number, top: boolean?): Thin?
 	local full = if key then string.format("%s|%s|%s|%.2f", key, part.Color:ToHex(), tostring(part.Size), cell) else nil
 	if full and kept[full] then
 		return kept[full]
 	end
-	local made = thin(part, cell)
+	local made = thin(part, cell, top)
 	if full and made then
 		kept[full] = made
 		table.insert(order, full)
@@ -344,6 +375,9 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 			for _, piece in ipairs(holder:GetDescendants()) do
 				if not piece:IsA("BasePart") or piece.Transparency >= 0.95 then
 					continue
+				elseif piece.Name == PRINT then
+					table.insert(keeps, piece.Name)
+					continue
 				end
 				local home, at = fastened(piece, body)
 				local t: Thin? = nil
@@ -351,7 +385,9 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 				if home and rest[home] and piece:IsA("MeshPart") then
 					local number = piece:GetAttribute("MuscleWearMade")
 					local key = if typeof(number) == "number" then "made" .. number elseif piece.MeshId ~= "" then piece.MeshId else nil
-					t = thinned(piece, key, (if piece.Size.Magnitude < 1.6 then CELL_SMALL else CELL_CLOTH) * coarse)
+					local fitted = number ~= nil and piece:FindFirstChildOfClass("SurfaceAppearance") == nil
+					t = thinned(piece, key, (if piece.Size.Magnitude < 1.6 then CELL_SMALL elseif fitted then CELL_GARMENT else CELL_CLOTH) * coarse,
+						fitted and TOPS[piece.Name])
 				end
 				if gone() then
 					return
@@ -378,7 +414,7 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 	end
 	local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
 	for _, one in ipairs(laid) do
-		for _, p in ipairs(one.thin.at) do
+		for i, p in ipairs(one.thin.at) do
 			local w = one.at * p
 			low, high = low:Min(w), high:Max(w)
 			if not one.skin then
@@ -419,7 +455,7 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 				for dx = -1, 1 do
 					for dy = -1, 1 do
 						for dz = -1, 1 do
-							for _, q in ipairs(cloth[cellAt(w, dx, dy, dz)] or {}) do
+							for _, q in ipairs(if covered then {} else cloth[cellAt(w, dx, dy, dz)] or {}) do
 								if (q - w).Magnitude < COVER then
 									covered = true
 									break
@@ -454,7 +490,9 @@ local function make(figure: Model, rest: { [string]: CFrame }, bodyKey: string, 
 		for i = 1, #t.tris, 3 do
 			local a, b, c = t.tris[i], t.tris[i + 1], t.tris[i + 2]
 			local face = em:AddTriangle(ids[a], ids[b], ids[c])
-			em:SetFaceNormals(face, { ways[a], ways[b], ways[c] })
+			local turn = t.turns[i]
+			em:SetFaceNormals(face, if turn then { em:AddNormal(one.at:VectorToWorldSpace(turn[1])), em:AddNormal(one.at:VectorToWorldSpace(turn[2])),
+				em:AddNormal(one.at:VectorToWorldSpace(turn[3])) } else { ways[a], ways[b], ways[c] })
 			em:SetFaceColors(face, { colours[a], colours[b], colours[c] })
 			em:SetFaceUVs(face, { plainUV, plainUV, plainUV })
 			if i % 600 == 1 then

@@ -9551,6 +9551,8 @@ The user: "For the loading screen i think we need to actually make our thumbnail
 
 ## 52. The opening: the dream and the first day (user, 2026-12-26) [LIVE since version 2737, 2026-12-27]
 
+**CHANGED 2027-01-01, §68:** the dream stays; the list of steps after it is now one step (the first meet) and tips that come up while playing. The table below is the OLD order; its lessons and gifts are still used.
+
 **DECIDED by the user:** "I want players to immediately be put into a high energy meet, with the gym owner telling him what to do", as "a cutscene cinematic tutorial" ("i dont want it to be so simple i want them excited"). The player is their own future self, at Nationals, the Gym Owner hyped and yelling over the crowd. Then "once there screen flashes i want them to wake up like they were dreaming, i want the character to urgently get up and then the next screen is them infront the gym then for the rest of the gameplay they should play normally then stuff just pops up letting them know what to do". Part one teaches the minigames; part two is "just them playing the game and understanding everything about it like to join a meet, stats, unboxing, cooking". "the game should be very generous at the beginning where the gym owners gives them a lot of free stuff".
 
 **The dream.** One squat, one bench, one deadlift with the real minigames, on their future body (105 kg class, fully trained, gold singlet). The screen shows 400, 280 and 420 kg; the game underneath is as hard as their real first weight. Then champion, a white flash, waking up late in bed, out of the door, in front of the gym. SKIP is always there, and asks first: a warning sound and every reward still to be won, added up; KEEP GOING or SKIP ANYWAY (user 2026-12-27). Skipping the dream costs no reward, and it says so.
@@ -9847,3 +9849,29 @@ The user left the how to Claude ("i have no direct ideas"). Nothing about reward
 
 - Everybody arrives in the lobby FACING THE RACKS (it was the way out), and both glass doors on the way in are already open for whoever arrives in front of them.
 - **Nothing is laid or hung just to point the way.** A red carpet from the street to the racks was rejected by the user: "it just doesn't make sense", "extremely out of place". Only things a real gym has.
+
+## 68. The tutorial is mixed into playing (user, 2027-01-01) [BUILT, Studio tests in DEVELOPMENT_STATUS.md, LIVE as version 3220]
+
+**DECIDED by the user:** "what ur supposed to be doing is going to meets and grinding there", "make it where its not a tutorial players are necessary forced to do", "like if a player clicks w chews or somethig the coach tells them come to the kitchen let me show you someone", "the tutorial progresses with their progression like it's mixed into the gameplay instead of seeming like just a tutorial". The plan below was shown and approved ("Yea build the new Tutorial").
+
+**The steps (the only thing they are sent to):** the dream -> their first Local meet -> out of the hall. Then the road to Nationals card (§65), and no more steps.
+
+**The tips.** The Gym Owner brings up ONE thing at a time when it fits; the player presses SHOW ME (arrows and the lesson) or the X. A tip left alone comes up once more, after a later meet, then never again. Doing the thing by themselves counts just the same, with the same gift.
+
+| Tip | When he brings it up | Gift [PROVISIONAL amounts] |
+|---|---|---|
+| The chef at W Chews ("You must be hungry!") | after the first meet | 25 meet meals and 25 steaks |
+| A crate | with 5,000 coins | the first crate is free |
+| Eat a meet meal | once they have met the chef | - |
+| Train at a rack (after a miss he also says that good lifts in meets raise technique, user 2027-01-01: "let players know that") | after a missed lift, or two meets | 1,000 coins |
+| A job from somebody with a ! | after two meets | 5,000 coins and 3 spins |
+| His office and the Index | after three meets | 1,000 coins |
+| The stats, then the body weight | never brought up: told the first time they open the page | 1,000 coins (stats) |
+
+Never during a meet, in the meet room, in a scene or with a menu open; at least 90 seconds apart. Every gift is paid once ever, also with REPLAY TUTORIAL. Whoever had finished or skipped the old tutorial hears none of it; whoever was in the middle keeps what they did.
+
+## 69. The end of a meet: one thing at a time (a friend's phone, user 2027-01-01: "there is just so much information going on at once") [BUILT + STUDIO-TESTED on an emulated phone and PC, LIVE as version 3220]
+
+- ONE results card: place, total, what each lift gained, coins, State points. DETAILS shows the rest, CONTINUE closes it. It says every gain once; the coin pop-up, the long MEET OVER list and the list of gains no longer come as well.
+- A new rank, a title or a lesson waits until CONTINUE, then comes one after another. The MEETS list and the standings are away from the moment the card is on its way, and stay folded to their title bars afterwards, on every screen (one press opens them); NEXT MEET is the one big thing left.
+- No stat was removed: the numbers were not too many, they were shown at the same time.

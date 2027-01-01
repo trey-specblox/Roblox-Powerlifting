@@ -96,6 +96,8 @@ function RoadCard.open(road: Road, said: string?, news: string?)
 	local title = UIFancy.words(box, "Title", UDim2.fromOffset(28, 14), UDim2.fromOffset(BOX.X - 130, 50), 46, 4, C.yellow)
 	title.Text, title.ZIndex, title.TextXAlignment = news or W.Title, 3, Enum.TextXAlignment.Left
 	local why = UIFancy.words(box, "Why", UDim2.fromOffset(28, 64), UDim2.fromOffset(BOX.X - 130, 32), 25, 0, nil, UIFancy.BodyFont)
+	why.TextScaled = true -- (the Gym Owner's whole sentence on one line: it ended in "Nationals! Just", phone test 2027-01-01)
+	make("UITextSizeConstraint", { MaxTextSize = 25, MinTextSize = 14, Parent = why })
 	why.Text, why.ZIndex, why.TextXAlignment = said or W.Why, 3, Enum.TextXAlignment.Left
 
 	local here = 1

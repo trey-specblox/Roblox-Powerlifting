@@ -78,7 +78,7 @@ local function spotFor(destination: TeleportConfig.Destination): (Vector3?, Vect
 			return door, Vector3.zAxis
 		end
 		inward = inward.Unit
-		return door + inward * (destination.inset or TeleportConfig.RoomInsetStuds), inward
+		return door + inward * (destination.inset or TeleportConfig.RoomInsetStuds), if destination.toDoor then -inward else inward
 	end
 	if destination.tag then
 		for _, tagged in ipairs(CollectionService:GetTagged(destination.tag)) do
@@ -120,7 +120,7 @@ local function moveTo(player: Player, destination: TeleportConfig.Destination): 
 	end
 	local look = if face and face.Magnitude > 0.01 then face.Unit else Vector3.zAxis
 	local at = spot + Vector3.new(0, 3, 0)
-	if not SafeArrival.move(player, CFrame.lookAt(at, at + look)) then
+	if not SafeArrival.move(player, CFrame.lookAt(at, at + look), destination.label) then
 		return false, nil
 	end
 	return true, nil

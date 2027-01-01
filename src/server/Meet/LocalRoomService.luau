@@ -1003,9 +1003,7 @@ local function enter(player: Player): (boolean, string?)
 	if not inside(root.Position, set.low, set.high) then
 		cameFrom[player] = root.CFrame
 	end
-	pcall(function()
-		player:RequestStreamAroundAsync(set.arrival.Position, STREAM_TIMEOUT_SECONDS)
-	end)
+	SafeArrival.fetch(player, set.arrival.Position, STREAM_TIMEOUT_SECONDS, "MEET ROOM")
 	if humanoid.Sit then
 		humanoid.Sit = false
 	end
@@ -1020,9 +1018,7 @@ local function leaveRoom(player: Player)
 	local back = cameFrom[player] or exitPoint()
 	cameFrom[player] = nil
 	if character and back then
-		pcall(function()
-			player:RequestStreamAroundAsync(back.Position, STREAM_TIMEOUT_SECONDS)
-		end)
+		SafeArrival.fetch(player, back.Position, STREAM_TIMEOUT_SECONDS, "THE GYM")
 		SafeArrival.put(player, character, back)
 	end
 	player:SetAttribute(LocalRoomConfig.InRoomAttribute, nil)

@@ -77,9 +77,10 @@ local PlayerProfileSchema = {}
 	switches (`settings.off`); version 52: luck spins and quest resets bought with Robux and not used yet (`purchases.spins`,
 	`purchases.questResets`); version 53: the furthest step of the first day ever reached (`tutorial.best`), so a replay pays no
 	gift a second time); version 54: whether they were told, once ever, where a luck spin is used (`settings.spinTold`);
-	version 55: whether the coach sent them to the Shop, once ever, when they first had a lot of coins (`settings.gearTold`).
+	version 55: whether the coach sent them to the Shop, once ever, when they first had a lot of coins (`settings.gearTold`);
+	version 56: the tutorial's three steps and its tips (`tutorial.tips`, `meets`, `missed`).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 55
+PlayerProfileSchema.CURRENT_VERSION = 56
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -784,7 +785,10 @@ export type ProfileData = {
 	spinPity: { [string]: number },
 	-- The first day (version 47; TutorialConfig.Steps): the step a new player is on, and whether it is over (done or skipped).
 	-- `best`: the furthest step ever reached. Every gift up to it is paid: replaying the tutorial pays only what is past it.
-	tutorial: { step: number, done: boolean, best: number },
+	-- (version 56) `meets` finished and `missed` a lift since it began, and `tips` by id (TutorialConfig.Tips): how often the coach has
+	-- brought it up, after how many meets the last time, whether it is done, and whether its gift is paid.
+	tutorial: { step: number, done: boolean, best: number, meets: number, missed: boolean,
+		tips: { [string]: { told: number, at: number, done: boolean, paid: boolean } } },
 	-- Raw technique points earned at meets on the UTC day `dayKey` (version 49; ProgressionConfig.MeetTechnique.DailyCapRaw).
 	meetTechnique: { dayKey: string, raw: number },
 	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
@@ -1008,7 +1012,7 @@ local template: ProfileData = {
 	plates = { owned = {}, worn = "", bar = "" },
 	setQuests = {},
 	spinPity = {},
-	tutorial = { step = 1, done = false, best = 1 },
+	tutorial = { step = 1, done = false, best = 1, meets = 0, missed = false, tips = {} },
 	meetTechnique = { dayKey = "", raw = 0 },
 	settings = { musicOff = false, burntOutTold = false, spinTold = false, gearTold = false, off = {} },
 
@@ -2947,6 +2951,44 @@ migrations[54] = function(data: ProfileData)
 	if typeof(settings.gearTold) ~= "boolean" then
 		settings.gearTold = false
 	end
+end
+
+--[[
+	Version 55 -> 56: the tutorial is mixed into playing (user 2027-01-01): three steps (dream, first meet, out of the hall), and
+	the rest are tips of their own. The old steps were 1 Dream, 2 Train, 3 Stats, 4 Crate, 5 Chef, 6 Meal, 7 Meet, 8 Quest,
+	9 Office. Whoever was through with it (or skipped it) hears no tip any more; whoever was in the middle keeps what they did,
+	and no gift is paid twice. REPAIRS, NEVER OVERWRITES. IDEMPOTENT (a save with `tips` has been through it).
+]]
+migrations[55] = function(data: ProfileData)
+	local tutorial = (data :: any).tutorial
+	if typeof(tutorial) ~= "table" then
+		return -- (the template's own, by Reconcile)
+	end
+	local function whole(value: any, other: number): number
+		return if typeof(value) == "number" and value == value and math.abs(value) < 1e6 then math.floor(value) else other
+	end
+	-- (Reconcile may have put the template's empty list there already: the version says this save is an old one)
+	if typeof(tutorial.tips) == "table" and next(tutorial.tips) ~= nil then
+		return
+	end
+	local step = whole(tutorial.step, 1)
+	local best = math.max(whole(tutorial.best, step), step)
+	local over = tutorial.done == true
+	local was = { Train = 2, Stats = 3, Crate = 4, Chef = 5, Meal = 6, Quest = 8, Office = 9 }
+	tutorial.tips = {}
+	for id, number in pairs(was) do
+		-- (the crate was given as its step began; the chef's food as the step after him did)
+		local paid = if id == "Crate" then best >= number else best > number
+		tutorial.tips[id] = { told = 0, at = 0, done = over or step > number, paid = paid }
+	end
+	tutorial.tips.Weight = { told = 0, at = 0, done = over or step > 3, paid = false }
+	local function now(old: number): number
+		return if old <= 1 then 1 elseif old <= 7 then 2 else 4
+	end
+	tutorial.step, tutorial.best = now(step), now(best)
+	tutorial.done = over or step > 7
+	tutorial.meets = if best > 7 then 1 else 0
+	tutorial.missed = false
 end
 
 --[[

@@ -39,6 +39,7 @@ local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("Natio
 
 local UIStyle = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIStyle"))
 local UIShapes = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIShapes"))
+local MeetResultsCard = require(script.Parent:WaitForChild("MeetResultsCard"))
 local HudBar = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HudBar"))
 local UIMotion = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("UIMotion"))
 local C = UIStyle.Colours
@@ -478,16 +479,33 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	end
 	local function showPanels()
 		local card = dayCard
-		local free = not (card ~= nil and card.Visible) and playerGui:FindFirstChild("TitleUnlocked") == nil
-		-- (UI/Tutorial reads this: the hall is theirs again, although the board itself stays away)
-		cardHolder:SetAttribute("Due", free and not liftingNow and not inZoneNow)
+		local clear = playerGui:FindFirstChild("TitleUnlocked") == nil
+			-- (their result is the one thing on the screen, user 2027-01-01; from the moment it is on its way: both lists stood
+			-- there for a blink before it)
+			and not MeetResultsCard.isOpen()
+		-- (UI/Tutorial reads this: the hall is theirs again, although the board itself stays away. Never from its own card: the card
+		-- showing took this away, which hid the card, which gave it back, 25 times a second, phone test 2027-01-01)
+		cardHolder:SetAttribute("Due", clear and not liftingNow and not inZoneNow)
+		local free = clear and not (card ~= nil and card.Visible)
+		-- (NEXT MEET on the big button: as soon as their first meet is done, too; his card over it says so)
+		local hallFree = clear and (not firstDay() or Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute) == "Back")
+			and inVenueNow and not clearView and not liftingNow
 		free = free and not firstDay()
 		cardHolder.Visible = free and not liftingNow and not inZoneNow
 		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
 		standingsHolder.Visible = free and inVenueNow and not clearView and not liftingNow
-		handlers.hall(if standingsHolder.Visible and zonesElsewhere and not inZoneNow then { line = hallLine, share = hallShare } else nil)
+		handlers.hall(if hallFree and zonesElsewhere and not inZoneNow then { line = hallLine, share = hallShare } else nil)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(TutorialConfig.StepAttribute):Connect(showPanels)
+	MeetResultsCard.onShown(function()
+		-- (both lists are folded to their title bars after it, one press to open: the podium and the card have said it all, and
+		-- NEXT MEET is the one big thing left)
+		if MeetResultsCard.isShown() then
+			setStandingsOpen(false)
+			setListOpen(false)
+		end
+		showPanels()
+	end)
 	-- (on every screen: after a meet the list, the standings and the title stood on a computer all three at once, two-player
 	-- test 2026-12-29)
 	for _, signal in ipairs({ playerGui.ChildAdded, playerGui.ChildRemoved }) do

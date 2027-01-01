@@ -88,7 +88,8 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	if gui then
 		return
 	end
-	local tiles = tilesFor(TutorialConfig.giftsLeft(step, Players.LocalPlayer:GetAttribute(TutorialConfig.AgainAttribute) :: number?))
+	local tiles = tilesFor(TutorialConfig.giftsLeft(step, Players.LocalPlayer:GetAttribute(TutorialConfig.AgainAttribute) :: number?,
+		Players.LocalPlayer:GetAttribute(TutorialConfig.PaidAttribute)))
 	local words = if #tiles == 0 then (if kind == "Dream" then W.AgainDream else W.Again) elseif kind == "Dream" then W.Dream else W.Day
 	local high = if #tiles == 0 then BOX.Y - TILE.Y - 8 else BOX.Y -- (a replay with nothing left to miss)
 	local screen = make("ScreenGui", { Name = SCENE, ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.None,

@@ -47,6 +47,7 @@ local LiftJuice = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForCh
 local MeetPanelParts = require(script.Parent:WaitForChild("MeetPanelParts"))
 local MeetChoiceMath = require(script.Parent:WaitForChild("MeetChoiceMath"))
 local MeetChooser = require(script.Parent:WaitForChild("MeetChooser"))
+local MeetResultsCard = require(script.Parent:WaitForChild("MeetResultsCard"))
 local MeetStrip = require(script.Parent:WaitForChild("MeetStrip"))
 local C = UIStyle.Colours
 local P = MeetPanelParts.Colours
@@ -211,6 +212,8 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			name = text(back, "Name", if touch then 6 else 12, if touch then 32 else 41, w - (if touch then 12 else 24),
 				if touch then 29 else 19, if touch then 24 else 15, P.muted, CENTER, true) }
 	end
+	-- The end of a meet with others has its own simple card on its own screen (MeetResultsCard): nothing of the meet beside it.
+	local resultsShown = false
 	-- What the whole meet gave (the place, coins, new maxes, titles): each on its own bar.
 	local earned: { { back: Frame, label: TextLabel } } = {}
 	for index = 1, EARNED_ROWS * 2 do
@@ -258,10 +261,15 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 	ui.notice = function(message: string)
 		GymRecordAnnouncer.note(message)
 	end
-	ui.coins = strip.coins
 
 	local current: MockMeetRemotes.MeetState? = nil
 	local standings: LocalMeetRemotes.Standings? = nil
+	ui.coins = function(change: number, reason: string)
+		-- (the finished meet's card has them)
+		if not (standings and standings.final) and not MeetResultsCard.isOpen() then
+			strip.coins(change, reason)
+		end
+	end
 	-- As it was when the lifter walked out, so the verdict can say what the lift changed.
 	local before: { total: number, points: number, place: number? }? = nil
 
@@ -448,6 +456,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		if state == nil then
 			current = nil
 			MenuKeys.setChoosing(false)
+			resultsShown = false
 			strip.draw(nil, nil)
 			return
 		end
@@ -486,7 +495,7 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 					seen += if gui.Enabled and not mine then 0.25 else 0
 					task.wait(0.25)
 				end
-				if current == state then
+				if current == state and not resultsShown then
 					strip.setOpen(standings ~= nil)
 				end
 			end)
@@ -497,12 +506,25 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			strip.setOpen(false)
 		end
 
+		-- The end of a meet with others is its own card, and nothing else shows until it is closed.
+		local pieces = if state.phase == "Done" then earnedPieces(state.note) else {}
+		if state.phase ~= "Done" then
+			resultsShown = false
+			MeetResultsCard.newMeet()
+		else
+			resultsShown = state.total ~= nil and string.find(pieces[1] or "", "PLACE") ~= nil
+			if resultsShown then
+				MeetResultsCard.offer(tonumber(string.match(pieces[1], "^%d+")), state.total, pieces)
+			end
+		end
+
 		-- What may be on the screen now.
 		local liftName = string.upper(state.lift or "")
 		local function reveal(on: boolean)
-			action.Visible = on
+			action.Visible = on and not resultsShown
 			-- (a phone has no room for the strip beside the chooser: it covered the lifter's head)
-			strip.holder.Visible = on and not (touch and state.phase == "Choose")
+			-- (nor does anything stand beside a finished meet's card)
+			strip.holder.Visible = on and not (touch and state.phase == "Choose") and not resultsShown
 			showLeave(on)
 		end
 		if fresh then
@@ -545,7 +567,6 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 		local gains = state.phase == "Result"
 		-- The Local meet starts the lift by itself once the lifter is set up (`autoLift`, user 2026-11-01): no LIFT.
 		local pressLift = state.phase == "Ready" and not state.autoLift
-		local pieces = if state.phase == "Done" then earnedPieces(state.note) else {}
 		local listing = #pieces > 2
 		cardHeight = if gains then CARD_GAINS elseif pressLift then CARD_LIFT
 			elseif listing then UNDER_Y + math.ceil(#pieces / 2) * EARNED_H + 14 else CARD_SHORT

@@ -313,6 +313,7 @@ CoachVoiceConfig.Lines = {
 		DR51 = { id = "rbxassetid://72174644855254", text = "Twenty five meet meals and twenty five steaks, all on me! Eat a meet meal now, then go lift in your first meet! Save the steaks for when you train!", seconds = 8.86 },
 		DR52 = { id = "rbxassetid://84407018747839", text = "You see that? Your Competition Number just went up!", seconds = 3.2 },
 		DR53 = { id = "rbxassetid://88028884327032", text = "Hey, champ! I see you've got a lot of coins! Why don't you go to the SBD shop and buy some more gear?", seconds = 6.14 },
+		DR54 = { id = "rbxassetid://87011737204807", text = "You missed a lift? Keep competing, and your technique goes up with every good lift! You can train it at a gym rack, too!", seconds = 7.18 },
 	},
 } :: { [string]: { [string]: Line } }
 

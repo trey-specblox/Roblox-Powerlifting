@@ -607,7 +607,34 @@ function PlayerDataService.setTutorialStep(player: Player, step: number, done: b
 	return PlayerDataService.update(player, function(data)
 		local was = (data :: any).tutorial
 		local best = if typeof(was) == "table" and typeof(was.best) == "number" then was.best else 1
-		;(data :: any).tutorial = { step = step, done = done, best = math.max(best, step) }
+		local tutorial = if typeof(was) == "table" then was else { meets = 0, missed = false, tips = {} }
+		tutorial.step, tutorial.done, tutorial.best = step, done, math.max(best, step)
+		;(data :: any).tutorial = tutorial
+	end)
+end
+
+-- What the coach brings up while they play (TutorialConfig.Tips): the save's own table to read, never to write.
+function PlayerDataService.getTutorial(player: Player): any?
+	local data = activeData(player, "getTutorial")
+	local tutorial = data and (data :: any).tutorial
+	return if typeof(tutorial) == "table" and typeof(tutorial.tips) == "table" then tutorial else nil
+end
+-- `change` gets the tutorial's table and the tip's own ({ told, at, done, paid }); SERVER-ONLY: TutorialService decides.
+function PlayerDataService.changeTip(player: Player, id: string, change: (tutorial: any, tip: any) -> ()): boolean
+	return PlayerDataService.update(player, function(data)
+		local tutorial = (data :: any).tutorial
+		if typeof(tutorial) ~= "table" then
+			return
+		end
+		if typeof(tutorial.tips) ~= "table" then
+			tutorial.tips = {}
+		end
+		local tip = tutorial.tips[id]
+		if typeof(tip) ~= "table" then
+			tip = { told = 0, at = 0, done = false, paid = false }
+			tutorial.tips[id] = tip
+		end
+		change(tutorial, tip)
 	end)
 end
 
@@ -695,7 +722,8 @@ function PlayerDataService.hasCrateItem(player: Player): boolean
 	return false
 end
 
--- What it waits for: `did` is called where a player really did it ("Crate" opened, "Meal" or "Steak" eaten, "Meet" finished), and
+-- What it waits for: `did` is called where a player really did it ("Crate" opened, "Meal" or "Steak" eaten, "Meet" finished, "Miss" a
+-- lift in one), and
 -- TutorialService hears it.
 local didCallback: ((player: Player, what: string) -> ())? = nil
 function PlayerDataService.onDid(callback: (player: Player, what: string) -> ())

@@ -104,13 +104,13 @@ local function hangPictures(parent: Instance, hall0: CFrame)
 	end
 end
 
-local function move(player: Player, to: CFrame)
+local function move(player: Player, to: CFrame, name: string)
 	local now = os.clock()
 	if now - (lastMove[player] or -math.huge) < MIN_SECONDS_BETWEEN_MOVES then
 		return
 	end
 	lastMove[player] = now
-	SafeArrival.move(player, to)
+	SafeArrival.move(player, to, name)
 end
 
 local function prompt(parent: Instance, action: string, onTriggered: (Player) -> ())
@@ -400,13 +400,13 @@ function KitchenBuilding.start()
 	outsideSpot = outsideAt
 	local enter = point(outside, "KitchenDoor", enterAt)
 	prompt(enter, "Enter", function(player)
-		move(player, (arrive :: Part).CFrame)
+		move(player, (arrive :: Part).CFrame, "W CHEWS")
 	end)
 
 	-- The hall's EXIT door: back outside the house.
 	local exit = point(hallFolder, "KitchenExit", hall0 * KitchenConfig.ExitSpot)
 	prompt(exit, "Leave", function(player)
-		move(player, outsideAt)
+		move(player, outsideAt, "THE SQUARE")
 	end)
 
 	Players.PlayerRemoving:Connect(function(player)

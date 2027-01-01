@@ -31,6 +31,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GainRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("GainRemotes"))
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
+local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
 
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local C = UIStyle.Colours
@@ -337,6 +338,11 @@ function GainDisplay.start()
 
 	remote.OnClientEvent:Connect(function(news: any)
 		if typeof(news) ~= "table" or typeof(news.source) ~= "string" or typeof(news.gains) ~= "table" then
+			return
+		end
+		-- (a meet's gains stand on its own card, client Meet/MeetResultsCard: here they were the same list a second time, a friend's
+		-- phone picture 2027-01-01. The coach's quest it finished is on that card too.)
+		if news.source == "Meet" or (news.source == "Quest" and player:GetAttribute(LocalMeetConfig.HallAttribute) ~= nil) then
 			return
 		end
 		local training = news.source == "Training"

@@ -20,6 +20,9 @@
 		                                 uses it (user 2027-01-01: "he fell through the map after a meet"): let go and moved at the
 		                                 same moment, a slow game still sent where its body was a moment before, and a Mock Meet's
 		                                 room had just been taken away there; or it fell before the gym's floor had come.
+		SafeArrival.depart(player, name) before any of these when it is far: their screen closes a curtain with that name on it (client
+		                                 World/TripCurtain). Yields a moment. `put` ends it, and depart(player, nil) when nothing came of it.
+		SafeArrival.fetch(player, position, seconds, name)   both for a trip: the curtain, and their game fetches the place. Yields.
 		SafeArrival.cancel(player)       somebody else holds or moves the body from here on.
 
 	WHOEVER FALLS OUT OF THE WORLD all the same, in a meet too, is back where they last stood within half a second (the net below).
@@ -43,6 +46,7 @@ local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 local SafeArrival = {}
 
 local STREAM_SECONDS = 6
+local CURTAIN_SECONDS, TRIP_SECONDS = 0.25, 12
 local FLOOR_UP, FLOOR_DOWN = 3, 20
 local ROOM_STUDS = 4.5 -- between two who arrive at one place
 local CHECK_SECONDS, CHECKS = 2, 2
@@ -60,6 +64,8 @@ local NET_SECONDS, FALLING, AGAIN_SECONDS = 0.5, -25, 15
 local moving: { [Player]: boolean } = {}
 local landing: { [Player]: { root: BasePart, id: number } } = {}
 local landingId = 0
+local trips: { [Player]: number } = {}
+local tripId = 0
 -- Where each player last stood on a floor (the net puts them back there).
 local stood: { [Player]: CFrame } = {}
 local toLobby: ((player: Player) -> ())? = nil
@@ -134,6 +140,37 @@ function SafeArrival.cancel(player: Player)
 	player:SetAttribute(SafeArrivalConfig.Attribute, nil)
 end
 
+-- The curtain on the player's own screen closes (`name`: where to), or opens again (nil).
+function SafeArrival.depart(player: Player, name: string?)
+	player:SetAttribute(SafeArrivalConfig.Trip, name)
+	if name == nil then
+		return
+	end
+	tripId += 1
+	local id = tripId
+	trips[player] = id
+	task.delay(TRIP_SECONDS, function()
+		if trips[player] == id then
+			player:SetAttribute(SafeArrivalConfig.Trip, nil)
+		end
+	end)
+	task.wait(CURTAIN_SECONDS)
+end
+
+-- The curtain closes and their game fetches the place. Whoever calls this moves the body at once after it, or not at all.
+function SafeArrival.fetch(player: Player, position: Vector3, seconds: number, name: string)
+	SafeArrival.depart(player, name)
+	local id = trips[player]
+	pcall(function()
+		player:RequestStreamAroundAsync(position, seconds)
+	end)
+	task.delay(0.5, function()
+		if trips[player] == id then
+			player:SetAttribute(SafeArrivalConfig.Trip, nil) -- (nothing came of it)
+		end
+	end)
+end
+
 -- Whether `player` only stands still because they have just landed: they may travel on (from a meet hall the way to the next
 -- place leads over the place they came in from; they were refused there as "held", play test 2027-01-01).
 function SafeArrival.holding(player: Player): boolean
@@ -166,6 +203,7 @@ function SafeArrival.put(player: Player, character: Model, spot: CFrame)
 	if hit == nil then
 		warn(string.format("[SafeArrival] no floor at %s for %s: to the lobby instead", tostring(free.Position), player.Name))
 		root.Anchored = false
+		SafeArrival.depart(player, nil)
 		if toLobby then
 			task.spawn(toLobby, player)
 			return
@@ -185,22 +223,23 @@ function SafeArrival.put(player: Player, character: Model, spot: CFrame)
 	local id = landingId
 	landing[player] = { root = root, id = id }
 	player:SetAttribute(SafeArrivalConfig.Attribute, at)
+	player:SetAttribute(SafeArrivalConfig.Trip, nil)
 	task.delay(LAND_SECONDS, letGo, player, id)
 end
 
 -- `spot`: a point a little over the floor there, and the way to face.
-function SafeArrival.move(player: Player, spot: CFrame): boolean
+-- `name`: the place, for the curtain on their screen.
+function SafeArrival.move(player: Player, spot: CFrame, name: string?): boolean
 	local character = bodyOf(player)
 	if character == nil or moving[player] then
 		return false
 	end
 	moving[player] = true
-	pcall(function()
-		player:RequestStreamAroundAsync(spot.Position, STREAM_SECONDS)
-	end)
+	SafeArrival.fetch(player, spot.Position, STREAM_SECONDS, name or "")
 	moving[player] = nil
 	local now, root, humanoid = bodyOf(player)
 	if player.Parent == nil or now ~= character or root == nil or humanoid == nil then
+		SafeArrival.depart(player, nil)
 		return false
 	end
 	if humanoid.SeatPart or humanoid.Sit then
@@ -277,7 +316,7 @@ function SafeArrival.start(lobby: (player: Player) -> ())
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		stood[player], caughtAt[player], landing[player] = nil, nil, nil
+		stood[player], caughtAt[player], landing[player], trips[player] = nil, nil, nil, nil
 	end)
 	local wrong: { [Player]: number } = {}
 	local pausedSince: { [Player]: number } = {}

@@ -52,7 +52,7 @@ local lastSeen: { [Player]: string } = {} -- the last states sent, to notice wha
 -- Which of their jobs a person offers a player today. A new player's from Riley is always the key cards: a walk across the gym,
 -- done in a minute.
 local function offerTo(player: Player, personId: string, now: number): number
-	if personId == "FrontDesk" and player:GetAttribute(TutorialConfig.StepAttribute) ~= nil then
+	if personId == "FrontDesk" and TutorialConfig.lists(player:GetAttribute(TutorialConfig.TipsAttribute), "Quest") then
 		return 1
 	end
 	local data = PlayerDataService.getData(player)

@@ -781,9 +781,7 @@ local function finish(player: Player, sendBack: boolean)
 	end
 	if sendBack and body and body.character == visit.character and body.humanoid.Health > 0 then
 		local position = visit.returnTo.Position
-		pcall(function()
-			player:RequestStreamAroundAsync(position, STREAM_TIMEOUT_SECONDS)
-		end)
+		require(script.Parent.Parent.World.SafeArrival).fetch(player, position, STREAM_TIMEOUT_SECONDS, "THE GYM")
 		-- The player may have left or died while the gym streamed back in.
 		if player.Parent and body.character.Parent and body.humanoid.Health > 0 then
 			require(script.Parent.Parent.World.SafeArrival).put(player, body.character, visit.returnTo)
@@ -834,9 +832,7 @@ local function enterRoom(player: Player, body: Body, suitTest: SuitTest?, coachT
 	local returnTo = body.root.CFrame
 
 	local arrival = room.arrival * CFrame.new(0, standingHeight(body), 0)
-	pcall(function()
-		player:RequestStreamAroundAsync(arrival.Position, STREAM_TIMEOUT_SECONDS)
-	end)
+	require(script.Parent.Parent.World.SafeArrival).fetch(player, arrival.Position, STREAM_TIMEOUT_SECONDS, if coachTrial then "COACH'S TRIAL" elseif suitTest then "COACH'S TEST" else "MOCK MEET")
 	entering[player] = nil
 
 	-- Anything could have happened while the room streamed in: check again before moving them.

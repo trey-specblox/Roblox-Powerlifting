@@ -4958,6 +4958,19 @@
    "ids": {
     "audio": "rbxassetid://88028884327032"
    }
+  },
+  "CoachOwner_DR54": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR54",
+   "text": "You missed a lift? Keep competing, and your technique goes up with every good lift! You can train it at a gym rack, too!",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR54.wav",
+   "seconds": 7.18,
+   "generation": "nOzyP3sghuDJNSvVDIUf",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://87011737204807"
+   }
   }
  }
 }
