@@ -142,8 +142,8 @@ def main():
                 lift_by[(lift, key)] = max(1.0, LOUD_RMS / (takes[(lift, key)][1] * gains[lift]))
     # Round 8 (2026-12-26: DR17 the dream's change into the Golden King; DR18 on: the first day's lessons, "Hyped and friendly",
     # as far as they are made: ElevenLabs ran out of credits after the first). Round 9 (2026-12-27: DR41 on: bodyweight, burnt
-    # out for the day, the gold ??? card). Round 10 (2026-12-28: DR47 on: meet meals and steaks, the chef; DR18 and DR43 again).
-    for turn in ("v8", "v9", "v10"):
+    # out for the day, the gold ??? card). Round 10 (2026-12-28: DR47 on: meet meals and steaks, the chef; DR18 and DR43 again). Round 11 (2027-01-01: DR53, a lot of coins).
+    for turn in ("v8", "v9", "v10", "v11"):
         generations = {lift: dict(gens) for lift, gens in generations.items()}
         for lift, gens in lines.get(f"generations_{turn}", {}).items():
             for key, gen in gens.items():

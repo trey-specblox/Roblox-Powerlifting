@@ -24,6 +24,11 @@ CoinConfig.Name = "COINS"
 ]]
 CoinConfig.Scale = 10
 
+-- The first time a player has this many coins the Gym Owner sends them to the Shop, once ever (user 2027-01-01: "do it when a
+-- player first has like maybe 20k"; client UI/GearHint). `Attribute`: set on the player by ShopService when it is time.
+-- `Seconds`: no other once-ever note comes up this long after it.
+CoinConfig.GearHint = { Coins = 20000, Attribute = "GearHint", Seconds = 12 }
+
 --[[
 	Safety limits (not balance): the most one add or spend may move, and the
 	most a wallet may hold. A legitimate payout or price is far below both; a

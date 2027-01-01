@@ -4,7 +4,7 @@
 	Client / World
 
 	THE GAME'S MUSIC (user 2026-12-26: "we definitely need more music"): one song for where the player is (MusicConfig.Places: the
-	gym, the plaza, W Chews, the meets), on their own speakers only. Walking from one place to another fades one into the other;
+	gym, the plaza, W Chews, the meets, State, Nationals), on their own speakers only. Walking from one place to another fades one into the other;
 	everywhere the songs take turns, and a place goes on with its next one when they come back. It steps back while somebody talks to the player and on their turn at a meet, and goes quiet
 	for cutscenes, a set's own theme, the treadmill's music game and the opening dream. Never a hard stop.
 
@@ -25,6 +25,7 @@ local LocalMeetConfig = require(Config:WaitForChild("LocalMeetConfig"))
 local LocalRoomConfig = require(Config:WaitForChild("LocalRoomConfig"))
 local MusicConfig = require(Config:WaitForChild("MusicConfig"))
 local NationalsConfig = require(Config:WaitForChild("NationalsConfig"))
+local StateArenaConfig = require(Config:WaitForChild("StateArenaConfig"))
 local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 
 local ClientFolder = script.Parent.Parent
@@ -53,11 +54,16 @@ local function placeOf(player: Player, root: BasePart): string
 	if wokenUp(player) then
 		return "Plaza"
 	end
+	local at = root.Position
+	if (at - StateArenaConfig.Origin).Magnitude < MusicConfig.BigHallStuds then
+		return "State"
+	elseif (at - NationalsConfig.HallOrigin).Magnitude < MusicConfig.BigHallStuds then
+		return "Nationals"
+	end
 	if player:GetAttribute(LocalMeetConfig.HallAttribute) ~= nil or player:GetAttribute(LocalRoomConfig.InRoomAttribute)
 		or player:GetAttribute(NationalsConfig.InHallAttribute) or player:GetAttribute(LocalMeetConfig.VenueAttribute) then
 		return "Meet"
 	end
-	local at = root.Position
 	if (at - KitchenConfig.HallOrigin.Position).Magnitude < MusicConfig.WChewsStuds then
 		return "WChews"
 	end
@@ -202,7 +208,7 @@ function MusicPlayer.start()
 			if root then
 				local now = placeOf(player, root)
 				local songs = MusicConfig.Places[now]
-				shareGoal = if off then 0 else shareNow(player) * (if now == "Meet" then MusicConfig.Shares.Meet else 1)
+				shareGoal = if off then 0 else shareNow(player) * (if now == "Meet" or now == "State" or now == "Nationals" then MusicConfig.Shares.Meet else 1)
 				if now ~= place then
 					place = now
 					-- (any song the first time, then the one after the last one heard here)

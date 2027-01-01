@@ -1039,6 +1039,12 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 	local stateTop3 = official and current.rewards and current.level == "State" and totalKg ~= nil and place ~= nil
 		and place <= MeetLevelConfig.Nationals.TopPlaces
 	local nationalsCounts = stateTop3 and (place :: number) <= MeetLevelConfig.nationalsPlaces(fieldSize)
+	-- State with computer lifters only (user 2027-01-01): WINNING the whole field is one placing, 2nd and 3rd are none.
+	local aloneAtState = official and current.solo and current.level == "State" and totalKg ~= nil
+	if aloneAtState then
+		local whole = current.places[lifter.key]
+		nationalsCounts = whole ~= nil and whole.place == 1
+	end
 	local nationalsOutcome: ProfileOperations.NationalsOutcome? = nil
 	local nationals: ProfileOperations.NationalsView? = nil
 	local ladderOutcome: ProfileOperations.LadderOutcome? = nil
@@ -1138,12 +1144,12 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 				-- Its number comes from the game-wide counter just after this save (ChampionBadges.numberPending).
 				badgeOutcome = ProfileOperations.addStateChampionBadge(data, championSeason, 0)
 			end
-			if nationalsCounts then
-				nationalsOutcome, nationals = ProfileOperations.addNationalsPlacing(data, lifter.classLabel, nowUnix)
-			end
 			if earnsWorlds then
 				worldsOutcome = ProfileOperations.addWorldsSpot(data, lifter.classLabel, nowUnix)
 			end
+		end
+		if nationalsCounts then
+			nationalsOutcome, nationals = ProfileOperations.addNationalsPlacing(data, lifter.classLabel, nowUnix)
 		end
 		if ladderPoints > 0 then
 			ladderOutcome, ladder = ProfileOperations.addLadderPoints(data, lifter.classLabel, ladderPoints, nowUnix)
@@ -1253,6 +1259,8 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		table.insert(lines, string.format("You already hold a Nationals spot (%s)", lifter.classLabel))
 	elseif nationalsOutcome == "Rejected" then
 		warn(string.format("[LocalMeetService] %s's Nationals placing was not saved", player.Name))
+	elseif aloneAtState and not nationalsCounts then
+		table.insert(lines, "Against computer lifters only, 1st place counts toward Nationals")
 	elseif stateTop3 and not nationalsCounts and place then
 		-- A top-3 place in a small field: say what it takes.
 		local needs = MeetLevelConfig.nationalsFieldFor(place)
@@ -2401,7 +2409,7 @@ local function runComputerEmotes(current: Meet, lifter: Lifter)
 		return figure ~= nil and figure.Parent ~= nil and current.hall.meet == current and stillLifting(lifter)
 			and (lifter.onPodium == true or not current.final)
 			and not lifter.walking and not lifter.outOnPlatform and lifter.liftAnim == nil and lifter.chalkTrack == nil
-			and lifter.seat == nil and not ComputerLifters.isWalking(figure) and not CelebrationService.isPlaying(figure)
+			and (lifter.seat == nil or lifter.onPodium == true) and not ComputerLifters.isWalking(figure) and not CelebrationService.isPlaying(figure)
 	end
 	-- When emote `id` may START: on the podium, or in a wait while the others finish that lasts the whole emote. (Not the
 	-- weigh-in: 6 s, straight into round 1's chalking.)
@@ -3736,7 +3744,9 @@ local function runRound(current: Meet, lift: string, attemptNumber: number, grou
 			end
 			return back
 		end
-		local resultSeconds = if current.solo then LocalMeetConfig.SoloResultSeconds else LocalMeetConfig.ResultSeconds
+		-- (a player's own lift at State keeps its full moment; the computer lifters' results are quick)
+		local resultSeconds = if current.solo and not (current.hall.state and lifting[1] and lifting[1].player)
+			then LocalMeetConfig.SoloResultSeconds else LocalMeetConfig.ResultSeconds
 		if LocalMeetConfig.Quick.Levels[current.level] then
 			-- (alone and in a hurry: the moment the last computer lifter is judged)
 			waitUntil(resultSeconds, allBack)
@@ -4749,7 +4759,7 @@ local function finishMeet(current: Meet)
 	LocalMeetVenue.showAwards(v, true)
 	for _, lifter in ipairs(current.lifters) do
 		local player = lifter.player
-		if current.film and not lifter.withdrawn then
+		if player == nil and lifter.seat and not lifter.withdrawn then
 			offSeat(lifter)
 		end
 		if current.hall.state and player and not lifter.withdrawn then
@@ -5157,8 +5167,10 @@ local function runMeet(current: Meet)
 		elseif plan then
 			lifter.body = plan.body or ComputerLifters.spawnBody(plan, lifter.platform.waitSpot, cpuRandom)
 			lifter.entranceId = plan.entrance
-			if current.film and lifter.seat then
-				ComputerLifters.hideName(lifter.body)
+			if lifter.seat then
+				if current.film then
+					ComputerLifters.hideName(lifter.body)
+				end
 				sitLifter(lifter, false)
 			end
 			-- Its emotes now and then while it waits (§37.2).
@@ -5320,6 +5332,13 @@ local function runMeet(current: Meet)
 						for _, lifter in ipairs(group) do
 							left = left or stillLifting(lifter)
 						end
+						-- (the players have all left: computer lifters never lift on their own, §37.2)
+						if left and not current.film then
+							left = false
+							for _, lifter in ipairs(activeLifters(current)) do
+								left = left or lifter.player ~= nil
+							end
+						end
 						local film = current.film
 						if film and ((film.lift and film.lift ~= lift) or (film.only and film.star and not table.find(group, film.star))) then
 							left = false
@@ -5471,6 +5490,12 @@ function Once.realLifter(hall: Hall, player: Player, weigh: any, lifts: { [strin
 	}
 end
 
+-- How many computer lifters a State meet with `real` players gets (user 2027-01-01): they only fill the empty places of a
+-- small meet, never Nationals.
+function Once.stateFill(hall: Hall, real: number): number
+	return if hall.state and not hall.nationals then math.max(0, StateArenaConfig.FillToLifters - real) else 0
+end
+
 -- At a hall's timetable start: holds its meet if enough signed-up lifters are ready.
 local function tryStartMeet(hall: Hall)
 	local v = hall.venue
@@ -5519,6 +5544,10 @@ local function tryStartMeet(hall: Hall)
 		end
 		stateRacks = math.clamp(math.ceil(lifting / StateArenaConfig.LiftersPerRack), 1, StateArenaConfig.MaxRacks)
 		statePerRack = math.ceil(lifting / stateRacks)
+		-- Few real lifters: they share the first rack, and each computer lifter gets one of their own (filled in below).
+		if Once.stateFill(hall, lifting) > 0 then
+			stateRacks, statePerRack = 1 + Once.stateFill(hall, lifting), lifting
+		end
 		-- (STUDIO TEST ONLY: the workspace attribute "StudioStateSeats" builds each rack's benches for at least that many
 		-- lifters, to look at a full rack's two rows with one lifter.)
 		local benchSeats = statePerRack
@@ -5561,14 +5590,15 @@ local function tryStartMeet(hall: Hall)
 			lifts[lift] = { history = {}, passed = 0 }
 		end
 		local index = #current.lifters + 1
-		-- At State, dealt round the racks in sign-up order.
-		local platformIndex = if hall.state then (index - 1) % stateRacks + 1 else index
+		-- At State, dealt round the racks in sign-up order (all on the first when computer lifters have the others).
+		local rackCount = if Once.stateFill(hall, #ready) > 0 then 1 else stateRacks
+		local platformIndex = if hall.state then (index - 1) % rackCount + 1 else index
 		local platform = v.platforms[platformIndex]
 		local seats = platform.seats
 		local seat = if seats then seats[(if index == 1 and RunService:IsStudio()
 			and typeof(Workspace:GetAttribute("StudioStateSeatIndex")) == "number"
 			then Workspace:GetAttribute("StudioStateSeatIndex") :: number
-			else (index - 1) // math.max(stateRacks, 1) + 1)] else nil
+			else (index - 1) // math.max(rackCount, 1) + 1)] else nil
 		local lifter = Once.realLifter(hall, player, weigh, lifts, platform, seat, index)
 		table.insert(current.lifters, lifter)
 		current.byPlayer[player] = lifter
@@ -5588,9 +5618,10 @@ local function tryStartMeet(hall: Hall)
 	-- workspace attribute "ForceSoloMeet" tests the reduced ones alone.
 	local realCount = #current.lifters
 	local forceSolo = RunService:IsStudio() and Workspace:GetAttribute("ForceSoloMeet") == true
-	-- (State is real players only, so it always pays in full.)
+	-- (A State meet with one real player is paid like any other
+	-- meet against computer lifters only, and only winning it counts toward Nationals: saveLifter.)
 	current.first = hall.firstMeet
-	current.rewards = hall.state or (realCount >= rewardMinimumLifters() and not forceSolo and not current.first)
+	current.rewards = realCount >= rewardMinimumLifters() and not forceSolo and not current.first
 	current.solo = not current.rewards
 	-- Computer lifters fill the empty spots (§37.2).
 	local fillTo = math.min(LocalMeetConfig.FillToLifters, LocalMeetConfig.MaxLifters, #v.platforms)
@@ -5601,7 +5632,11 @@ local function tryStartMeet(hall: Hall)
 	if testRivals > 0 then
 		fillTo = realCount + testRivals
 	end
-	if (realCount < fillTo and not hall.state and not current.first) or testRivals > 0 then
+	local stateFill = if testRivals > 0 then 0 else Once.stateFill(hall, realCount)
+	if stateFill > 0 then
+		fillTo = realCount + stateFill
+	end
+	if (realCount < fillTo and not hall.state and not current.first) or testRivals > 0 or stateFill > 0 then
 		local templates: { ComputerLifters.Template } = {}
 		for _, real in ipairs(current.lifters) do
 			table.insert(templates, { classLabel = real.classLabel, bodyweightKg = real.bodyweightKg,
@@ -5613,6 +5648,9 @@ local function tryStartMeet(hall: Hall)
 				lifts[lift] = { history = {}, passed = 0 }
 			end
 			local index = #current.lifters + 1
+			-- (at State each has a rack of their own: all lift at the same time as the players' rack, and nobody waits for them)
+			local platform = v.platforms[if testRivals > 0 then 1 elseif stateFill > 0 then 1 + cpuIndex else index]
+			local onRack = if stateFill > 0 then 1 else index
 			table.insert(current.lifters, {
 				hall = hall,
 				player = nil,
@@ -5622,7 +5660,8 @@ local function tryStartMeet(hall: Hall)
 				cpu = plan,
 				body = nil,
 				name = plan.name,
-				platform = v.platforms[if testRivals > 0 then 1 else index],
+				platform = platform,
+				seat = if hall.state and platform.seats then platform.seats[onRack] else nil,
 				order = index,
 				bodyweightKg = plan.bodyweightKg,
 				classLabel = plan.classLabel,

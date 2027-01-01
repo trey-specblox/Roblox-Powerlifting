@@ -21,6 +21,7 @@ local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local CelebrationConfig = require(Config:WaitForChild("CelebrationConfig"))
 local SetThemeConfig = require(Config:WaitForChild("SetThemeConfig"))
 local PlayerSettings = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("PlayerSettings"))
+local SoundZones = require(script.Parent:WaitForChild("SoundZones"))
 
 local SetTheme = {}
 
@@ -34,7 +35,7 @@ local IN_GYM = "SetThemeInGym"
 -- (server PurchaseShow: the scene of something they just bought)
 local BOUGHT = "ShowKind"
 
-type Playing = { keepUntil: number, reach: number, root: BasePart, fade: number, ending: boolean? }
+type Playing = { keepUntil: number, reach: number, root: BasePart, fade: number, ending: boolean?, sounding: boolean? }
 local playing: { [Model]: Playing } = {}
 
 local function run(figure: Model, root: BasePart, mine: Playing, theme: SetThemeConfig.Theme, startedAt: number)
@@ -65,6 +66,7 @@ local function run(figure: Model, root: BasePart, mine: Playing, theme: SetTheme
 		return
 	end
 	sound:Play()
+	mine.sounding = true
 	sound.TimePosition = SetThemeConfig.at(theme, Workspace:GetServerTimeNow() - startedAt)
 	local own = figure == Players.LocalPlayer.Character
 	local loud = SetThemeConfig.Volume * (if inGym then (if own then SetThemeConfig.InGymShare else SetThemeConfig.InGymOthersShare)
@@ -148,14 +150,16 @@ function SetTheme.load()
 end
 
 -- Whether a set's theme is playing that this player hears: the game's own music makes room for it. (Until 2026-12-28 anybody's
--- theme anywhere took everybody's music away.)
+-- theme anywhere took everybody's music away. Until 2027-01-01 so did one at another platform, which their sound zone keeps
+-- silent: nothing was left but the crowd. And one still loading.)
 function SetTheme.isPlaying(): boolean
 	if PlayerSettings.isOff("SetSongs") then
 		return false -- (they turned these off: the game's own music plays on)
 	end
 	local camera = Workspace.CurrentCamera
-	for _, now in pairs(playing) do
-		if camera == nil or (now.root.Position - camera.CFrame.Position).Magnitude < now.reach * 0.6 then
+	for figure, now in pairs(playing) do
+		if now.sounding and SoundZones.hearsFigure(figure, now.root)
+			and (camera == nil or (now.root.Position - camera.CFrame.Position).Magnitude < now.reach * 0.6) then
 			return true
 		end
 	end

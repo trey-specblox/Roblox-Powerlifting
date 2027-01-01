@@ -394,7 +394,7 @@ local ROAD: Page = {
 		},
 		{
 			name = "STEP 4: TOP 3 AT STATE",
-			text = "State is real players only. Finish near the top there enough times in one class and you have earned your spot at Nationals.",
+			text = "State is the big one. Finish near the top there enough times in one class and you have earned your spot at Nationals.",
 			facts = {
 				fact("YOU NEED", string.format("%d top %d finishes", MeetLevelConfig.Nationals.PlacingsTarget, MeetLevelConfig.Nationals.TopPlaces)),
 				fact("STATE MEET EVERY", string.format("%d minutes", StateArenaConfig.CycleSeconds // 60)),
@@ -495,7 +495,7 @@ local MEETS: Page = {
 		},
 		{
 			name = "STATE MEET",
-			text = "The big meet in your server, for lifters with enough State points. Real players only. Stand in the zone on the arena floor to sign up. The winner gets a trophy and a numbered badge.",
+			text = "The big meet in your server, for lifters with enough State points. Computer lifters fill the empty places. Stand in the zone on the arena floor to sign up. The winner gets a trophy and a numbered badge.",
 			facts = {
 				fact("EVERY", string.format("%d minutes", StateArenaConfig.CycleSeconds // 60)),
 				fact("LIFTERS", string.format("%d to %d", StateArenaConfig.MinimumLifters,
@@ -520,7 +520,7 @@ local MEETS: Page = {
 		},
 		{
 			name = "SMALL STATE MEETS",
-			text = "At State, only the top half of the lifters can earn a finish for Nationals, and never more than three. Bring friends: with more lifters, 2nd and 3rd count too.",
+			text = "At State, only the top half of the lifters can earn a finish for Nationals, and never more than three. Bring friends: with more lifters, 2nd and 3rd count too. Against computer lifters only, you have to win.",
 			facts = {
 				fact("2ND COUNTS WITH", string.format("%d lifters or more", MeetLevelConfig.nationalsFieldFor(2))),
 				fact("3RD COUNTS WITH", string.format("%d lifters or more", MeetLevelConfig.nationalsFieldFor(3))),

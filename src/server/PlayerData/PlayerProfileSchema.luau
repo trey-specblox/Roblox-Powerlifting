@@ -76,9 +76,10 @@ local PlayerProfileSchema = {}
 	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`); version 51: the settings page's
 	switches (`settings.off`); version 52: luck spins and quest resets bought with Robux and not used yet (`purchases.spins`,
 	`purchases.questResets`); version 53: the furthest step of the first day ever reached (`tutorial.best`), so a replay pays no
-	gift a second time); version 54: whether they were told, once ever, where a luck spin is used (`settings.spinTold`).
+	gift a second time); version 54: whether they were told, once ever, where a luck spin is used (`settings.spinTold`);
+	version 55: whether the coach sent them to the Shop, once ever, when they first had a lot of coins (`settings.gearTold`).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 54
+PlayerProfileSchema.CURRENT_VERSION = 55
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -790,7 +791,8 @@ export type ProfileData = {
 	-- `burntOutTold`: the coach has told them, once ever, what the day's training limit is (TutorialConfig.Lessons.BurntOut).
 	-- `off` (version 51): the settings page's switches they turned off, id -> true (SettingsConfig).
 	-- `spinTold` (version 54): they know where a luck spin is used (told at their first one, or they had spun before).
-	settings: { musicOff: boolean, burntOutTold: boolean, spinTold: boolean, off: { [string]: boolean } },
+	-- `gearTold` (version 55): the coach sent them to the Shop when they first had a lot of coins (CoinConfig.GearHint).
+	settings: { musicOff: boolean, burntOutTold: boolean, spinTold: boolean, gearTold: boolean, off: { [string]: boolean } },
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -1008,7 +1010,7 @@ local template: ProfileData = {
 	spinPity = {},
 	tutorial = { step = 1, done = false, best = 1 },
 	meetTechnique = { dayKey = "", raw = 0 },
-	settings = { musicOff = false, burntOutTold = false, spinTold = false, off = {} },
+	settings = { musicOff = false, burntOutTold = false, spinTold = false, gearTold = false, off = {} },
 
 	meta = {
 		--[[
@@ -2930,6 +2932,20 @@ migrations[53] = function(data: ProfileData)
 	end
 	if typeof(settings.spinTold) ~= "boolean" then
 		settings.spinTold = false
+	end
+end
+
+--[[
+	Version 54 -> 55: the coach's one word about a lot of coins (user 2027-01-01). Nobody has heard it yet.
+	REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[54] = function(data: ProfileData)
+	local settings = (data :: any).settings
+	if typeof(settings) ~= "table" then
+		return -- (the template's own, by Reconcile)
+	end
+	if typeof(settings.gearTold) ~= "boolean" then
+		settings.gearTold = false
 	end
 end
 

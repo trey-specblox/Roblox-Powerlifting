@@ -305,22 +305,9 @@ function BoostBar.start()
 	-- The first luck spin ever (LuckService says when).
 	local function firstSpin()
 		if player:GetAttribute(LuckConfig.FirstSpinAttribute) == true then
-			-- (never under a menu, a cutscene or the card of something bought: seen once ever, it must be seen. Nor during the
-			-- first day: its last gift holds luck spins, and the note lay across that gift, play test 2027-01-01; nor where the meets are: it called them away from their first one)
-			local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
-			local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
-			local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
-			local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
-			local LocalRoomConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalRoomConfig"))
-			local clear = 0
-			while clear < 3 do
-				local covered = MenuKeys.menuOpen() or MenuKeys.screenBusy() or MenuKeys.isOnTurn() or PurchaseCard.isOpen()
-					or RankMoment.showing() or RankMoment.heldBack() or player:GetAttribute(TutorialConfig.StepAttribute) ~= nil
-					or player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil or player:GetAttribute(LocalRoomConfig.InRoomAttribute) ~= nil
-				clear = if covered then 0 else clear + 1
-				task.wait(0.5)
-			end
+			-- (never under a menu or a cutscene, in the first day or where the meets are: CalmMoment)
 			local first = LuckConfig.FirstSpin
+			require(script.Parent:WaitForChild("CalmMoment")).wait(first.seconds + 2)
 			Announcer.withButton(string.format('<font color="#FACE24">%s</font> %s', first.lead, first.text), first.seconds, first.to, first.button)
 		end
 	end

@@ -656,6 +656,12 @@ function PlayerDataService.tellBurntOut(player: Player): boolean
 	end)
 end
 
+-- True once ever per player: they have CoinConfig.GearHint.Coins for the first time, and the coach now sends them to the Shop.
+function PlayerDataService.tellGearHint(player: Player): boolean
+	local data = activeData(player, "tellGearHint")
+	return data ~= nil and ProfileOperations.tellGearHint(data)
+end
+
 -- The first day's gifts (ProfileOperations.giveCrateItem / giveFoodItem): the item's id, or nil.
 function PlayerDataService.giveCrateItem(player: Player, crateId: string): string?
 	local data = activeData(player, "giveCrateItem")

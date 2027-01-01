@@ -3119,6 +3119,16 @@ function ProfileOperations.addLuckSpins(data: ProfileData, count: number, capped
 	return total
 end
 
+-- True once ever: they have a lot of coins for the first time and the coach has not sent them to the Shop yet.
+function ProfileOperations.tellGearHint(data: ProfileData): boolean
+	local settings, coins = (data :: any).settings, ProfileOperations.getCoins(data)
+	if typeof(settings) ~= "table" or settings.gearTold == true or coins == nil or coins < CoinConfig.GearHint.Coins then
+		return false
+	end
+	settings.gearTold = true
+	return true
+end
+
 -- True once ever: a luck spin waits for somebody who has never used the wheel and was never told where it is. Somebody who
 -- has spun (the daily free one counts) knows, and is marked without a word.
 function ProfileOperations.tellFirstSpin(data: ProfileData): boolean

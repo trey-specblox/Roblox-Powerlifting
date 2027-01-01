@@ -28,6 +28,11 @@ MusicConfig.Songs = {
 	PlazaSun = { id = "rbxassetid://115926293430082", seconds = 79.9 },
 	MeetStomp = { id = "rbxassetid://103509855695294", seconds = 76.5, volume = 1.7 },
 	MeetDrive = { id = "rbxassetid://118494718762823", seconds = 77.9, volume = 1.7 },
+	-- (2027-01-01: State's and Nationals' own)
+	StateBrass = { id = "rbxassetid://135073588585063", seconds = 161.85, volume = 1.7 },
+	StateRush = { id = "rbxassetid://119080446227980", seconds = 179.7, volume = 1.7 },
+	NationalsTitan = { id = "rbxassetid://138281495145210", seconds = 173.7, volume = 1.7 },
+	NationalsCrown = { id = "rbxassetid://89645145702708", seconds = 129.1, volume = 1.7 },
 } :: { [string]: Song }
 
 -- What plays where: a rotation (user 2026-12-26: "add more songs just so its not the same song playing over and over and we can
@@ -38,12 +43,18 @@ MusicConfig.Places = {
 	Plaza = { "PlazaFunk", "PlazaSun", "GymDusk" },
 	WChews = { "WChewsLofi", "GymLofi" },
 	Meet = { "MeetRock", "MeetStomp", "MeetDrive" },
+	-- (user 2027-01-01: "I don't think state and nations has their own area song")
+	State = { "StateBrass", "StateRush" },
+	Nationals = { "NationalsTitan", "NationalsCrown" },
 } :: { [string]: { string } }
 
 -- The gym's rooms, between these corners; anywhere else on the campus is the plaza.
 MusicConfig.GymLow, MusicConfig.GymHigh = Vector3.new(-125, -10, -36), Vector3.new(125, 60, 106)
 -- W Chews' hall: within so far of its middle.
 MusicConfig.WChewsStuds = 700
+
+-- State's stadium and the Nationals hall: within so far of their middles.
+MusicConfig.BigHallStuds = 1500
 
 -- Under the sounds and the voices, never over them; but never silence either: a meet has its music before, during and after
 -- every lift (user 2026-12-26: "why would it be just silence while the lifter lifts ... it cant just be a silence anytime").

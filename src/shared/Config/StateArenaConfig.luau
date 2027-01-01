@@ -61,8 +61,13 @@ StateArenaConfig.LiftersPerRack = 10
 -- The next meet is this long after the last one finished (user 2026-11-06), and when its sign-ups close before the start.
 StateArenaConfig.CycleSeconds = 20 * 60
 StateArenaConfig.SignUpClosesSeconds = 60
--- It needs this many qualified lifters; fewer, no meet and the list carries over. Never computer lifters (§37).
-StateArenaConfig.MinimumLifters = 2
+-- It needs this many qualified lifters. One is enough since 2027-01-01 (user: "I just don't have any players yea you can do
+-- the computer lifters for state"): computer lifters fill the empty places, real players always come first, and beating
+-- only computer lifters counts for less (GAME_DESIGN §37.2). Nationals never has them.
+StateArenaConfig.MinimumLifters = 1
+-- With fewer real lifters than this, computer lifters make up the number. Each has a rack of their own and lifts while the
+-- players do (sharing the players' rack they made somebody alone sit 40 s a round, Studio 2027-01-01).
+StateArenaConfig.FillToLifters = 4
 -- In Studio, to test alone, without waiting. A lifter in Studio need not be qualified, unless the workspace attribute
 -- StudioStateNeedsQualifying is on.
 StateArenaConfig.StudioCycleSeconds = 120

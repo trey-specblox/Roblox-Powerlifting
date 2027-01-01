@@ -34,6 +34,9 @@ local ShopConfig = require(ConfigFolder:WaitForChild("ShopConfig"))
 local StarterGymConfig = require(ConfigFolder:WaitForChild("StarterGymConfig"))
 local PlateDesignConfig = require(ConfigFolder:WaitForChild("PlateDesignConfig"))
 local GearStatsConfig = require(ConfigFolder:WaitForChild("GearStatsConfig"))
+local CoinConfig = require(ConfigFolder:WaitForChild("CoinConfig"))
+local LocalMeetConfig = require(ConfigFolder:WaitForChild("LocalMeetConfig"))
+local TutorialConfig = require(ConfigFolder:WaitForChild("TutorialConfig"))
 local EconomyFolder = Shared:WaitForChild("Economy")
 local ShopRemotes = require(EconomyFolder:WaitForChild("ShopRemotes"))
 local GearStats = require(EconomyFolder:WaitForChild("GearStats"))
@@ -43,11 +46,14 @@ local PlayerDataService = require(PlayerDataFolder:WaitForChild("PlayerDataServi
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local RoomProps = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("RoomProps"))
 local GameFunnels = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("GameFunnels"))
+local LiftAttemptService = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local StationVisuals = require(script.Parent.Parent:WaitForChild("Training"):WaitForChild("StationVisuals"))
 
 local ShopService = {}
 
 local MIN_SECONDS_BETWEEN_ASKS = 0.4
+-- Player attributes of somebody the coach doesn't send shopping now: the first day, a meet, the Mock Meet room.
+local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
 
 local started = false
 local lastAsked: { [Player]: number } = {}
@@ -267,6 +273,23 @@ function ShopService.start()
 		end
 		return openCrateItem(player, itemId)
 	end
+	-- Rich for the first time: the coach sends them here (CoinConfig.GearHint). Not in the first day, a meet or a lift: it waits
+	-- until they walk about (client UI/GearHint then waits for a free screen).
+	task.spawn(function()
+		while true do
+			task.wait(4)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local free = player:GetAttribute(CoinConfig.GearHint.Attribute) == nil and player.Character ~= nil
+					and not LiftAttemptService.isAttemptActive(player)
+				for _, name in ipairs(BUSY) do
+					free = free and player:GetAttribute(name) == nil
+				end
+				if free and PlayerDataService.tellGearHint(player) then
+					player:SetAttribute(CoinConfig.GearHint.Attribute, true)
+				end
+			end
+		end
+	end)
 	-- Studio only: the workspace attribute StudioStartingCoins gives every joining player that many coins, to test the
 	-- Shop without earning them. Studio saves nothing, and this never runs in a live game.
 	if RunService:IsStudio() then

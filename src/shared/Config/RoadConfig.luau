@@ -9,13 +9,12 @@
 	Why (user, 2027-01-01): "there is a deadspace when players are finished the tutorial ... they should want to do meets but dont
 	understand what they are working for".
 
-	Every number is read from the configs that rule the game (MeetLevelConfig, CoinConfig, StateArenaConfig): nothing is set here.
+	Every number is read from the configs that rule the game (MeetLevelConfig, CoinConfig): nothing is set here.
 ]]
 
 local CoinConfig = require(script.Parent:WaitForChild("CoinConfig"))
 local MeetLevelConfig = require(script.Parent:WaitForChild("MeetLevelConfig"))
 local MeetPickerConfig = require(script.Parent:WaitForChild("MeetPickerConfig"))
-local StateArenaConfig = require(script.Parent:WaitForChild("StateArenaConfig"))
 
 local RoadConfig = {}
 
@@ -54,7 +53,7 @@ RoadConfig.Words = {
 	-- The next step, by where they are.
 	NextLocal = string.format("NEXT: finish a Local meet for +%d State point. Win against other players for +%d.",
 		MeetLevelConfig.ladderPointsFor("Local", nil), MeetLevelConfig.ladderPointsFor("Local", 1)),
-	NextState = string.format("NEXT: lift at State. %%s It needs %d qualified lifters.", StateArenaConfig.MinimumLifters),
+	NextState = "NEXT: lift at State. %s Finish in the top 3, or win it if only computer lifters came.",
 	StateIn = "It starts in %s.",
 	StateNow = "One is on right now.",
 	NextNationals = "NEXT: you earned your spot! Join the Nationals queue.",

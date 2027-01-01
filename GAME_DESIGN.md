@@ -6197,7 +6197,7 @@ in their weight class and stay in it. This reopens the ladder points
 > CHAMPIONSHIP" until the State meet draws the live minigame there.
 
 > **Built (2026-11-06): the State meet itself.** Every 20 minutes at the arena, sign up at its desk or in the MEETS list (qualified
-> in your class, §36.3); it needs 2 lifters, at most 4 lift and the rest carry over, and there are never computer lifters.
+> in your class, §36.3); it needs 2 lifters, at most 4 lift and the rest carry over, and there are never computer lifters. (Replaced 2027-01-01 for State: computer lifters fill it, §66.)
 > **Each round (user 2026-11-06, choosing between two earlier decisions):** everyone sits on their bench and picks their weight there,
 > then the bar goes **strictly lightest first**, one lifter at a time. On their turn a lifter gets up, chalks up at their stand and walks
 > out, then walks back and sits down. So the choice is locked in before the turn, rather than made on the turn as first asked for
@@ -6318,7 +6318,7 @@ in their weight class and stay in it. This reopens the ladder points
 >   (the user's pick), so signing up from the MEETS list still works.
 > - **The timer restarts when a meet finishes** (20 minutes to the next), rather than running on a fixed clock. **[Claude's reading]**
 > - **One rack per 10 lifters signed up** (1-10: one rack, 11-20: two, and so on), **at most 4 racks, so 40 lifters [Claude's pick]**. Still at
->   least 2 lifters and never computer lifters. **The racks run at the same time**, each with its own order, lightest bar first, one lifter at
+>   least 2 lifters and never computer lifters (replaced 2027-01-01: 1 lifter is enough, computer lifters fill it, §66). **The racks run at the same time**, each with its own order, lightest bar first, one lifter at
 >   a time on that rack; everyone is ranked together (user's pick). A full rack takes about 37 minutes.
 > - **Waiting lifters are free:** after a lift they celebrate and walk to the bench and sit, but they can get up and roam, and practise at the
 >   warm-up racks. **When their turn comes they are brought back automatically**, so nobody loses an attempt by being away (user's pick).
@@ -6616,7 +6616,7 @@ way:
   grinding stats"). **State, Nationals, Worlds and Sheffield are real players
   only, never computer lifters** (user, 2026-11-01: "i want Nationals,
   Worlds, SHeffield to be competetive with real players"; "I want State,
-  Nationals, Worlds, Sheffield. To be real players only"). [FINAL]
+  Nationals, Worlds, Sheffield. To be real players only"). [FINAL] (State changed by the user 2027-01-01: computer lifters may fill it, §66. Nationals, Worlds and Sheffield stay real players only.)
 
 ### 37.1 Meets give most of the strength (user, picked from options)
 
@@ -9831,3 +9831,14 @@ The user left the how to Claude ("i have no direct ideas"). Nothing about reward
 - **After a meet**: the big MEET button of the bottom bar stays in the hall as NEXT MEET, straight to the join zones, with the State points over it (user 2027-01-01: the yellow slab looked out of place, "i liked the unique button that we had").
 - **Arriving**: GO TO STATE puts a qualified lifter at the waiting area on the floor between meets (watchers, and everyone during a meet: the stands). JOIN THE QUEUE opens MEETS at Nationals. On a phone the view now turns with the lifter after every teleport.
 - The first luck spin's line (section 64) waits until the first day is over and the player is not at the meets.
+
+## 66. Computer lifters at State, the coach on 20,000 coins, no silence at the big meets (user, 2027-01-01) [BUILT + STUDIO-TESTED, LIVE 2027-01-01, version 3190]
+
+- **STATE HAS COMPUTER LIFTERS** (user: "yea you can do the computer lifters for state"): with fewer than 4 real lifters, computer lifters make it 4. One real lifter is enough to start. Real lifters always come first, and share the first rack; each computer lifter has a rack of their own and lifts at the same time, so nobody waits for them.
+  - Two or more real lifters: everything pays as before, by the order of the real lifters.
+  - Alone with computer lifters: State points as at any meet against computer lifters, and a step toward Nationals only for WINNING the whole field (2nd and 3rd give none), so the spot still means something.
+  - Qualifying for State is unchanged. Nationals, Worlds and Sheffield: real players only, as before.
+- **A LOT OF COINS** (user: "hey I see you have a lot of coins why don't you go to the sbd shop and purchase more gear", "when a player first has like maybe 20k"): the first time somebody has 20,000 coins the Gym Owner says so out loud, on his own page with his face; GO SHOP takes them there, the X leaves it. Once per player, ever. Never in the first day, at a meet, in a lift or over another window.
+- **NO SILENCE AT STATE AND NATIONALS** (user: "make sure it's not just awkward silence and default crowd noises"): the area's music plays all the time, and steps aside only for a set's theme that this player really hears. State and Nationals have their own songs, two each (user: "Yes make the songs").
+- **THE UPDATE LIST** (user: "start adding content changes to a list. I want to update my discord"): `UPDATE_LOG.md`, kept up with every change, ready to paste.
+- **THE BATTLE PASS COUNTDOWN WAITS** (user: "hold on to the battlepass countdown no one is there to buy it"), though the game is released. It starts when the user says so.

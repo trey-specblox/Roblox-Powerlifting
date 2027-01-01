@@ -4945,6 +4945,19 @@
    "ids": {
     "audio": "rbxassetid://84407018747839"
    }
+  },
+  "CoachOwner_DR53": {
+   "coach": "The Gym Owner",
+   "lift": "Owner",
+   "key": "DR53",
+   "text": "Hey, champ! I see you've got a lot of coins! Why don't you go to the SBD shop and buy some more gear?",
+   "file": "D:/Powerlifting Roblox Extras/Sounds/CoachVoices/CoachOwner_DR53.wav",
+   "seconds": 6.14,
+   "generation": "SFrVvyh309MF6KFMRuxP",
+   "license": "ElevenLabs generated; commercial use depends on the account's plan",
+   "ids": {
+    "audio": "rbxassetid://88028884327032"
+   }
   }
  }
 }

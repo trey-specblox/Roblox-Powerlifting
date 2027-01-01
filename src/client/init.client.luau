@@ -38,6 +38,8 @@ task.spawn(QuestTracker.start)
 local DailyRewardsMenu = require(UIFolder:WaitForChild("DailyRewardsMenu"))
 task.spawn(DailyRewardsMenu.start)
 task.spawn(require(UIFolder:WaitForChild("TomorrowNote")).start)
+-- The Gym Owner sends somebody with a lot of coins to the Shop, once ever.
+task.spawn(require(UIFolder:WaitForChild("GearHint")).start)
 -- A brand-new player's first day (GAME_DESIGN §52); nothing for anyone else.
 task.spawn(function()
 	require(UIFolder:WaitForChild("Tutorial")).start()

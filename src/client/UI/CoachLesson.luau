@@ -53,7 +53,7 @@ local FACE_WAIT = 60
 type Page = TutorialConfig.Page
 type Screen = {
 	gui: ScreenGui, dims: { Frame }, mark: Frame, markEdge: UIStroke, box: Frame, scale: UIScale, head: TextLabel, text: TextLabel, fact: TextLabel,
-	next: TextButton, nextLabel: TextLabel, dots: Frame, picture: ImageLabel, cards: { [string]: { card: Frame, show: () -> () } },
+	next: TextButton, nextLabel: TextLabel, leave: TextButton, dots: Frame, picture: ImageLabel, cards: { [string]: { card: Frame, show: () -> () } },
 }
 local screen: Screen? = nil
 local token = 0
@@ -279,6 +279,12 @@ local function build(): Screen
 			end
 		end)
 	nextButton.ZIndex = 8
+	-- (only on a page that offers something: no thanks)
+	local leaveButton = UIStyle.cornerX(box, function()
+		CoachVoice.stop()
+		CoachLesson.close()
+	end)
+	leaveButton.Visible = false
 	local dots = make("Frame", { Name = "Dots", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromOffset(BOX.X - 20, 24),
 		Size = UDim2.fromOffset(140, 10), ZIndex = 6, Parent = box })
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6),
@@ -296,7 +302,7 @@ local function build(): Screen
 	tick = make("Sound", { Name = "Page", SoundId = GearStatsConfig.Sounds.Tick, Volume = 0.35, Parent = gui })
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return { gui = gui, dims = dims, mark = mark, markEdge = markEdge, box = box, scale = scale, head = head, text = text, fact = fact, next = nextButton,
-		nextLabel = nextLabel, dots = dots, picture = picture, cards = cards }
+		nextLabel = nextLabel, leave = leaveButton, dots = dots, picture = picture, cards = cards }
 end
 
 local function isShown(object: GuiObject): boolean
@@ -471,6 +477,7 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 		elseif page.picture then
 			s.picture.Image = (BattlePassConfig.Icons :: any)[page.picture]
 		end
+		s.leave.Visible = page.leave == true
 		s.nextLabel.Text = page.button or TutorialConfig.Words.Next
 		for i, dot in ipairs(marks) do
 			dot.BackgroundColor3 = if i <= index then C.yellow else C.empty
@@ -535,10 +542,18 @@ function CoachLesson.play(pages: { Page }, done: (() -> ())?, clear: boolean?, o
 			table.insert(keys, (Enum.KeyCode :: any)[key])
 		end
 	end
+	table.insert(keys, Enum.KeyCode.ButtonB)
 	ContextActionService:BindActionAtPriority(ACTION, function(_, state: Enum.UserInputState, input: InputObject)
 		local key = input.KeyCode
 		if state == Enum.UserInputState.Begin and advance and (key == Enum.KeyCode.Return or key == Enum.KeyCode.KeypadEnter or key == Enum.KeyCode.ButtonA) then
 			advance()
+		elseif key == Enum.KeyCode.ButtonB then
+			if page.leave ~= true then
+				return Enum.ContextActionResult.Pass
+			elseif state == Enum.UserInputState.Begin then
+				CoachVoice.stop()
+				CoachLesson.close()
+			end
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, 5000, table.unpack(keys))

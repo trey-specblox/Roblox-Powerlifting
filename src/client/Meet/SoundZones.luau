@@ -238,6 +238,15 @@ function SoundZones.hears(at: Vector3): boolean
 	return platform == nil or platform == mine
 end
 
+-- Whether this player hears what `figure` does: a lifter belongs to their own platform wherever they walk.
+function SoundZones.hearsFigure(figure: Model, root: BasePart): boolean
+	local link = figure:FindFirstChild("MeetRack")
+	if link and link:IsA("ObjectValue") and link.Value and CollectionService:HasTag(link.Value, CheerConfig.PlatformTag) then
+		return link.Value == mine
+	end
+	return figure == Players.LocalPlayer.Character or SoundZones.hears(root.Position)
+end
+
 -- The platform this player hears now, if they are at a meet.
 function SoundZones.current(): Instance?
 	return mine

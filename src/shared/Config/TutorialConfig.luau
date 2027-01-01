@@ -67,7 +67,8 @@ TutorialConfig.Steps = {
 	`says`: his recorded line (CoachVoiceConfig.Lines.Owner), whose words are then the page's; `text` until it is recorded.
 	`shot`: World/ChefIntro's camera for it. `picture`: over the box, "Meals" (what they do, as bars), "Meets" (a day of meets beside a day at the racks), "Foods" (steak and meet meal side by side) or one of BattlePassConfig.Icons.
 ]]
-export type Page = { head: string, text: string, says: string?, mark: string?, fact: string?, shot: string?, button: string?, picture: string? }
+export type Page = { head: string, text: string, says: string?, mark: string?, fact: string?, shot: string?, button: string?, picture: string?,
+	leave: boolean? } -- (`leave`: a red X beside its button, for a page that offers something)
 TutorialConfig.Lessons = {
 	-- The rack's panel, the first time it opens.
 	Train = {
@@ -118,6 +119,11 @@ TutorialConfig.Lessons = {
 			text = "But you're not done! Stay at the rack and train your technique! Pick it right here. It never burns you out, and it makes every lift easier!" },
 		{ head = "OR GO LIFT IN A MEET", says = "DR45", fact = "MEETS CAN STILL RAISE YOUR NUMBERS TODAY", button = "GOT IT",
 			text = "Or go lift in a meet! You can do as many as you want, and every single one pays you more money! So, what's it going to be?" },
+	},
+	-- Rich for the first time (CoinConfig.GearHint, client UI/GearHint). The user's words.
+	GearHint = {
+		{ head = "THAT'S A LOT OF COINS!", says = "DR53", fact = "BELTS, SLEEVES, WRAPS AND SINGLETS", button = "GO SHOP", leave = true,
+			text = "Hey, champ! I see you've got a lot of coins! Why don't you go to the SBD shop and buy some more gear?" },
 	},
 	-- In the Local room.
 	MeetRoom = {

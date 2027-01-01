@@ -1,5 +1,5 @@
 {
- "about": "ElevenLabs eleven_music_v2_5 instrumental songs, flow OgE2Tk7sjMvVhvUbJpAj, 2026-12-26, made into loops by make_game_music.py",
+ "about": "ElevenLabs eleven_music_v2_5 instrumental songs, flow OgE2Tk7sjMvVhvUbJpAj, 2026-12-26, made into loops by make_game_music.py; State's and Nationals' four songs 2027-01-01, same flow, 900 credits each (nodes 5lZW5EVfQRx7Z2E8r0Ob, HuyewF5BwYtzqWhWpMKZ, L6ksFc7mfszmmR685loc, yome0F2ZEgALo5VQCV0h)",
  "images": {
   "Music_GymTrap": {
    "ids": {
@@ -84,6 +84,34 @@
    },
    "file": "art/sounds/music/meet_drive_full.ogg",
    "seconds": 77.9
+  },
+  "Music_StateBrass": {
+   "ids": {
+    "image": "rbxassetid://135073588585063"
+   },
+   "file": "art/sounds/music/state_brass_full.ogg",
+   "seconds": 161.85
+  },
+  "Music_StateRush": {
+   "ids": {
+    "image": "rbxassetid://119080446227980"
+   },
+   "file": "art/sounds/music/state_rush_full.ogg",
+   "seconds": 179.7
+  },
+  "Music_NationalsTitan": {
+   "ids": {
+    "image": "rbxassetid://138281495145210"
+   },
+   "file": "art/sounds/music/nationals_titan_full.ogg",
+   "seconds": 173.7
+  },
+  "Music_NationalsCrown": {
+   "ids": {
+    "image": "rbxassetid://89645145702708"
+   },
+   "file": "art/sounds/music/nationals_crown_full.ogg",
+   "seconds": 129.1
   }
  }
 }

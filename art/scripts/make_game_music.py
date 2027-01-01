@@ -10,18 +10,27 @@ import soundfile as sf
 HERE = Path(__file__).resolve().parents[1] / "sounds" / "music"
 SONGS = {"gym_trap": "Music_GymTrap", "gym_phonk": "Music_GymPhonk", "plaza_funk": "Music_PlazaFunk", "meet_rock": "Music_MeetRock", "wchews_lofi": "Music_WChewsLofi",
          # (2026-12-27: "add more songs just so its not the same song playing over and over")
-         "gym_lofi": "Music_GymLofi", "gym_dusk": "Music_GymDusk", "plaza_sun": "Music_PlazaSun", "meet_stomp": "Music_MeetStomp", "meet_drive": "Music_MeetDrive"}
+         "gym_lofi": "Music_GymLofi", "gym_dusk": "Music_GymDusk", "plaza_sun": "Music_PlazaSun", "meet_stomp": "Music_MeetStomp", "meet_drive": "Music_MeetDrive",
+         # (2027-01-01: "I don't think state and nations has their own area song")
+         "state_brass": "Music_StateBrass", "state_rush": "Music_StateRush", "nationals_titan": "Music_NationalsTitan", "nationals_crown": "Music_NationalsCrown"}
 RMS, LOOK, FADE = 0.13, 3.0, 0.05
 # Never looped (MusicConfig.Places has several songs, each blending into the next): the whole song, its quiet ends off.
-WHOLE = {"gym_lofi", "gym_dusk", "plaza_sun", "meet_stomp", "meet_drive"}
+WHOLE = {"gym_lofi", "gym_dusk", "plaza_sun", "meet_stomp", "meet_drive", "state_brass", "state_rush", "nationals_titan", "nationals_crown"}
 
+# Long quiet beginnings or endings taken off (nationals_crown came with 12 s of almost nothing).
+TIGHT = {"state_brass", "state_rush", "nationals_titan", "nationals_crown"}
+# Where the song kicks in, in seconds (the eight bars before it are only half as loud: too quiet under a crowd).
+STARTS = {"state_brass": 13.65}
 
 def whole(name):
     d, sr = sf.read(HERE / f"{name}_01.mp3", dtype="float32", always_2d=True)
     hop = int(sr * 0.1)
     level = np.array([np.sqrt((d[i : i + hop] ** 2).mean()) for i in range(0, len(d) - hop, hop)])
-    loud = np.where(level > np.median(level) * 0.3)[0]
-    out = d[loud[0] * hop : (loud[-1] + 1) * hop].copy()
+    if name in TIGHT:  # (by the second, not by the single hit: a bare drum now and then is not the start)
+        level = np.convolve(level, np.ones(10) / 10, "same")
+    loud = np.where(level > np.median(level) * (0.6 if name in TIGHT else 0.3))[0]
+    first = int(STARTS[name] * sr) if name in STARTS else loud[0] * hop
+    out = d[first : (loud[-1] + 1) * hop].copy()
     x = int(FADE * sr)
     out[:x] *= np.linspace(0, 1, x)[:, None]
     out[-x:] *= np.linspace(1, 0, x)[:, None]
