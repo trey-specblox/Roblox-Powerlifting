@@ -3,256 +3,182 @@
 	ChakraCloak
 	Client / World
 
-	The Gold Gale set's cloak is alive (user 2026-12-25: "it's not like an aura or a cloak, it's just still the color orange,
-	have it like an actual animated chakra cloak"):
+	The Gold Gale set's cloak is alive (user 2026-12-25: "have it like an actual animated chakra cloak"). The gear itself is the
+	cloak: gold light runs up over every piece of the set, all the time. The thin ragged shell of flame round the body is
+	GearGlow's (SHROUD). There is NO cape (user 2026-12-31: "i dont know what this cape thing is it doesnt fit his body").
 
-		the flow    gold light running up over every piece of the set, all the time
-		the cloak   strips of streaming flame from the shoulder blades and the hips down to the calves, open at the front. Each
-		            hangs from the body and swings behind it: a small spring, so it trails a walk and settles in a squat
+	IT NEVER GOES OUT (user 2026-12-31: "sometimes the chakra animated affect thing on the gear just turns off, make sure that does
+	not happen"): the pieces are looked at again every time, so one that comes later or is built anew is lit too; a slow picture
+	or a phone moves it less often, but never stops it on this player; a scene that puts the flames out leaves the gear lit; and
+	this player's own light stays for as long as the set is worn, wherever the camera goes. It hides only with the piece it is on.
 
 	Looks only, on this player's screen, for every wearer near the camera (GearGlow finds them and asks `keep`).
-	The pictures: art/scripts/make_senpu_cloak_01.py. Nobody's body or garment is changed.
+	The picture: art/scripts/make_senpu_cloak_01.py. Nobody's body or garment is changed.
 
-	PERFORMANCE: thirteen beams and twenty textures a wearer, no parts, nothing beyond NEAR studs, and only the nearest few have it.
-	Moving a texture on a body makes Roblox build that whole body again: with ten wearers in the hall that was 6 ms of every frame
-	(2026-12-30). So the light runs only on the nearest wearer, FLOW_RATE times a second; on the others it lies still.
+	PERFORMANCE: four textures a piece, no parts. Moving a texture on a body makes Roblox build that whole body again: with ten
+	wearers in the hall that was 6 ms of every frame (2026-12-30). So it runs only on the nearest MOVING, a few times a second
+	and never two of them in one frame; the next ones are lit and lie still, up to LIT.
 ]]
 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local GearSkinConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("GearSkinConfig"))
 local AuraPace = require(script.Parent:WaitForChild("AuraPace"))
 
 local ChakraCloak = {}
 
-local V = Vector3.new
-local STREAM, FLOW = "rbxassetid://102405182667053", "rbxassetid://91778156302846"
-local NEAR = 75
-local MOST, MOST_TIGHT = 3, 1 -- wearers with a cloak at once (tight: a phone, or a slow picture)
-local FLOW_RATE = 15
-local WALKING = 0.65 -- how much of it is seen on the move
-local GOLD, FIRE, EMBER = Color3.fromRGB(255, 196, 66), Color3.fromRGB(255, 116, 8), Color3.fromRGB(220, 40, 0)
-
--- The strips: where round the body (degrees from the middle of the back), from the shoulder blades or the hips, how far down (1 =
--- the calf), how wide at the top and at the hem, how far the hem stands off.
-type Strip = { round: number, high: boolean, long: number, top: number, hem: number, off: number }
-local STRIPS: { Strip } = {
-	{ round = 0, high = true, long = 1.0, top = 1.5, hem = 2.3, off = 1.0 },
-	{ round = -30, high = true, long = 0.98, top = 1.35, hem = 2.2, off = 1.05 }, { round = 30, high = true, long = 0.98, top = 1.35, hem = 2.2, off = 1.05 },
-	-- (over the shoulders and out past the arms: what is seen of it from the front)
-	{ round = -56, high = true, long = 0.92, top = 1.2, hem = 2.0, off = 1.25 }, { round = 56, high = true, long = 0.92, top = 1.2, hem = 2.0, off = 1.25 },
-	-- the hips, round to the front, open in the middle
-	{ round = -20, high = false, long = 0.96, top = 1.3, hem = 1.9, off = 0.70 }, { round = 20, high = false, long = 0.96, top = 1.3, hem = 1.9, off = 0.70 },
-	{ round = -64, high = false, long = 0.94, top = 1.25, hem = 1.9, off = 0.95 }, { round = 64, high = false, long = 0.94, top = 1.25, hem = 1.9, off = 0.95 },
-	{ round = -98, high = false, long = 0.88, top = 1.15, hem = 1.7, off = 0.90 }, { round = 98, high = false, long = 0.88, top = 1.15, hem = 1.7, off = 0.90 },
-	{ round = -126, high = false, long = 0.76, top = 0.9, hem = 1.25, off = 0.70 }, { round = 126, high = false, long = 0.76, top = 0.9, hem = 1.25, off = 0.70 },
-}
+local FLOW = "rbxassetid://91778156302846"
+local GOLD = Color3.fromRGB(255, 196, 66)
+local NAME = "CloakFlow"
 local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+-- (tight: a phone, or a slow picture)
+local MOVING, MOVING_TIGHT = 3, 1 -- wearers whose light runs
+local LIT, LIT_TIGHT = 10, 5 -- wearers who are lit at all
+local RATE, RATE_NEXT, RATE_TIGHT = 15, 10, 10 -- times a second: the nearest wearer, the next ones, the nearest when tight
+local GONE_SECONDS = 2 -- not asked for this long: taken off (this player's own: only when the set is off)
 
-type Hung = { how: Strip, top: Attachment, hem: Attachment, beam: Beam, at: Vector3?, going: Vector3 }
-type Cloak = { figure: Model, garment: BasePart, hung: { Hung }, flow: { Texture }, there: number, share: number, drawn: number, seed: number, place: number, flowAt: number, flowed: number }
+type Lit = { texture: Texture, tile: number, i: number }
+type Cloak = { figure: Model, pieces: { [BasePart]: { Lit } }, hidden: { [BasePart]: boolean }, count: number, asked: number, place: number, movedAt: number }
 local cloaks: { [Model]: Cloak } = {}
 local stepping: RBXScriptConnection? = nil
 
-local function sheer(share: number): NumberSequence
-	local function at(a: number): number
-		return 1 - (1 - a) * share
+local function dim(lits: { Lit })
+	for _, lit in ipairs(lits) do
+		lit.texture:Destroy()
 	end
-	return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.04, at(0)), NumberSequenceKeypoint.new(0.66, at(0)),
-		NumberSequenceKeypoint.new(0.87, at(0.4)), NumberSequenceKeypoint.new(1, 1) })
 end
 
 local function drop(cloak: Cloak)
-	for _, one in ipairs(cloak.hung) do
-		one.beam:Destroy()
-		one.top:Destroy()
-		one.hem:Destroy()
+	for _, lits in pairs(cloak.pieces) do
+		dim(lits)
 	end
-	for _, texture in ipairs(cloak.flow) do
-		texture:Destroy()
-	end
-	if cloaks[cloak.figure] == cloak then
-		cloaks[cloak.figure] = nil
-	end
+	cloaks[cloak.figure] = nil
 end
 
-local function make(figure: Model, garment: BasePart, pieces: { BasePart }): Cloak?
-	local chest, hips = figure:FindFirstChild("UpperTorso"), figure:FindFirstChild("LowerTorso")
-	if not (chest and chest:IsA("BasePart") and hips and hips:IsA("BasePart")) then
-		return nil
+local function light(cloak: Cloak, piece: BasePart)
+	for _, old in ipairs(piece:GetChildren()) do
+		if old:IsA("Texture") and old.Name == NAME then
+			old:Destroy()
+		end
 	end
-	local cloak: Cloak = { figure = figure, garment = garment, hung = {}, flow = {}, there = os.clock(), share = 0, drawn = -1, seed = math.random() * 50,
-		place = 99, flowAt = 0, flowed = -1 }
-	for i, how in ipairs(STRIPS) do
-		local from = if how.high then chest else hips
-		local top, hem = Instance.new("Attachment"), Instance.new("Attachment")
-		top.Name, hem.Name = "CloakTop", "CloakHem"
-		top.Parent, hem.Parent = from, from
-		local beam = Instance.new("Beam")
-		beam.Name = "CloakStrip"
-		beam.Attachment0, beam.Attachment1 = top, hem
-		beam.Texture, beam.TextureMode, beam.TextureLength = STREAM, Enum.TextureMode.Static, 2.6
-		beam.TextureSpeed = 1.1 + 0.13 * (i % 4)
-		beam.Segments, beam.FaceCamera = 12, false
-		beam.LightEmission, beam.LightInfluence, beam.Brightness = 0.05, 0, 1.25
-		beam.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GOLD), ColorSequenceKeypoint.new(0.45, FIRE), ColorSequenceKeypoint.new(1, EMBER) })
-		beam.Parent = top
-		table.insert(cloak.hung, { how = how, top = top, hem = hem, beam = beam, at = nil, going = Vector3.zero })
+	local lits: { Lit } = {}
+	local tile = if piece.Name == "MuscleSinglet" then 1.9 else 1.1
+	for _, face in ipairs(FACES) do
+		cloak.count += 1
+		local texture = Instance.new("Texture")
+		texture.Name, texture.Texture, texture.Face = NAME, FLOW, face
+		texture.StudsPerTileU, texture.StudsPerTileV = tile, tile * 1.25
+		texture.OffsetStudsU, texture.OffsetStudsV = math.random() * tile, math.random() * tile
+		texture.Color3, texture.Transparency = GOLD, 0.5
+		texture.Parent = piece
+		table.insert(lits, { texture = texture, tile = tile * 1.25, i = cloak.count })
 	end
-	for _, piece in ipairs(pieces) do
-		for _, old in ipairs(piece:GetChildren()) do
-			if old:IsA("Texture") and old.Name == "CloakFlow" then
-				old:Destroy()
+	cloak.pieces[piece] = lits
+	cloak.hidden[piece] = nil :: any
+end
+
+-- Still this player's own set? (the singlet is there, and made of it)
+local function stillMine(cloak: Cloak): boolean
+	if cloak.figure ~= Players.LocalPlayer.Character then
+		return false
+	end
+	for piece in pairs(cloak.pieces) do
+		if piece.Name == "MuscleSinglet" and piece:IsDescendantOf(cloak.figure) then
+			local skin = GearSkinConfig.find(piece:GetAttribute(GearSkinConfig.SkinAttribute))
+			return skin ~= nil and skin.gale == true
+		end
+	end
+	return false
+end
+
+-- (a picture on a part shows also when the part does not: it is hidden and seen with its piece, the same frame)
+local function follow(cloak: Cloak)
+	for piece, lits in pairs(cloak.pieces) do
+		local hidden = piece.Transparency >= 1 or piece.LocalTransparencyModifier >= 1
+		if cloak.hidden[piece] ~= hidden then
+			cloak.hidden[piece] = hidden
+			for _, lit in ipairs(lits) do
+				lit.texture.Transparency = if hidden then 1 else 0.5
 			end
 		end
-		for _, face in ipairs(FACES) do
-			local texture = Instance.new("Texture")
-			texture.Name, texture.Texture, texture.Face = "CloakFlow", FLOW, face
-			local tile = if piece == garment then 1.9 else 1.1
-			texture.StudsPerTileU, texture.StudsPerTileV = tile, tile * 1.25
-			texture.OffsetStudsU = math.random() * tile
-			texture.Color3, texture.Transparency = GOLD, 1
-			texture.Parent = piece
-			table.insert(cloak.flow, texture)
-		end
 	end
-	cloaks[figure] = cloak
-	return cloak
 end
 
-local function hang(cloak: Cloak, now: number, dt: number)
-	local figure = cloak.figure
-	local chest, hips = figure:FindFirstChild("UpperTorso") :: BasePart, figure:FindFirstChild("LowerTorso") :: BasePart
-	local head = figure:FindFirstChild("Head") :: BasePart?
-	local foot = figure:FindFirstChild("LeftFoot") :: BasePart?
-	local size = cloak.garment.Size
-	local tall = hips.Size.Y + chest.Size.Y + (if head then head.Size.Y else 1.2)
-	local k = tall / 4.6
-	local legs = if foot then math.max(1.2, hips.Position.Y - foot.Position.Y) else 2.6 * k
-	local floor = if foot then foot.Position.Y - 0.1 else hips.Position.Y - legs
-	-- (on their back on the bench there is nowhere for it to hang)
-	local lies = math.clamp((chest.CFrame.LookVector.Y - 0.45) / 0.3, 0, 1)
-	local there = now - cloak.there < 0.3
-	local want = if there then (1 - lies) * (if AuraPace.how(figure) == "still" then 1 else WALKING) else 0
-	cloak.share += math.clamp(want - cloak.share, -dt * 5, dt * 2.5)
-	local drawn = math.round(cloak.share * 10) / 10
-	if drawn ~= cloak.drawn then
-		cloak.drawn = drawn
-		local fade = sheer(drawn)
-		for _, one in ipairs(cloak.hung) do
-			one.beam.Enabled = drawn > 0
-			one.beam.Transparency = fade
+local function run(cloak: Cloak, now: number)
+	cloak.movedAt = now
+	for piece, lits in pairs(cloak.pieces) do
+		if cloak.hidden[piece] then
+			continue
 		end
-	end
-	for i, one in ipairs(cloak.hung) do
-		local how = one.how
-		local from = if how.high then chest else hips
-		local a = math.rad(how.round)
-		-- (+Z is behind them)
-		local out = V(math.sin(a), 0, math.cos(a))
-		local side = V(math.cos(a), 0, -math.sin(a))
-		local wide, deep = size.X * (if how.high then 0.40 else 0.36), size.Z * (if how.high then 0.47 else 0.43)
-		local reach = V(out.X * wide, if how.high then 0.20 * chest.Size.Y else -0.10 * hips.Size.Y, out.Z * deep)
-		local way = from.CFrame:VectorToWorldSpace(out)
-		local across = from.CFrame:VectorToWorldSpace(side)
-		local start = from.CFrame * reach
-		local flatWay = V(way.X, 0, way.Z)
-		flatWay = if flatWay.Magnitude > 0.05 then flatWay.Unit else way
-		-- where its hem would hang, breathing
-		local wave = now * 2.3 + cloak.seed + i * 1.7
-		local lift = 0.16 * math.sin(wave) + 0.09 * math.sin(wave * 2.7 + 1)
-		local bottom = math.max(floor + 0.35 * k, start.Y - (start.Y - floor) * how.long * 0.92)
-		local goal = V(start.X, bottom + 0.30 * k * lift, start.Z) + flatWay * (how.off + 0.55 * lift) * k + across * 0.22 * k * math.sin(wave * 1.3 + 2)
-		local at = one.at
-		if at == nil or (at - goal).Magnitude > 7 then
-			at = goal
-			one.going = Vector3.zero
-		end
-		local pull = ((goal :: Vector3) - (at :: Vector3)) * 70 - one.going * 9
-		one.going += pull * dt
-		local nowAt = (at :: Vector3) + one.going * dt
-		-- (never in through the legs, never under the floor)
-		local inward = (nowAt - start):Dot(flatWay)
-		if inward < 0.15 * k then
-			nowAt += flatWay * (0.15 * k - inward)
-		end
-		if nowAt.Y < floor + 0.12 then
-			nowAt = V(nowAt.X, floor + 0.12, nowAt.Z)
-		end
-		one.at = nowAt
-		local far = (nowAt - start).Magnitude
-		local down = (way * 0.75 - Vector3.yAxis * 0.65).Unit
-		local along = (nowAt - start).Unit
-		local ends = (along + flatWay * (0.25 + 0.35 * lift)).Unit
-		local acrossTop = (across - down * across:Dot(down)).Unit
-		local acrossHem = (across - ends * across:Dot(ends)).Unit
-		one.top.WorldCFrame = CFrame.fromMatrix(start, down, acrossTop)
-		one.hem.WorldCFrame = CFrame.fromMatrix(nowAt, ends, acrossHem)
-		one.beam.CurveSize0, one.beam.CurveSize1 = far * 0.30, far * 0.30
-		one.beam.Width0, one.beam.Width1 = how.top * size.X / 2.4, how.hem * size.X / 2.4 * (1 + 0.12 * math.sin(wave * 1.9))
-	end
-	local seen = if there then 1 else 0
-	if cloak.place == 1 and there and not AuraPace.isTight() then
-		if now - cloak.flowAt >= 1 / FLOW_RATE then
-			cloak.flowAt, cloak.flowed = now, -1
-			for i, texture in ipairs(cloak.flow) do
-				local fast = 1.5 + 0.25 * (i % 3)
-				texture.OffsetStudsV = (now * fast) % texture.StudsPerTileV
-				texture.Transparency = 1 - (0.50 + 0.16 * math.sin(now * 2.1 + i))
-			end
-		end
-	elseif cloak.flowed ~= seen then
-		cloak.flowed = seen
-		for _, texture in ipairs(cloak.flow) do
-			texture.Transparency = 1 - 0.5 * seen
+		for _, lit in ipairs(lits) do
+			lit.texture.OffsetStudsV = (now * (1.5 + 0.25 * (lit.i % 3))) % lit.tile
+			lit.texture.Transparency = 0.5 - 0.16 * math.sin(now * 2.1 + lit.i)
 		end
 	end
 end
 
-local function step(dt: number)
+local function step()
 	local now = os.clock()
-	local camera = Workspace.CurrentCamera
-	local any = false
-	for figure, cloak in pairs(cloaks) do
-		if not cloak.garment:IsDescendantOf(Workspace) or now - cloak.there > 2 then
+	local tight = AuraPace.isTight()
+	local due: Cloak?, late = nil, 0
+	for _, cloak in pairs(cloaks) do
+		if not cloak.figure:IsDescendantOf(Workspace) or (now - cloak.asked > GONE_SECONDS and not stillMine(cloak)) then
 			drop(cloak)
-		else
-			any = true
-			if camera and (camera.CFrame.Position - cloak.garment.Position).Magnitude < NEAR then
-				hang(cloak, now, math.min(dt, 0.05))
+			continue
+		end
+		follow(cloak)
+		if cloak.place <= (if tight then MOVING_TIGHT else MOVING) then
+			local rate = if tight then RATE_TIGHT elseif cloak.place == 1 then RATE else RATE_NEXT
+			local over = (now - cloak.movedAt) * rate
+			if over >= 1 and over > late then
+				due, late = cloak, over
 			end
 		end
 	end
-	if not any and stepping then
+	-- (one a frame)
+	if due then
+		run(due, now)
+	end
+	if next(cloaks) == nil and stepping then
 		stepping:Disconnect()
 		stepping = nil
 	end
 end
 
--- `figure` wears it now, `garment` the singlet and `pieces` all of the set: asked again and again, for as long as it is to be seen.
-function ChakraCloak.keep(figure: Model, garment: BasePart, pieces: { BasePart })
+-- `figure` wears it now, `pieces` all of the set that is to be seen: asked again and again, for as long as it is.
+function ChakraCloak.keep(figure: Model, pieces: { BasePart })
 	local cloak = cloaks[figure]
 	local _, place = AuraPace.share(figure)
-	-- (one more may keep it than may get it, so two at the same distance do not take turns)
-	if place > (if AuraPace.isTight() then MOST_TIGHT else MOST) + (if cloak then 1 else 0) then
+	-- (one more may keep it than may get it, so two at the same distance do not take turns; 99: not ranked yet)
+	if place ~= 99 and place > (if AuraPace.isTight() then LIT_TIGHT else LIT) + (if cloak then 1 else 0) then
 		if cloak then
 			drop(cloak)
 		end
 		return
 	end
-	if cloak and cloak.garment ~= garment then
-		drop(cloak)
-		cloak = nil :: any
-	end
 	if cloak == nil then
-		cloak = make(figure, garment, pieces) :: any
+		cloak = { figure = figure, pieces = {}, hidden = {}, count = 0, asked = 0, place = place, movedAt = 0 }
+		cloaks[figure] = cloak
 	end
-	if cloak then
-		cloak.there = os.clock()
-		cloak.place = place
-		if stepping == nil then
-			stepping = RunService.PreRender:Connect(step)
+	cloak.asked, cloak.place = os.clock(), place
+	for _, piece in ipairs(pieces) do
+		local lits = cloak.pieces[piece]
+		if lits == nil or lits[1].texture.Parent ~= piece then
+			light(cloak, piece)
 		end
+	end
+	for piece, lits in pairs(cloak.pieces) do
+		if piece.Parent == nil then
+			dim(lits)
+			cloak.pieces[piece] = nil
+			cloak.hidden[piece] = nil :: any
+		end
+	end
+	if stepping == nil then
+		stepping = RunService.PreRender:Connect(step)
 	end
 end
 

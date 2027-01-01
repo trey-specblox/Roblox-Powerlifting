@@ -123,7 +123,7 @@ WornPropConfig.Props = {
 	-- THE GOLD GALE SET (Haruki Senpu (Naruto))
 	WhirlHair = { asset = SENPU, turned = true, at = Vector3.new(0, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Hair = CLOTH, Tie = CLOTH } },
 	GaleHair = { asset = SENPU, turned = true, at = Vector3.new(5, 0, 0), place = "Hair", scale = 1, tuck = false, materials = { Hair = CLOTH },
-		glow = { piece = "Hair", colour = Color3.fromRGB(255, 206, 120), range = 6, brightness = 0.25 }, aura = true, tint = Color3.fromRGB(248, 178, 84) },
+		glow = { piece = "Hair", colour = Color3.fromRGB(255, 206, 120), range = 6, brightness = 0.25 }, tint = Color3.fromRGB(248, 178, 84) },
 	WhirlBand = { asset = SENPU, turned = true, at = Vector3.new(10, 0, 0), place = "Brow", scale = 1, tuck = false,
 		materials = { Band = CLOTH, Tails = CLOTH, Plate = Enum.Material.Metal, Mark = WOOD } },
 	GaleBall = { asset = SENPU, turned = true, at = Vector3.new(16, 0, 0), place = "Scene", scale = 1, tuck = false,

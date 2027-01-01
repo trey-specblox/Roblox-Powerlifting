@@ -39,8 +39,8 @@ local HANG, WAIST, DOWN, AHEAD = WukongKit.HANG, WukongKit.WAIST, WukongKit.DOWN
 local WukongLeaves = {}
 
 -- What both exits have in common: gone at `gone`, there again at the waiting spot from `back`.
--- (`spottersStay`: they are part of the picture)
-local function common(context: any, gone: number, back: number, spottersStay: boolean?)
+-- (`stays`: "all" = the rack and the spotters are part of the picture, "spotters" = only they are)
+local function common(context: any, gone: number, back: number, stays: string?)
 	local figure: Model = context.figure
 	local own = figure == Players.LocalPlayer.Character
 	local head = figure:FindFirstChild("Head") :: BasePart?
@@ -51,7 +51,7 @@ local function common(context: any, gone: number, back: number, spottersStay: bo
 		dust = SenpuKit.dust(context.folder, context.size), hider = ShadowKit.hider(figure), eye = context.base.Position, aim = context.base.Position, lens = nil :: number?,
 	}
 	local giveBack: ((number) -> ())? = nil
-	local cleared: { () -> () } = if own and root then { StageClear.rack(root, nil, spottersStay), StageClear.screens() } else {}
+	local cleared: { () -> () } = if own and root then { if stays == "all" then function() end else StageClear.rack(root, nil, stays == "spotters"), StageClear.screens() } else {}
 	local function putBack()
 		for _, undo in ipairs(cleared) do
 			undo()
@@ -193,7 +193,8 @@ function WukongLeaves.KingRage(context: any): any
 	local STAMPS = { 0.85, 1.25, 1.65 }
 	-- (the picture WukongFail ended on: this goes on from it)
 	local from, fromLens = SceneCamera.shown()
-	local m = common(context, GONE, BACK, true)
+	-- (another set's miss had its camera somewhere else: with the rack there it went right through the bar)
+	local m = common(context, GONE, BACK, if WukongFail.justOver(context.figure) then "all" else "spotters")
 	local body, k: number, start: CFrame = m.body, m.k, m.start
 	local place, room = WukongKit.bestEye(start, start.Position + UP * 4 * k, k, WukongFail.Close, { m.figure, m.folder })
 	local lens = 56 + 26 * (1 - room)

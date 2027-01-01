@@ -76,8 +76,8 @@ local function smokeOn(part: BasePart): ParticleEmitter
 	return e
 end
 
--- THE CHAKRA AURA (Haruki Senpu's cloak, user 2026-12-24: "it's like an orange aura"): flames all round the outline of every
--- piece, behind it, so the light stands off the body and never fogs what is on it.
+-- FLAMES (a set's aura): all round the outline of every piece, behind it, so the light stands off the body and never fogs what
+-- is on it.
 -- (Let out by hand, not with a Rate: Roblox lets no Rate through at low graphics settings, and there was no aura at all on
 --  this screen, nor would there be on a phone, Studio 2026-12-24. Colour, not light, or it vanishes in a bright room.)
 local FLAME = "rbxassetid://129918537976953" -- (art/ui/senpu/senpu_flame.png, four in one)
@@ -94,6 +94,19 @@ local OUTLINE = {
 	LeftUpperArm = { rate = 7, from = 0.8, to = 1.9, back = 0.9 }, RightUpperArm = { rate = 7, from = 0.8, to = 1.9, back = 0.9 },
 	LeftLowerLeg = { rate = 6, from = 0.8, to = 1.6, back = 0.7 }, RightLowerLeg = { rate = 6, from = 0.8, to = 1.6, back = 0.7 },
 } :: { [string]: Aura }
+-- THE CHAKRA CLOAK (Haruki Senpu's set, user 2026-12-31: "i dont think naruto needs this much aura around him, thats sun wukongs
+-- aura. he has his chakra cloak"): a thin ragged shell of flame that hugs the whole body, a hand wide, lighter by the skin and red
+-- at its points (References/Haruki Senpu (Naruto) Study.md, "The close shroud"). Never a fire over the head. It is let out of the
+-- body's own parts, so it fits whoever wears it.
+local SHROUD = {
+	Head = { rate = 16, wide = 0.70, back = 0.80 }, UpperTorso = { rate = 36, wide = 0.80, back = 0.80 }, LowerTorso = { rate = 20, wide = 0.67, back = 0.70 },
+	LeftUpperArm = { rate = 28, wide = 0.67, back = 0.55 }, RightUpperArm = { rate = 28, wide = 0.67, back = 0.55 },
+	LeftLowerArm = { rate = 26, wide = 0.58, back = 0.55 }, RightLowerArm = { rate = 26, wide = 0.58, back = 0.55 },
+	LeftHand = { rate = 12, wide = 0.47, back = 0.50 }, RightHand = { rate = 12, wide = 0.47, back = 0.50 },
+	LeftUpperLeg = { rate = 28, wide = 0.70, back = 0.55 }, RightUpperLeg = { rate = 28, wide = 0.70, back = 0.55 },
+	LeftLowerLeg = { rate = 28, wide = 0.62, back = 0.55 }, RightLowerLeg = { rate = 28, wide = 0.62, back = 0.55 },
+	LeftFoot = { rate = 14, wide = 0.54, back = 0.50 }, RightFoot = { rate = 14, wide = 0.54, back = 0.50 },
+} :: { [string]: { rate: number, wide: number, back: number } }
 -- THE SKYFIRE (Sun Wukong's set): the same way, but tall straight blades of white-gold that go up fast and end crimson, and
 -- jade sparks snapping over the body now and then.
 local BLADE, SPARK = "rbxassetid://105078005637084", "rbxassetid://117973839154526" -- (art/ui/wukong/skyfire_flame.png, skyfire_bolt.png, four in one each)
@@ -112,6 +125,18 @@ local function galeOn(part: BasePart, how: Aura): ParticleEmitter
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.04), NumberSequenceKeypoint.new(0.6, 0.22), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(0.6, 1.05)
 	e.Speed = NumberRange.new(1.8, 3.6)
+	return e
+end
+local function shroudOn(part: BasePart, wide: number, back: number): ParticleEmitter
+	local e = galeOn(part, { rate = 0, from = wide, to = wide * 1.5, back = back })
+	e.Name = "Shroud"
+	e.Shape, e.ShapeStyle = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Surface
+	e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 150, 30)), ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 86, 0)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(212, 28, 0)) })
+	e.LightEmission, e.Brightness = 0.15, 1.6
+	e.Lifetime = NumberRange.new(0.32, 0.55)
+	e.Speed = NumberRange.new(0.3, 0.8)
+	e.Rotation, e.RotSpeed = NumberRange.new(-22, 22), NumberRange.new(-20, 20)
 	return e
 end
 local function surgeOn(part: BasePart, how: Aura): ParticleEmitter
@@ -188,8 +213,8 @@ local function ownerOf(part: Instance): Model?
 	return figure
 end
 -- A flame of an aura: as many as its wearer gets now.
-local function flame(e: ParticleEmitter, rate: number, figure: Model)
-	local share = AuraPace.tune(e, figure)
+local function flame(e: ParticleEmitter, rate: number, figure: Model, close: boolean?)
+	local share = AuraPace.tune(e, figure, close)
 	if share > 0 then
 		let(e, rate * share)
 	end
@@ -253,14 +278,35 @@ local outlines: { [BasePart]: { { e: ParticleEmitter, rate: number } } } = {}
 local function stepOutlines(worn: { [Model]: Worn }, eye: Vector3)
 	for figure, one in pairs(worn) do
 		local singlet = one.singlet
-		if singlet and singlet.Transparency < 1 and singlet.LocalTransparencyModifier < 1 and not isOut(singlet) then
+		local seen = singlet ~= nil and singlet.Transparency < 1 and singlet.LocalTransparencyModifier < 1
+		-- (the light on the gear stays, also while a scene has put the flames out)
+		if seen and one.skin.gale then
+			ChakraCloak.keep(figure, one.pieces)
+		end
+		if singlet and seen and not isOut(singlet) then
 			local list = outlines[singlet]
+			-- (a part of the body built anew took its flames with it)
+			for _, lit in ipairs(list or {}) do
+				if not lit.e:IsDescendantOf(figure) then
+					for _, old in ipairs(list :: any) do
+						old.e:Destroy()
+					end
+					list = nil :: any
+					break
+				end
+			end
 			if list == nil then
 				list = {}
-				for name, how in pairs(OUTLINE) do
+				for name, how in pairs(if one.skin.gale then SHROUD else {}) do
 					local part = figure:FindFirstChild(name)
 					if part and part:IsA("BasePart") then
-						local e = if one.skin.surge then surgeOn(part, how) elseif one.skin.gale then galeOn(part, how) else smokeOn(part)
+						table.insert(list, { e = shroudOn(part, how.wide, how.back), rate = how.rate })
+					end
+				end
+				for name, how in pairs(if one.skin.gale then {} else OUTLINE) do
+					local part = figure:FindFirstChild(name)
+					if part and part:IsA("BasePart") then
+						local e = if one.skin.surge then surgeOn(part, how) else smokeOn(part)
 						e.Name = "OutlineAura"
 						table.insert(list, { e = e, rate = if one.skin.smoke then how.rate * 0.8 else how.rate })
 					end
@@ -268,10 +314,7 @@ local function stepOutlines(worn: { [Model]: Worn }, eye: Vector3)
 				outlines[singlet] = list
 			end
 			for _, lit in ipairs(list) do
-				flame(lit.e, lit.rate, figure)
-			end
-			if one.skin.gale then
-				ChakraCloak.keep(figure, singlet, one.pieces)
+				flame(lit.e, lit.rate, figure, one.skin.gale)
 			end
 		end
 	end
@@ -355,14 +398,6 @@ function GearGlow.start()
 							end
 						end
 						local gale = GALE_ON[part.Name]
-						if gale and skin and skin.gale and near then
-							local flames = part:FindFirstChild("Gale") or galeOn(part, gale)
-							if flames:IsA("ParticleEmitter") and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
-								if figure then
-									flame(flames, gale.rate, figure)
-								end
-							end
-						end
 						if gale and skin and skin.surge and figure and near and part.Transparency < 1 and part.LocalTransparencyModifier < 1 and not isOut(part) then
 							if part.Name ~= "MuscleBelt" then
 								flame((part:FindFirstChild("Surge") or surgeOn(part, gale)) :: ParticleEmitter, gale.rate, figure)

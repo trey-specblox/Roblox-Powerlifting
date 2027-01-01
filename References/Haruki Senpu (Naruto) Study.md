@@ -130,3 +130,11 @@ Ours: a glowing orange layer on the body with flame points for edges, our own ri
 - Several platforms stand side by side: the copies take the spotters of ONE rack (`SenpuKit.spottersNear`), never the nearest three of all of them.
 - No walk after a miss: the server moves the body while the smoke is up (`StationAnimationConfig.Crush`, `plays`). The rack stands between where he comes out and the camera, so it goes in the smoke on his own screen.
 - Carried off for real: `EntranceConfig.Leaves` `carried`, `MeetEntrance.carry`; the server walks the body, the scene seats it on the copies.
+
+## The close shroud (user, 2026-12-31)
+
+Looked at again: his first chakra cloak is a thin ragged red-orange shell of flame round the whole body, about a hand wide. Later forms are small licks off the edges with a full sleeved coat; the last one is only a thin outline and a few wisps. None is a tall fire, and none is a half cape over a singlet.
+
+So: each body part has its own small flames behind its outline (`GearGlow.SHROUD`), and they take their shape from each build. No cape. The gear keeps its moving light (`ChakraCloak`).
+
+Sources: https://naruto.fandom.com/wiki/Nine-Tails_Chakra_Mode, https://www.cbr.com/naruto-jinchuriki-forms-appearance/, https://www.cbr.com/naruto-nine-tails-chakra-mode-ranked/

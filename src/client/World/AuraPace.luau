@@ -40,6 +40,15 @@ local WAYS: { [string]: Way } = {
 	sit = { rate = 0.5, life = 0.6, size = 0.55, keeps = 0, back = 1.6 }, -- (full size they covered whoever sat in them, 2026-12-30)
 }
 
+-- A CLOSE SHROUD (Haruki Senpu's chakra cloak): small licks hugging the outline. They hide nobody, so they stay as many on the
+-- move, and go along with the body instead of being left behind.
+local CLOSE: { [string]: Way } = {
+	still = { rate = 1, life = 1, size = 1, keeps = 0.6, back = 0 },
+	walk = { rate = 1, life = 0.7, size = 0.95, keeps = 0.9, back = 0.5 },
+	air = { rate = 0.9, life = 0.7, size = 0.95, keeps = 0.9, back = 0.5 },
+	sit = { rate = 0.8, life = 0.9, size = 0.9, keeps = 0.6, back = 0.4 },
+}
+
 type One = { root: BasePart?, last: Vector3?, at: number, how: string, moved: number, asked: number, share: number, place: number }
 local all: { [Model]: One } = {}
 local slow = false -- (the picture runs slowly: AuraPace.isTight)
@@ -163,18 +172,18 @@ end
 
 type First = { life: NumberRange, size: NumberSequence, z: number, how: string }
 local firsts: { [ParticleEmitter]: First } = setmetatable({}, { __mode = "k" }) :: any
--- Sets a flame for how its wearer moves; returns how many of its flames to let out (0..1).
-function AuraPace.tune(e: ParticleEmitter, figure: Model): number
+-- Sets a flame for how its wearer moves; returns how many of its flames to let out (0..1). (`close`: one of a close shroud)
+function AuraPace.tune(e: ParticleEmitter, figure: Model, close: boolean?): number
 	local one = of(figure)
 	if one.share <= 0 then
 		return 0
 	end
 	local first = firsts[e]
 	if first == nil then
-		first = { life = e.Lifetime, size = e.Size, z = e.ZOffset, how = "still" }
+		first = { life = e.Lifetime, size = e.Size, z = e.ZOffset, how = "" }
 		firsts[e] = first
 	end
-	local way = WAYS[one.how]
+	local way = (if close then CLOSE else WAYS)[one.how]
 	if first.how ~= one.how then
 		first.how = one.how
 		e.Lifetime = NumberRange.new(first.life.Min * way.life, first.life.Max * way.life)

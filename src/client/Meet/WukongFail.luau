@@ -6,7 +6,8 @@
 	The miss UNDER THE MOUNTAIN of the Golden King set (the old novel: five hundred years under a mountain). No missed lift is
 	ever seen (user 2026-12-25: "just have it where the basic fail animation does not play, and the big rock just falls on him
 	... less camera cuts ... it would also be funny if the spotters are smushed"): the bar stops, a shadow grows, and the
-	mountain comes down on the lifter, the bar and the spotters. Silence. A thread of gold in the rock, another, and it bursts
+	mountain comes down on the lifter, the bar and the spotters (the rack stands there as before when it is gone: user 2026-12-31,
+	"the whole bench rack disappears fix that"). Silence. A thread of gold in the rock, another, and it bursts
 	on the one scream. The spotters are flat (SpotterSquash); WukongLeaves.KingRage stamps them up again on the way out.
 
 	ONE SHOT: the camera goes from wherever the lift had it to the wide view and in to the scream, and KingRage takes it from
@@ -31,6 +32,11 @@ local UP = Vector3.yAxis
 local ease, clamp01, mix = Tools.ease, Tools.clamp01, Tools.mix
 
 local WukongFail = {}
+-- Whose stone it was last, and when it was over (this player's own clock): WukongLeaves.KingRage goes on from it.
+local ended: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+function WukongFail.justOver(figure: Model): boolean
+	return os.clock() - (ended[figure] or -99) < 2
+end
 
 -- Seconds after it lands (the sound track's: art/scripts/make_wukong_sound.py)
 WukongFail.Cracks, WukongFail.Bursts = 0.80, 1.85
@@ -92,7 +98,6 @@ local function MountainFail(context: any): any
 	local aimFrom = from.Position + from.LookVector * math.max(6, (base.Position + UP * 3 * k - from.Position):Dot(from.LookVector))
 	local giveBack: ((number, number?) -> ())? = nil
 	local screensBack: (() -> ())? = nil
-	local rackBack: (() -> ())? = nil
 	local wide, wideRoom, near, nearRoom = V(6, 3.2, -20), 1, WukongFail.Close[1], 1
 	-- (both from the front, the way they face as they come out of it)
 	local front = CFrame.new(base.Position) * out.Rotation
@@ -185,10 +190,6 @@ local function MountainFail(context: any): any
 		end
 		once("press", t >= slam + 0.05, function()
 			SpotterSquash.press(base.Position, 10 * k, out, 5.2 * k)
-			-- (the rack is flat under it too: it stood between them and the camera)
-			if own then
-				rackBack = StageClear.rack(body.root, nil, true)
-			end
 		end)
 		once("flat", t >= burst, SpotterSquash.show)
 
@@ -214,19 +215,17 @@ local function MountainFail(context: any): any
 	end
 
 	local function clean()
+		ended[figure] = os.clock()
 		lookOff()
 		hider.unhide()
 		-- (slowly, and the menus not yet: KingRage takes both over from here)
 		if giveBack then
 			giveBack(0.8, 0.6)
 		end
-		local screens, rack = screensBack, rackBack
+		local screens = screensBack
 		StageClear.later(function()
 			if screens then
 				screens()
-			end
-			if rack then
-				rack()
 			end
 		end)
 		SceneFigure.face(face, "calm", "calm", 0)
