@@ -1217,7 +1217,7 @@ local function moveTo(player: Player, spot: CFrame): boolean
 		return false
 	end
 	local height = if humanoid.RigType == Enum.HumanoidRigType.R6 then 3 else humanoid.HipHeight + root.Size.Y / 2
-	character:PivotTo(spot * CFrame.new(0, height, 0))
+	require(script.Parent.Parent.World.SafeArrival).put(player, character, spot * CFrame.new(0, height, 0))
 	return true
 end
 

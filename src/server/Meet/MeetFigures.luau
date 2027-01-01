@@ -37,6 +37,7 @@ local ServerFolder = script.Parent.Parent
 local WorldFolder = ServerFolder:WaitForChild("World")
 local BuildParts = require(WorldFolder:WaitForChild("BuildParts"))
 local RoomProps = require(WorldFolder:WaitForChild("RoomProps"))
+local FigureTrim = require(script.Parent:WaitForChild("FigureTrim"))
 local StyledScreen = require(WorldFolder:WaitForChild("StyledScreen"))
 local LifterBodyService = require(ServerFolder:WaitForChild("Economy"):WaitForChild("LifterBodyService"))
 local ClothesConfig = require(Shared:WaitForChild("Config"):WaitForChild("ClothesConfig"))
@@ -703,6 +704,7 @@ function MeetFigures.person(parent: Instance, name: string, skin: Color3, looks:
 	end
 	local figure = result :: Model
 	figure.Name = name
+	FigureTrim.trim(figure)
 	local humanoid = figure:FindFirstChildOfClass("Humanoid")
 	local root = figure:FindFirstChild("HumanoidRootPart") :: BasePart?
 	-- (newer hairs wrap round the head they are on, and the muscle body takes that kind off; without the wrap they are a
@@ -839,6 +841,7 @@ function MeetFigures.build(parent: Instance, kind: Kind, at: Vector3, watching: 
 	end
 	local figure = result :: Model
 	figure.Name = kind
+	FigureTrim.trim(figure)
 	local humanoid = figure:FindFirstChildOfClass("Humanoid")
 	local root = figure:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if humanoid == nil or root == nil then
@@ -1183,6 +1186,7 @@ function MeetFigures.buildSpotter(parent: Instance, skin: Color3, at: Vector3, w
 	end
 	local figure = result :: Model
 	figure.Name = "Spotter"
+	FigureTrim.trim(figure)
 	local humanoid = figure:FindFirstChildOfClass("Humanoid")
 	local root = figure:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if humanoid == nil or root == nil then

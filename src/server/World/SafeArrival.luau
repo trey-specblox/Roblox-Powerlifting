@@ -15,10 +15,19 @@
 		SafeArrival.free(player, spot)   just that free spot, for the meets' own moves (two friends who came into the meet room
 		                                 together stood inside each other, two-player test 2026-12-29)
 
+		SafeArrival.put(player, character, spot)   moves the body there NOW and holds it still until the player's own game sees the
+		                                 floor under it (client World/Landing says so; LAND_SECONDS at most). Every way out of a meet
+		                                 uses it (user 2027-01-01: "he fell through the map after a meet"): let go and moved at the
+		                                 same moment, a slow game still sent where its body was a moment before, and a Mock Meet's
+		                                 room had just been taken away there; or it fell before the gym's floor had come.
+		SafeArrival.cancel(player)       somebody else holds or moves the body from here on.
+
+	WHOEVER FALLS OUT OF THE WORLD all the same, in a meet too, is back where they last stood within half a second (the net below).
+
 	AND A LOOK AT EVERYONE every CHECK_SECONDS: whoever has had no ground under them for a while, is in the Kitchen's hall but
 	outside its walls, or whose game has stood still for PAUSED_SECONDS because the place never came, is taken to safety: back to the
 	hall's doors, or to the lobby. Not while they are in a meet or in the tutorial's dream.
-	PERFORMANCE: one look down per player every 2 seconds.
+	PERFORMANCE: a look down per player every half second.
 ]]
 
 local Players = game:GetService("Players")
@@ -28,6 +37,7 @@ local Workspace = game:GetService("Workspace")
 local Config = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config")
 local KitchenConfig = require(Config:WaitForChild("KitchenConfig"))
 local LocalMeetConfig = require(Config:WaitForChild("LocalMeetConfig"))
+local SafeArrivalConfig = require(Config:WaitForChild("SafeArrivalConfig"))
 local TutorialConfig = require(Config:WaitForChild("TutorialConfig"))
 
 local SafeArrival = {}
@@ -42,7 +52,17 @@ local AWAY_ATTRIBUTES = { LocalMeetConfig.HallAttribute, LocalMeetConfig.Platfor
 local HALL_NEAR = 900
 local HALL_LOW, HALL_HIGH = Vector3.new(-290, -6, -113), Vector3.new(290, 44, 342)
 
+-- Landing: how long a body is held at most, and how far under it its floor may be.
+local LAND_SECONDS = 8
+-- The net: how often, how fast a fall, and how soon after one the lobby is the safer place.
+local NET_SECONDS, FALLING, AGAIN_SECONDS = 0.5, -25, 15
+
 local moving: { [Player]: boolean } = {}
+local landing: { [Player]: { root: BasePart, id: number } } = {}
+local landingId = 0
+-- Where each player last stood on a floor (the net puts them back there).
+local stood: { [Player]: CFrame } = {}
+local toLobby: ((player: Player) -> ())? = nil
 local started = false
 
 local function bodyOf(player: Player): (Model?, BasePart?, Humanoid?)
@@ -108,6 +128,60 @@ function SafeArrival.free(player: Player, spot: CFrame): CFrame
 	return freeSpot(player, spot)
 end
 
+-- Nobody lands on `player` any more: whoever calls this holds or moves the body from now on.
+function SafeArrival.cancel(player: Player)
+	landing[player] = nil
+	player:SetAttribute(SafeArrivalConfig.Attribute, nil)
+end
+
+-- The player's own game has the floor (or has had long enough): they may walk.
+local function letGo(player: Player, id: number)
+	local entry = landing[player]
+	if entry == nil or entry.id ~= id then
+		return
+	end
+	SafeArrival.cancel(player)
+	if entry.root.Parent then
+		entry.root.AssemblyLinearVelocity = Vector3.zero
+		entry.root.Anchored = false
+	end
+end
+
+-- `spot`: where the middle of the standing body goes (its root's own place). Does not yield.
+function SafeArrival.put(player: Player, character: Model, spot: CFrame)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if root == nil or humanoid == nil then
+		return
+	end
+	local free = freeSpot(player, spot)
+	-- (where they came from may have been the middle of a jump, or a floor that is gone by now)
+	local hit = Workspace:Raycast(free.Position + Vector3.yAxis, Vector3.yAxis * -FLOOR_DOWN, looking(everyBody()))
+	if hit == nil then
+		warn(string.format("[SafeArrival] no floor at %s for %s: to the lobby instead", tostring(free.Position), player.Name))
+		root.Anchored = false
+		if toLobby then
+			task.spawn(toLobby, player)
+			return
+		end
+	end
+	local at = free.Position
+	if hit and humanoid.RigType == Enum.HumanoidRigType.R15 then
+		at = Vector3.new(at.X, hit.Position.Y + humanoid.HipHeight + root.Size.Y / 2 + 0.05, at.Z)
+	end
+	local look = Vector3.new(free.LookVector.X, 0, free.LookVector.Z)
+	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+	root.Anchored = true
+	character:PivotTo(CFrame.lookAt(at, at + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis)))
+	-- (from now on THIS is where they last stood: the net must never take them back to the hall they just left)
+	stood[player] = root.CFrame
+	landingId += 1
+	local id = landingId
+	landing[player] = { root = root, id = id }
+	player:SetAttribute(SafeArrivalConfig.Attribute, at)
+	task.delay(LAND_SECONDS, letGo, player, id)
+end
+
 -- `spot`: a point a little over the floor there, and the way to face.
 function SafeArrival.move(player: Player, spot: CFrame): boolean
 	local character = bodyOf(player)
@@ -135,10 +209,7 @@ function SafeArrival.move(player: Player, spot: CFrame): boolean
 	local free = freeSpot(player, spot)
 	local hit = Workspace:Raycast(free.Position + Vector3.yAxis * FLOOR_UP, Vector3.yAxis * -FLOOR_DOWN, looking(everyBody()))
 	local floor = if hit then hit.Position else free.Position - Vector3.yAxis * 3
-	local at = floor + Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2 + 0.1)
-	local look = Vector3.new(free.LookVector.X, 0, free.LookVector.Z)
-	root.AssemblyLinearVelocity, root.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
-	character:PivotTo(CFrame.lookAt(at, at + (if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis)))
+	SafeArrival.put(player, character, free.Rotation + floor + Vector3.yAxis * (humanoid.HipHeight + root.Size.Y / 2 + 0.1))
 	return true
 end
 
@@ -160,6 +231,48 @@ function SafeArrival.start(lobby: (player: Player) -> ())
 		return
 	end
 	started = true
+	toLobby = lobby
+	local landed = Instance.new("RemoteEvent")
+	landed.Name = SafeArrivalConfig.Remote
+	landed.Parent = ReplicatedStorage
+	landed.OnServerEvent:Connect(function(player: Player)
+		local entry = landing[player]
+		if entry then
+			letGo(player, entry.id)
+		end
+	end)
+	-- THE NET: no ground at all under somebody who falls: back to where they last stood, and if that was no good, the lobby.
+	local caughtAt: { [Player]: number } = {}
+	task.spawn(function()
+		while true do
+			task.wait(NET_SECONDS)
+			for _, player in ipairs(Players:GetPlayers()) do
+				local character, root, humanoid = bodyOf(player)
+				if character == nil or root == nil or humanoid == nil or root.Anchored or humanoid.Sit or moving[player] then
+					continue
+				end
+				local hit = Workspace:Raycast(root.Position + Vector3.yAxis, Vector3.yAxis * -900, looking({ character }))
+				if hit then
+					if hit.Distance < 7 then
+						stood[player] = root.CFrame
+					end
+				elseif root.AssemblyLinearVelocity.Y < FALLING then
+					local last, before = stood[player], caughtAt[player]
+					caughtAt[player] = os.clock()
+					warn(string.format("[SafeArrival] %s fell out of the world at %s: caught", player.Name, tostring(root.Position)))
+					if last and (before == nil or os.clock() - before > AGAIN_SECONDS) then
+						SafeArrival.put(player, character, last)
+					else
+						stood[player] = nil
+						task.spawn(lobby, player)
+					end
+				end
+			end
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		stood[player], caughtAt[player], landing[player] = nil, nil, nil
+	end)
 	local wrong: { [Player]: number } = {}
 	local pausedSince: { [Player]: number } = {}
 	task.spawn(function()

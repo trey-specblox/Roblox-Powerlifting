@@ -969,13 +969,13 @@ function PlayerDataService.collectFood(player: Player): (ProfileOperations.Colle
 	return outcome, id
 end
 
--- Eats one of an inventory food item. Returns the outcome, the boost's percent and the food kind.
-function PlayerDataService.useItem(player: Player, id: string): (ProfileOperations.UseOutcome?, number?, string?)
+-- Eats one of an inventory food item, or only `amount` of what is on that plate. Returns the outcome, the boost's percent and the kind.
+function PlayerDataService.useItem(player: Player, id: string, amount: number?): (ProfileOperations.UseOutcome?, number?, string?)
 	local data = activeData(player, "useItem")
 	if data == nil then
 		return nil, nil, nil
 	end
-	local outcome: ProfileOperations.UseOutcome, percent, kind = ProfileOperations.useItem(data, id, os.time())
+	local outcome: ProfileOperations.UseOutcome, percent, kind = ProfileOperations.useItem(data, id, os.time(), amount)
 	if outcome == "Eaten" then
 		print(string.format("[PlayerDataService] %s ate item %s: +%.1f%% %s", player.Name, id, percent :: number,
 			if kind == "Meal" then "meet gains" else "training"))
@@ -1038,6 +1038,12 @@ end
 function PlayerDataService.startCowGame(player: Player): ProfileOperations.GameOutcome?
 	local data = activeData(player, "startCowGame")
 	return if data then ProfileOperations.startCowGame(data, os.time()) else nil
+end
+
+-- True once ever: their first luck spin waits and they don't know where to use it (LuckService tells them).
+function PlayerDataService.tellFirstSpin(player: Player): boolean
+	local data = activeData(player, "tellFirstSpin")
+	return data ~= nil and ProfileOperations.tellFirstSpin(data)
 end
 
 -- A spin for beating the cow (capped) or a bought one (never capped). Returns the spins waiting, or nil.

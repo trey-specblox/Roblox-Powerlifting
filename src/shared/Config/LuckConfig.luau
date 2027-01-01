@@ -106,6 +106,9 @@ LuckConfig.Reach = 90
 
 -- The player attributes the server keeps current for every screen that shows odds (LuckService).
 LuckConfig.MultiplierAttribute = "Luck"
+-- Set on the player once ever, at their first luck spin: the line at the top of the screen (client UI/BoostBar). The user's words.
+LuckConfig.FirstSpinAttribute = "FirstLuckSpin"
+LuckConfig.FirstSpin = { lead = "A luck spin?", text = "The Chef at W Chews might know what's up", button = "GO", to = "Kitchen", seconds = 14 }
 LuckConfig.EndsAtAttribute = "LuckEndsAt" -- server unix time (compare with Workspace:GetServerTimeNow())
 
 -- The cloche shuffle ("follow the steak"): the cow hides a steak under one of three cloches and swaps them.

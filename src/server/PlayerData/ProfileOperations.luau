@@ -3119,6 +3119,24 @@ function ProfileOperations.addLuckSpins(data: ProfileData, count: number, capped
 	return total
 end
 
+-- True once ever: a luck spin waits for somebody who has never used the wheel and was never told where it is. Somebody who
+-- has spun (the daily free one counts) knows, and is marked without a word.
+function ProfileOperations.tellFirstSpin(data: ProfileData): boolean
+	local luck, settings = usableLuck(data), (data :: any).settings
+	if luck == nil or typeof(settings) ~= "table" or settings.spinTold == true then
+		return false
+	end
+	if luck.freeDayKey ~= "" or luck.endsAt > 0 then
+		settings.spinTold = true
+		return false
+	end
+	if luck.spins < 1 and boughtSpins(data) < 1 then
+		return false
+	end
+	settings.spinTold = true
+	return true
+end
+
 --[[
 	=========================================================================
 	ADMIN  (the admin panel's PLAYER STATS page, user 2026-11-08: "fully control
@@ -4098,7 +4116,7 @@ end
 export type Item = { type: string, qty: number, food: string?, count: number?, hours: number?, level: string?, place: number?,
 	crate: string? }
 export type CollectOutcome = "Collected" | "NotReady" | "Empty" | "Full" | "Rejected"
-export type UseOutcome = "Eaten" | "Boosted" | "BiggerRunning" | "NotFood" | "Missing" | "Rejected"
+export type UseOutcome = "Eaten" | "Boosted" | "BiggerRunning" | "NotFood" | "Missing" | "Full" | "Rejected"
 
 -- How many different item stacks an inventory holds (a safety limit).
 local MAX_ITEM_STACKS = 200
@@ -4189,8 +4207,10 @@ end
 
 -- Uses (eats) one of item `id`: a food's boost starts (KitchenConfig, the cook-timer rules). Returns the outcome, the
 -- boost's percent and the food kind. Nothing is written unless "Eaten".
+-- `amount` (user 2027-01-01: "make it where players can pick how much steaks or meat meals to eat"): only so many of the
+-- steaks or meals on that plate; the rest stay in the inventory as a smaller plate with the same hours. nil = all of them.
 local applyBooster: (boosts: any, size: string, minutes: number, nowUnix: number) -> (string?, number?) -- (below)
-function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: number): (UseOutcome, number?, string?)
+function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: number, amount: number?): (UseOutcome, number?, string?)
 	local _, items = itemsOf(data)
 	local boosts = (data :: any).boosts
 	if items == nil or typeof(boosts) ~= "table" or typeof(boosts.steak) ~= "table" or typeof(id) ~= "string"
@@ -4217,8 +4237,24 @@ function ProfileOperations.useItem(data: ProfileData, id: string, nowUnix: numbe
 	if item.type ~= "Food" or not KitchenConfig.isKind(item.food) or not KitchenConfig.isSteakCount(item.count) then
 		return "NotFood", nil, nil
 	end
-	local percent = applyFood(boosts, item.food, item.count, item.hours, nowUnix)
+	local eaten = if amount == nil then item.count else amount
+	if not KitchenConfig.isSteakCount(eaten) or eaten > item.count then
+		return "Rejected", nil, nil
+	end
+	-- (the rest goes back first: with no room for it nothing is eaten)
+	local rest = item.count - eaten
+	local restId = if rest >= 1 then addItem(data, { type = "Food", food = item.food, count = rest, hours = item.hours }) else nil
+	if rest >= 1 and restId == nil then
+		return "Full", nil, nil
+	end
+	local percent = applyFood(boosts, item.food, eaten, item.hours, nowUnix)
 	if percent == nil then
+		if restId then
+			items[restId].qty -= 1
+			if items[restId].qty < 1 then
+				items[restId] = nil
+			end
+		end
 		return "Rejected", nil, nil
 	end
 	item.qty -= 1

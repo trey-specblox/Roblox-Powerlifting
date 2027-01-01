@@ -76,9 +76,9 @@ local PlayerProfileSchema = {}
 	pan (`kitchen.second`) and the season game passes already used (`purchases.passes`); version 51: the settings page's
 	switches (`settings.off`); version 52: luck spins and quest resets bought with Robux and not used yet (`purchases.spins`,
 	`purchases.questResets`); version 53: the furthest step of the first day ever reached (`tutorial.best`), so a replay pays no
-	gift a second time).
+	gift a second time); version 54: whether they were told, once ever, where a luck spin is used (`settings.spinTold`).
 ]]
-PlayerProfileSchema.CURRENT_VERSION = 53
+PlayerProfileSchema.CURRENT_VERSION = 54
 
 --[[
 	Renamed from `Forecasted` in version 3. Player-facing terminology is
@@ -789,7 +789,8 @@ export type ProfileData = {
 	-- The player's own choices on the screen (2026-12-26). Missing in older saves: Reconcile fills them from the template.
 	-- `burntOutTold`: the coach has told them, once ever, what the day's training limit is (TutorialConfig.Lessons.BurntOut).
 	-- `off` (version 51): the settings page's switches they turned off, id -> true (SettingsConfig).
-	settings: { musicOff: boolean, burntOutTold: boolean, off: { [string]: boolean } },
+	-- `spinTold` (version 54): they know where a luck spin is used (told at their first one, or they had spun before).
+	settings: { musicOff: boolean, burntOutTold: boolean, spinTold: boolean, off: { [string]: boolean } },
 
 	-- (competitionBudget, added in version 3, was removed in version 10: GAME_DESIGN 29.9.)
 	-- (trainingEnergy, added in version 3, was retired in version 8: GAME_DESIGN 29.8.)
@@ -1007,7 +1008,7 @@ local template: ProfileData = {
 	spinPity = {},
 	tutorial = { step = 1, done = false, best = 1 },
 	meetTechnique = { dayKey = "", raw = 0 },
-	settings = { musicOff = false, burntOutTold = false, off = {} },
+	settings = { musicOff = false, burntOutTold = false, spinTold = false, off = {} },
 
 	meta = {
 		--[[
@@ -2915,6 +2916,20 @@ migrations[52] = function(data: ProfileData)
 	local step = if typeof(tutorial.step) == "number" and tutorial.step == tutorial.step then tutorial.step else 1
 	if typeof(tutorial.best) ~= "number" or tutorial.best ~= tutorial.best or tutorial.best < step then
 		tutorial.best = step
+	end
+end
+
+--[[
+	Version 53 -> 54: the note at somebody's first luck spin (user 2027-01-01). Nobody was told before; who has spun already is
+	never told (ProfileOperations.tellFirstSpin). REPAIRS, NEVER OVERWRITES. IDEMPOTENT.
+]]
+migrations[53] = function(data: ProfileData)
+	local settings = (data :: any).settings
+	if typeof(settings) ~= "table" then
+		return -- (the template's own, by Reconcile)
+	end
+	if typeof(settings.spinTold) ~= "boolean" then
+		settings.spinTold = false
 	end
 end
 

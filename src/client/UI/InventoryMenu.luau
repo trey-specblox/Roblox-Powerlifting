@@ -334,6 +334,69 @@ function InventoryMenu.start()
 		BackgroundColor3 = C.empty, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.body,
 		TextColor3 = C.white, Text = "", Visible = false, Parent = desc })
 	UIFancy.corner(secondary, UDim.new(0, 10))
+	--[[
+		HOW MANY of a plate's steaks or meals to eat (user 2027-01-01: "make it where players can pick how much steaks or meat
+		meals to eat ... just add that option"): all of them unless they pick fewer. Tap or hold - and +, or type a number; past
+		either end it goes round, so + on all of them is 1. The server counts again and keeps the rest (ProfileOperations.useItem).
+	]]
+	-- (a phone's menu is drawn at under half size: taller and wider buttons there, for a thumb)
+	local pickHigh, stepWide = if PHONE then 58 else 40, if PHONE then 58 else 42
+	local picker = make("Frame", { Name = "Amount", Position = UDim2.new(1, -196, 0, if PHONE then 59 else 62), Size = UDim2.fromOffset(180, pickHigh),
+		BackgroundTransparency = 1, Visible = false, Parent = desc })
+	local amountKey: string? = nil
+	local amount, amountMost = 1, 1
+	local onAmount: (() -> ())? = nil
+	local number = make("TextBox", { Name = "Number", Position = UDim2.fromOffset(stepWide + 4, 0), Size = UDim2.fromOffset(172 - 2 * stepWide, pickHigh), BackgroundColor3 = C.ink,
+		BorderSizePixel = 0, FontFace = UIStyle.heading(), TextSize = SIZES.body, TextColor3 = C.white, Text = "1", ClearTextOnFocus = true,
+		Selectable = false, Parent = picker })
+	UIFancy.corner(number, UDim.new(0, 8))
+	UIStyle.stroke(number, C.yellow, 1.5, 0.2)
+	number.TextScaled = true
+	make("UITextSizeConstraint", { MaxTextSize = SIZES.body, Parent = number })
+	make("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), Parent = number })
+	local function setAmount(to: number)
+		amount = math.clamp(math.floor(to), 1, amountMost)
+		number.Text = if PHONE then tostring(amount) else string.format("%d / %d", amount, amountMost)
+		if onAmount then
+			onAmount()
+		end
+	end
+	number.FocusLost:Connect(function()
+		setAmount(tonumber(string.match(number.Text, "%d+")) or amount)
+	end)
+	for index, by in ipairs({ -1, 1 }) do
+		local step = make("TextButton", { Name = if by < 0 then "Less" else "More", Position = UDim2.fromOffset((index - 1) * (180 - stepWide), 0), Size = UDim2.fromOffset(stepWide, pickHigh),
+			BackgroundColor3 = C.yellow, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.heading,
+			TextColor3 = C.ink, Text = if by < 0 then "−" else "+", Parent = picker })
+		UIFancy.corner(step, UDim.new(0, 8))
+		local holding = 0
+		step.InputBegan:Connect(function(input)
+			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch
+				and input.KeyCode ~= Enum.KeyCode.ButtonA then
+				return
+			end
+			holding += 1
+			local mine = holding
+			setAmount(if by > 0 and amount >= amountMost then 1 elseif by < 0 and amount <= 1 then amountMost else amount + by)
+			task.wait(0.4)
+			local steps = 0
+			while holding == mine and picker.Visible and picker:IsDescendantOf(gui) do
+				local next = amount + by * (if steps > 30 then 5 elseif steps > 12 then 2 else 1)
+				if math.clamp(next, 1, amountMost) == amount then
+					return
+				end
+				setAmount(next)
+				steps += 1
+				task.wait(0.06)
+			end
+		end)
+		step.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+				or input.KeyCode == Enum.KeyCode.ButtonA or input.UserInputType == Enum.UserInputType.MouseMovement then
+				holding += 1
+			end
+		end)
+	end
 	-- HOLD / PUT AWAY (GAME_DESIGN §42): any item, held out in the hand like a Roblox gear (HoldService).
 	local holdButton = make("TextButton", { Name = "Hold", Position = UDim2.new(1, -196, 0, 108), Size = UDim2.fromOffset(180, 40),
 		BackgroundColor3 = C.navy, BorderSizePixel = 0, AutoButtonColor = true, FontFace = UIStyle.heading(), TextSize = SIZES.body,
@@ -654,13 +717,13 @@ function InventoryMenu.start()
 		end
 	end
 
-	local function eat(itemId: string)
+	local function eat(itemId: string, many: number?)
 		if asking then
 			return
 		end
 		asking = true
 		local ok, answer = pcall(function()
-			return itemRemotes.use:InvokeServer(itemId)
+			return itemRemotes.use:InvokeServer(itemId, many)
 		end)
 		asking = false
 		if ok and typeof(answer) == "table" then
@@ -686,6 +749,8 @@ function InventoryMenu.start()
 			elseif answer.outcome == "Boosted" and typeof(answer.percent) == "number" then
 				BoostBar.celebrate(string.format("+%d%% STATS FROM RACKS AND MEETS", answer.percent), "EXPERIMENT ON!")
 				say(string.format("It's working! Racks and meets give you +%d%% stats.", answer.percent), true)
+			elseif answer.outcome == "Full" then
+				say("No room in your inventory for the rest. Eat all of them, or make room first.", false)
 			elseif answer.outcome == "BiggerRunning" then
 				say("A bigger flask is already working. Drink this one when it ends.", false)
 			else
@@ -802,6 +867,8 @@ function InventoryMenu.start()
 			end
 		end
 		primary.Visible, secondary.Visible = false, false
+		picker.Visible, onAmount = false, nil
+		holdButton.Position = UDim2.new(1, -196, 0, 108)
 		primaryAction, secondaryAction = nil, nil
 		replayPiece = if entry then entry.piece else nil
 		replayButton.Visible = replayPiece ~= nil and LegendaryReveal.canReplay(replayPiece)
@@ -938,16 +1005,37 @@ function InventoryMenu.start()
 		elseif entry.item and entry.item.type == "Food" and entry.itemId then
 			local item = entry.item
 			local meal = item.food == "Meal"
-			local percent = KitchenConfig.boostPercent(item.count or 0, item.food)
-			descSub.Text = string.format("%s %s  ·  %s", KitchenConfig.percentText(percent), if meal then "STATS FROM MEETS" else "STATS FROM RACKS",
-				KitchenConfig.hoursText(item.hours or KitchenConfig.BoostHours))
-			descBody.Text = if meal then "Eat it, then compete: good lifts raise your Competition Number and technique more while it lasts."
-				else "Eat it, then train at a rack: your Competition Number and technique go up faster while it lasts."
-			descBody.Text ..= " The same food again adds its hours (up to 24)."
+			local most = item.count or 1
 			primary.Visible = true
-			primary.Text, primary.BackgroundColor3 = "EAT", Color3.fromRGB(120, 230, 90)
+			primary.BackgroundColor3 = Color3.fromRGB(120, 230, 90)
+			-- (said again at every - and +: what that many give, and a boost they would lose by it)
+			onAmount = function()
+				local percent = KitchenConfig.boostPercent(amount, item.food)
+				descSub.Text = string.format("%s %s  ·  %s", KitchenConfig.percentText(percent), if meal then "STATS FROM MEETS" else "STATS FROM RACKS",
+					KitchenConfig.hoursText(item.hours or KitchenConfig.BoostHours))
+				local now, left = BoostBar.running(item.food :: string)
+				if now and left and math.abs(now - percent) > 1e-6 then
+					descBody.Text = string.format('<font color="#FF8C82"><b>This takes the place of your %s</b></font> (%s left). Only the same amount adds its hours.',
+						KitchenConfig.percentText(now), KitchenConfig.clockText(left))
+				else
+					descBody.Text = (if meal then "Eat, then compete: good lifts raise your Competition Number and technique more while it lasts."
+						else "Eat, then train at a rack: your Competition Number and technique go up faster while it lasts.")
+						.. " The same amount again adds its hours (up to 24)."
+				end
+				primary.Text = if most < 2 then "EAT" elseif amount >= most then "EAT ALL" else string.format("EAT %d", amount)
+			end
+			if amountKey ~= entry.key then
+				amountKey, amount = entry.key, most
+			end
+			amountMost = most
+			picker.Visible = most > 1
+			holdButton.Position = UDim2.new(1, -196, 0, if PHONE and most > 1 then 121 else 108)
+			setAmount(amount)
 			primaryAction = function()
-				eat(entry.itemId :: string)
+				local many = amount
+				-- (the plate that is left starts at all of it again)
+				amountKey = nil
+				eat(entry.itemId :: string, if many < most then many else nil)
 			end
 		elseif entry.item and entry.item.type == "Booster" and entry.itemId then
 			local spec = RareStrongmanConfig.booster(entry.item.booster)

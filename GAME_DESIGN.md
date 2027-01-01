@@ -9811,3 +9811,12 @@ The user: "can you make it more crazy like give players emotion on unlocking ins
 - **BUY TEST IN THE LIVE GAME** (user: "just dont let my data be saved at all"): from the first press on that page the owner plays on a practice copy of their save; nothing is kept until they leave and join again. A real purchase made meanwhile is given on the next visit.
 - **STATE AND NATIONALS ALONE** (user: "if i want to start state or nationals i can start it solo"): two buttons in the admin panel, at once, no qualifying.
 - **I LIFT TOO** on the CINEMATIC page (user: "you dont have it in cinema mode that i can play in the cinema fake state"): the owner lifts in the filmed State too, among the computer lifters. Nothing of it is saved.
+
+## 64. After a friend played: landing, eating, the X, the first luck spin (user, 2027-01-01) [BUILT + STUDIO-TESTED, LIVE since version 3153]
+
+- Nobody falls through the map: after every trip the body stands still until the floor has loaded for that player, and whoever falls out of the world anyway is put back.
+- Steaks and meet meals: the player picks how many to eat (- / number / +, or typed). It starts at all of them; the rest stays in the inventory. The boost is the same per steak as before.
+- Every panel with a BACK also has an X in its top right corner.
+- SKIP TUTORIAL asks first, with the line "TUTORIAL IS RECOMMENDED AND BENEFICIAL".
+- The first time a player ever owns a luck spin: one line at the top, "A luck spin? The Chef at W Chews might know what's up", with GO. Once per save.
+- The chef has the answer "What other boost can you give me?": he sends the player to the back of the kitchen, where the boss is waiting.

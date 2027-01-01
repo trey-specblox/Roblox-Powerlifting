@@ -345,6 +345,7 @@ function ComputerLifters.spawnBody(plan: Plan, spot: CFrame, random: Random, car
 	end
 	local model = body :: Model
 	model.Name = plan.name
+	require(script.Parent:WaitForChild("FigureTrim")).trim(model)
 	-- The cartoon body of its own progress (§38.1), in random shop gear (CONFIG.GearChances: always a singlet) over a
 	-- tee, and dark sneakers; the singlet has its own shorts. If the gear can't go on, a tank top and black shorts.
 	local torso = model:FindFirstChild("UpperTorso")

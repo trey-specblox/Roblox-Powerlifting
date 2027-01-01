@@ -520,6 +520,7 @@ local function standAt(player: Player, spot: CFrame, anchored: boolean)
 	if body == nil or visit == nil or body.character ~= visit.character or body.humanoid.Health <= 0 then
 		return
 	end
+	require(script.Parent.Parent.World.SafeArrival).cancel(player) -- (held or let go from here)
 	body.root.Anchored = anchored
 	body.character:PivotTo(spot * CFrame.new(0, standingHeight(body), 0))
 end
@@ -5690,14 +5691,16 @@ local function leaveVenue(player: Player, sendBack: boolean)
 	end
 	local body = bodyOf(player)
 	if sendBack and body and body.character == visit.character and body.humanoid.Health > 0 then
-		body.root.Anchored = false
+		-- (they stay as they are until they are there, and are let go once their own game has the floor: SafeArrival)
 		local position = visit.returnTo.Position
 		pcall(function()
 			player:RequestStreamAroundAsync(position, STREAM_TIMEOUT_SECONDS)
 		end)
 		if player.Parent and body.character.Parent and body.humanoid.Health > 0 then
 			-- (beside whoever is back already: everyone of a meet returns to the same place)
-			body.character:PivotTo(require(script.Parent.Parent.World.SafeArrival).free(player, visit.returnTo))
+			require(script.Parent.Parent.World.SafeArrival).put(player, body.character, visit.returnTo)
+		else
+			body.root.Anchored = false
 		end
 	end
 	log("%s left the venue", player.Name)
@@ -5757,7 +5760,7 @@ enterVenue = function(player: Player, point: BasePart?, toHall: Hall?): (boolean
 	end
 	local visit: Visit = { character = body.character, returnTo = returnTo, connections = {}, hall = firstHall.index }
 	visits[player] = visit
-	body.character:PivotTo(require(script.Parent.Parent.World.SafeArrival).free(player, arrival))
+	require(script.Parent.Parent.World.SafeArrival).put(player, body.character, arrival)
 	player:SetAttribute(LocalMeetConfig.VenueAttribute, true)
 	player:SetAttribute(LocalMeetConfig.HallAttribute, firstHall.index)
 	table.insert(visit.connections, body.humanoid.Died:Connect(function()
@@ -6006,8 +6009,7 @@ local function spectate(player: Player, hall: Hall)
 	end
 	visit.hall = hall.index
 	player:SetAttribute(LocalMeetConfig.HallAttribute, hall.index)
-	body.root.Anchored = false
-	body.character:PivotTo(require(script.Parent.Parent.World.SafeArrival).free(player, arrival))
+	require(script.Parent.Parent.World.SafeArrival).put(player, body.character, arrival)
 	log("%s is watching meet %d", player.Name, hall.index)
 	sendLobby(player)
 	local current = hall.meet

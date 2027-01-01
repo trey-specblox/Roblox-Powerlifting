@@ -58,6 +58,7 @@ local function loadAvatar(userId: number): Model?
 			return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
 		end)
 		if ok and typeof(result) == "Instance" and result:IsA("Model") then
+			require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("FigureTrim")).trim(result)
 			return result
 		end
 		if try < LOAD_TRIES then

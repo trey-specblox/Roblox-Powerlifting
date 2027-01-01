@@ -52,7 +52,7 @@ TutorialConfig.Steps = {
 	{ id = "Meet", words = "LIFT IN YOUR FIRST LOCAL MEET", says = { "DR13" }, gift = { coins = 2000 }, giftAt = "Done",
 		giftText = "2,000 COINS", giftWhy = "FOR YOUR FIRST MEET, ON TOP OF ITS PAY", funnel = "First meet" },
 	{ id = "Quest", words = "HELP SOMEBODY WITH A ! OVER THEM", lesson = "Quest", gift = { coins = 5000, spins = 3 }, giftAt = "Done",
-		giftText = "5,000 COINS + 3 SPINS", giftWhy = "SPINS WIN CELEBRATIONS AND WALK-OUTS AT RUSS SWOLE", funnel = "Finished a job" },
+		giftText = "5,000 COINS + 3 LUCK SPINS", giftWhy = "FOR THE WHEEL OF LUCK, IN THE BACK OF W CHEWS", funnel = "Finished a job" },
 	-- (where every question is answered from now on: he stands in his office and opens his Index)
 	{ id = "Office", words = "VISIT THE GYM OWNER'S OFFICE", lesson = "Office", gift = { coins = 1000 }, giftAt = "Done", giftText = "1,000 COINS",
 		giftWhy = "COME BACK ANY TIME YOU HAVE A QUESTION", funnel = "Found the Index" },
@@ -355,6 +355,8 @@ TutorialConfig.Words = {
 -- `Day`: the first day's card; what is left of its gifts is gone for good. `Dream`: the dream, which costs no gift: they wait
 -- after it, and it says so.
 TutorialConfig.SkipWarning = {
+	-- (over every one of these, user 2027-01-01)
+	Advice = "TUTORIAL IS RECOMMENDED AND BENEFICIAL",
 	Day = { head = "WAIT! YOU'LL LOSE ALL THIS!", text = "You get this for finishing your first day. Skip, and you get none of it! (REPLAY TUTORIAL is in the SETTINGS.)",
 		stay = "KEEP GOING", skip = "SKIP ANYWAY" },
 	Dream = { head = "SKIP THE DREAM?", text = "This is where you learn all three lifts! Your free rewards are still waiting after it:",
@@ -366,7 +368,7 @@ TutorialConfig.SkipWarning = {
 	Coins = "FOR CRATES, FOOD AND NEW LOOKS",
 	Crate = "A BETTER BELT MAKES LIFTS EASIER",
 	Food = "MORE STATS FROM MEETS AND RACKS",
-	Spins = "WIN CELEBRATIONS AND WALK-OUTS",
+	Spins = "BETTER ODDS ON CRATES AND SPINS",
 	-- (the kitchen machine's buzzer, KitchenConfig.Sounds.Buzzer, high and then low: "uh-oh")
 	Notes = { { at = 0, speed = 1.3 }, { at = 0.34, speed = 0.9 } },
 	Volume = 0.45,

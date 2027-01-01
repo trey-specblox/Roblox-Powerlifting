@@ -33,7 +33,7 @@ local make = UIFancy.make
 local C = UIStyle.Colours
 local W = TutorialConfig.SkipWarning
 local SCENE = "SkipWarning"
-local BOX = Vector2.new(820, 440)
+local BOX = Vector2.new(820, 482)
 local TILE = Vector2.new(182, 190)
 local GAP = 14
 local EDGE = 12 -- (between the box and the screen's edge)
@@ -78,7 +78,7 @@ local function tilesFor(left: TutorialConfig.Gift): { Tile }
 		table.insert(tiles, { amount = commas(food), name = "MEALS & STEAKS", why = W.Food, image = BattlePassConfig.Icons.CookSkip }) -- (the drawn steak)
 	end
 	if spins > 0 then
-		table.insert(tiles, { amount = commas(spins), name = "FREE SPINS", why = W.Spins, image = DailyRewardConfig.Icons.LuckWheel })
+		table.insert(tiles, { amount = commas(spins), name = "LUCK SPINS", why = W.Spins, image = DailyRewardConfig.Icons.LuckWheel })
 	end
 	return tiles
 end
@@ -130,13 +130,15 @@ function SkipWarning.open(kind: string, step: string?, onSkip: () -> ())
 	head.Text, head.TextScaled, head.TextXAlignment, head.ZIndex = words.head, true, Enum.TextXAlignment.Left, 4
 	make("UITextSizeConstraint", { MaxTextSize = 42, MinTextSize = 14, Parent = head })
 
-	local text = UIFancy.words(box, "Text", UDim2.fromOffset(28, 98), UDim2.fromOffset(BOX.X - 56, 52), 22, 0, nil, UIFancy.BodyFont)
+	local advice = UIFancy.words(box, "Advice", UDim2.fromOffset(28, 98), UDim2.fromOffset(BOX.X - 56, 38), 32, 3, C.yellow)
+	advice.Text, advice.ZIndex = W.Advice, 3
+	local text = UIFancy.words(box, "Text", UDim2.fromOffset(28, 140), UDim2.fromOffset(BOX.X - 56, 52), 22, 0, nil, UIFancy.BodyFont)
 	text.Text, text.ZIndex = words.text, 3
 
 	-- what they would miss
 	local x = (BOX.X - (#tiles * TILE.X + (#tiles - 1) * GAP)) / 2
 	for index, one in ipairs(tiles) do
-		local tile = make("Frame", { Name = "Tile" .. index, Position = UDim2.fromOffset(x + (index - 1) * (TILE.X + GAP), 158), Size = UDim2.fromOffset(TILE.X, TILE.Y),
+		local tile = make("Frame", { Name = "Tile" .. index, Position = UDim2.fromOffset(x + (index - 1) * (TILE.X + GAP), 200), Size = UDim2.fromOffset(TILE.X, TILE.Y),
 			BackgroundColor3 = Color3.fromRGB(46, 64, 126), BorderSizePixel = 0, ZIndex = 3, Parent = box })
 		UIFancy.corner(tile, UDim.new(0, 18))
 		UIFancy.outline(tile, 3)

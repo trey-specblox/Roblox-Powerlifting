@@ -223,3 +223,5 @@ require(WorldFolder:WaitForChild("TutorialService")).start()
 -- Who has a friend in this server (more coins from meets), and the funnels on Roblox's Creator Dashboard.
 require(WorldFolder:WaitForChild("FriendBonusService")).start()
 require(WorldFolder:WaitForChild("GameFunnels")).start()
+-- What stands under a roof casts no sun shadow (never seen, but drawn twice).
+require(WorldFolder:WaitForChild("IndoorShadows")).start()

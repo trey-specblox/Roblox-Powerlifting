@@ -157,6 +157,8 @@ require(WorldFolder:WaitForChild("HerculesHoldRigs")).start()
 task.spawn(require(WorldFolder:WaitForChild("HerculesHoldController")).start)
 -- The rare strongman's news, his talk and his duffel-bag shop (GAME_DESIGN §45).
 task.spawn(require(WorldFolder:WaitForChild("RareStrongmanController")).start)
+-- After a move somewhere far off: says when this player's own game has the floor there (server World/SafeArrival).
+task.spawn(require(WorldFolder:WaitForChild("Landing")).start)
 -- Decor drawn only near it (the strongman beach's filler; performance pass 2026-12-20).
 task.spawn(require(WorldFolder:WaitForChild("NearOnlyDecor")).start)
 -- What the coaches are doing in their upstairs rooms (user 2026-12-23).

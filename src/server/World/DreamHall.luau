@@ -47,7 +47,9 @@ type Hall = { model: Model, at: number, stages: { Stage } }
 
 -- One hall apart from the next, along Z (a hall is 210 deep).
 local OWNER_BESIDE = 6.2 -- (studs to the side of the bar)
-local APART = 700
+-- (past Workspace.StreamingTargetRadius, 1024: 700 apart, a new player's game also fetched the whole real Nationals hall, and
+-- every other dreamer's, all while it was loading; 2027-01-01)
+local APART = 1400
 local LEFT_OUT = { WarmUp = true, ExitPoint = true, ExitSign = true, DeskPoint = true, Desk_Solid = true, MeetDesk = true,
 	CheerZone_MeetArea = true, AnnouncerSpeakers = true }
 local EMPTY_SECONDS = 20

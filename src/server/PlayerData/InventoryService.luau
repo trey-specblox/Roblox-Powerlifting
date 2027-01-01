@@ -19,6 +19,7 @@ local InventoryRemotes = require(ReplicatedStorage:WaitForChild("Shared"):WaitFo
 local PlayerDataService = require(script.Parent:WaitForChild("PlayerDataService"))
 local HoldService = require(script.Parent:WaitForChild("HoldService"))
 local PlateOperations = require(script.Parent:WaitForChild("PlateOperations"))
+local KitchenConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("KitchenConfig"))
 local PlateDesignConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("PlateDesignConfig"))
 
 local InventoryService = {}
@@ -99,14 +100,14 @@ function InventoryService.start()
 	set.get.OnServerInvoke = function(player: Player): any
 		return PlayerDataService.getInventory(player)
 	end
-	set.use.OnServerInvoke = function(player: Player, itemId: any): any
+	set.use.OnServerInvoke = function(player: Player, itemId: any, amount: any): any
 		if tooSoon(player) then
 			return { outcome = "Busy" }
 		end
-		if typeof(itemId) ~= "string" or #itemId > 12 then
+		if typeof(itemId) ~= "string" or #itemId > 12 or (amount ~= nil and not KitchenConfig.isSteakCount(amount)) then
 			return { outcome = "Rejected" }
 		end
-		local outcome, percent, kind = PlayerDataService.useItem(player, itemId)
+		local outcome, percent, kind = PlayerDataService.useItem(player, itemId, amount)
 		return { outcome = outcome or "Rejected", percent = percent, kind = kind, view = PlayerDataService.getInventory(player),
 			kitchen = PlayerDataService.getKitchen(player) }
 	end

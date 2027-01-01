@@ -477,6 +477,11 @@ function KitchenMenu.start()
 			BoostBar.show(fresh)
 		end
 		local wants: string? = nil -- "Steak" or "Meal": the picker to open after the talk
+		-- (user 2027-01-01: he sends whoever asks for more to the boss's wheel of luck, behind the double doors)
+		local function aboutTheBoss(say: any, ask: any)
+			say("You didn't hear this from me. Go to the back of the kitchen, through the double doors. The boss will be waiting for you.")
+			ask({ { text = "Thanks!", value = "Bye" } })
+		end
 		converse(figure, "Chef", function(say, ask)
 			-- The pan he talks about: a finished one, else one still cooking; and the other one.
 			local which, pan, other = 1, view, if view then view.second else nil
@@ -515,9 +520,13 @@ function KitchenMenu.start()
 						{ text = "Skip the wait", value = "Skip" },
 						if free or (other and other.steaks >= 1) then { text = "What's a skip?", value = "How" }
 							else { text = if kind == "Meal" then "Steaks?" else "Meet meals?", value = "Other" },
+						{ text = "What other boost can you give me?", value = "Boss" },
 						{ text = "Bye.", value = "Bye" },
 					})
 					if choice == nil or choice == "Bye" then
+						return
+					elseif choice == "Boss" then
+						aboutTheBoss(say, ask)
 						return
 					elseif choice == "Skip" then
 						-- A cook skip won from the people in the gym (GymQuestConfig, user 2026-12-23).
@@ -559,9 +568,12 @@ function KitchenMenu.start()
 				say(string.format("Your %s %s done!", string.lower(steaksText(steaks, kind)), if steaks == 1 then "is" else "are"))
 				local choice = ask({
 					{ text = "Can I have my food?", value = "Collect" },
+					{ text = "What other boost can you give me?", value = "Boss" },
 					{ text = "Later.", value = "Bye" },
 				})
-				if choice == "Collect" then
+				if choice == "Boss" then
+					aboutTheBoss(say, ask)
+				elseif choice == "Collect" then
 					local ok, answer = pcall(function()
 						return remotes.collect:InvokeServer()
 					end)
@@ -584,9 +596,13 @@ function KitchenMenu.start()
 					local choice = ask({
 						{ text = "Steaks: more stats from racks", value = "Steaks" },
 						{ text = "Meet meals: more stats from meets", value = "Meals" },
+						{ text = "What other boost can you give me?", value = "Boss" },
 						{ text = "Bye.", value = "Bye" },
 					})
 					if choice == nil or choice == "Bye" then
+						return
+					elseif choice == "Boss" then
+						aboutTheBoss(say, ask)
 						return
 					elseif choice == "Steaks" then
 						say("Eat it, then train at a rack: your Competition Number and technique go up faster! How many?")

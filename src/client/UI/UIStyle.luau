@@ -372,6 +372,36 @@ function UIStyle.button(parent: Instance, name: string, text: string, position: 
 end
 
 --[[
+	THE RED X in a panel's top right corner (user 2027-01-01: "add a x button to the corner as well, players are just used to
+	pressing corners to back out"). Every panel with a BACK button gets one by itself (exitButton, below) and both do the same.
+	A controller uses B, so it never stops on this. `position`: where its middle goes.
+]]
+function UIStyle.cornerX(parent: Instance, onClick: () -> (), position: UDim2?): TextButton
+	local size = if UIStyle.isTouchOnly() then 84 else 54
+	local button = Instance.new("TextButton")
+	button.Name = "CornerX"
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Position = position or UDim2.new(1, 2, 0, -2)
+	button.Size = UDim2.fromOffset(size, size)
+	button.BackgroundColor3 = Color3.fromRGB(222, 42, 50)
+	button.BorderSizePixel = 0
+	button.AutoButtonColor = true
+	button.Selectable = false
+	button.FontFace = UIStyle.heading()
+	button.Text = "X"
+	button.TextColor3 = C.white
+	button.TextSize = math.floor(size * 0.62)
+	button.ZIndex = 40
+	button.Parent = parent
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.26, 0)
+	round.Parent = button
+	stroke(button, C.white, 3)
+	button.Activated:Connect(onClick)
+	return button
+end
+
+--[[
 	LEAVE / BACK / EXIT: a black bar with the word and a white circle holding "<", or a controller's B, which presses it.
 	`notOnB`: a way out of a whole meet, which one slip on B must not press (a controller's View button highlights it, A presses).
 ]]
@@ -417,6 +447,12 @@ function UIStyle.exitButton(parent: Instance, name: string, text: string, positi
 		Gamepad.onLeave(button)
 	else
 		Gamepad.onBack(button, onClick)
+	end
+	if not notOnB and text == "BACK" then
+		local x = UIStyle.cornerX(parent, onClick)
+		button:GetPropertyChangedSignal("Visible"):Connect(function()
+			x.Visible = button.Visible
+		end)
 	end
 	return button
 end

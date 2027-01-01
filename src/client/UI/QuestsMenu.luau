@@ -722,7 +722,7 @@ function QuestsMenu.start()
 		ScrollingDirection = Enum.ScrollingDirection.Y, CanvasSize = UDim2.new(), Parent = body })
 	local sheetHolder = make("Frame", { Name = "Cards", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(SET_W, 100), Parent = list })
 	make("UIScale", { Scale = SCALE, Parent = sheetHolder })
-	local side = UIFancy.words(body, "Side", UDim2.new(1, if PHONE then -560 else -420, 0, if PHONE then 22 else 28), UDim2.fromOffset(if PHONE then 530 else 392, if PHONE then 60 else 48),
+	local side = UIFancy.words(body, "Side", UDim2.new(1, if PHONE then -606 else -438, 0, if PHONE then 22 else 28), UDim2.fromOffset(if PHONE then 530 else 392, if PHONE then 60 else 48),
 		if PHONE then 26 else 18, 2)
 	side.TextXAlignment = Enum.TextXAlignment.Right
 

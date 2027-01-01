@@ -148,10 +148,11 @@ function CoachDialogue.start()
 	-- (a long line is said in parts that each fit: say, below)
 	words.ZIndex = 3
 
-	-- Up to three answers: speech tabs beside the portrait, tails toward it.
+	-- Up to four answers: speech tabs beside the portrait, tails toward it. Four stand closer and are a little lower each.
 	local picked: string? = nil
 	local tabs: { ImageButton } = {}
-	local SLOTS = { { y = -260, turn = -3 }, { y = -80, turn = 2 }, { y = 100, turn = -2 } }
+	local SLOTS = { { y = -260, turn = -3 }, { y = -80, turn = 2 }, { y = 100, turn = -2 }, { y = 138, turn = 2 } }
+	local FOUR = { -282, -142, -2, 138 }
 	for index, slot in ipairs(SLOTS) do
 		local tab = Instance.new("ImageButton")
 		tab.Name = "Answer" .. index
@@ -461,10 +462,16 @@ function CoachDialogue.start()
 		picked = nil
 		saidAt = -math.huge
 		local shownAt = os.clock()
+		local four = #choices > 3
 		for index, tab in ipairs(tabs) do
 			local choice = choices[index]
 			tab.Visible = false
 			if choice then
+				tab.Position = UDim2.new(0, 760, 0.5, if four then FOUR[index] else SLOTS[index].y)
+				tab.Size = UDim2.fromOffset(470, if four then 142 else 184);
+				(tab:FindFirstChild("Text") :: TextLabel).TextSize = if four then 27 else 34;
+				-- (four: a longer answer must wrap before it reaches the bubble's slanted edge)
+				(tab:FindFirstChild("Text") :: TextLabel).Size = UDim2.fromScale(if four then 0.6 else 0.68, 0.58);
 				(tab:FindFirstChild("Text") :: TextLabel).Text = choice.text
 				tab:SetAttribute("Value", choice.value)
 				-- Just appears, like the panel (no bounce).

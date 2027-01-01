@@ -289,6 +289,7 @@ local function standAt(player: Player, visit: Visit, spot: CFrame, anchored: boo
 	if body == nil or body.character ~= visit.character or body.humanoid.Health <= 0 then
 		return
 	end
+	require(script.Parent.Parent.World.SafeArrival).cancel(player) -- (held or let go from here)
 	body.root.Anchored = anchored
 	body.character:PivotTo(spot * CFrame.new(0, standingHeight(body), 0))
 end
@@ -773,8 +774,10 @@ local function finish(player: Player, sendBack: boolean)
 	end
 
 	local body = bodyOf(player)
+	-- (going back: held still until they are there and their own game has the floor, SafeArrival: this room goes at once)
+	local goesBack = sendBack and body ~= nil and body.character == visit.character and body.humanoid.Health > 0
 	if body and body.character == visit.character then
-		body.root.Anchored = false
+		body.root.Anchored = goesBack
 	end
 	if sendBack and body and body.character == visit.character and body.humanoid.Health > 0 then
 		local position = visit.returnTo.Position
@@ -783,7 +786,7 @@ local function finish(player: Player, sendBack: boolean)
 		end)
 		-- The player may have left or died while the gym streamed back in.
 		if player.Parent and body.character.Parent and body.humanoid.Health > 0 then
-			body.character:PivotTo(visit.returnTo)
+			require(script.Parent.Parent.World.SafeArrival).put(player, body.character, visit.returnTo)
 		end
 	end
 	MockMeetArena.clear(visit.room)
@@ -878,7 +881,7 @@ local function enterRoom(player: Player, body: Body, suitTest: SuitTest?, coachT
 		GearService.redress(player)
 	end
 	LiftAttemptService.setFreeAttemptsBlocked(player, true)
-	body.character:PivotTo(arrival)
+	require(script.Parent.Parent.World.SafeArrival).put(player, body.character, arrival)
 	player:SetAttribute(MockMeetConfig.SlotAttribute, slot)
 	table.insert(visit.connections, body.humanoid.Died:Connect(function()
 		finish(player, false)

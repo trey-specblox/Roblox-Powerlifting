@@ -80,6 +80,15 @@ function BoostBar.show(view: any)
 	end
 end
 
+-- What food boost runs now, for the one eating more of it: its percent and seconds left, or nil.
+local runningNow: ((kind: string) -> (number?, number?))? = nil
+function BoostBar.running(kind: string): (number?, number?)
+	if runningNow then
+		return (runningNow :: any)(kind)
+	end
+	return nil, nil
+end
+
 -- Keeps the luck chip as it is (true) until released (false): a spin's result must not show on the chip before the
 -- wheel has stopped (LuckMenu).
 local luckHeld = false
@@ -293,6 +302,23 @@ function BoostBar.start()
 
 	local Announcer = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("GymRecordAnnouncer"))
 
+	-- The first luck spin ever (LuckService says when).
+	local function firstSpin()
+		if player:GetAttribute(LuckConfig.FirstSpinAttribute) == true then
+			-- (never under a menu, a cutscene or the card of something bought: seen once ever, it must be seen)
+			local PurchaseCard = require(script.Parent:WaitForChild("PurchaseCard"))
+			local clear = 0
+			while clear < 3 do
+				local covered = MenuKeys.menuOpen() or MenuKeys.screenBusy() or MenuKeys.isOnTurn() or PurchaseCard.isOpen()
+				clear = if covered then 0 else clear + 1
+				task.wait(0.5)
+			end
+			local first = LuckConfig.FirstSpin
+			Announcer.withButton(string.format('<font color="#FACE24">%s</font> %s', first.lead, first.text), first.seconds, first.to, first.button)
+		end
+	end
+	player:GetAttributeChangedSignal(LuckConfig.FirstSpinAttribute):Connect(firstSpin)
+
 	local view: any = nil
 	local viewAt = os.clock()
 	-- Whether each pan was still cooking last time we looked (to say "ready" once, when it finishes).
@@ -374,6 +400,22 @@ function BoostBar.start()
 		view = fresh
 		viewAt = os.clock()
 		draw()
+	end
+
+	runningNow = function(kind: string): (number?, number?)
+		if view == nil then
+			return nil, nil
+		end
+		local percent = if kind == "Meal" then view.mealPercent else view.boostPercent
+		local left = if kind == "Meal" then view.mealLeft else view.boostLeft
+		if typeof(percent) ~= "number" or typeof(left) ~= "number" or percent <= 0 then
+			return nil, nil
+		end
+		left -= os.clock() - viewAt
+		if left <= 0 then
+			return nil, nil
+		end
+		return percent, left
 	end
 
 	-- The eating pop (the UI kit's look: outlined words on a soft glow, popping in and fading).

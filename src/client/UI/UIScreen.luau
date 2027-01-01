@@ -217,14 +217,7 @@ local function board(holder: Frame, accent: Color3)
 	make("UIGradient", { Rotation = 35, Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 226, 120)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(214, 150, 30)),
 		ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 210, 90)) }), Parent = frame })
-	-- stars at the corners and a ribbon along the bottom
-	for _, at in ipairs({ UDim2.fromOffset(10, 10), UDim2.new(1, -10, 0, 10), UDim2.new(0, 10, 1, -10), UDim2.new(1, -10, 1, -10) }) do
-		for _, rot in ipairs({ 0, 90 }) do
-			local bar = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = at, Size = UDim2.fromOffset(18, 4), Rotation = rot + 45,
-				BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0, Parent = frame })
-			corner(bar, 2)
-		end
-	end
+	-- a ribbon along the bottom (the little white crosses in its corners looked like X buttons that did nothing: gone 2027-01-01)
 	local ribbon = make("Frame", { Name = "Ribbon", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -10),
 		Size = UDim2.fromOffset(260, 24), BackgroundColor3 = accent, BorderSizePixel = 0, ZIndex = 0, Parent = frame })
 	stroke(ribbon, 2)
@@ -248,7 +241,7 @@ local function departures(holder: Frame, _accent: Color3)
 end
 
 -- A paper map (TELEPORT, user 2026-11-29): a cream map sheet with a faint grid and fold lines, a red dashed route along
--- the bottom edge ending at a pin, and a compass rose on the top-right corner.
+-- the bottom edge ending at a pin, and a compass rose on the bottom-left corner (the X is top-right).
 local function map(holder: Frame, _accent: Color3)
 	local frame = make("Frame", { Name = "Map", Position = UDim2.fromOffset(-20, -20), Size = UDim2.new(1, 40, 1, 40),
 		BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 0, Parent = holder })
@@ -280,8 +273,8 @@ local function map(holder: Frame, _accent: Color3)
 		Size = UDim2.fromOffset(16, 16), BackgroundColor3 = red, BorderSizePixel = 0, ZIndex = 0, Parent = frame })
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = pin })
 	stroke(pin, 2)
-	-- the compass rose on the top-right corner
-	local rose = make("Frame", { Name = "Compass", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6),
+	-- the compass rose on the bottom-left corner
+	local rose = make("Frame", { Name = "Compass", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 6, 1, -6),
 		Size = UDim2.fromOffset(74, 74), BackgroundColor3 = Color3.fromRGB(250, 244, 226), BorderSizePixel = 0, ZIndex = 3,
 		Parent = frame })
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = rose })
@@ -317,7 +310,7 @@ local function store(holder: Frame, accent: Color3)
 			BorderSizePixel = 0, ZIndex = 2, Parent = awning })
 		make("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = scallop })
 	end
-	local sign = make("Frame", { Name = "Sign", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -40, 0, 20),
+	local sign = make("Frame", { Name = "Sign", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -72, 0, 20),
 		Size = UDim2.fromOffset(210, 30), BackgroundColor3 = INK, BorderSizePixel = 0, ZIndex = 3, Parent = awning })
 	corner(sign, 6)
 	stroke(sign, 2, accent)

@@ -1009,7 +1009,7 @@ local function enter(player: Player): (boolean, string?)
 	if humanoid.Sit then
 		humanoid.Sit = false
 	end
-	character:PivotTo(SafeArrival.free(player, set.arrival))
+	SafeArrival.put(player, character, set.arrival)
 	player:SetAttribute(LocalRoomConfig.InRoomAttribute, true)
 	return true, nil
 end
@@ -1023,7 +1023,7 @@ local function leaveRoom(player: Player)
 		pcall(function()
 			player:RequestStreamAroundAsync(back.Position, STREAM_TIMEOUT_SECONDS)
 		end)
-		character:PivotTo(back)
+		SafeArrival.put(player, character, back)
 	end
 	player:SetAttribute(LocalRoomConfig.InRoomAttribute, nil)
 end
@@ -1234,7 +1234,7 @@ local function answerInvite(player: Player, id: number, join: boolean)
 	if character then
 		leftAt[player] = nil
 		stepOff[player] = nil
-		character:PivotTo(entryOf(zone) * CFrame.new(0, 3, 0))
+		SafeArrival.put(player, character, entryOf(zone) * CFrame.new(0, 3, 0))
 	end
 	if invite.from.Parent then
 		LocalMeetService.tell(invite.from, player.DisplayName .. " is joining " .. zoneName(zone) .. ".")

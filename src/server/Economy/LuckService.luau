@@ -31,11 +31,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KitchenConfig = require(Shared:WaitForChild("Config"):WaitForChild("KitchenConfig"))
+local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local LuckConfig = require(Shared:WaitForChild("Config"):WaitForChild("LuckConfig"))
 local WChewsLayout = require(Shared:WaitForChild("Config"):WaitForChild("WChewsLayout"))
 local LuckRemotes = require(Shared:WaitForChild("Progression"):WaitForChild("LuckRemotes"))
 
 local ExtraService = require(script.Parent:WaitForChild("ExtraService"))
+local LiftAttemptService = require(script.Parent.Parent:WaitForChild("Lifting"):WaitForChild("LiftAttemptService"))
 local GearService = require(script.Parent:WaitForChild("GearService"))
 local PlayerDataService = require(script.Parent.Parent:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 
@@ -54,6 +57,10 @@ local random = Random.new()
 local NEWS_AFTER_SECONDS = 9
 local lastAsked: { [Player]: number } = {}
 local games: { [Player]: Game } = {}
+-- The note at a first luck spin: how long after joining at the earliest, and what it waits for.
+local SETTLE_SECONDS = 25
+local BUSY = { TutorialConfig.StepAttribute, TutorialConfig.DreamAttribute, LocalMeetConfig.HallAttribute, "MockMeetSlot" }
+local since: { [Player]: number } = {}
 
 local function tooSoon(player: Player): boolean
 	local now = os.clock()
@@ -202,7 +209,28 @@ function LuckService.start()
 		return { outcome = "Won", final = running.final, view = viewFor(player) }
 	end
 
+	-- Their first luck spin, wherever it came from: where to use it (user 2027-01-01). Not over a lift, a meet or the tutorial:
+	-- it waits until they walk about.
+	task.spawn(function()
+		while true do
+			task.wait(4)
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player:GetAttribute(LuckConfig.FirstSpinAttribute) == nil and player.Character and not inRoom(player)
+					and os.clock() - (since[player] or os.clock()) > SETTLE_SECONDS and not LiftAttemptService.isAttemptActive(player) then
+					local free = true
+					for _, name in ipairs(BUSY) do
+						free = free and player:GetAttribute(name) == nil
+					end
+					if free and PlayerDataService.tellFirstSpin(player) then
+						player:SetAttribute(LuckConfig.FirstSpinAttribute, true)
+					end
+				end
+			end
+		end
+	end)
+
 	local function joined(player: Player)
+		since[player] = os.clock()
 		task.spawn(function()
 			if PlayerDataService.waitForData(player) then
 				publish(player)
@@ -216,6 +244,7 @@ function LuckService.start()
 	Players.PlayerRemoving:Connect(function(player)
 		lastAsked[player] = nil
 		games[player] = nil
+		since[player] = nil
 	end)
 end
 

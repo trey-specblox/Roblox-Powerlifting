@@ -59,6 +59,7 @@ local MeetEntrance = require(ServerFolder:WaitForChild("Meet"):WaitForChild("Mee
 local MeetLiftAnimation = require(ServerFolder:WaitForChild("Meet"):WaitForChild("MeetLiftAnimation"))
 local PlayerDataService = require(ServerFolder:WaitForChild("PlayerData"):WaitForChild("PlayerDataService"))
 local DreamHall = require(script.Parent:WaitForChild("DreamHall"))
+local SafeArrival = require(script.Parent:WaitForChild("SafeArrival"))
 
 local TutorialDream = {}
 
@@ -96,6 +97,14 @@ local function standAt(character: Model, spot: CFrame, anchored: boolean)
 		root.Anchored = anchored
 		root.AssemblyLinearVelocity = Vector3.zero
 		character:PivotTo(spot * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0))
+	end
+end
+
+-- The same out in the world: held still until the player's own game has the ground there (SafeArrival).
+local function landAt(player: Player, character: Model, spot: CFrame)
+	local root, humanoid = rootOf(character)
+	if root and humanoid then
+		SafeArrival.put(player, character, spot * CFrame.new(0, humanoid.HipHeight + root.Size.Y / 2, 0))
 	end
 end
 
@@ -415,7 +424,7 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boo
 		dreams[player] = nil
 		selfHolder:Destroy()
 		LiftAttemptService.setFreeAttemptsBlocked(player, false)
-		standAt(character, frontOfGym(character), false)
+		landAt(player, character, frontOfGym(character))
 		return false
 	end
 	-- (a server just started is still dressing the Gym Owner: the player's screen stays shut till he can stand there)
@@ -534,7 +543,7 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boo
 	-- (whoever has a new character by now too: they wake up in front of the gym all the same)
 	local now = player.Character
 	if now then
-		standAt(now, home, false)
+		landAt(player, now, home)
 		-- (and they are really there: a slow device can still send where they were a moment ago)
 		task.spawn(function()
 			for _ = 1, 4 do
@@ -544,7 +553,7 @@ function TutorialDream.run(player: Player, heard: (string) -> ()): (boolean, boo
 					return
 				elseif (root.Position - spot).Magnitude > 400 then
 					warn("[TutorialDream] " .. player.Name .. " was not in front of the gym: brought there again")
-					standAt(now, home, false)
+					landAt(player, now, home)
 				end
 			end
 		end)

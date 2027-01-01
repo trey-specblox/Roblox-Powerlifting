@@ -65,7 +65,8 @@ local MIN_TEXT_SIZE = 15
 -- lines. (Nearly the whole width until 2026-12-28: a long line ran over the coins.)
 local ON_PHONE = UIStyle.isTouchOnly()
 local TOP = if ON_PHONE then 62 else 8
-local SIDE_ROOM = if ON_PHONE then 300 else 240
+-- (on a phone also clear of WHAT'S NEXT on the right: a GO button lay over it, 2027-01-01)
+local SIDE_ROOM = if ON_PHONE then 390 else 240
 -- Under the lift banner and its status line (LiftAttemptController: they end about 110 px down on a full-size screen, and
 -- shrink with a smaller one: a fixed 122 put a record across the lifter's face in a small window, Studio 2026-12-23).
 local function topDuringLift(): number
