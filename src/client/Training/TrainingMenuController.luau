@@ -394,7 +394,7 @@ local function buildGui(player: Player)
 
 	-- Small status strip shown while the player holds a rack with the menu closed.
 	statusBar = UIStyle.text(gui, "TrainingStatusBar", UDim2.new(0.5, 0, 0, 10),
-		if TOUCH then UDim2.fromOffset(820, 96) else UDim2.fromOffset(680, 76), if TOUCH then 25 else SIZES.body,
+		if TOUCH then UDim2.fromOffset(780, 96) else UDim2.fromOffset(680, 76), if TOUCH then 25 else SIZES.body,
 		C.white, UIStyle.font(Enum.FontWeight.Bold), Enum.TextXAlignment.Center)
 	statusBar.AnchorPoint = Vector2.new(0.5, 0)
 	statusBar.BackgroundTransparency = 0.1

@@ -413,8 +413,8 @@ function MockMeetUI.build(handlers: Handlers, options: Options?): Ui
 			words = string.gsub(words, "^(%a+) technique (%+[%d%.]+)$", function(lift: string, much: string): string
 				return string.format("%s TECHNIQUE %s", string.upper(lift), much)
 			end)
-			words = string.gsub(words, "^(%+%d+) ladder points.-: QUALIFIED.*$", "QUALIFIED FOR STATE!")
-			words = string.gsub(words, "^(%+%d+) ladder points.-: (%d+ / %d+).*$", "%1 STATE PTS  (%2)")
+			words = string.gsub(words, "^(%+%d+) State points.-: QUALIFIED.*$", "QUALIFIED FOR STATE!")
+			words = string.gsub(words, "^(%+%d+) State points.-: (%d+ / %d+).*$", "%1 STATE POINTS  (%2)")
 			words = string.gsub(words, "^BOND (%+%d+).*$", "COACH BOND %1")
 			-- ("... Your medal is in your INVENTORY." is too long for a bar)
 			words = string.gsub(words, "%s*%(?[Yy]our medal is in your INVENTORY%)?%.?", "  +MEDAL")

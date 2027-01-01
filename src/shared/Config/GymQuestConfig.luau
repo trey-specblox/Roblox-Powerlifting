@@ -257,7 +257,7 @@ local STATE_GIVES = "10,000 coins and +15% stats for 2 hours"
 local NATIONALS_PAYS: { Grant } = { coins(25000), BOOSTER, spins(3) }
 local NATIONALS_GIVES = "25,000 coins, 3 luck spins and +15% stats for 2 hours"
 -- No riddle for these two: how to get into them.
-local STATE_HOW = string.format("%d ladder points from Local meets get you in. Any place counts, but a bomb-out does not.", MeetLevelConfig.Ladder.FirstStateTarget)
+local STATE_HOW = string.format("%d State points from Local meets get you in. Any place counts, but a bomb-out does not.", MeetLevelConfig.Ladder.FirstStateTarget)
 local NATIONALS_HOW = string.format("%d top-3 places at State in one weight class get you in. Any place at Nationals counts.", MeetLevelConfig.Nationals.PlacingsTarget)
 
 GymQuestConfig.Lines = {

@@ -56,6 +56,8 @@ export type Options = {
 local WIDTH, SIZE, GAP = 112, 104, 8
 local BIG_WIDTH, BIG_SIZE = 150, 136
 local LABEL_SIZE = 16
+-- The little tally over a button (HudBar.setTally); a phone's bar is so small that it is drawn bigger there.
+local TALLY_WIDTH, TALLY_HEIGHT, TALLY_GAP, TALLY_PHONE = 196, 34, 6, 1.7
 local LABEL_H = 26
 
 --[[
@@ -118,6 +120,8 @@ end
 local layoutQueued = false
 -- Buttons left out for now (a new player's first day: FirstDayButtons).
 local heldBack: ((id: string) -> boolean)? = nil
+-- Room over the tiles for a tally, when a shown button has one.
+local tallyRoom = 0
 local function layoutNow()
 	layoutQueued = false
 	local holder = bar
@@ -140,13 +144,19 @@ local function layoutNow()
 	for _, entry in ipairs(shown) do
 		tallest = math.max(tallest, entry.button.Size.Y.Offset)
 	end
+	tallyRoom = 0
+	for _, entry in ipairs(shown) do
+		if entry.inner:FindFirstChild("Tally") then
+			tallyRoom = math.ceil((TALLY_HEIGHT + TALLY_GAP) * (if UIStyle.isTouchOnly() then TALLY_PHONE else 1))
+		end
+	end
 	local x = 0
 	for _, entry in ipairs(shown) do
 		local size = entry.button.Size
-		entry.button.Position = UDim2.fromOffset(x, 24 + tallest - size.Y.Offset)
+		entry.button.Position = UDim2.fromOffset(x, tallyRoom + 24 + tallest - size.Y.Offset)
 		x += size.X.Offset + GAP
 	end
-	holder.Size = UDim2.fromOffset(math.max(x - GAP, 1), tallest + 24)
+	holder.Size = UDim2.fromOffset(math.max(x - GAP, 1), tallyRoom + tallest + 24)
 	local hint = holder:FindFirstChild("PadHint")
 	if hint and hint:IsA("GuiObject") then
 		hint.Position = UDim2.new(0, -14, 1, -SIZE / 2)
@@ -182,7 +192,7 @@ function fit()
 		local small = math.min(view.X, view.Y) <= 500
 		local reserve = if small then 165 else 235
 		local room = math.max(view.X - 2 * reserve, view.X * 0.4)
-		base = math.min(room / width, view.Y * 0.17 / math.max(holder.Size.Y.Offset - 24, SIZE), 1)
+		base = math.min(room / width, view.Y * 0.17 / math.max(holder.Size.Y.Offset - tallyRoom - 24, SIZE), 1)
 	else
 		base = math.max(math.min(view.Y / DESIGN_HEIGHT, UIStyle.screenScale()), 0.45)
 		base = math.min(base, view.X * 0.92 / width)
@@ -445,6 +455,46 @@ function HudBar.setLabel(id: string, text: string?, colour: Color3?)
 					label.Visible = text ~= nil
 				end
 			end
+		end
+	end
+end
+
+--[[
+	A small dark plate over a button with words and a bar (the MEET button in a meet hall: "5 / 10 STATE POINTS", user
+	2027-01-01); nil takes it away. `share`: how full the bar is, 0 to 1.
+]]
+function HudBar.setTally(id: string, text: string?, share: number?)
+	for _, entry in ipairs(entries) do
+		if entry.options.id == id then
+			local plate = entry.inner:FindFirstChild("Tally")
+			if text == nil then
+				if plate then
+					plate:Destroy()
+					layout()
+				end
+				continue
+			end
+			if plate == nil then
+				local grow = if UIStyle.isTouchOnly() then TALLY_PHONE else 1
+				plate = make("Frame", { Name = "Tally", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -TALLY_GAP * grow),
+					Size = UDim2.fromOffset(TALLY_WIDTH * grow, TALLY_HEIGHT * grow), BackgroundColor3 = TILE, BackgroundTransparency = 0.08,
+					BorderSizePixel = 0, ZIndex = 3, Parent = entry.inner })
+				UIFancy.corner(plate, UDim.new(0, 8 * grow))
+				local words = make("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 3 * grow),
+					Size = UDim2.new(1, 0, 0, 18 * grow), FontFace = HEAVY, Text = "", TextColor3 = WHITE, TextSize = 15 * grow, ZIndex = 4,
+					Parent = plate })
+				UIFancy.outline(words, 1.5, INK)
+				local track = make("Frame", { Name = "Track", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5 * grow),
+					Size = UDim2.new(1, -20 * grow, 0, 6 * grow), BackgroundColor3 = Color3.fromRGB(64, 68, 88), BorderSizePixel = 0, ZIndex = 4,
+					Parent = plate })
+				UIFancy.corner(track, UDim.new(0.5, 0))
+				local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.yellow, BorderSizePixel = 0,
+					ZIndex = 5, Parent = track })
+				UIFancy.corner(fill, UDim.new(0.5, 0))
+				layout()
+			end
+			(plate :: any).Words.Text = text;
+			(plate :: any).Track.Fill.Size = UDim2.fromScale(math.clamp(share or 0, 0, 1), 1)
 		end
 	end
 end

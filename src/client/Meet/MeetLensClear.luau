@@ -15,7 +15,9 @@
 	the lifter set off), but not while the Nationals curtain has the camera.
 
 	Between lifts (choosing, waiting) only while the player has their own camera (State: he crossed it, two thirds of the
-	screen), and only when he covers them or fills more than OWN_CAMERA_SHARE, so he doesn't vanish for standing near.
+	screen), and only when he covers them or fills more than OWN_CAMERA_SHARE, so he doesn't vanish for standing near. In the
+	choosing shot itself he is meant to be close: only filling more than SHOT_SHARE counts there (walking back to the chalk
+	stand his back was the whole picture as the weights opened, play test 2027-01-01).
 
 	CHOOSING WITH YOUR OWN CAMERA (State and Nationals, where no shot is made for it): it was left where the walk back
 	ended, behind the bench, inside the coach's head and beside the caller (Studio 2026-12-21). As the choice opens it now
@@ -50,6 +52,7 @@ local PHASES: { [string]: boolean } = { Ready = true, Lifting = true, Result = t
 -- How much of the view he may fill, and how little once faded before he comes back (so he never flickers at the edge).
 local MOST_SHARE, BACK_SHARE = 0.12, 0.07
 local OWN_CAMERA_SHARE, OWN_CAMERA_BACK = 0.24, 0.16
+local SHOT_SHARE, SHOT_BACK = 0.42, 0.3
 -- How long he must have been clear before he comes back, and how long a fade takes (seconds).
 local CLEAR_SECONDS, FADE_SECONDS = 0.6, 0.22
 -- How far from the camera he is looked for (studs).
@@ -152,8 +155,9 @@ local function step(dt: number)
 	end
 	local camera = Workspace.CurrentCamera
 	local ownCamera = between and camera.CameraType == Enum.CameraType.Custom
+	local inShot = between and not ownCamera and not working
 	local active = (working and (not MeetCinema.isOpen() or walkingOut))
-		or (ownCamera and not MeetCinema.isOpen())
+		or (between and not MeetCinema.isOpen())
 	local now = os.clock()
 	local blocking: { [Model]: boolean } = {}
 	local character = Players.LocalPlayer.Character
@@ -165,9 +169,9 @@ local function step(dt: number)
 			if own and own:IsA("BasePart") and (lifter.Z <= 0 or camera:WorldToViewportPoint(own.Position).Z < lifter.Z) then
 				local share, covers = coverOf(figure, camera, Vector2.new(lifter.X, lifter.Y))
 				local was = fades[figure]
-				local most = if ownCamera then OWN_CAMERA_SHARE else MOST_SHARE
-				local least = if ownCamera then OWN_CAMERA_BACK else BACK_SHARE
-				if covers or share > (if was and was.gone > 0 then least else most) then
+				local most = if inShot then SHOT_SHARE elseif ownCamera then OWN_CAMERA_SHARE else MOST_SHARE
+				local least = if inShot then SHOT_BACK elseif ownCamera then OWN_CAMERA_BACK else BACK_SHARE
+				if (covers and not inShot) or share > (if was and was.gone > 0 then least else most) then
 					blocking[figure] = true
 					local state = was or { gone = 0, blockedAt = now }
 					state.blockedAt = now

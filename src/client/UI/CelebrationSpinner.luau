@@ -841,6 +841,9 @@ local function build(): Screen
 	local rarity = words(scene, "Rarity", UDim2.fromOffset(20, 122), UDim2.new(1, -40, 0, 26), 24, TITLE_FONT, 2.5)
 	local about = words(scene, "About", UDim2.fromOffset(28, 152), UDim2.new(1, -56, 0, 72), 19, BODY_FONT, 2)
 	about.TextYAlignment = Enum.TextYAlignment.Top
+	-- (a long one gets smaller: it was cut off in the middle of a sentence, play test 2027-01-01)
+	about.TextScaled = true
+	make("UITextSizeConstraint", { MaxTextSize = 19, MinTextSize = 11, Parent = about })
 
 	-- The bottom: status, how far the sure Legendary is, coins bar, SPIN, price, odds.
 	local status = words(scene, "Status", UDim2.fromOffset(20, H - 290), UDim2.new(1, -40, 0, 28), 21, TITLE_FONT, 2.5)

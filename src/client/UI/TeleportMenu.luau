@@ -21,6 +21,7 @@ local TeleportRemotes = require(Shared:WaitForChild("World"):WaitForChild("Telep
 
 local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
 
+local UIPhone = require(script.Parent:WaitForChild("UIPhone"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
@@ -201,6 +202,10 @@ function TeleportMenu.start()
 	UIStyle.exitButton(holder, "Back", "BACK", UDim2.new(1, -150, 1, 20), function()
 		holder.Visible = false
 	end)
+	-- (on a phone the goal line stood half behind it, play test 2027-01-01)
+	if UIStyle.isTouchOnly() then
+		UIPhone.sides(gui, holder)
+	end
 	UIScreen.adopt(gui, holder, { title = "TELEPORT", accent = Color3.fromRGB(70, 214, 96), icon = HudBar.icon("Teleport"),
 		personality = "map", button = "Teleport", inPanel = true, onOpen = popIn })
 

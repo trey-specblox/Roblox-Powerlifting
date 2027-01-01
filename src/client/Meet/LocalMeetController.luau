@@ -255,6 +255,7 @@ function LocalMeetController.start()
 	-- Nationals (GAME_DESIGN §39): its own remotes, its row in the same list.
 	local nationalsRemotes = NationalsRemotes.waitForClient(ReplicatedStorage)
 	local nationals: NationalsRemotes.View? = nil
+	local tab: MeetsTab.Tab? = nil
 	local ui = LocalMeetLobbyUI.build({
 		nationalsSignUp = function()
 			nationalsRemotes.signUp:FireServer()
@@ -264,6 +265,11 @@ function LocalMeetController.start()
 		end,
 		exit = function()
 			remotes.exit:FireServer()
+		end,
+		hall = function(now: MeetsTab.Hall?)
+			if tab then
+				tab.setHall(now)
+			end
 		end,
 		signUp = function(index: number)
 			-- (the State row's GO THERE: the State list is joined in the arena's waiting area, GAME_DESIGN §46)
@@ -306,7 +312,6 @@ function LocalMeetController.start()
 	-- Elsewhere in the game, the MEET button opens the full-screen meet picker (user 2026-12-11, GAME_DESIGN §46; it
 	-- replaced the MEETS list there). In a venue the venue's own screen stays as before.
 	local picker = MeetPicker.build()
-	local tab: MeetsTab.Tab
 	local function refresh()
 		local inVenue = player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil
 		local lifting = player:GetAttribute(LocalMeetConfig.PlatformAttribute) ~= nil
@@ -315,7 +320,9 @@ function LocalMeetController.start()
 		else
 			picker.close()
 		end
-		tab.setVisible(not inVenue)
+		if tab then
+			tab.setVisible(not inVenue)
+		end
 		ui.setMode(inVenue, lifting, false)
 		ui.drawStandings(standings)
 		holdFooting(lifting)
@@ -328,6 +335,15 @@ function LocalMeetController.start()
 		end
 	end
 	local function toggleMeets()
+		-- (in a meet's hall the button is NEXT MEET: straight to the room with the join zones)
+		if player:GetAttribute(LocalMeetConfig.VenueAttribute) ~= nil then
+			task.spawn(function()
+				pcall(function()
+					ArrivalView.ask(TeleportRemotes.waitForClient(ReplicatedStorage), "LocalMeet")
+				end)
+			end)
+			return
+		end
 		if not picker.isOpen() then
 			remotes.lobbyRequest:FireServer()
 			nationalsRemotes.request:FireServer()
@@ -335,7 +351,11 @@ function LocalMeetController.start()
 		picker.toggle()
 	end
 	tab = MeetsTab.build(toggleMeets, picker.isOpen)
-	WhatsNext.setOpen(toggleMeets)
+	WhatsNext.setOpen(function(at: string?)
+		remotes.lobbyRequest:FireServer()
+		nationalsRemotes.request:FireServer()
+		picker.open(at)
+	end)
 	remotes.state.OnClientEvent:Connect(function(state: MockMeetRemotes.MeetState)
 		-- The weight panel sits to the right now, so the standings stay beside it, on a phone too (user 2026-11-06).
 		ui.setClearView(state.phase == "Ready" or state.phase == "Lifting")
@@ -450,7 +470,9 @@ function LocalMeetController.start()
 				text = if seconds >= 3600 then string.format("NATS  %d:%02d", seconds // 3600, (seconds % 3600) // 60)
 					else string.format("NATS  %d:%02d", seconds // 60, seconds % 60)
 			end
-			tab.setCountdown(text)
+			if tab then
+				tab.setCountdown(text)
+			end
 			task.wait(1)
 		end
 	end)

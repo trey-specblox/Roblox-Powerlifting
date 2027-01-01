@@ -134,6 +134,12 @@ function SafeArrival.cancel(player: Player)
 	player:SetAttribute(SafeArrivalConfig.Attribute, nil)
 end
 
+-- Whether `player` only stands still because they have just landed: they may travel on (from a meet hall the way to the next
+-- place leads over the place they came in from; they were refused there as "held", play test 2027-01-01).
+function SafeArrival.holding(player: Player): boolean
+	return landing[player] ~= nil
+end
+
 -- The player's own game has the floor (or has had long enough): they may walk.
 local function letGo(player: Player, id: number)
 	local entry = landing[player]

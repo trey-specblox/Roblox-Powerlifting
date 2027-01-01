@@ -34,9 +34,9 @@ export type Section = {
 }
 
 MeetPickerConfig.Sections = {
-	{ id = "LocalRegional", title = "Local & Regional", subtitle = "Lift with players in this server. One zone each round is a Regional meet." },
-	{ id = "State", title = "State Championship", subtitle = "Up to 40 qualified lifters from this server. No computer lifters." },
-	{ id = "Nationals", title = "Nationals", subtitle = "Lifters from every server, every 2 hours. Queue and keep training." },
+	{ id = "LocalRegional", title = "Local & Regional", subtitle = "Start here! Finish meets to earn State points. A yellow zone is a Regional: x2." },
+	{ id = "State", title = "State Championship", subtitle = "Players only, 2 to 40 lifters. Finish in the top 3 to earn your way to Nationals." },
+	{ id = "Nationals", title = "Nationals", subtitle = "Win your weight class: National Champion! Queue up and keep training." },
 	{ id = "Later", title = "Coming after release", subtitle = "The world stage." },
 } :: { Section }
 

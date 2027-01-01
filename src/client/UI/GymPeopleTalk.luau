@@ -23,6 +23,7 @@ local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("Tutor
 local CoachDialogue = require(script.Parent:WaitForChild("CoachDialogue"))
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
 local IndexMenu = require(script.Parent:WaitForChild("IndexMenu"))
+local WhatsNext = require(script.Parent:WaitForChild("WhatsNext"))
 
 local GymPeopleTalk = {}
 
@@ -185,6 +186,7 @@ local function talkToOwner(prompt: ProximityPrompt)
 		return
 	end
 	local page: string? = nil
+	local road = false
 	converse(figure, "Gym Owner", function(say, ask)
 		say("Welcome to my office. Anything you don't get about this game, ask me. What's up?")
 		-- (three answers is all the talk has room for: the Index opens on START HERE, "what do I do next")
@@ -196,12 +198,15 @@ local function talkToOwner(prompt: ProximityPrompt)
 		if choice == "Index" then
 			page = "" -- (the page it was last on)
 		elseif choice == "Nationals" then
-			page = choice
+			road = true
 		end
 	end)
 	-- (once the talk has closed: two screens never lie over each other)
 	if page then
 		IndexMenu.open(if page == "" then nil else page)
+	elseif road and Players.LocalPlayer:GetAttribute(TutorialConfig.StepAttribute) == nil then
+		-- (the whole way in one picture, user 2027-01-01; on the first day he shows it himself with his last words)
+		WhatsNext.openRoad()
 	end
 	-- (the first day's last step, TutorialConfig: the server checks where they stand. Whatever they answered: after "Bye." it
 	-- still said "press E to talk to him" and the first day never ended, play test 2026-12-29)

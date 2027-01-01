@@ -247,6 +247,9 @@ local function bottomPanelUp(): boolean
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui == nil then
 		return false
+	elseif inMeet.MockMeet then
+		-- (the whole mock meet: between a lift and its result none of its pieces shows, and the bar flashed up, play test 2027-01-01)
+		return true
 	end
 	for name, frameName in pairs(BAR_BLOCKERS) do
 		local gui = playerGui:FindFirstChild(name)

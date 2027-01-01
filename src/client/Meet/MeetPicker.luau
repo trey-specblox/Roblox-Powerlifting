@@ -89,7 +89,7 @@ local MEDIUM = UIStyle.font(Enum.FontWeight.Medium, false)
 local BACKDROP_REST = 0.18
 
 export type Picker = {
-	open: () -> (),
+	open: (at: string?) -> (), -- `at`: "Nationals" opens it at that card
 	close: () -> (),
 	toggle: () -> (),
 	isOpen: () -> boolean,
@@ -405,7 +405,7 @@ function MeetPicker.build(): Picker
 			goTo("LocalMeet")
 		end)
 	headline(localArt, sectionInfo.LocalRegional.title, sectionInfo.LocalRegional.subtitle, false)
-	local _, ladderText = chip(localArt.chips, "Ladder", UDim2.fromScale(0, 1), 0, "LADDER", CHIP_DARK, WHITE)
+	local _, ladderText = chip(localArt.chips, "Ladder", UDim2.fromScale(0, 1), 0, "STATE POINTS", CHIP_DARK, WHITE)
 	-- Each level's entry requirement on its card's top edge (user 2026-12-12: "have the requirement noted"), green once met.
 	requirement(localArt, "OPEN TO EVERYONE", true)
 	local regionalChip = chip(localArt.chips, "Regional", UDim2.fromScale(0, 1), 0, "REGIONAL x2", Color3.fromRGB(250, 196, 40), INK)
@@ -419,7 +419,7 @@ function MeetPicker.build(): Picker
 		end)
 	headline(stateArt, sectionInfo.State.title, sectionInfo.State.subtitle, false)
 	local _, stateText = chip(stateArt.chips, "Next", UDim2.fromScale(0, 1), 0, "NEXT", CHIP_DARK, WHITE)
-	local stateNeed, stateNeedText = requirement(stateArt, "REQUIRES STATE LADDER POINTS", false)
+	local stateNeed, stateNeedText = requirement(stateArt, "REQUIRES STATE POINTS", false)
 
 	-- Nationals
 	local nationalsHolder = section(sectionInfo.Nationals, CARD_H)
@@ -465,12 +465,12 @@ function MeetPicker.build(): Picker
 	local function drawLocal()
 		local state = lobby
 		local ladder = state and state.ladder
-		ladderText.Text = if ladder == nil then "LADDER ..."
+		ladderText.Text = if ladder == nil then "STATE POINTS ..."
 			elseif ladder.qualified then "STATE READY"
-			else string.format("LADDER %d / %d PTS", ladder.points, ladder.target)
+			else string.format("STATE POINTS %d / %d", ladder.points, ladder.target)
 		-- (State's entry: this player's own target, 10 for a first State, else 25)
-		setRequirement(stateNeed, stateNeedText, if ladder then string.format("REQUIRES %d STATE LADDER PTS", ladder.target)
-			else "REQUIRES STATE LADDER PTS", ladder ~= nil and ladder.qualified)
+		setRequirement(stateNeed, stateNeedText, if ladder then string.format("REQUIRES %d STATE POINTS", ladder.target)
+			else "REQUIRES STATE POINTS", ladder ~= nil and ladder.qualified)
 		local regional = false
 		if state and state.zones then
 			-- (the Local meet room's join zones: one may be Regional this round, GAME_DESIGN §46)
@@ -577,7 +577,7 @@ function MeetPicker.build(): Picker
 		return screen.Visible
 	end
 
-	local function open()
+	local function open(at: string?)
 		if screen.Visible then
 			return
 		end
@@ -588,6 +588,9 @@ function MeetPicker.build(): Picker
 		UIScreen.took(screen) -- (one full menu at a time: it opened on top of the others, Studio 2026-12-27)
 		HudBar.setMenuOpen("MeetPicker", true)
 		scroller.CanvasPosition = Vector2.zero
+		if at == "Nationals" then
+			scroller.CanvasPosition = Vector2.new(0, nationalsHolder.AbsolutePosition.Y - sectionFrames[1].AbsolutePosition.Y)
+		end
 		backdrop.BackgroundTransparency = 1
 		tween(backdrop, 0.25, { BackgroundTransparency = BACKDROP_REST })
 		stepAside(true)

@@ -6,8 +6,8 @@
 	The MEETS tab on the left edge (user 2026-11-06: "I should be able to sign up, go do
 	something else, then be automatically teleports to compete in my meet"), above the
 	coins, outside the venue. It opens the same MEETS list the venue shows, and once
-	signed up it counts down to the meet. Hidden in the venue, where the list is on
-	screen anyway. Asks nothing of the server itself: LocalMeetController owns it.
+	signed up it counts down to the meet. In a Local meet's hall, between meets, the same
+	button is NEXT MEET and goes to the meet room (user 2027-01-01). Asks nothing of the server itself: LocalMeetController owns it.
 ]]
 
 local Players = game:GetService("Players")
@@ -16,6 +16,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LocalMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("LocalMeetConfig"))
+
+local RoadConfig = require(Shared:WaitForChild("Config"):WaitForChild("RoadConfig"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
 local UIStyle = require(UIFolder:WaitForChild("UIStyle"))
@@ -28,10 +30,15 @@ local MeetsTab = {}
 
 local OPEN_KEY = Enum.KeyCode.M
 
+-- The line over the button in a meet hall, and how full its bar is.
+export type Hall = { line: string?, share: number }
+
 export type Tab = {
 	setVisible: (visible: boolean) -> (),
 	-- "MEET 3  0:45" while signed up; nil for just MEETS.
 	setCountdown: (text: string?) -> (),
+	-- In a meet hall: the same button says NEXT MEET, with the State points over it (nil: not shown there).
+	setHall: (hall: Hall?) -> (),
 }
 
 function MeetsTab.build(onToggle: () -> (), isOpen: (() -> boolean)?): Tab
@@ -66,20 +73,32 @@ function MeetsTab.build(onToggle: () -> (), isOpen: (() -> boolean)?): Tab
 	HudBar.add(tab, { id = "Meets", label = "MEET", key = OPEN_KEY, order = 4.5, accent = Color3.fromRGB(226, 46, 56),
 		onPress = onToggle, isOpen = isOpen, big = true })
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if gui.Enabled and MenuKeys.allowed(gameProcessed) and input.KeyCode == OPEN_KEY then
+		if gui.Enabled and tab.Visible and MenuKeys.allowed(gameProcessed) and input.KeyCode == OPEN_KEY then
 			onToggle()
 		end
 	end)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+	local outside, hall, countdown = true, nil :: Hall?, nil :: string?
+	local function draw()
+		tab.Visible = outside or hall ~= nil
+		HudBar.setLabel("Meets", countdown or (if hall then RoadConfig.Words.NextMeet else nil), if countdown then C.yellow else nil)
+		HudBar.setTally("Meets", if hall then hall.line else nil, if hall then hall.share else nil)
+	end
 	return {
 		setVisible = function(visible: boolean)
-			gui.Enabled = visible
+			outside = visible
+			draw()
 		end,
 		setCountdown = function(text: string?)
+			countdown = text
 			label.Text = text or "MEET"
 			label.TextColor3 = if text then C.yellow else C.white
-			HudBar.setLabel("Meets", text, if text then C.yellow else nil)
+			draw()
+		end,
+		setHall = function(now: Hall?)
+			hall = now
+			draw()
 		end,
 	}
 end

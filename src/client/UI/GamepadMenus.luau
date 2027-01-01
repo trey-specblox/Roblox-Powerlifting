@@ -46,7 +46,7 @@ local SCREENS: { [string]: { string } } = {
 	EmoteWheel = PANEL, MeetPicker = PANEL, Quests = PANEL, Index = PANEL, DailyRewards = PANEL, AdminPanel = PANEL,
 	TrainingMenu = { "Panel" }, CoachDialogue = {}, CoachLesson = {}, SkipWarning = {}, CrateInside = {}, CrateOpening = {},
 	CelebrationViewer = {}, DuffelShop = {}, PremiumOffer = {}, StoreOffer = {}, BigMoment = {}, MeetInvitePopup = {},
-	LocalMeetWarmUp = {}, LocalMeet = { "Action" }, MockMeet = { "Action" }, Dream = { "LiftPanel" },
+	RoadCard = {}, PurchaseCard = { "Panel" }, LocalMeetWarmUp = {}, LocalMeet = { "Action" }, MockMeet = { "Action" }, Dream = { "LiftPanel" },
 }
 -- In a meet the highlight may leave the panel, for LEAVE in the corner and the cheers.
 local OPEN = { LocalMeet = true, MockMeet = true }

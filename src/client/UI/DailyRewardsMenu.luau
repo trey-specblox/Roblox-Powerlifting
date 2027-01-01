@@ -785,7 +785,7 @@ function DailyRewardsMenu.start()
 		local grey = Color3.fromRGB(200, 206, 230)
 		local head = words(daily, "Head", UDim2.fromOffset(30, 16), UDim2.fromOffset(800, 46), 40, 3, nil, Enum.TextXAlignment.Left)
 		head.Text = if onDaily then "DAILY LOGIN REWARDS" else "PLAYTIME REWARDS"
-		local clock = words(daily, "Clock", UDim2.new(1, -530, 0, 18), UDim2.fromOffset(500, 42), 34, 2.5, nil, Enum.TextXAlignment.Right)
+		local clock = words(daily, "Clock", UDim2.new(1, -580, 0, 18), UDim2.fromOffset(500, 42), 34, 2.5, nil, Enum.TextXAlignment.Right)
 		local note = words(daily, "Note", UDim2.fromOffset(30, 62), UDim2.fromOffset(1500, 34), 26, 1.5, grey, Enum.TextXAlignment.Left)
 		local function row(name: string, width: number, height: number, y: number): Frame
 			return (UIPhone.box(daily, name, (PANEL_W - width * PHONE_SCALE) // 2, y, Vector2.new(width, height), PHONE_SCALE))

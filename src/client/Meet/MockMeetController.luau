@@ -28,6 +28,7 @@ local AttemptRules = require(MeetFolder:WaitForChild("AttemptRules"))
 local CoinRemotes = require(Shared:WaitForChild("Economy"):WaitForChild("CoinRemotes"))
 
 local MockMeetUI = require(script.Parent:WaitForChild("MockMeetUI"))
+local ArrivalView = require(script.Parent.Parent:WaitForChild("World"):WaitForChild("ArrivalView"))
 local MenuKeys = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("MenuKeys"))
 
 local MockMeetController = {}
@@ -206,12 +207,24 @@ function MockMeetController.attach(remotes: ScreenRemotes, attribute: string, op
 	return ui
 end
 
+-- (the rooms stand in a row from Origin on: how far off its first one still counts as in it)
+local ROOM_REACH = 150
+
 function MockMeetController.start()
 	if started then
 		return
 	end
 	started = true
 	MockMeetController.attach(MockMeetRemotes.waitForClient(ReplicatedStorage), MockMeetConfig.SlotAttribute, nil)
+	-- (the room was met looking sideways at a wall, play test 2027-01-01: the camera turns to where the lifter looks)
+	local player = Players.LocalPlayer
+	player:GetAttributeChangedSignal(MockMeetConfig.SlotAttribute):Connect(function()
+		if player:GetAttribute(MockMeetConfig.SlotAttribute) ~= nil then
+			ArrivalView.whenIn(function(at: Vector3): boolean
+				return at.X > MockMeetConfig.Origin.X - ROOM_REACH and math.abs(at.Y - MockMeetConfig.Origin.Y) < ROOM_REACH
+			end)
+		end
+	end)
 end
 
 return MockMeetController

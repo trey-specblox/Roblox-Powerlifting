@@ -620,7 +620,7 @@ local function drawRewards(holder: Frame, levelId: string)
 		CoinConfig.short(bonus[3] * pot)), GOLD) -- (short: three full numbers don't fit the row)
 	row(REWARD_PICTURES.lights, "9 FOR 9", string.format("+%s coins", CoinConfig.format(coins.PerfectBonus * pot)), GOLD)
 	if ladder > 0 then
-		row(nil, "LADDER: 1ST", string.format("%d pts", (places[1] + finish) * ladder), nil, drawLadder)
+		row(nil, "STATE POINTS", string.format("1ST +%d", (places[1] + finish) * ladder), nil, drawLadder)
 	end
 	if hasTrophy(levelId) then
 		row(nil, "WINNER", "TROPHY", GOLD, drawGlowingTrophy)
@@ -991,7 +991,7 @@ local function enter(player: Player): (boolean, string?)
 		return false, "The Local meet room is still being built. Try again in a moment."
 	end
 	local character, humanoid, root = bodyOf(player)
-	if character == nil or humanoid == nil or root == nil or root.Anchored then
+	if character == nil or humanoid == nil or root == nil or (root.Anchored and not SafeArrival.holding(player)) then
 		return false, nil
 	end
 	if player:GetAttribute(MOCK_MEET_ATTRIBUTE) ~= nil then

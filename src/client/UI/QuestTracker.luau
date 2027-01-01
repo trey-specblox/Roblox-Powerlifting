@@ -18,7 +18,9 @@
 	THE GYM PEOPLE'S JOBS (user 2026-12-23, GymJobs) come after them, at most GymQuestConfig.MaxActive: a lower row each,
 	what to do, how far along it is, and who to go back to once it is done.
 
-	With no quest on it, it can say WHAT'S NEXT instead (UI/WhatsNext; off until the user says yes: WhatsNextConfig).
+	THE ROAD TO NATIONALS stands above the quests, always (UI/WhatsNext; user 2027-01-01: "they should want to do meets but dont
+	understand what they are working for"): where the player is on it and a bar. With quests under it, it is one line and its bar.
+	When a meet has added to it, the bar fills up and a green "+1" stands beside it for a moment.
 
 	Display only: the server keeps the quests (QuestService, ProfileOperations).
 
@@ -27,9 +29,12 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GearStatsConfig = require(Shared:WaitForChild("Config"):WaitForChild("GearStatsConfig"))
+local MockMeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MockMeetConfig"))
+local RoadConfig = require(Shared:WaitForChild("Config"):WaitForChild("RoadConfig"))
 local QuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("QuestConfig"))
 local GymPeopleConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymPeopleConfig"))
 local GymQuestConfig = require(Shared:WaitForChild("Config"):WaitForChild("GymQuestConfig"))
@@ -47,9 +52,13 @@ local WIDTH = 320
 local HEADER_HEIGHT = 36
 local ROW_HEIGHT = 80
 local NEXT_HEIGHT = 78
+-- The same with quests under it: no line about how.
+local NEXT_SHORT = 48
 local JOB_GREEN = Color3.fromRGB(120, 230, 110)
 -- A phone shows it this much bigger, so the words stay readable on a small screen.
 local PHONE_SIZE = 1.3
+-- On a computer: how far under the middle of the screen it starts, and what stays free under it.
+local PC_DOWN, BOTTOM = 130, 12
 -- Seconds a finished quest stays on the list, saying it's done.
 local DONE_SECONDS = 20
 local LIFT_ORDER = { "Squat", "Bench", "Deadlift" }
@@ -132,7 +141,7 @@ function QuestTracker.start()
 	local holder = Instance.new("Frame")
 	holder.Name = "Quests"
 	holder.AnchorPoint = Vector2.new(1, 0)
-	holder.Position = if phone then UDim2.new(1, -16, 0, 12) else UDim2.new(1, -16, 0.5, 130)
+	holder.Position = if phone then UDim2.new(1, -16, 0, 12) else UDim2.new(1, -16, 0.5, PC_DOWN)
 	holder.Size = UDim2.fromOffset(WIDTH, HEADER_HEIGHT)
 	holder.BackgroundTransparency = 1
 	holder.Visible = false
@@ -164,6 +173,14 @@ function QuestTracker.start()
 	bang.TextXAlignment = Enum.TextXAlignment.Center
 	bang.TextYAlignment = Enum.TextYAlignment.Center
 	bang.Text = "!"
+	-- (the road's own header; the quests' moves down under it)
+	local road = UIStyle.text(box, "Road", UDim2.fromOffset(4, 0), UDim2.new(1, -8, 0, HEADER_HEIGHT), 24, C.yellow, UIStyle.heading())
+	road.TextYAlignment = Enum.TextYAlignment.Center
+	road.TextWrapped = false
+	road.TextStrokeColor3 = C.ink
+	road.TextStrokeTransparency = 0
+	road.Text = RoadConfig.Words.Title
+	road.Visible = false
 	local title = UIStyle.text(box, "Title", UDim2.fromOffset(38, 0), UDim2.new(1, -38, 0, HEADER_HEIGHT), 24, C.white,
 		UIStyle.heading())
 	title.TextYAlignment = Enum.TextYAlignment.Center
@@ -231,8 +248,9 @@ function QuestTracker.start()
 		return row :: Row
 	end
 
-	-- WHAT'S NEXT, in the list's place while it is empty: the goal, a bar, how to get there. All of it is one button.
-	local nextRow: { button: TextButton, goal: TextLabel, how: TextLabel, track: Frame, fill: Frame }? = nil
+	-- Where they are on the road: the goal, a bar, how to get there. All of it is one button.
+	local nextRow: { button: TextButton, goal: TextLabel, how: TextLabel, track: Frame, fill: Frame, more: TextLabel }? = nil
+	local lastGoal: WhatsNext.Goal? = nil
 	local function makeNext()
 		local button = Instance.new("TextButton")
 		button.Name = "Next"
@@ -240,8 +258,8 @@ function QuestTracker.start()
 		button.AutoButtonColor = false
 		button.Size = UDim2.new(1, 0, 0, NEXT_HEIGHT)
 		button.BackgroundTransparency = 1
-		button.LayoutOrder = 100
-		button.Parent = list
+		button.Position = UDim2.fromOffset(0, HEADER_HEIGHT)
+		button.Parent = box
 		local function line(name: string, y: number, height: number, size: number, colour: Color3): TextLabel
 			local words = UIStyle.text(button, name, UDim2.fromOffset(4, y), UDim2.new(1, -8, 0, height), size, colour, UIStyle.heading())
 			words.TextStrokeColor3 = C.ink
@@ -275,7 +293,10 @@ function QuestTracker.start()
 			addSound:Play()
 			WhatsNext.press()
 		end)
-		nextRow = { button = button, goal = goal, how = how, track = track, fill = fill }
+		local more = line("More", 2, 26, 22, JOB_GREEN)
+		more.TextXAlignment = Enum.TextXAlignment.Right
+		more.TextTransparency, more.TextStrokeTransparency = 1, 1
+		nextRow = { button = button, goal = goal, how = how, track = track, fill = fill, more = more }
 	end
 
 	-- On a phone the first day's card (UI/Tutorial) reaches over the list: the list waits until it is gone.
@@ -288,11 +309,13 @@ function QuestTracker.start()
 	local gains: GuiObject? = nil
 	local function fit()
 		local card = dayCard
-		local over = gains ~= nil and gains.Visible and gains.AbsolutePosition.Y < holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
+		local over = phone and gains ~= nil and gains.Visible and gains.AbsolutePosition.Y < holder.AbsolutePosition.Y + holder.AbsoluteSize.Y
 		local meet = venue ~= nil and venue.Enabled and standings ~= nil and standings.Visible
 		-- (a new title's panel, UI/RankMoment, reaches over it on a phone: play test 2026-12-29)
 		local title = phone and player.PlayerGui:FindFirstChild("TitleUnlocked") ~= nil
-		holder.Visible = wanted and not meet and not (phone and card ~= nil and card.Visible) and not over and not title
+		-- (a mock meet's LEAVE stands in this corner on a phone: play test 2027-01-01)
+		local mock = phone and player:GetAttribute(MockMeetConfig.SlotAttribute) ~= nil
+		holder.Visible = wanted and not mock and not meet and not (phone and card ~= nil and card.Visible) and not over and not title
 	end
 	task.spawn(function()
 		local hall = player:WaitForChild("PlayerGui"):WaitForChild("LocalMeetVenue", 60)
@@ -324,16 +347,32 @@ function QuestTracker.start()
 				fit()
 			end
 		end)
-		task.spawn(function()
-			local screen = player:WaitForChild("PlayerGui"):WaitForChild("Gains", 60)
-			local list = screen and screen:WaitForChild("SessionGains", 10)
-			if list and list:IsA("GuiObject") then
-				gains = list
-				list:GetPropertyChangedSignal("Visible"):Connect(fit)
-				list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-				fit()
-			end
+	end
+	task.spawn(function()
+		local screen = player:WaitForChild("PlayerGui"):WaitForChild("Gains", 60)
+		local board = screen and screen:WaitForChild("SessionGains", 10)
+		if board and board:IsA("GuiObject") then
+			gains = board
+			board:GetPropertyChangedSignal("Visible"):Connect(fit)
+			board:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+			fit()
+		end
+	end)
+	-- (a low window: a long list moves up instead of running out at the bottom)
+	if not phone then
+		UIStyle.keepAboveBottom(holder, function(): number
+			return BOTTOM
 		end)
+	end
+	-- Would the road and this many quests reach up into the stats-gained list beside a rack? (Then the quests have the place.)
+	local function crowded(quests: number): boolean
+		local board = gains
+		if phone or quests == 0 or board == nil or not board.Visible then
+			return false
+		end
+		local tall = 2 * HEADER_HEIGHT + NEXT_SHORT + quests * ROW_HEIGHT
+		local area = gui.AbsoluteSize.Y
+		return area / 2 + (PC_DOWN + tall) * UIStyle.screenScale() > area - BOTTOM
 	end
 
 	local function draw()
@@ -384,7 +423,7 @@ function QuestTracker.start()
 				rows[key].frame.Visible = false
 			end
 		end
-		local goal = if shown == 0 then WhatsNext.goal() else nil
+		local goal = if crowded(shown) then nil else WhatsNext.goal()
 		if goal and nextRow == nil then
 			makeNext()
 		end
@@ -394,16 +433,34 @@ function QuestTracker.start()
 			if goal then
 				row.goal.Text, row.how.Text = goal.goal, goal.how
 				row.track.Visible = goal.share ~= nil
-				row.fill.Size = UDim2.fromScale(math.max(0.03, goal.share or 0), 1)
+				row.how.Visible = shown == 0 or goal.share == nil
 				row.how.Position = UDim2.fromOffset(4, if goal.share then 46 else 30)
+				local size = UDim2.fromScale(math.max(0.03, goal.share or 0), 1)
+				local before = lastGoal
+				if before and goal.stop == before.stop and goal.have > before.have then
+					-- (a meet has just added to it)
+					row.more.Text = string.format("+%d", goal.have - before.have)
+					row.more.TextTransparency, row.more.TextStrokeTransparency = 0, 0
+					TweenService:Create(row.fill, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.6), { Size = size }):Play()
+					TweenService:Create(row.more, TweenInfo.new(1, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 7),
+						{ TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+					addSound:Play()
+				elseif before == nil or goal.have ~= before.have or goal.stop ~= before.stop then
+					row.fill.Size = size
+				end
+				lastGoal = goal
 			end
 		end
-		bang.Text = if goal then ">" else "!"
-		title.Text = if goal then "WHAT'S NEXT" else string.format("CURRENT QUESTS [%d]", shown)
-		title.TextColor3 = if goal then C.yellow else C.white
-		local height = HEADER_HEIGHT + (if goal then NEXT_HEIGHT else shown * ROW_HEIGHT)
+		local top = if goal then HEADER_HEIGHT + (if shown > 0 and goal.share then NEXT_SHORT else NEXT_HEIGHT) else 0
+		road.Visible = goal ~= nil
+		mark.Visible, title.Visible = shown > 0, shown > 0
+		mark.Position, title.Position = UDim2.fromOffset(0, top + 4), UDim2.fromOffset(38, top)
+		list.Position = UDim2.fromOffset(0, top + HEADER_HEIGHT)
+		title.Text = string.format("CURRENT QUESTS [%d]", shown)
+		local height = top + (if shown > 0 then HEADER_HEIGHT + shown * ROW_HEIGHT else 0)
 		box.Size = UDim2.fromOffset(WIDTH, height)
 		holder.Size = UDim2.fromOffset(WIDTH * size, height * size)
+		UIStyle.refit(holder)
 		wanted = shown > 0 or goal ~= nil
 		fit()
 	end

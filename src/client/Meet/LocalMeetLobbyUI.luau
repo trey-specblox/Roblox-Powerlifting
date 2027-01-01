@@ -32,6 +32,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MeetConfig = require(Shared:WaitForChild("Config"):WaitForChild("MeetConfig"))
 local NationalsConfig = require(Shared:WaitForChild("Config"):WaitForChild("NationalsConfig"))
+local RoadConfig = require(Shared:WaitForChild("Config"):WaitForChild("RoadConfig"))
 local TutorialConfig = require(Shared:WaitForChild("Config"):WaitForChild("TutorialConfig"))
 local LocalMeetRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("LocalMeetRemotes"))
 local NationalsRemotes = require(Shared:WaitForChild("Meet"):WaitForChild("NationalsRemotes"))
@@ -52,6 +53,8 @@ export type Handlers = {
 	-- The NATIONALS row (GAME_DESIGN §39): sign up / take off, and at Nationals, LEAVE NATIONALS.
 	nationalsSignUp: () -> (),
 	nationalsLeave: () -> (),
+	-- NEXT MEET: the bottom bar's MEET button stands in the hall too, with this over it (nil: not now).
+	hall: (now: { line: string?, share: number }?) -> (),
 }
 
 export type Ui = {
@@ -241,17 +244,20 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	local setListOpen = UIStyle.collapsible(cardHolder, not ON_PHONE)
 	-- Never under the bottom bar's buttons (user 2026-11-29, a phone: the list ran under them): the card shrinks, its top
 	-- staying put, when the two would meet.
-	UIStyle.keepAboveBottom(cardHolder, function(): number
+	local function overBar(piece: GuiObject): number
 		local top, left, right = HudBar.top()
 		local camera = workspace.CurrentCamera
 		if top == nil or left == nil or right == nil or camera == nil then
 			return 0
 		end
-		local x0 = cardHolder.AbsolutePosition.X
-		if x0 + cardHolder.AbsoluteSize.X < left or x0 > right then
+		local x0 = piece.AbsolutePosition.X
+		if x0 + piece.AbsoluteSize.X < left or x0 > right then
 			return 0
 		end
 		return camera.ViewportSize.Y - top
+	end
+	UIStyle.keepAboveBottom(cardHolder, function(): number
+		return overBar(cardHolder)
 	end)
 	HudBar.onChanged(function()
 		UIStyle.refit(cardHolder)
@@ -448,6 +454,13 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 	gui:GetPropertyChangedSignal("Enabled"):Connect(flipIn)
 	cardHolder:GetPropertyChangedSignal("Visible"):Connect(flipIn)
 
+	-- WHAT NOW, after a meet (user 2027-01-01, "there is a deadspace"): the hall only listed free platforms and said "join a
+	-- zone in the meet room". The big MEET button of the bottom bar stays there as NEXT MEET, with the State points over it
+	-- (MeetsTab; a yellow slab of its own over the bar "looks out of place", user the same day).
+	local hallLine: string?, hallShare = nil, 0
+	-- (only where the join zones are another place: not in the State arena, not on a Nationals server)
+	local zonesElsewhere = false
+
 	local liftingNow = false
 	local inVenueNow = false
 	local listOpenNow = false
@@ -472,6 +485,7 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		cardHolder.Visible = free and not liftingNow and not inZoneNow
 		-- (a lifter has their own strip instead, MeetStrip: user 2026-12-20, "it looks overcrowded on the screen")
 		standingsHolder.Visible = free and inVenueNow and not clearView and not liftingNow
+		handlers.hall(if standingsHolder.Visible and zonesElsewhere and not inZoneNow then { line = hallLine, share = hallShare } else nil)
 	end
 	Players.LocalPlayer:GetAttributeChangedSignal(TutorialConfig.StepAttribute):Connect(showPanels)
 	-- (on every screen: after a meet the list, the standings and the title stood on a computer all three at once, two-player
@@ -547,6 +561,15 @@ function LocalMeetLobbyUI.build(handlers: Handlers): Ui
 		if scroller and (inStateArena == true) ~= atStateNow then
 			atStateNow = inStateArena == true
 			scroller.CanvasPosition = Vector2.new(0, if atStateNow then 10000 else 0)
+		end
+		local elsewhere = lobby.zones ~= nil and inStateArena ~= true and Workspace:GetAttribute(NationalsConfig.ServerAttribute) == nil
+		local ladder = lobby.ladder
+		local line = if ladder == nil then nil elseif ladder.qualified then RoadConfig.Words.Qualified
+			else string.format(RoadConfig.Words.LineLocal, ladder.points, ladder.target)
+		if elsewhere ~= zonesElsewhere or line ~= hallLine then
+			zonesElsewhere, hallLine = elsewhere, line
+			hallShare = if ladder == nil then 0 elseif ladder.qualified then 1 else ladder.points / math.max(ladder.target, 1)
+			showPanels()
 		end
 		local raises = {}
 		for _, lift in ipairs(MeetConfig.LiftOrder) do

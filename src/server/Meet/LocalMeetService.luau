@@ -605,7 +605,7 @@ local function stateLadder(player: Player): (boolean, string?)
 	if ladder.qualified then
 		return true, nil
 	end
-	return false, string.format("LADDER %d/%d IN %s", ladder.points, ladder.target, classKey)
+	return false, string.format("%d / %d STATE POINTS IN %s", ladder.points, ladder.target, classKey)
 end
 
 --[[
@@ -702,6 +702,8 @@ local function sendLobby(player: Player)
 	if data and classKey then
 		local ladder = ProfileOperations.getLadder(data, classKey, os.time())
 		state.ladder = { classKey = classKey, points = ladder.points, target = ladder.target, qualified = ladder.qualified }
+		local spot = ProfileOperations.getNationals(data, classKey, os.time())
+		state.nationals = { placings = spot.placings, target = spot.target, qualified = spot.qualified }
 	end
 	remotes.lobby:FireClient(player, state)
 end
@@ -1259,10 +1261,10 @@ local function saveLifter(current: Meet, lifter: Lifter, totalKg: number?, best:
 		end
 	end
 	if ladder and ladderOutcome == "Qualified" then
-		table.insert(lines, string.format("+%d ladder points%s: QUALIFIED FOR STATE (%s)!", ladderPoints, perfectNote,
+		table.insert(lines, string.format("+%d State points%s: QUALIFIED FOR STATE (%s)!", ladderPoints, perfectNote,
 			lifter.classLabel))
 	elseif ladder and ladderOutcome == "Added" then
-		table.insert(lines, string.format("+%d ladder points%s: %d / %d for State (%s)", ladderPoints, perfectNote,
+		table.insert(lines, string.format("+%d State points%s: %d / %d for State (%s)", ladderPoints, perfectNote,
 			ladder.points, ladder.target, lifter.classLabel))
 	elseif ladderOutcome == "AlreadyQualified" then
 		table.insert(lines, string.format("Already qualified for State (%s) this season", lifter.classLabel))
@@ -4932,7 +4934,7 @@ local function finishMeet(current: Meet)
 	if current.hall.nationals then
 		nationalsAwards(current, v, classWalk)
 	else
-		podiumAndAwards(current, v, nil, LocalMeetConfig.DoneSeconds)
+		podiumAndAwards(current, v, nil, if current.first then LocalMeetConfig.FirstMeetDoneSeconds else LocalMeetConfig.DoneSeconds)
 	end
 	finishCleanUp(current, v)
 end
@@ -5393,7 +5395,7 @@ local function weighIn(player: Player): ({ bodyweightKg: number, classLabel: str
 end
 
 -- Moves a player into the venue. Set below, with the rest of the way in and out.
-local enterVenue: (player: Player, point: BasePart?, toHall: Hall?) -> (boolean, string?)
+local enterVenue: (player: Player, point: BasePart?, toHall: Hall?, at: CFrame?) -> (boolean, string?)
 
 --[[
 	Takes everyone on this hall's list who is elsewhere in the game to the hall (user
@@ -5713,9 +5715,9 @@ end
 --[[
 	Moves `player` into the venue if everything allows it: through the doors
 	(`point`, which they must be standing near) or by the TELEPORT menu (`point`
-	nil). Returns whether they went, and why not when it is worth saying.
+	nil). Returns whether they went, and why not when it is worth saying. `at`: another place to arrive than the hall's own.
 ]]
-enterVenue = function(player: Player, point: BasePart?, toHall: Hall?): (boolean, string?)
+enterVenue = function(player: Player, point: BasePart?, toHall: Hall?, at: CFrame?): (boolean, string?)
 	-- Everyone arrives in hall 1 (the sign-up list and SPECTATE reach the others), unless they asked for a hall: WATCH.
 	local firstHall = toHall or halls[1]
 	if firstHall == nil then
@@ -5732,7 +5734,8 @@ enterVenue = function(player: Player, point: BasePart?, toHall: Hall?): (boolean
 		return false, "Leave the Mock Meet first."
 	end
 	local body = bodyOf(player)
-	if body == nil or body.humanoid.Health <= 0 or body.root.Anchored then
+	if body == nil or body.humanoid.Health <= 0
+		or (body.root.Anchored and not require(script.Parent.Parent.World.SafeArrival).holding(player)) then
 		return false, nil
 	end
 	for _, attribute in ipairs(BUSY_ATTRIBUTES) do
@@ -5749,7 +5752,7 @@ enterVenue = function(player: Player, point: BasePart?, toHall: Hall?): (boolean
 	entering[player] = true
 	local returnTo = zoneLink.returnTo[player] or body.root.CFrame
 	zoneLink.returnTo[player] = nil
-	local arrival = v.arrival * CFrame.new(0, standingHeight(body), 0)
+	local arrival = at or v.arrival * CFrame.new(0, standingHeight(body), 0)
 	pcall(function()
 		player:RequestStreamAroundAsync(arrival.Position, STREAM_TIMEOUT_SECONDS)
 	end)
@@ -5826,7 +5829,10 @@ end
 function LocalMeetService.teleportInState(player: Player): (boolean, string?)
 	for _, hall in ipairs(halls) do
 		if hall.state then
-			return enterVenue(player, nil, hall)
+			-- (who may lift there arrives on the floor, right at the waiting area that signs them up: from the stands nobody
+			-- found it, play test 2027-01-01. Watchers, and everyone while a meet runs, arrive in the stands.)
+			local zone = if stateArena and hall.meet == nil and (stateLadder(player)) then stateArena.joinZone else nil
+			return enterVenue(player, nil, hall, if zone then zone.outSpot else nil)
 		end
 	end
 	return false, "The State arena is closed right now."
@@ -5889,7 +5895,7 @@ local function toggleSignUp(player: Player, hall: Hall, fromRoom: boolean?)
 		if hall.state then
 			local qualified, why = stateLadder(player)
 			if not qualified then
-				notify(player, "State is for qualified lifters: " .. (why or "") .. ". Lift at Local and Regional meets to earn ladder points.")
+				notify(player, "State is for qualified lifters: " .. (why or "") .. ". Lift at Local and Regional meets to earn State points.")
 				return
 			end
 		end

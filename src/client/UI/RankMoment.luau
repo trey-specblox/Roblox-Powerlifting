@@ -75,6 +75,15 @@ end
 function RankMoment.showing(): boolean
 	return cardUp
 end
+-- Something that comes first is on the screen now (the awards, the Gym Owner's words, his gift, the road to Nationals).
+function RankMoment.heldBack(): boolean
+	for _, check in ipairs(blockers) do
+		if check() then
+			return true
+		end
+	end
+	return false
+end
 function RankMoment.waiting(): boolean
 	return busy
 end

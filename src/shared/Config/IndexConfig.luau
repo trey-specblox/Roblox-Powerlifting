@@ -390,7 +390,7 @@ local ROAD: Page = {
 				fact("FIRST TIME EVER", string.format("%d points", LADDER.FirstStateTarget)),
 				fact("AFTER THAT", string.format("%d points each month", LADDER.StateTarget)),
 			},
-			where = "STATS button, STATE LADDER",
+			where = "STATS button, STATE POINTS",
 		},
 		{
 			name = "STEP 4: TOP 3 AT STATE",
@@ -491,7 +491,7 @@ local MEETS: Page = {
 				fact("1ST, 2ND, 3RD", string.format("%d, %d, %d points", LADDER.PlacePoints[1], LADDER.PlacePoints[2], LADDER.PlacePoints[3])),
 				fact("FOR FINISHING", string.format("+%d point", LADDER.FinishPoints)),
 			},
-			where = "STATS button, STATE LADDER",
+			where = "STATS button, STATE POINTS",
 		},
 		{
 			name = "STATE MEET",
@@ -1191,7 +1191,7 @@ local HELP: Page = {
 		{
 			name = "I CAN'T GET INTO STATE",
 			text = "You need State points in the class you weigh now. If you changed weight class, your points are still there but they count for the old class.",
-			where = "STATS button, STATE LADDER",
+			where = "STATS button, STATE POINTS",
 		},
 		{
 			name = "MY FOOD DOES NOTHING",

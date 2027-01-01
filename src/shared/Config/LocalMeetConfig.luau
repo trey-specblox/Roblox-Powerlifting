@@ -276,6 +276,8 @@ LocalMeetConfig.SoloWeighInSeconds = 3
 LocalMeetConfig.SoloComputerChalkSeconds = 1
 -- How long the final standings show before the lifters step off the platforms.
 LocalMeetConfig.DoneSeconds = 20
+-- (a new player's first results are explained to them: they were gone in the middle of it, play test 2027-01-01)
+LocalMeetConfig.FirstMeetDoneSeconds = 40
 
 LocalMeetConfig.OpenerSuggestionPercent = MockMeetConfig.OpenerSuggestionPercent
 LocalMeetConfig.WeightStepKg = MockMeetConfig.WeightStepKg

@@ -48,10 +48,12 @@ local CoachLesson = require(script.Parent:WaitForChild("CoachLesson"))
 local HudBar = require(script.Parent:WaitForChild("HudBar"))
 local MenuKeys = require(script.Parent:WaitForChild("MenuKeys"))
 local RankMoment = require(script.Parent:WaitForChild("RankMoment"))
+local RoadCard = require(script.Parent:WaitForChild("RoadCard"))
 local SkipWarning = require(script.Parent:WaitForChild("SkipWarning"))
 local UIFancy = require(script.Parent:WaitForChild("UIFancy"))
 local Gamepad = require(script.Parent:WaitForChild("Gamepad"))
 local UIStyle = require(script.Parent:WaitForChild("UIStyle"))
+local WhatsNext = require(script.Parent:WaitForChild("WhatsNext"))
 local WorldFolder = script.Parent.Parent:WaitForChild("World")
 local FirstMeetLesson = require(script.Parent.Parent:WaitForChild("Meet"):WaitForChild("FirstMeetLesson"))
 local GymJobs = require(script.Parent:WaitForChild("GymJobs"))
@@ -340,7 +342,17 @@ function Tutorial.start()
 		pays.Position = UDim2.fromOffset(TEXT_X + (if giftIcon.Visible then 34 else 0), 44)
 	end
 
-	-- A new step: its gift, his words, then what to do. A skip simply ends it.
+	-- His last words, over the whole road to Nationals in one picture: what they work for from now on (user 2027-01-01: "there is
+	-- a deadspace when players are finished the tutorial").
+	local function lastWords()
+		later("Say", function(): number?
+			local seconds = say(TutorialConfig.LastSays)
+			WhatsNext.openRoad(bubble.Text)
+			return seconds + 0.4
+		end)
+	end
+
+	-- A new step: its gift, his words, then what to do. A skip ends it (the last one still shows the road).
 	local function changed()
 		local id = player:GetAttribute(TutorialConfig.StepAttribute) :: string?
 		if id == lastStep then
@@ -353,6 +365,9 @@ function Tutorial.start()
 		if skipped then
 			CoachLesson.close()
 			table.clear(pending)
+			if before == #TutorialConfig.Steps then
+				lastWords()
+			end
 		end
 		-- (his short lines for the step before are over; what he explains and gives is still to come)
 		for i = #pending, 1, -1 do
@@ -383,9 +398,7 @@ function Tutorial.start()
 					laterGift(step)
 				end
 			else
-				later("Say", function(): number?
-					return say(TutorialConfig.LastSays) + 0.4
-				end)
+				lastWords()
 			end
 		elseif before == nil and index and index > 1 then
 			-- (they left in the middle and are back: where they are, from its beginning)
@@ -498,7 +511,7 @@ function Tutorial.start()
 	-- (a gift and a "TITLE UNLOCKED" card never at once: each waits for the other)
 	local telling = false
 	RankMoment.addBlocker(function()
-		return telling or gift.Visible or CoachLesson.isOpen() or SkipWarning.isOpen()
+		return telling or gift.Visible or CoachLesson.isOpen() or SkipWarning.isOpen() or RoadCard.isOpen()
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
@@ -563,7 +576,7 @@ function Tutorial.start()
 		end
 		if index == nil then
 			-- the last words, then nothing of it is left
-			card.Visible = not away and not open
+			card.Visible = not away and not open and not gift.Visible -- (the gift's own words stood across it on a phone)
 			words.Text, pays.Text, giftIcon.Visible, skipButton.Visible = "YOUR FIRST DAY IS DONE!", "", false, false
 			for _, dot in pairs(dots) do
 				dot.BackgroundColor3 = DONE
@@ -766,7 +779,7 @@ function Tutorial.start()
 		card.Position = UDim2.new(0.5, 0, 0, if status and seen(status) then 96 else 8)
 		local panel = if menuShown then partOf("TrainingMenu", "Panel") else nil
 		local free = panel == nil or panel.AbsolutePosition.Y > card.AbsolutePosition.Y + card.AbsoluteSize.Y + 4
-		card.Visible = not away and not open and free
+		card.Visible = not away and not open and free and not gift.Visible
 
 		-- the stats are only looked at
 		if step.id == "Stats" and not dreaming then

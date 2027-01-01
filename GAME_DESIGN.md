@@ -9820,3 +9820,14 @@ The user: "can you make it more crazy like give players emotion on unlocking ins
 - SKIP TUTORIAL asks first, with the line "TUTORIAL IS RECOMMENDED AND BENEFICIAL".
 - The first time a player ever owns a luck spin: one line at the top, "A luck spin? The Chef at W Chews might know what's up", with GO. Once per save.
 - The chef has the answer "What other boost can you give me?": he sends the player to the back of the kitchen, where the boss is waiting.
+
+## 65. The road to Nationals: what a player works for (user, 2027-01-01: "there is a deadspace when players are finished the tutorial") [BUILT + STUDIO-TESTED, LIVE 2027-01-01, version 3182]
+
+The user left the how to Claude ("i have no direct ideas"). Nothing about rewards, points or rules changed: this only shows what was already there.
+
+- **The road**: LOCAL MEETS > STATE > NATIONALS in one picture, where you are, how far along, what each pays, the next step in one sentence and one big button. It closes the first day (the Gym Owner's last words), and opens from the goal line and from his answer "How do I get to Nationals?".
+- **The goal line**: always on top of the list at the right, with "+N" and a filling bar after a meet. It is called STATE POINTS everywhere.
+- **A stop reached**: qualifying for State, or earning a Nationals spot, opens the road once by itself when the player is free: "YOU QUALIFIED FOR STATE!", DONE stamped on the stop.
+- **After a meet**: the big MEET button of the bottom bar stays in the hall as NEXT MEET, straight to the join zones, with the State points over it (user 2027-01-01: the yellow slab looked out of place, "i liked the unique button that we had").
+- **Arriving**: GO TO STATE puts a qualified lifter at the waiting area on the floor between meets (watchers, and everyone during a meet: the stands). JOIN THE QUEUE opens MEETS at Nationals. On a phone the view now turns with the lifter after every teleport.
+- The first luck spin's line (section 64) waits until the first day is over and the player is not at the meets.

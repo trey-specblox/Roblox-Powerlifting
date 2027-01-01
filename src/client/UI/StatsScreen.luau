@@ -483,7 +483,7 @@ function StatsScreen.start()
 	-- Under the radar: this season's ladder toward State in the current class (GAME_DESIGN §35.8, §36.3).
 	local ladderY = 384
 	UIStyle.text(body, "LadderName", UDim2.fromOffset(640, ladderY), UDim2.fromOffset(170, 28), SIZES.body, C.white,
-		UIStyle.heading()).Text = "STATE LADDER"
+		UIStyle.heading()).Text = "STATE POINTS"
 	local ladderText = UIStyle.text(body, "Ladder", UDim2.fromOffset(740, ladderY), UDim2.fromOffset(170, 28),
 		SIZES.heading, C.yellow, UIStyle.heading(), Enum.TextXAlignment.Right)
 	local ladderBar = UIStyle.frame(body, "LadderBar", UDim2.fromOffset(640, ladderY + 34), UDim2.fromOffset(270, 12),
