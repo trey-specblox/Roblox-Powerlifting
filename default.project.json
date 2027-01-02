@@ -137,6 +137,160 @@
             "RoughnessMapContent": "rbxassetid://75403286581771"
           }
         },
+        "Chalk": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://109019882556766",
+            "RoughnessMapContent": "rbxassetid://101457120828377"
+          }
+        },
+        "ChalkParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://123568821952567",
+            "MetalnessMapContent": "rbxassetid://79937928595613",
+            "RoughnessMapContent": "rbxassetid://110305088971919"
+          }
+        },
+        "GymClass": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://128796569323800",
+            "RoughnessMapContent": "rbxassetid://102568251722903"
+          }
+        },
+        "GymClassParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://136350807042041",
+            "MetalnessMapContent": "rbxassetid://80387102818054",
+            "RoughnessMapContent": "rbxassetid://133614371428451"
+          }
+        },
+        "Denim": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://109888052966783",
+            "RoughnessMapContent": "rbxassetid://116643478945209"
+          }
+        },
+        "DenimParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://91525235545082",
+            "MetalnessMapContent": "rbxassetid://111310390300582",
+            "RoughnessMapContent": "rbxassetid://83751916184667"
+          }
+        },
+        "Melon": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://78747523753310",
+            "RoughnessMapContent": "rbxassetid://95487719150139"
+          }
+        },
+        "MelonParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://107055744634291",
+            "MetalnessMapContent": "rbxassetid://118062538741619",
+            "RoughnessMapContent": "rbxassetid://76240030901358"
+          }
+        },
+        "Camo": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://119470164977781",
+            "RoughnessMapContent": "rbxassetid://73704069506263"
+          }
+        },
+        "CamoParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://83050576746788",
+            "MetalnessMapContent": "rbxassetid://102681161352191",
+            "RoughnessMapContent": "rbxassetid://76678696475924"
+          }
+        },
+        "PitLane": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://95898664128285",
+            "RoughnessMapContent": "rbxassetid://140009858138367"
+          }
+        },
+        "PitLaneParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://122802024904807",
+            "MetalnessMapContent": "rbxassetid://137887237417291",
+            "RoughnessMapContent": "rbxassetid://104028074529002"
+          }
+        },
+        "Blossom": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://88098473369631",
+            "RoughnessMapContent": "rbxassetid://89037619062789"
+          }
+        },
+        "BlossomParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://103465035156083",
+            "MetalnessMapContent": "rbxassetid://107449314670106",
+            "RoughnessMapContent": "rbxassetid://85134766877406"
+          }
+        },
+        "Koi": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://116698075143724",
+            "RoughnessMapContent": "rbxassetid://114612937535116"
+          }
+        },
+        "KoiParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://71999064560486",
+            "MetalnessMapContent": "rbxassetid://128782307552146",
+            "RoughnessMapContent": "rbxassetid://75652327361770"
+          }
+        },
+        "Space": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://92832261933286",
+            "RoughnessMapContent": "rbxassetid://128320093967527",
+            "EmissiveMaskContent": "rbxassetid://130867148721632"
+          }
+        },
+        "SpaceParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://107639391088893",
+            "MetalnessMapContent": "rbxassetid://103758262847696",
+            "RoughnessMapContent": "rbxassetid://86662633228756",
+            "EmissiveMaskContent": "rbxassetid://117871427873388"
+          }
+        },
+        "Glass": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://99846276410550",
+            "RoughnessMapContent": "rbxassetid://75543020728209",
+            "EmissiveMaskContent": "rbxassetid://131534412173065"
+          }
+        },
+        "GlassParts": {
+          "$className": "SurfaceAppearance",
+          "$properties": {
+            "ColorMapContent": "rbxassetid://129009050477992",
+            "MetalnessMapContent": "rbxassetid://94563374638584",
+            "RoughnessMapContent": "rbxassetid://122579743106894",
+            "EmissiveMaskContent": "rbxassetid://102879761962855"
+          }
+        },
         "BarFairyLights": {
           "$className": "SurfaceAppearance",
           "$properties": {

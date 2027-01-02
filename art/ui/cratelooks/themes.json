@@ -1,0 +1,102 @@
+{
+ "chalk": {
+  "name": "CHALK DUST",
+  "rarity": "Common",
+  "tee": [
+   70,
+   72,
+   80
+  ],
+  "glow": false
+ },
+ "gymclass": {
+  "name": "GYM CLASS",
+  "rarity": "Common",
+  "tee": [
+   236,
+   234,
+   228
+  ],
+  "glow": false
+ },
+ "denim": {
+  "name": "DENIM",
+  "rarity": "Common",
+  "tee": [
+   236,
+   234,
+   228
+  ],
+  "glow": false
+ },
+ "melon": {
+  "name": "WATERMELON",
+  "rarity": "Uncommon",
+  "tee": [
+   236,
+   234,
+   228
+  ],
+  "glow": false
+ },
+ "camo": {
+  "name": "JUNGLE CAMO",
+  "rarity": "Uncommon",
+  "tee": [
+   66,
+   78,
+   48
+  ],
+  "glow": false
+ },
+ "pitlane": {
+  "name": "PIT LANE",
+  "rarity": "Uncommon",
+  "tee": [
+   26,
+   27,
+   32
+  ],
+  "glow": false
+ },
+ "blossom": {
+  "name": "CHERRY BLOSSOM",
+  "rarity": "Rare",
+  "tee": [
+   236,
+   226,
+   232
+  ],
+  "glow": false
+ },
+ "koi": {
+  "name": "KOI POND",
+  "rarity": "Rare",
+  "tee": [
+   236,
+   234,
+   228
+  ],
+  "glow": false
+ },
+ "space": {
+  "name": "DEEP SPACE",
+  "rarity": "Epic",
+  "tee": [
+   22,
+   20,
+   44
+  ],
+  "glow": true
+ },
+ "glass": {
+  "name": "STAINED GLASS",
+  "rarity": "Epic",
+  "tee": [
+   34,
+   34,
+   42
+  ],
+  "glow": true
+ }
+}

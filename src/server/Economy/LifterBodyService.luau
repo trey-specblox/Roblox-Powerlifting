@@ -1127,6 +1127,12 @@ local function muscleWant(player: Player, character: Model, worn: { [string]: st
 	local taken = if over and over.under then over.under elseif want.coat and want.coat.cut == "Aura" then want.coat.main else nil
 	local shirt, shirtColour = picked("Shirt")
 	if shirt and not shirt.none and want.benchShirt == nil then
+		-- (a crate fit's own shirt colour, GearSkinConfig.crateFit, while the shirt is still the grey everyone starts in)
+		local fit = GearSkinConfig.find(if want.skins then want.skins.Singlet else nil)
+		local plain = ClothesConfig.colour(ClothesConfig.Default.Shirt.colour)
+		if fit and fit.shirt and plain and (shirtColour == nil or shirtColour == plain.colour) then
+			shirtColour = fit.shirt.main
+		end
 		local main = taken or shirtColour or Color3.fromRGB(128, 131, 138)
 		want.top = { style = shirt.id, main = main, trim = shade(main) }
 	end

@@ -183,7 +183,32 @@ local KING_BELT: Belt = {
 		Holes = { 288 / 1024, 224 / 256 }, Lining = { 352 / 1024, 224 / 256 } },
 }
 
+-- A CRATE FIT (GAME_DESIGN §35.12): a singlet, belt, sleeves and wraps in painted cloth, by the dress system without a dress (the same
+-- picture layout, art/scripts/make_crate_looks_01.py). The player keeps their own kind of shirt (in the fit's colour
+-- unless they picked one) and their own shoes.
+local function crateFit(name: string, cloth: Color3, leather: Color3, tee: Color3, glow: number?, breath: number?): Skin
+	return {
+		look = name, belt = gownBelt(name .. "Parts"), ready = true,
+		strength = glow or 0, breath = breath or 0, breathSeconds = 4.5, tint = Color3.new(1, 1, 1),
+		plain = { Singlet = cloth, Belt = leather, Knees = cloth, Wrists = cloth, Cloth = cloth },
+		rock = { 0, 1 }, rockStuds = 1, melt = { 0, 1 }, meltStuds = 1, heat = 0, spots = {}, pieces = {}, -- (not used by painted cloth)
+		shirt = { main = tee, trim = tee:Lerp(Color3.new(), 0.08) },
+		gown = { look = name .. "Parts", rects = GOWN_RECTS, spots = GOWN_SPOTS, edge = { 24 / ROWS, 1000 / ROWS }, blouse = { main = tee, trim = tee } },
+	}
+end
+
 GearSkinConfig.Skins = {
+	-- The ten in the ordinary gear crates (user 2027-01-01). Deep Space and Stained Glass, the Epics, glow a little.
+	Chalk = crateFit("Chalk", Color3.fromRGB(50, 52, 60), Color3.fromRGB(50, 52, 60), Color3.fromRGB(70, 72, 80)),
+	GymClass = crateFit("GymClass", Color3.fromRGB(150, 153, 160), Color3.fromRGB(44, 160, 132), Color3.fromRGB(214, 212, 206)),
+	Denim = crateFit("Denim", Color3.fromRGB(40, 66, 118), Color3.fromRGB(158, 96, 46), Color3.fromRGB(214, 212, 206)),
+	Melon = crateFit("Melon", Color3.fromRGB(232, 62, 84), Color3.fromRGB(70, 140, 62), Color3.fromRGB(214, 212, 206)),
+	Camo = crateFit("Camo", Color3.fromRGB(88, 116, 56), Color3.fromRGB(88, 116, 56), Color3.fromRGB(66, 78, 48)),
+	PitLane = crateFit("PitLane", Color3.fromRGB(238, 104, 18), Color3.fromRGB(20, 21, 26), Color3.fromRGB(26, 27, 32)),
+	Blossom = crateFit("Blossom", Color3.fromRGB(96, 48, 112), Color3.fromRGB(66, 36, 96), Color3.fromRGB(214, 204, 210)),
+	Koi = crateFit("Koi", Color3.fromRGB(12, 104, 126), Color3.fromRGB(10, 70, 104), Color3.fromRGB(214, 212, 206)),
+	Space = crateFit("Space", Color3.fromRGB(26, 18, 58), Color3.fromRGB(20, 14, 46), Color3.fromRGB(22, 20, 44), 0.55, 1.0),
+	Glass = crateFit("Glass", Color3.fromRGB(150, 60, 110), Color3.fromRGB(60, 50, 70), Color3.fromRGB(34, 34, 42), 0.55, 1.0),
 	Lava = {
 		look = "Lava",
 		embers = true,

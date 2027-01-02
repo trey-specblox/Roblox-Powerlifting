@@ -464,6 +464,246 @@
    "ids": {
     "image": "rbxassetid://100537207740456"
    }
+  },
+  "Item_belt_chalk": {
+   "file": "art/ui/items/item_belt_chalk.png",
+   "ids": {
+    "image": "rbxassetid://73507878849767"
+   }
+  },
+  "Item_singlet_chalk": {
+   "file": "art/ui/items/item_singlet_chalk.png",
+   "ids": {
+    "image": "rbxassetid://111896061285009"
+   }
+  },
+  "Item_sleeves_chalk": {
+   "file": "art/ui/items/item_sleeves_chalk.png",
+   "ids": {
+    "image": "rbxassetid://123055747806529"
+   }
+  },
+  "Item_wraps_chalk": {
+   "file": "art/ui/items/item_wraps_chalk.png",
+   "ids": {
+    "image": "rbxassetid://133626020389365"
+   }
+  },
+  "Item_belt_gymclass": {
+   "file": "art/ui/items/item_belt_gymclass.png",
+   "ids": {
+    "image": "rbxassetid://103699798763261"
+   }
+  },
+  "Item_singlet_gymclass": {
+   "file": "art/ui/items/item_singlet_gymclass.png",
+   "ids": {
+    "image": "rbxassetid://88728509932391"
+   }
+  },
+  "Item_sleeves_gymclass": {
+   "file": "art/ui/items/item_sleeves_gymclass.png",
+   "ids": {
+    "image": "rbxassetid://113742506218673"
+   }
+  },
+  "Item_wraps_gymclass": {
+   "file": "art/ui/items/item_wraps_gymclass.png",
+   "ids": {
+    "image": "rbxassetid://140594519942384"
+   }
+  },
+  "Item_belt_denim": {
+   "file": "art/ui/items/item_belt_denim.png",
+   "ids": {
+    "image": "rbxassetid://129341810570510"
+   }
+  },
+  "Item_singlet_denim": {
+   "file": "art/ui/items/item_singlet_denim.png",
+   "ids": {
+    "image": "rbxassetid://71433657629172"
+   }
+  },
+  "Item_sleeves_denim": {
+   "file": "art/ui/items/item_sleeves_denim.png",
+   "ids": {
+    "image": "rbxassetid://111163840024292"
+   }
+  },
+  "Item_wraps_denim": {
+   "file": "art/ui/items/item_wraps_denim.png",
+   "ids": {
+    "image": "rbxassetid://137308893109114"
+   }
+  },
+  "Item_belt_melon": {
+   "file": "art/ui/items/item_belt_melon.png",
+   "ids": {
+    "image": "rbxassetid://77214228956136"
+   }
+  },
+  "Item_singlet_melon": {
+   "file": "art/ui/items/item_singlet_melon.png",
+   "ids": {
+    "image": "rbxassetid://84739790133139"
+   }
+  },
+  "Item_sleeves_melon": {
+   "file": "art/ui/items/item_sleeves_melon.png",
+   "ids": {
+    "image": "rbxassetid://100100297656704"
+   }
+  },
+  "Item_wraps_melon": {
+   "file": "art/ui/items/item_wraps_melon.png",
+   "ids": {
+    "image": "rbxassetid://126483342736791"
+   }
+  },
+  "Item_belt_camo": {
+   "file": "art/ui/items/item_belt_camo.png",
+   "ids": {
+    "image": "rbxassetid://104191959058220"
+   }
+  },
+  "Item_singlet_camo": {
+   "file": "art/ui/items/item_singlet_camo.png",
+   "ids": {
+    "image": "rbxassetid://76125555453022"
+   }
+  },
+  "Item_sleeves_camo": {
+   "file": "art/ui/items/item_sleeves_camo.png",
+   "ids": {
+    "image": "rbxassetid://93288637815054"
+   }
+  },
+  "Item_wraps_camo": {
+   "file": "art/ui/items/item_wraps_camo.png",
+   "ids": {
+    "image": "rbxassetid://128545603194137"
+   }
+  },
+  "Item_belt_pitlane": {
+   "file": "art/ui/items/item_belt_pitlane.png",
+   "ids": {
+    "image": "rbxassetid://138185905899365"
+   }
+  },
+  "Item_singlet_pitlane": {
+   "file": "art/ui/items/item_singlet_pitlane.png",
+   "ids": {
+    "image": "rbxassetid://114450037921219"
+   }
+  },
+  "Item_sleeves_pitlane": {
+   "file": "art/ui/items/item_sleeves_pitlane.png",
+   "ids": {
+    "image": "rbxassetid://105786982622854"
+   }
+  },
+  "Item_wraps_pitlane": {
+   "file": "art/ui/items/item_wraps_pitlane.png",
+   "ids": {
+    "image": "rbxassetid://88593703947235"
+   }
+  },
+  "Item_belt_blossom": {
+   "file": "art/ui/items/item_belt_blossom.png",
+   "ids": {
+    "image": "rbxassetid://92444146003767"
+   }
+  },
+  "Item_singlet_blossom": {
+   "file": "art/ui/items/item_singlet_blossom.png",
+   "ids": {
+    "image": "rbxassetid://137056393405465"
+   }
+  },
+  "Item_sleeves_blossom": {
+   "file": "art/ui/items/item_sleeves_blossom.png",
+   "ids": {
+    "image": "rbxassetid://105048195116866"
+   }
+  },
+  "Item_wraps_blossom": {
+   "file": "art/ui/items/item_wraps_blossom.png",
+   "ids": {
+    "image": "rbxassetid://79521007947510"
+   }
+  },
+  "Item_belt_koi": {
+   "file": "art/ui/items/item_belt_koi.png",
+   "ids": {
+    "image": "rbxassetid://119634183255654"
+   }
+  },
+  "Item_singlet_koi": {
+   "file": "art/ui/items/item_singlet_koi.png",
+   "ids": {
+    "image": "rbxassetid://114754829788067"
+   }
+  },
+  "Item_sleeves_koi": {
+   "file": "art/ui/items/item_sleeves_koi.png",
+   "ids": {
+    "image": "rbxassetid://130928248988851"
+   }
+  },
+  "Item_wraps_koi": {
+   "file": "art/ui/items/item_wraps_koi.png",
+   "ids": {
+    "image": "rbxassetid://116710879633772"
+   }
+  },
+  "Item_belt_space": {
+   "file": "art/ui/items/item_belt_space.png",
+   "ids": {
+    "image": "rbxassetid://78845944346087"
+   }
+  },
+  "Item_singlet_space": {
+   "file": "art/ui/items/item_singlet_space.png",
+   "ids": {
+    "image": "rbxassetid://74437745503148"
+   }
+  },
+  "Item_sleeves_space": {
+   "file": "art/ui/items/item_sleeves_space.png",
+   "ids": {
+    "image": "rbxassetid://130816845538250"
+   }
+  },
+  "Item_wraps_space": {
+   "file": "art/ui/items/item_wraps_space.png",
+   "ids": {
+    "image": "rbxassetid://116099215312949"
+   }
+  },
+  "Item_belt_glass": {
+   "file": "art/ui/items/item_belt_glass.png",
+   "ids": {
+    "image": "rbxassetid://76658947949166"
+   }
+  },
+  "Item_singlet_glass": {
+   "file": "art/ui/items/item_singlet_glass.png",
+   "ids": {
+    "image": "rbxassetid://119144098995252"
+   }
+  },
+  "Item_sleeves_glass": {
+   "file": "art/ui/items/item_sleeves_glass.png",
+   "ids": {
+    "image": "rbxassetid://111631926672814"
+   }
+  },
+  "Item_wraps_glass": {
+   "file": "art/ui/items/item_wraps_glass.png",
+   "ids": {
+    "image": "rbxassetid://83355063671557"
+   }
   }
  }
 }

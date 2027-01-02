@@ -1,0 +1,329 @@
+{
+ "about": "The ten crate fits of 2027-01 (GAME_DESIGN 35.12): what each is painted with. Drawn by art/scripts/make_crate_looks_01.py.",
+ "images": {
+  "Chalk_body_colour": {
+   "file": "art/ui/cratelooks/chalk_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://109019882556766"
+   }
+  },
+  "Chalk_body_rough": {
+   "file": "art/ui/cratelooks/chalk_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://101457120828377"
+   }
+  },
+  "Chalk_parts_colour": {
+   "file": "art/ui/cratelooks/chalk_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://123568821952567"
+   }
+  },
+  "Chalk_parts_metal": {
+   "file": "art/ui/cratelooks/chalk_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://79937928595613"
+   }
+  },
+  "Chalk_parts_rough": {
+   "file": "art/ui/cratelooks/chalk_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://110305088971919"
+   }
+  },
+  "GymClass_body_colour": {
+   "file": "art/ui/cratelooks/gymclass_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://128796569323800"
+   }
+  },
+  "GymClass_body_rough": {
+   "file": "art/ui/cratelooks/gymclass_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://102568251722903"
+   }
+  },
+  "GymClass_parts_colour": {
+   "file": "art/ui/cratelooks/gymclass_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://136350807042041"
+   }
+  },
+  "GymClass_parts_metal": {
+   "file": "art/ui/cratelooks/gymclass_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://80387102818054"
+   }
+  },
+  "GymClass_parts_rough": {
+   "file": "art/ui/cratelooks/gymclass_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://133614371428451"
+   }
+  },
+  "Denim_body_colour": {
+   "file": "art/ui/cratelooks/denim_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://109888052966783"
+   }
+  },
+  "Denim_body_rough": {
+   "file": "art/ui/cratelooks/denim_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://116643478945209"
+   }
+  },
+  "Denim_parts_colour": {
+   "file": "art/ui/cratelooks/denim_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://91525235545082"
+   }
+  },
+  "Denim_parts_metal": {
+   "file": "art/ui/cratelooks/denim_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://111310390300582"
+   }
+  },
+  "Denim_parts_rough": {
+   "file": "art/ui/cratelooks/denim_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://83751916184667"
+   }
+  },
+  "Melon_body_colour": {
+   "file": "art/ui/cratelooks/melon_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://78747523753310"
+   }
+  },
+  "Melon_body_rough": {
+   "file": "art/ui/cratelooks/melon_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://95487719150139"
+   }
+  },
+  "Melon_parts_colour": {
+   "file": "art/ui/cratelooks/melon_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://107055744634291"
+   }
+  },
+  "Melon_parts_metal": {
+   "file": "art/ui/cratelooks/melon_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://118062538741619"
+   }
+  },
+  "Melon_parts_rough": {
+   "file": "art/ui/cratelooks/melon_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://76240030901358"
+   }
+  },
+  "Camo_body_colour": {
+   "file": "art/ui/cratelooks/camo_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://119470164977781"
+   }
+  },
+  "Camo_body_rough": {
+   "file": "art/ui/cratelooks/camo_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://73704069506263"
+   }
+  },
+  "Camo_parts_colour": {
+   "file": "art/ui/cratelooks/camo_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://83050576746788"
+   }
+  },
+  "Camo_parts_metal": {
+   "file": "art/ui/cratelooks/camo_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://102681161352191"
+   }
+  },
+  "Camo_parts_rough": {
+   "file": "art/ui/cratelooks/camo_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://76678696475924"
+   }
+  },
+  "PitLane_body_colour": {
+   "file": "art/ui/cratelooks/pitlane_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://95898664128285"
+   }
+  },
+  "PitLane_body_rough": {
+   "file": "art/ui/cratelooks/pitlane_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://140009858138367"
+   }
+  },
+  "PitLane_parts_colour": {
+   "file": "art/ui/cratelooks/pitlane_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://122802024904807"
+   }
+  },
+  "PitLane_parts_metal": {
+   "file": "art/ui/cratelooks/pitlane_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://137887237417291"
+   }
+  },
+  "PitLane_parts_rough": {
+   "file": "art/ui/cratelooks/pitlane_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://104028074529002"
+   }
+  },
+  "Blossom_body_colour": {
+   "file": "art/ui/cratelooks/blossom_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://88098473369631"
+   }
+  },
+  "Blossom_body_rough": {
+   "file": "art/ui/cratelooks/blossom_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://89037619062789"
+   }
+  },
+  "Blossom_parts_colour": {
+   "file": "art/ui/cratelooks/blossom_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://103465035156083"
+   }
+  },
+  "Blossom_parts_metal": {
+   "file": "art/ui/cratelooks/blossom_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://107449314670106"
+   }
+  },
+  "Blossom_parts_rough": {
+   "file": "art/ui/cratelooks/blossom_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://85134766877406"
+   }
+  },
+  "Koi_body_colour": {
+   "file": "art/ui/cratelooks/koi_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://116698075143724"
+   }
+  },
+  "Koi_body_rough": {
+   "file": "art/ui/cratelooks/koi_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://114612937535116"
+   }
+  },
+  "Koi_parts_colour": {
+   "file": "art/ui/cratelooks/koi_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://71999064560486"
+   }
+  },
+  "Koi_parts_metal": {
+   "file": "art/ui/cratelooks/koi_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://128782307552146"
+   }
+  },
+  "Koi_parts_rough": {
+   "file": "art/ui/cratelooks/koi_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://75652327361770"
+   }
+  },
+  "Space_body_colour": {
+   "file": "art/ui/cratelooks/space_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://92832261933286"
+   }
+  },
+  "Space_body_rough": {
+   "file": "art/ui/cratelooks/space_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://128320093967527"
+   }
+  },
+  "Space_body_glow": {
+   "file": "art/ui/cratelooks/space_body_glow.png",
+   "ids": {
+    "image": "rbxassetid://130867148721632"
+   }
+  },
+  "Space_parts_colour": {
+   "file": "art/ui/cratelooks/space_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://107639391088893"
+   }
+  },
+  "Space_parts_metal": {
+   "file": "art/ui/cratelooks/space_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://103758262847696"
+   }
+  },
+  "Space_parts_rough": {
+   "file": "art/ui/cratelooks/space_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://86662633228756"
+   }
+  },
+  "Space_parts_glow": {
+   "file": "art/ui/cratelooks/space_parts_glow.png",
+   "ids": {
+    "image": "rbxassetid://117871427873388"
+   }
+  },
+  "Glass_body_colour": {
+   "file": "art/ui/cratelooks/glass_body_colour.png",
+   "ids": {
+    "image": "rbxassetid://99846276410550"
+   }
+  },
+  "Glass_body_rough": {
+   "file": "art/ui/cratelooks/glass_body_rough.png",
+   "ids": {
+    "image": "rbxassetid://75543020728209"
+   }
+  },
+  "Glass_body_glow": {
+   "file": "art/ui/cratelooks/glass_body_glow.png",
+   "ids": {
+    "image": "rbxassetid://131534412173065"
+   }
+  },
+  "Glass_parts_colour": {
+   "file": "art/ui/cratelooks/glass_parts_colour.png",
+   "ids": {
+    "image": "rbxassetid://129009050477992"
+   }
+  },
+  "Glass_parts_metal": {
+   "file": "art/ui/cratelooks/glass_parts_metal.png",
+   "ids": {
+    "image": "rbxassetid://94563374638584"
+   }
+  },
+  "Glass_parts_rough": {
+   "file": "art/ui/cratelooks/glass_parts_rough.png",
+   "ids": {
+    "image": "rbxassetid://122579743106894"
+   }
+  },
+  "Glass_parts_glow": {
+   "file": "art/ui/cratelooks/glass_parts_glow.png",
+   "ids": {
+    "image": "rbxassetid://102879761962855"
+   }
+  }
+ }
+}

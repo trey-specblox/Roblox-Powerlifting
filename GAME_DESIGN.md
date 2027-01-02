@@ -9883,3 +9883,11 @@ Never during a meet, in the meet room, in a scene or with a menu open; at least 
 - **While a body grows, the old one stays on, dressed, until the new one and its clothes are there.**
 - **A player never falls flat or goes limp** getting off a bench or a rack.
 - **At the start of a meet nobody stands between your camera and your lifter**: your coach fades out on your own screen while he is in the way.
+
+## 71. Ten matching fits in the gear crates (user 2027-01-01: "Start the crates", "Yes, all ten") [LIVE, version 3243]
+
+- **Ten fits, each a lever belt, singlet, knee sleeves and wrist wraps (40 pieces), only from crates.** Common: CHALK DUST, GYM CLASS, DENIM. Uncommon: WATERMELON, JUNGLE CAMO, PIT LANE. Rare: CHERRY BLOSSOM, KOI POND. Epic, with a soft glow: DEEP SPACE, STAINED GLASS.
+- **Nothing else about crates changed:** price, chance per rarity and the stats of a rarity stay. Every look of a rarity is equally likely, so one exact piece takes longer to get. Lava stays the only Legendary in each crate.
+- A fit brings its own shirt colour while the player still wears the plain grey tee; a shirt colour they picked stays.
+- Computer lifters do not wear these fits: seeing one means somebody got it.
+- **Legendaries may be silly (user 2027-01-01: "For legendaries we can start doing something ridiculous for these accessories, like a flambingo floaty for a belt or sum silly").** Direction approved, no piece designed yet. Each is modelled in Blender, shown as pictures first, and must stay out of the way of the bar, the bench and a deep squat.

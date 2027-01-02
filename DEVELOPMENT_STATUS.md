@@ -13,6 +13,13 @@ CURRENT MILESTONE block).
 
 ## 0. NEXT ACTION (start here)
 
+- **TEN MATCHING FITS IN THE FOUR GEAR CRATES (user 2027-01-01: "Yes, all ten"). BUILT + WATCHED IN STUDIO. PUBLISHED as version 3243 on 2027-01-01 (user: "Yes publish the ten fits to the live game and back everything up to GitHub"); committed and pushed in the same commit as this note.** GAME_DESIGN 71.
+  HOW: `art/scripts/make_crate_looks_01.py` draws them, `render_crate_looks_01.py` renders them (also the item pictures); uploads in `art/ui/cratelooks/cratelooks_uploads.json` and `art/ui/items/item_icons.json`. Looks: `GearSkinConfig` (`crateFit`), items: `ShopConfig` ("THE TEN CRATE FITS"), 20 SurfaceAppearances in `default.project.json` under ServerStorage.GearLooks, which must also be in Studio's own place (Rojo is not live there).
+  WATCHED: all ten front and back at 83 kg, several at 59 and 120 kg (trained and untrained), squat, bench, deadlift, running; crates bought and opened through the server, the reel, the result, WEAR, the Inventory, the lists of what is inside.
+  FOUND AND FIXED WHILE WATCHING: at the bottom of a squat the cloth over the seat stretches, so anything drawn there smeared and the thigh showed through like a tear: the seat of the patterned fits is plain now (`Flat.seat`). Cherry Blossom's moon looked like a hole. Deep Space's knees had two planets like eyes. The Winter Crate's odds ran under the X (`CrateInside`).
+  LEFT: not watched in a meet, on a real phone or with two players. Knees poke a little through ALL knee sleeves, old ones too, in a deep squat. The first time a fit is worn its picture takes a few seconds to load.
+  NEXT IDEA (user): silly Legendaries, for example a flamingo floaty as a belt: show pictures first.
+
 - **A FRIEND'S BODY SWITCHED OUT, FELL OFF THE BENCH, DOORS IN THE WAY (user 2027-01-01, two pictures). FIXED + WATCHED IN STUDIO (filmed, one player, PC and an emulated phone). PUBLISHED as version 3234 on 2027-01-01 (user: "Publish and back up"), together with the COOK SKIP below; committed and pushed in the same commit as this note.** GAME_DESIGN 70.
   CAUSE OF THE SWITCH: a live client has a memory limit for editable meshes that Studio does not have. `CreateEditableMeshAsync` then returns nil, and `MuscleWearGate` took that for "the body is gone" and swapped it for the torn far-away twin or the round figure, again and again. Likely, not proven on the friend's PC: nobody has read a live log.
   NOW: `client/World/MeshRead.luau` (new) tells here / gone / nobody can tell. A body is only taken for gone after four plain "gone" looks over 1.7 s; out of memory never counts. The stand-in of `UnderBody` is plain Roblox blocks. The far twin (`FarBody`) keeps shorts and singlets whole and its knees and elbows are finer.

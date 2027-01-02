@@ -12,7 +12,21 @@ Nothing yet.
 
 ---
 
-## Live now: January 1, 2027, evening (version 3234)
+## Live now: January 1, 2027, late evening (version 3243)
+
+```
+**ADDED**
+- **40 new things in the gear crates**: ten matching fits, each a belt, singlet, knee sleeves and wrist wraps.
+- Common: **Chalk Dust, Gym Class, Denim**
+- Uncommon: **Watermelon, Jungle Camo, Pit Lane**
+- Rare: **Cherry Blossom, Koi Pond**
+- Epic (they glow): **Deep Space, Stained Glass**
+- Same price and same chances per rarity as before. Get all four of a fit to match from head to knee.
+```
+
+---
+
+## January 1, 2027, evening (version 3234)
 
 ```
 **POWERLIFTING: ROAD TO ELITE | UPDATE**

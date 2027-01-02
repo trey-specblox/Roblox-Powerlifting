@@ -222,6 +222,12 @@ local function shell(look: Look): (ScrollingFrame, (height: number) -> ())
 	note.RichText, note.TextScaled, note.TextWrapped = true, true, false
 	make("UITextSizeConstraint", { MaxTextSize = 27, Parent = note })
 	note.Text = look.note
+	-- (a season crate has six rarities: on a computer their line ran under the X, Studio 2027-01-01. 24 is 900 of the 970 pixels, measured)
+	if select(2, string.gsub(look.note, "<font", "")) > 5 then
+		note.Text = string.gsub(look.note, "     ", "   ")
+		note.TextScaled = false
+		note.TextSize = 24
+	end
 
 	local list = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(16, TOP), Size = UDim2.fromOffset(LIST_W, H - TOP - FOOT),
 		BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 10, ScrollBarImageColor3 = C.yellow,
